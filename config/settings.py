@@ -114,6 +114,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
+# Anmeldung: nach LOGIN_MAX_FAILURES Fehlversuchen je Konto (je Adresse das Fünffache) ist sie
+# LOGIN_LOCK_MINUTES gesperrt. 0 = keine Sperre. Zählt über den gemeinsamen Cache, also über alle Pods.
+BAUKASTEN_LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
+BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "login"
