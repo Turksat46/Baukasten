@@ -1656,6 +1656,12 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
+| `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
+| `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
+| `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
+| `SECURE_HSTS_SECONDS` | HSTS-Dauer, Standard 0, im Manifest ein Jahr |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL` | SMTP-Relay für Alarme per E-Mail |
 | `LOG_LEVEL` | Standard `INFO` |
 | `DEBUG` | nur lokal auf `1` |
 
@@ -1714,12 +1720,14 @@ kubectl apply -f k8s/secret.yaml          (aus secret.example.yaml erstellen)
 kubectl apply -f k8s/migrate-job.yaml     (legt Tabellen an bzw. aktualisiert sie)
 kubectl apply -f k8s/app.yaml
 kubectl apply -f k8s/worker.yaml          (Hintergrunddienst, siehe unten)
+kubectl apply -f k8s/networkpolicy.yaml   (Netzwerkregeln, vorher Adressbereiche anpassen)
 kubectl exec deploy/baukasten -- python manage.py createsuperuser
 ```
 
 Vorher in den Manifesten Image, Hostname und Ingress-Klasse anpassen. Bei jeder
 neuen Version zuerst den Migrations-Job, dann das Deployment ausrollen.
-`/healthz` beantwortet die Probes. TLS und die Weiterleitung von http auf https
+`/healthz` zeigt, dass der Prozess lebt, `/readyz` zusätzlich die Datenbankverbindung
+(Readiness-Probe). TLS und die Weiterleitung von http auf https
 übernimmt der Ingress.
 
 ### Skalierung und Last
@@ -2047,8 +2055,21 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Änderungsprotokoll:** wer wann was geändert hat, je App, siehe
   [Änderungsprotokoll](#änderungsprotokoll). Nicht erfasst werden Änderungen direkt in der
   Datenbank.
-- **Nicht enthalten:** eine Begrenzung der Anfragen pro Zeit für die API (am
-  Ingress einrichten).
+- **Anmeldung gedrosselt:** Nach `LOGIN_MAX_FAILURES` (Standard 10) Fehlversuchen je
+  Konto (je Adresse das Fünffache) ist die Anmeldung `LOGIN_LOCK_MINUTES` (15) gesperrt,
+  auch mit richtigem Passwort; gilt auch für `/admin/`. Mit Keycloak und `OIDC_ONLY` übernimmt
+  das Keycloak.
+- **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
+- **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
+  Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind
+  zusätzlich die `TABLEAU_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
+- **Sitzungen:** Standard zwei Wochen. `SESSION_HOURS=10` mit `SESSION_SLIDING=true` meldet
+  nach zehn Stunden ohne Aktivität ab (so im Manifest).
+- **Kubernetes:** Die Manifeste erfüllen den Pod Security Standard „restricted“ (kein root,
+  schreibgeschütztes Dateisystem außer `/tmp`, keine Linux-Capabilities, Seccomp);
+  `tools/manifeste_pruefen.py` prüft das in der CI. `k8s/networkpolicy.yaml` sperrt den
+  Namespace ab und öffnet nur, was nötig ist; vor allem der Worker sollte nicht mehr frei ins
+  Netz dürfen.
 
 ### Sicherung
 
@@ -2158,8 +2179,7 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   hat. Bei Skripten gilt weiterhin die zuletzt gespeicherte Fassung ohne Warnung.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
-- **API:** keine Begrenzung der Anfragen pro Zeit, keine Sortierung außer nach
-  `id`, Filter nur auf Gleichheit.
+- **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
 - **Führung:** Ob jemand sie gesehen hat, merkt sich der Browser, nicht der
   Server.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von

@@ -90,6 +90,16 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Einstellungen verschwinden; `python manage.py bausteinvertrag` trägt neue ein.
 
 ### Neu
+- **Härtung für den Produktivbetrieb:**
+  - Anmeldung gedrosselt: nach `LOGIN_MAX_FAILURES` Fehlversuchen `LOGIN_LOCK_MINUTES` gesperrt (auch `/admin/`).
+  - Content-Security-Policy mit Nonce auf allen Seiten (`CSP=on|report-only|off`), Permissions-Policy.
+  - API: `API_RATE` Anfragen je Schlüssel und Minute, darüber `429`.
+  - Sitzungen: `SESSION_HOURS`, `SESSION_SLIDING` (Leerlauf-Abmeldung); SMTP über `EMAIL_*` einstellbar
+    (Alarme per E-Mail gingen bisher an `localhost`).
+  - Kubernetes: Pod Security Standard „restricted“ (Seccomp, schreibgeschütztes Dateisystem, `/tmp` als
+    `emptyDir`), Readiness über `/readyz`, Startup-Probe, HSTS und Sitzungsdauer in der ConfigMap,
+    Ingress mit Klasse, Größen- und Ratenbegrenzung; neue `k8s/networkpolicy.yaml`;
+    `tools/manifeste_pruefen.py` prüft die Manifeste in der CI.
 - Seitenrechte: `Page.groups` (Migration 0023), `Page.user_can_view()` und `Page.visible_to()`.
   Geprüft beim Seitenaufruf, für Einzelbausteine (`/b/`), Baustein-Aktionen, Menü, Seitenlinks und
   Startseiten-Widgets; Bearbeiter der App sehen alles, öffentliche Seiten bleiben öffentlich.
