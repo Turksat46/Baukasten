@@ -13,3 +13,39 @@ class RenderHelperTests(Base):
         self.entity.read_groups.create(name="Nur Lager")
         html = render_baustein(self.app, "table", user=self.user, entity=self.entity.slug)
         self.assertIn("Berechtigung", html)
+
+
+class GeneratorTests(Base):
+    def _run(self, *args):
+        import io
+        import tempfile
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, folder)
+        call_command("baustein_neu", *args, "--ordner", str(folder), stdout=io.StringIO())
+        return folder
+
+    def test_creates_folder_with_code_template_and_test(self):
+        folder = self._run("kpi_ampel", "--label", "KPI-Ampel", "--gruppe", "Auswertung",
+                           "--einstellungen", "entity,field,grenze:number")
+        files = sorted(p.name for p in (folder / "kpi_ampel").iterdir())
+        self.assertEqual(files, ["__init__.py", "baustein.html", "test_kpi_ampel.py"])
+        code = (folder / "kpi_ampel" / "__init__.py").read_text(encoding="utf-8")
+        compile(code, "__init__.py", "exec")
+        compile((folder / "kpi_ampel" / "test_kpi_ampel.py").read_text(encoding="utf-8"), "t.py", "exec")
+        for part in ('"kpi_ampel"', '"type": "entity"', '"key": "grenze"', '"type": "number"',
+                     'category="Auswertung"', 'template="kpi_ampel/baustein.html"', "filtered(request, entity)"):
+            self.assertIn(part, code)
+
+    def test_rejects_existing_and_invalid_names(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            self._run("details")
+        with self.assertRaises(CommandError):
+            self._run("Böse-Name")
+        with self.assertRaises(CommandError):
+            self._run("ok_name", "--einstellungen", "x:unbekannt")
