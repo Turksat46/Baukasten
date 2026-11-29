@@ -22,12 +22,17 @@ python manage.py runserver
 
 ```powershell
 ruff check .                               # Codeprüfung (Regeln in pyproject.toml)
+bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium   # Sicherheit
 python manage.py test builder              # alle Tests
 python manage.py makemigrations --check --dry-run
 ```
 
 Die CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) prüft dasselbe, zusätzlich
-mit PostgreSQL, mit Python 3.10 und ob das Docker-Image baut und startet.
+mit PostgreSQL, mit Python 3.10 und ob das Docker-Image baut und startet. Außerdem: bekannte
+Schwachstellen (pip-audit), Testabdeckung (Untergrenze in `.coverage-grenze`; nur anheben, nie
+senken), Stückliste und Schwachstellen-Scan des Images (Trivy) und CodeQL
+([codeql.yml](.github/workflows/codeql.yml)). Eine bandit-Meldung, die geprüft und harmlos ist,
+bekommt am Zeilenende `# Begründung  # nosec Bxxx`.
 
 - **Tests** liegen in [builder/tests/](builder/tests/), eine Datei je Bereich (Laufzeit, Designer,
   API, Skripte, …). Gemeinsame Testdaten: `Base` in [builder/tests/base.py](builder/tests/base.py).

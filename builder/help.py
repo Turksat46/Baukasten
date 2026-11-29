@@ -45,5 +45,6 @@ def handbook(language=None):
 def help_page(request):
     html, toc, language = handbook()
     return render(request, "builder/help.html", {
-        "handbook": mark_safe(html), "toc": toc, "handbook_language": language,
+        # Handbuch aus dem Repository (docs/), nicht aus Eingaben
+        "handbook": mark_safe(html), "toc": toc, "handbook_language": language,  # nosec B308 B703
     })

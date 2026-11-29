@@ -1688,8 +1688,59 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Firmenproxy für ausgehende Verbindungen, siehe [Firmenproxy und eigene Zertifizierungsstelle](#firmenproxy-und-eigene-zertifizierungsstelle) |
+| `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | Zertifikatsspeicher für ausgehende TLS-Verbindungen; im Image auf den Systemspeicher gesetzt |
 | `LOG_LEVEL` | Standard `INFO` |
 | `DEBUG` | nur lokal auf `1` |
+
+### Firmenproxy und eigene Zertifizierungsstelle
+
+In vielen Firmennetzen gehen Verbindungen nach außen über einen Proxy, der TLS aufbricht und
+mit einer Firmen-CA neu signiert. Interne Dienste (Keycloak, Datenbanken, Tableau) haben oft
+ebenfalls Zertifikate dieser CA. Ohne Vorbereitung scheitern dann schon der Bau des Images
+(`pip install`: `CERTIFICATE_VERIFY_FAILED`) und später jede ausgehende Verbindung.
+
+**Image bauen:** Stammzertifikate als `.crt` (PEM) nach `docker/ca/` legen (nicht ins
+öffentliche Repository, steht in `.gitignore`; siehe `docker/ca/LIESMICH.txt`). Proxy und
+Paketspiegel gelten nur beim Bauen und landen nicht im Image:
+
+```
+docker build --build-arg HTTPS_PROXY=http://proxy.firma:8080 --build-arg NO_PROXY=.firma \
+             --build-arg PIP_INDEX_URL=https://artifactory.firma/api/pypi/pypi/simple \
+             -t registry.firma/baukasten:1.1.0 .
+```
+
+Das Image setzt `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` und `PIP_CERT` auf den Zertifikatsspeicher
+des Systems (`/etc/ssl/certs/ca-certificates.crt`). Damit vertrauen pip, requests, der
+Keycloak-Login (`OIDC_VERIFY_SSL` kann zusätzlich auf eine eigene Datei zeigen), die
+Datenbanktreiber und die Alarmierung den Firmen-Zertifikaten.
+
+**Im Cluster:** `HTTPS_PROXY`, `HTTP_PROXY` und `NO_PROXY` in der ConfigMap setzen (Vorlage in
+`k8s/app.yaml`). `NO_PROXY` muss alle Ziele im Cluster und im Firmennetz enthalten, die nicht
+über den Proxy gehen, mindestens `localhost,127.0.0.1,.svc,.cluster.local` und die Namen von
+Datenbank und Redis. Wer das Image nicht neu bauen will, hängt eine vollständige CA-Datei
+(öffentliche und Firmen-CAs) aus einer ConfigMap ein und lässt `REQUESTS_CA_BUNDLE` und
+`SSL_CERT_FILE` darauf zeigen (Beispiel ebenfalls in `k8s/app.yaml`).
+
+**Kommunikationsmatrix** für Firewall- und Proxy-Anträge:
+
+| Von | Nach | Port | Wozu | Einstellung |
+|---|---|---|---|---|
+| Ingress | Pod `baukasten` | 8000 | Oberfläche, API, MCP | `k8s/app.yaml` |
+| `baukasten`, `baukasten-worker` | PostgreSQL | 5432 | Datenhaltung | `DATABASE_URL` |
+| `baukasten`, `baukasten-worker` | Redis (optional, im Cluster) | 6379 | Zwischenspeicher | `REDIS_URL` |
+| `baukasten` | Keycloak bzw. Identity-Provider | 443 | Anmeldung | `OIDC_ISSUER` |
+| `baukasten`, `baukasten-worker` | Datenbanken, Databricks | je Quelle | lesende Abfragen, Spiegeln | `DATASOURCE_<NAME>` |
+| `baukasten`, `baukasten-worker` | freigegebene Web-Dienste | 443 | Web-Request-Baustein, Skripte, Erweiterungen | `HTTP_ALLOWED_HOSTS` |
+| Browser | Tableau Server/Cloud | 443 | eingebettete Dashboards | `TABLEAU_HOSTS` |
+| `baukasten` | Tableau | 443 | Connected App (Anmeldung) | `TABLEAU_CONNECTED_APP_*` |
+| `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten-worker` | **alles, was Automatisierungen brauchen** | – | echtes Python; mit NetworkPolicy eng begrenzen | – |
+| Build-Umgebung | PyPI bzw. Paketspiegel, Container-Registry | 443 | nur beim Bauen | `PIP_INDEX_URL`, Basis-Image |
+| Monitoring | Pod `baukasten`, `/metrics` | 8000 | Kennzahlen | `METRICS_TOKEN` |
+
+Die Oberfläche lädt nichts von fremden Servern (keine CDNs, Schriften und Skripte liegen im
+Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau.
 
 ### Lokal mit Kubernetes (Docker Desktop)
 
