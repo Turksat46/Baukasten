@@ -27,7 +27,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 
-from . import hooks, openapi
+from . import hooks, openapi, security
 from .models import ApiKey, Field, Record, Script
 from .scripting.ops import OpsError, coerce, save_record, serialize
 
@@ -119,6 +119,10 @@ def api_view(view=None, *, raw=False):
         key = authenticate(request, app)
         if key is None:
             return unauthorized()
+        if not security.api_allowed(key.pk):
+            response = error(429, _("Zu viele Anfragen mit diesem Schlüssel. Bitte kurz warten."))
+            response["Retry-After"] = "60"
+            return response
         payload = {}
         if raw and request.method == "POST":
             payload, failure = _raw_payload(request)

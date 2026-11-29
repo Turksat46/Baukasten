@@ -152,3 +152,20 @@ class SecurityHeadersMiddleware:
         response.setdefault(header, content_security_policy(nonce))
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
         return response
+
+
+# ---------------------------------------------------------------- API-Begrenzung
+
+
+def api_allowed(key_id):
+    """Höchstens API_RATE Anfragen je Schlüssel und Minute (über alle Pods, über den Cache)."""
+    limit = settings.BAUKASTEN_API_RATE
+    if not limit:
+        return True
+    bucket = f"api:{key_id}:{int(time.time() // 60)}"
+    cache.add(bucket, 0, 90)
+    try:
+        return cache.incr(bucket) <= limit
+    except ValueError:
+        cache.set(bucket, 1, 90)
+        return True

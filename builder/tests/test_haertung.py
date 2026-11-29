@@ -5,6 +5,7 @@ from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 
+from ..models import ApiKey
 from .base import Base
 
 
@@ -86,3 +87,27 @@ class ContentSecurityPolicyTests(Base):
     @override_settings(BAUKASTEN_CSP="off")
     def test_off(self):
         self.assertNotIn("Content-Security-Policy", self.client.get("/login/"))
+
+
+class ApiRateTests(Base):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.entity.api_enabled = True
+        self.entity.save()
+        _obj, self.key = ApiKey.issue(self.app, "Lesen")
+        self.url = reverse("api_collection", args=["inventar", self.entity.slug])
+
+    @override_settings(BAUKASTEN_API_RATE=2)
+    def test_too_many_requests_per_key(self):
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {self.key}"}
+        self.assertEqual(self.client.get(self.url, **auth).status_code, 200)
+        self.assertEqual(self.client.get(self.url, **auth).status_code, 200)
+        response = self.client.get(self.url, **auth)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "60")
+
+    @override_settings(BAUKASTEN_API_RATE=1)
+    def test_unknown_key_is_401_not_429(self):
+        for _ in range(3):
+            self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION="Bearer bk_falsch").status_code, 401)

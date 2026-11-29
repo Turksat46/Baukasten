@@ -121,6 +121,8 @@ BAUKASTEN_LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 # Content-Security-Policy: on | report-only | off (builder/security.py)
 BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
+# API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze
+BAUKASTEN_API_RATE = int(os.environ.get("API_RATE", "600"))
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
