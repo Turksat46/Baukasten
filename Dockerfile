@@ -20,6 +20,11 @@ RUN if [ -n "$EXTRA_PACKAGES" ]; then pip install --no-cache-dir $EXTRA_PACKAGES
 COPY . .
 RUN SECRET_KEY=nur-fuer-den-build python manage.py collectstatic --noinput
 
+# pip wird zur Laufzeit nicht gebraucht (Bibliotheken kommen nur über die Lockdatei ins Image).
+# Ohne pip fehlen auch dessen mitgelieferte Kopien von urllib3 und msgpack, die Scanner sonst
+# als verwundbar melden, und niemand kann im laufenden Container Pakete nachinstallieren.
+RUN python -m pip uninstall -y pip
+
 RUN useradd --uid 10001 --no-create-home app
 USER 10001
 

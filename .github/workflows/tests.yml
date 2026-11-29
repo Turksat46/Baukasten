@@ -1,5 +1,6 @@
-# Prüft jede Änderung automatisch: Codeprüfung (ruff) und Lockdatei, Tests mit SQLite und
-# PostgreSQL, fehlende Migrationen, und ob das Docker-Image baut.
+# Prüft jede Änderung automatisch: Codeprüfung (ruff), Sicherheitsprüfung (bandit, pip-audit) und
+# Lockdatei, Tests mit SQLite und PostgreSQL (mit Testabdeckung), fehlende Migrationen, und ob das
+# Docker-Image baut; dazu Stückliste (SBOM) und Schwachstellen-Scan des Images (Trivy).
 # Ergebnis steht im Pull Request bzw. unter „Actions“.
 name: Tests
 
@@ -136,3 +137,32 @@ jobs:
           done
           docker logs baukasten
           exit 1
+      - name: Stückliste (SBOM, CycloneDX) des Images
+        uses: anchore/sbom-action@v0
+        with:
+          image: baukasten:ci
+          format: cyclonedx-json
+          output-file: sbom-image.cdx.json
+          upload-artifact: false
+      - name: Stückliste aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom-image.cdx.json
+          retention-days: 90
+      # Kritische Lücken mit verfügbarer Korrektur machen den Build rot; HIGH wird nur gemeldet.
+      - name: Schwachstellen im Image (Trivy, kritisch)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: baukasten:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Schwachstellen im Image (Trivy, hoch, nur Bericht)
+        if: always()
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: baukasten:ci
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: "0"
