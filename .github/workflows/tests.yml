@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # für den CHANGELOG-Abgleich mit dem Ziel-Branch
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -41,6 +43,9 @@ jobs:
           pip-audit -r requirements.txt --require-hashes --disable-pip
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
+      - name: CHANGELOG-Eintrag zu Codeänderungen (Label „keine-doku“ zum Überspringen)
+        if: github.event_name == 'pull_request'
+        run: python tools/changelog_pruefen.py "origin/${{ github.base_ref }}"
       - name: Dev Container verweist nur auf vorhandene Dateien
         run: python tools/devcontainer_pruefen.py
 

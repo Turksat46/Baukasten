@@ -150,6 +150,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Doku bleibt aktuell:** `python manage.py doku pruefen` (läuft auch als Test) prüft Handbücher und
+  Betriebshandbuch gegen den Code: Umgebungsvariablen, Kennzahlen, Bausteine, gleiche Gliederung von
+  Deutsch und Englisch, Verweise, überholte Grenzen. `doku aktualisieren` erzeugt die Bausteinzahl in
+  der README und die Baustein-Referenz der technischen Dokumentation. Die erste Prüfung fand
+  10 undokumentierte Einstellungen, fehlende Bausteine und zwei fehlende Handbuch-Abschnitte.
+- **Mehr als eine Person:** `docs/EINARBEITUNG.md` (Einarbeitung an einem Tag), Vorlage für Pull
+  Requests, `.github/CODEOWNERS` für Pflicht-Reviews, Rotation und Urlaubstest im Betriebshandbuch;
+  die CI verlangt zu Codeänderungen einen CHANGELOG-Eintrag (Label `keine-doku` zum Überspringen).
 - **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
   Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
   Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der

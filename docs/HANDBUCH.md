@@ -496,6 +496,10 @@ prüfen.
 | | Karten | dieselben Einträge als Karten |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
+| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
+| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
+| | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
 | | Berichte-Feed | Einträge mit formatiertem Text als Zeitleiste, neueste zuerst, mit Schnellfilter nach Quelle (z. B. Agent), siehe [Berichte aus n8n, Teams und Copilot](#berichte-aus-n8n-teams-und-copilot) |
@@ -504,10 +508,13 @@ prüfen.
 | | Kanban-Board | Einträge per Drag-and-drop zwischen den Werten eines Auswahlfelds (z. B. Status) verschieben, optional mit Höchstzahl je Spalte |
 | | Kalender | Monatsansicht nach einem Datumsfeld, optional mit Enddatum (mehrtägig) und Farbe nach Auswahlfeld; „+“ legt einen Eintrag für den Tag an |
 | | Checkliste | Ja/Nein-Feld per Häkchen setzen, mit Fortschritt; Erledigte optional ausblenden |
+| | Zeitstrahl | Einträge als Balken zwischen Start- und Enddatum über vier Wochen (Gantt), optional gruppiert und farbig |
+| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
 | Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
 | | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste; optional als Pareto mit kumuliertem Anteil |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
+| | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
 | | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband ($\pm 1\,\sigma$), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
 | | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-$r$ und Bestimmtheitsmaß $R^2$ |
@@ -667,6 +674,24 @@ In den Einstellungen der App:
 - **Gruppen:** Ohne Auswahl dürfen alle angemeldeten Nutzer die App verwenden.
   Mit Auswahl nur Mitglieder dieser Gruppen. Mit Keycloak kommen die Gruppen
   von dort.
+
+### Eigentümer und Mitbearbeiter
+
+Wer eine App anlegt, ist ihre **Eigentümerin** bzw. ihr **Eigentümer**. Im Designer der
+App, Abschnitt „Mitbearbeiter“:
+
+- Die Eigentümerin lädt Designer über den Benutzernamen ein oder fügt eine ganze Gruppe
+  hinzu. Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
+  können die App nicht bearbeiten.
+- Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
+  sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
+  (Superuser).
+- Andere Designer sehen die App im Designer nicht. Benutzen dürfen sie sie wie alle
+  anderen, sobald sie veröffentlicht und für ihre Gruppe freigegeben ist.
+- Apps ohne Eigentümer/in (vor dieser Funktion angelegt, oder das Konto wurde gelöscht)
+  bleiben für alle Designer offen, auch zum Löschen. Jeder Designer kann eine solche App
+  mit „App übernehmen“ an sich nehmen; danach brauchen andere eine Einladung.
+- Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
 
 ### Übersetzungen
 
@@ -1303,6 +1328,22 @@ Fehler haben die Form `{"error": "…"}`.
 Erzeugen nicht mehr auslesbar. Ein gelöschter Schlüssel funktioniert sofort
 nicht mehr. Der Designer zeigt, wann ein Schlüssel zuletzt benutzt wurde.
 
+**Eigener Endpunkt:**
+
+```python
+@hooks.api("statistik")                                  # GET /api/v1/<app>/x/statistik/
+def statistik(request, app, daten):
+    return {"tabellen": {e.name: e.records.count() for e in app.entities.all()}}
+
+@hooks.api("buchen", methods=("POST",), write=True)      # braucht einen Schlüssel mit Schreibrecht
+def buchen(request, app, daten):
+    ...
+    return {"ok": True}
+```
+
+`daten` ist bei POST, PUT und PATCH der JSON-Inhalt, bei GET die
+Abfrageparameter.
+
 ### Tableau
 
 Der Baustein **Tableau-Ansicht** (Gruppe „Anbindung“) zeigt ein Dashboard von
@@ -1394,22 +1435,6 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 ```
 
 Der Host, unter dem n8n den Baukasten aufruft, muss in `ALLOWED_HOSTS` stehen.
-
-**Eigener Endpunkt:**
-
-```python
-@hooks.api("statistik")                                  # GET /api/v1/<app>/x/statistik/
-def statistik(request, app, daten):
-    return {"tabellen": {e.name: e.records.count() for e in app.entities.all()}}
-
-@hooks.api("buchen", methods=("POST",), write=True)      # braucht einen Schlüssel mit Schreibrecht
-def buchen(request, app, daten):
-    ...
-    return {"ok": True}
-```
-
-`daten` ist bei POST, PUT und PATCH der JSON-Inhalt, bei GET die
-Abfrageparameter.
 
 ### Apps mit KI bauen (MCP für den Designer)
 
@@ -1626,6 +1651,13 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Anmeldung über Keycloak, siehe unten |
 | `OIDC_ONLY` | `1` blendet die lokale Anmeldung aus |
 | `OIDC_GROUPS_CLAIM` | Name der Angabe mit den Gruppen, Standard `groups` |
+| `OIDC_SCOPES` | angefragte Scopes, Standard `openid email profile` |
+| `OIDC_GROUP_PREFIX` | nur Gruppen mit diesem Präfix übernehmen (Präfix wird entfernt), Standard leer |
+| `OIDC_VERIFY_SSL` | Zertifikat des Identity-Providers prüfen: `1` (Standard), `0` oder Pfad zu einer CA-Datei |
+| `CACHE_BACKEND` | Zwischenspeicher erzwingen: `redis`, `database` oder `memory`; Standard ergibt sich aus `REDIS_URL` und `DEBUG` |
+| `COOKIE_SECURE` | Cookies nur über HTTPS, Standard `true`; nur für lokale Installationen ohne TLS `false` |
+| `SECURE_SSL_REDIRECT` | http auf https umleiten (sonst macht es der Ingress), Standard `false` |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so lange nur HTTPS; Standard 0 (aus) |
 | `OIDC_DESIGNER_ROLE` | Rolle für den Designer, Standard `baukasten-designer` |
 | `DATASOURCE_<NAME>` | eine Datenquelle, siehe [Datenquellen einrichten](#datenquellen-einrichten) |
 | `SCRIPT_TIMEOUT` | Zeitlimit für Python-Skripte in Sekunden, Standard 10 |
@@ -2174,7 +2206,8 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 
 ## Grenzen des jetzigen Stands
 
-- **Getestet** mit SQLite: 205 automatische Tests und Durchläufe im Browser
+- **Getestet** mit SQLite und PostgreSQL: alle automatischen Tests (Zahl und Abdeckung in der
+  CI unter „Actions“) und Durchläufe im Browser
   (Chrome), darunter Python- und JavaScript-Skripte, Live-Anzeige und Spiegeln
   mit einer SQLite-Datenquelle sowie die Python-Bibliothek gegen einen echten
   Server. Mit PostgreSQL (für den Baukasten und als Datenquelle) und gunicorn
@@ -2193,15 +2226,15 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 - **Automatisierungen:** Zeitpläne sind auf wenige Sekunden genau. Es gibt
   einen Worker-Pod; alle Skripte teilen sich seine CPU und seinen Speicher und
   eine gemeinsame Bibliotheks-Umgebung (keine eigenen Pakete je Skript).
-  Geheimnisse gelten für alle Automatisierungen. Bei Fehlern gibt es keine
-  E-Mail, nur die Anzeige im Designer. Das Netz des Pods ist nicht
+  Geheimnisse gelten für alle Automatisierungen. Fehler zeigt der Designer;
+  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nicht
   eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
   „Stoppen“ beendet den Prozess sofort ohne Aufräumen.
 - **Datenquellen:** werden vom Betrieb über Umgebungsvariablen eingerichtet,
   nicht im Designer; alle Designer können alle Quellen nutzen. Gespiegelte
   Tabellen lösen keine Skripte „nach dem Speichern“ aus.
-- **Rechte** gelten pro App und pro Tabelle, nicht pro Seite, Eintrag oder
-  Feld (Ausnahme: öffentliche Seiten). Wer eine App benutzen darf, sieht alle ihre Seiten. Im Designer gibt es
+- **Rechte** gelten pro App, pro Tabelle (Lesen und Ändern nach Gruppen) und pro
+  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
 - **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer prüfen beim Speichern
