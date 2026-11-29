@@ -85,7 +85,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   // Höhe des eingebetteten Swagger UI an den Inhalt anpassen (gleiche Herkunft, daher erlaubt).
   (function () {
     var frame = document.getElementById("swagger-frame");

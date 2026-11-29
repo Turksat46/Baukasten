@@ -7,7 +7,9 @@ Alles lässt sich über Umgebungsvariablen einstellen (Handbuch „Sicherheit“
 - CSP: ``on`` (Standard), ``report-only`` oder ``off``.
 - API_RATE: Anfragen je API-Schlüssel und Minute (0 = keine Grenze).
 """
+import secrets
 import time
+from urllib.parse import urlparse
 
 from django import forms
 from django.conf import settings
@@ -100,3 +102,53 @@ class ThrottledAuthenticationForm(_ThrottleMixin, AuthenticationForm):
 
 class ThrottledAdminAuthenticationForm(_ThrottleMixin, AdminAuthenticationForm):
     pass
+
+
+# ---------------------------------------------------------------- Content-Security-Policy
+
+
+def _origin(url):
+    parsed = urlparse(str(url or ""))
+    return f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme in ("http", "https") and parsed.netloc else ""
+
+
+def content_security_policy(nonce):
+    tableau = " ".join(f"https://{h}" for h in settings.BAUKASTEN_TABLEAU_HOSTS)
+    form_targets = " ".join(filter(None, [_origin(getattr(settings, "OIDC_ISSUER", ""))]))
+    parts = [
+        "default-src 'self'",
+        f"script-src 'self' 'nonce-{nonce}' {tableau}".strip(),
+        "style-src 'self' 'unsafe-inline'",  # style-Attribute in Vorlagen und Diagrammen
+        "img-src 'self' data: blob: https:",  # Baustein „Bild“ darf Bilder von https-Adressen zeigen
+        "font-src 'self' data:",
+        f"connect-src 'self' {tableau}".strip(),
+        f"frame-src 'self' {tableau}".strip(),
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        f"form-action 'self' {form_targets}".strip(),
+        "frame-ancestors 'self'",
+    ]
+    return "; ".join(parts)
+
+
+class SecurityHeadersMiddleware:
+    """Setzt je Antwort eine Content-Security-Policy mit Nonce für die wenigen Inline-Skripte.
+
+    Antworten mit eigener Policy (z. B. die JavaScript-Sandbox) bleiben unverändert."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        nonce = secrets.token_urlsafe(16)
+        request.csp_nonce = nonce
+        response = self.get_response(request)
+        mode = settings.BAUKASTEN_CSP
+        if mode == "off" or "Content-Security-Policy" in response:
+            return response
+        header = "Content-Security-Policy-Report-Only" if mode == "report-only" else "Content-Security-Policy"
+        response.setdefault(header, content_security_policy(nonce))
+        response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        return response

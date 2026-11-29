@@ -1,6 +1,9 @@
 """Härtung: Anmelde-Drosselung, Content-Security-Policy, API-Begrenzung, Sitzungen, E-Mail."""
+import re
+
 from django.core.cache import cache
 from django.test import override_settings
+from django.urls import reverse
 
 from .base import Base
 
@@ -44,3 +47,42 @@ class LoginThrottleTests(Base):
         for _ in range(20):
             self._login("falsch")
         self.assertEqual(self._login("x").status_code, 302)
+
+
+class ContentSecurityPolicyTests(Base):
+    def test_pages_send_policy_with_nonce_for_inline_scripts(self):
+        self.client.force_login(self.designer)
+        response = self.client.get(reverse("help"))
+        policy = response["Content-Security-Policy"]
+        nonce = re.search(r"'nonce-([^']+)'", policy).group(1)
+        self.assertIn(f'<script nonce="{nonce}">', response.content.decode())
+        for part in ("default-src 'self'", "object-src 'none'", "frame-ancestors 'self'", "base-uri 'self'"):
+            self.assertIn(part, policy)
+        self.assertNotIn("unsafe-eval", policy)
+        self.assertNotIn("'unsafe-inline'", policy.split("script-src", 1)[1].split(";", 1)[0])
+
+    def test_nonce_changes_per_request(self):
+        first = self.client.get("/login/")["Content-Security-Policy"]
+        second = self.client.get("/login/")["Content-Security-Policy"]
+        self.assertNotEqual(first, second)
+
+    def test_sandbox_keeps_its_own_stricter_policy(self):
+        self.client.force_login(self.user)
+        policy = self.client.get(reverse("script_sandbox"))["Content-Security-Policy"]
+        self.assertIn("default-src 'none'", policy)
+
+    @override_settings(BAUKASTEN_TABLEAU_HOSTS=["tableau.example.com"], OIDC_ISSUER="https://sso.example.com/realms/x")
+    def test_tableau_and_identity_provider_are_allowed(self):
+        policy = self.client.get("/login/")["Content-Security-Policy"]
+        self.assertIn("https://tableau.example.com", policy.split("script-src", 1)[1].split(";", 1)[0])
+        self.assertIn("https://sso.example.com", policy.split("form-action", 1)[1].split(";", 1)[0])
+
+    @override_settings(BAUKASTEN_CSP="report-only")
+    def test_report_only(self):
+        response = self.client.get("/login/")
+        self.assertNotIn("Content-Security-Policy", response)
+        self.assertIn("Content-Security-Policy-Report-Only", response)
+
+    @override_settings(BAUKASTEN_CSP="off")
+    def test_off(self):
+        self.assertNotIn("Content-Security-Policy", self.client.get("/login/"))
