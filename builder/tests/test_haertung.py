@@ -1,6 +1,7 @@
 """Härtung: Anmelde-Drosselung, Content-Security-Policy, API-Begrenzung, Sitzungen, E-Mail."""
 import re
 
+from django.conf import settings
 from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
@@ -111,3 +112,11 @@ class ApiRateTests(Base):
     def test_unknown_key_is_401_not_429(self):
         for _ in range(3):
             self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION="Bearer bk_falsch").status_code, 401)
+
+
+class SettingsTests(Base):
+    def test_defaults(self):
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 14 * 24 * 3600)
+        self.assertFalse(settings.SESSION_SAVE_EVERY_REQUEST)
+        self.assertTrue(settings.EMAIL_HOST)
+        self.assertGreater(settings.BAUKASTEN_LOGIN_MAX_FAILURES, 0)
