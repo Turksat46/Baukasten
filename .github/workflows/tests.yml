@@ -27,11 +27,13 @@ jobs:
         with:
           python-version: "3.13"
       - name: Werkzeuge installieren
-        run: pip install "ruff==0.17.6" "packaging>=24"
+        run: pip install "ruff==0.17.6" "packaging>=24" "pyyaml>=6"
       - name: ruff
         run: ruff check --output-format=github .
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
+      - name: Kubernetes-Manifeste erfüllen „restricted“
+        run: python tools/manifeste_pruefen.py
 
   tests:
     # Der Name ohne deps muss so bleiben: Die Regeln für main verlangen genau diese Check-Namen.

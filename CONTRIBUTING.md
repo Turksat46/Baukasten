@@ -11,7 +11,7 @@ warum es so gebaut ist, in den [Architekturentscheidungen](docs/adr/README.md), 
 python -m venv .venv
 .venv\Scripts\activate                     # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.in -r requirements-automation.in
-pip install "ruff==0.17.6" "packaging>=24"   # Werkzeuge, dieselben Versionen wie in der CI
+pip install "ruff==0.17.6" "packaging>=24" "pyyaml>=6"   # Werkzeuge, dieselben Versionen wie in der CI
 $env:DEBUG=1                               # Linux/macOS: export DEBUG=1
 python manage.py migrate
 python manage.py demo
