@@ -2,10 +2,18 @@
 
 Beiträge:
 - Alarm-Kanal „protokoll“: schreibt Alarme ins Log des Hintergrunddienstes (ALERT_CHANNEL=protokoll).
+- Datenbank-Treiber „csv“: ein Ordner mit CSV-Dateien als Datenquelle, jede Datei eine Tabelle
+  (DATASOURCE_LISTEN=csv:///daten/listen). Nur lesend: Die Dateien werden in eine Datenbank im
+  Arbeitsspeicher geladen.
 """
+import csv
 import logging
+import sqlite3
+import time
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
-from builder.sdk import NotificationChannel, Plugin
+from builder.sdk import DataSourceDriver, NotificationChannel, Plugin
 
 log = logging.getLogger("baukasten.beispiel")
 
@@ -19,10 +27,42 @@ class LogChannel(NotificationChannel):
         log.warning("ALARM %s | %s | %s", alert.source, alert.full_title, alert.details[:500])
 
 
+class CsvDriver(DataSourceDriver):
+    schemes = ("csv",)
+    label = "CSV-Ordner (Beispiel-Plugin)"
+    paramstyle = "qmark"
+
+    def connect(self, url, timeout):
+        folder = Path(unquote(urlparse(url).path))
+        if not folder.is_dir():
+            raise FileNotFoundError(f"Ordner {folder} fehlt")
+        conn = sqlite3.connect(":memory:")
+        for path in sorted(folder.glob("*.csv")):
+            text = path.read_text(encoding="utf-8-sig")
+            try:
+                dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+            except csv.Error:
+                dialect = csv.excel
+            rows = list(csv.reader(text.splitlines(), dialect))
+            if not rows:
+                continue
+            header, data = rows[0], rows[1:]
+            columns = ", ".join(f'"{name.strip()}"' for name in header)
+            conn.execute(f'CREATE TABLE "{path.stem}" ({columns})')
+            conn.executemany(f'INSERT INTO "{path.stem}" VALUES ({", ".join("?" * len(header))})', data)
+        deadline = time.monotonic() + timeout
+        conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10000)
+        return conn
+
+    def hosts(self, url):
+        return []
+
+
 plugin = Plugin(
     name="beispiel",
     version="1.0.0",
     sdk=">=1.0,<2",
     description="Beispiel für alle Schnittstellen des SDK",
     channels=[LogChannel()],
+    drivers=[CsvDriver()],
 )

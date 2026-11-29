@@ -117,3 +117,35 @@ class OverviewTests(PluginTestCase):
         self.client.login(username="chef", password="x")
         response = self.client.get("/admin/builder/platformsettings/", follow=True)
         self.assertContains(response, 'value="protokoll"')
+
+
+class DriverTests(PluginTestCase):
+    def test_builtin_drivers_registered(self):
+        plugins.load()
+        for scheme in ("sqlite", "postgresql", "postgres", "mysql", "mssql", "databricks"):
+            self.assertIn(scheme, plugins.DRIVERS)
+
+    def test_unknown_scheme_is_a_clear_error(self):
+        from .. import datasources
+
+        plugins.load()
+        with self.assertRaisesMessage(datasources.QueryError, "Unbekannte Art von Datenquelle: snowflake"):
+            datasources._connect("snowflake://x", 5)
+
+    def test_plugin_driver_serves_queries_read_only(self):
+        import tempfile
+
+        from .. import datasources
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, folder)
+        (folder / "teile.csv").write_text("nr;name;bestand\nA1;Schraube;120\nB7;Welle;4\n", encoding="utf-8")
+        plugins.load(extra=[beispiel_plugin()])
+        with self.settings(BAUKASTEN_DATASOURCES={"listen": f"csv://{folder.as_posix()}"}):
+            result = datasources.run("listen", "SELECT name, bestand FROM teile WHERE nr = :nr", {"nr": "B7"})
+            self.assertEqual([list(r.values()) if isinstance(r, dict) else list(r) for r in result["rows"]],
+                             [["Welle", "4"]])
+            with self.assertRaises(datasources.QueryError):
+                datasources.run("listen", "DELETE FROM teile")
+            kinds = {s["name"]: s["kind"] for s in datasources.describe_sources()}
+            self.assertEqual(kinds["listen"], "CSV-Ordner (Beispiel-Plugin)")

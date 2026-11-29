@@ -37,6 +37,7 @@ class Loaded:
 
 LOADED = []
 CHANNELS = {}
+DRIVERS = {}
 
 
 def _version_tuple(text):
@@ -71,6 +72,10 @@ def _register(plugin, source):
             continue
         CHANNELS[channel.key] = channel
         entry.provides.setdefault("channels", []).append(channel.key)
+    for driver in plugin.drivers:
+        for scheme in driver.schemes:
+            DRIVERS[scheme] = driver
+            entry.provides.setdefault("drivers", []).append(scheme)
     LOADED.append(entry)
     return entry
 
@@ -87,6 +92,7 @@ def load(extra=()):
     """Lädt eingebaute und installierte Plugins neu. extra: zusätzliche Plugin-Objekte (Tests)."""
     LOADED.clear()
     CHANNELS.clear()
+    DRIVERS.clear()
     from .sdk import builtin
 
     _register(builtin.plugin, "eingebaut")

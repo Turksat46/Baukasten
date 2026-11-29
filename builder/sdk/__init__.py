@@ -60,6 +60,29 @@ class NotificationChannel:
         return []
 
 
+class DataSourceDriver:
+    """Datenbank-Treiber für Datenquellen (DATASOURCE_<NAME>=<schema>://…).
+
+    schemes: Arten von Adressen, die der Treiber öffnet (z. B. ("snowflake",)).
+    paramstyle: DB-API-Stil der Parameter (qmark, pyformat, named, …).
+    connect() gibt eine DB-API-Verbindung zurück, **nur lesend** und mit Zeitlimit timeout
+    (Sekunden). Der Baukasten lässt ohnehin nur SELECT/WITH zu; der Treiber sichert zusätzlich
+    auf Datenbankebene ab (Nur-Lese-Sitzung, Nur-Lese-Benutzer)."""
+
+    schemes = ()
+    label = ""
+    paramstyle = "qmark"
+
+    def connect(self, url, timeout):
+        raise NotImplementedError
+
+    def hosts(self, url):
+        from urllib.parse import urlparse
+
+        host = urlparse(url).hostname
+        return [host] if host else []
+
+
 @dataclass
 class Plugin:
     """Was ein Plugin beisteuert. Alle Listen sind optional."""
@@ -69,10 +92,11 @@ class Plugin:
     sdk: str = ">=1.0,<2"
     description: str = ""
     channels: list = field(default_factory=list)
+    drivers: list = field(default_factory=list)
     # Hosts, die das Plugin selbst erreichen muss (zusätzlich zu denen seiner Verbindungen)
     hosts: list = field(default_factory=list)
     # Läuft das Plugin nur im Hintergrunddienst (Worker), nicht in den Web-Pods?
     worker_only: bool = False
 
 
-__all__ = ["SDK_VERSION", "Alert", "NotificationChannel", "Plugin"]
+__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "NotificationChannel", "Plugin"]

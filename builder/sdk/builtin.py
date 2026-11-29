@@ -82,8 +82,15 @@ class ApiChannel(NotificationChannel):
         return _host(target)
 
 
+def _drivers():
+    from ..datasources import BUILTIN_DRIVERS
+
+    return list(BUILTIN_DRIVERS)
+
+
 plugin = Plugin(
     name="baukasten", version="eingebaut", sdk=">=1.0,<2",
     description="Eingebaute Fähigkeiten des Baukastens",
     channels=[TeamsChannel(), EmailChannel(), ApiChannel()],
+    drivers=_drivers(),
 )
