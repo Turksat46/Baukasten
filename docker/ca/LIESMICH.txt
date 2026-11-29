@@ -1,0 +1,19 @@
+Eigene Zertifizierungsstellen (Firmen-CA)
+=========================================
+
+Steht euer Netz hinter einem Proxy, der TLS aufbricht (TLS-Inspektion), oder haben interne
+Dienste (Keycloak, Datenbanken, Databricks, Tableau) Zertifikate einer Firmen-CA, legt die
+Stammzertifikate als PEM-Dateien mit der Endung .crt in diesen Ordner:
+
+    docker/ca/firma-root.crt
+    docker/ca/firma-issuing.crt
+
+Beim Bauen des Images nimmt `update-ca-certificates` sie in den Zertifikatsspeicher des
+Systems auf. pip (beim Bauen), Python, requests, der Keycloak-Login, Datenbanktreiber und
+die Alarmierung nutzen danach diesen Speicher (Umgebungsvariablen im Dockerfile).
+
+Ohne .crt-Datei baut das Image wie bisher.
+
+Die .crt-Dateien sind öffentliche Zertifikate, aber firmenspezifisch: Sie stehen in
+.gitignore und gehören ins eigene Build-Repository bzw. in die Build-Pipeline, nicht in
+dieses öffentliche Repository.

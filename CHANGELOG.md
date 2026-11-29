@@ -90,6 +90,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Einstellungen verschwinden; `python manage.py bausteinvertrag` trägt neue ein.
 
 ### Neu
+- **Firmenproxy und eigene Zertifizierungsstelle:** Stammzertifikate als `.crt` in `docker/ca/`
+  übernimmt das Image in den Systemspeicher; `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` und `PIP_CERT`
+  zeigen darauf. So baut das Image hinter einem Proxy mit TLS-Inspektion, und Keycloak, Datenquellen,
+  Alarmierung und Web-Requests vertrauen der Firmen-CA. Neu: `--build-arg PIP_INDEX_URL` für einen
+  internen Paketspiegel, Vorlagen für `HTTPS_PROXY`/`NO_PROXY` und eine CA aus einer ConfigMap in
+  `k8s/app.yaml`, Handbuch-Abschnitt mit Kommunikationsmatrix für Firewall- und Proxy-Anträge.
 - Seitenrechte: `Page.groups` (Migration 0023), `Page.user_can_view()` und `Page.visible_to()`.
   Geprüft beim Seitenaufruf, für Einzelbausteine (`/b/`), Baustein-Aktionen, Menü, Seitenlinks und
   Startseiten-Widgets; Bearbeiter der App sehen alles, öffentliche Seiten bleiben öffentlich.
