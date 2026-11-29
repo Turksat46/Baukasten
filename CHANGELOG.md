@@ -150,6 +150,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
+  Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
+  Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der
+  Python-Abhängigkeiten. Das Image enthält kein pip mehr.
 - **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
   Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
   Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.

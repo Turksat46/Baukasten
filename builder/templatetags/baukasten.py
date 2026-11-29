@@ -27,7 +27,7 @@ def _asset_version(path, _debug_tick):
     found = finders.find(path)
     if not found:
         return ""
-    return hashlib.md5(Path(found).read_bytes()).hexdigest()[:10]
+    return hashlib.md5(Path(found).read_bytes(), usedforsecurity=False).hexdigest()[:10]
 
 
 @register.simple_tag

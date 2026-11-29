@@ -14,5 +14,8 @@ builder/static/builder/brand/logo-hell.svg
 # Datenbankkopie der Werks-Apps (lokal, nicht ins Repo)
 beispiele/werk/datenbank/
 
+# Testabdeckung (coverage)
+.coverage
+abdeckung/
 # Firmen-Zertifikate für das Image (siehe docker/ca/LIESMICH.txt)
 docker/ca/*.crt
