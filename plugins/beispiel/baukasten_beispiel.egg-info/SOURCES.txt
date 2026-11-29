@@ -1,8 +1,0 @@
-README.md
-pyproject.toml
-baukasten_beispiel/__init__.py
-baukasten_beispiel.egg-info/PKG-INFO
-baukasten_beispiel.egg-info/SOURCES.txt
-baukasten_beispiel.egg-info/dependency_links.txt
-baukasten_beispiel.egg-info/entry_points.txt
-baukasten_beispiel.egg-info/top_level.txt

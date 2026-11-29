@@ -1,2 +1,0 @@
-[baukasten.plugins]
-beispiel = baukasten_beispiel:plugin
