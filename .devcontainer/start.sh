@@ -31,6 +31,8 @@ if not U.objects.filter(username='demo').exists():
   python manage.py beispiel_einwilligung
   python manage.py beispiel_einsatzplanung
   python manage.py beispiel_datascience
+  python manage.py beispiel_berichte
+  python manage.py beispiel_werk
   touch .devcontainer/.eingerichtet
 fi
 
