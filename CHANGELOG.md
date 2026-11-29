@@ -160,6 +160,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
+  (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
+  umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
+  rendert Bausteine in Tests, und die **Baustein-Galerie** (`/designer/bausteine/galerie/`) zeigt jeden
+  Baustein mit Beispieldaten.
 - **Doku bleibt aktuell:** `python manage.py doku pruefen` (läuft auch als Test) prüft Handbücher und
   Betriebshandbuch gegen den Code: Umgebungsvariablen, Kennzahlen, Bausteine, gleiche Gliederung von
   Deutsch und Englisch, Verweise, überholte Grenzen. `doku aktualisieren` erzeugt die Bausteinzahl in

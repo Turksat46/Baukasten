@@ -673,12 +673,6 @@ def prep_csv_import(request, app, block):
 
 FIELD = {"type": "field"}
 
-register("details", _("Aufklappbereich"), "🔽", [
-    {"key": "title", "label": _("Überschrift (immer sichtbar)"), "type": "text", "default": _("Mehr erfahren")},
-    {"key": "text", "label": _("Text (aufgeklappt)"), "type": "textarea", "default": _("Text")},
-    {"key": "open", "label": _("Anfangs aufgeklappt"), "type": "checkbox", "default": False},
-], category="Inhalt", hint=_("Text zum Auf- und Zuklappen, z. B. für Fragen und Antworten"))
-
 register("filter", _("Filterleiste"), "🔎", [
     {"key": "entity", "label": _("Tabelle"), "type": "entity"},
     {"key": "field", "label": _("Filter nach Feld"), **FIELD},

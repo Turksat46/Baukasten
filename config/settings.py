@@ -66,7 +66,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # Bausteine in eigenen Ordnern bringen ihr Template mit: builder/bausteine/<name>/baustein.html
+        "DIRS": [BASE_DIR / "builder" / "bausteine"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
