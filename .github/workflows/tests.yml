@@ -41,6 +41,8 @@ jobs:
           pip-audit -r requirements.txt --require-hashes --disable-pip
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
+      - name: Dev Container verweist nur auf vorhandene Dateien
+        run: python tools/devcontainer_pruefen.py
 
   tests:
     # Der Name ohne deps muss so bleiben: Die Regeln für main verlangen genau diese Check-Namen.

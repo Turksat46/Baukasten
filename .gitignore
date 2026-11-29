@@ -17,3 +17,5 @@ beispiele/werk/datenbank/
 # Testabdeckung (coverage)
 .coverage
 abdeckung/
+# Firmen-Zertifikate für das Image (siehe docker/ca/LIESMICH.txt)
+docker/ca/*.crt

@@ -1570,8 +1570,59 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | corporate proxy for outgoing connections, see [Corporate proxy and own certificate authority](#corporate-proxy-and-own-certificate-authority) |
+| `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | certificate store for outgoing TLS connections; set to the system store in the image |
 | `LOG_LEVEL` | default `INFO` |
 | `DEBUG` | `1` only locally |
+
+### Corporate proxy and own certificate authority
+
+In many corporate networks, outgoing connections go through a proxy that breaks up TLS and
+re-signs it with a company CA. Internal services (Keycloak, databases, Tableau) often have
+certificates from that CA as well. Without preparation, building the image already fails
+(`pip install`: `CERTIFICATE_VERIFY_FAILED`), and later every outgoing connection does.
+
+**Building the image:** put the root certificates as `.crt` (PEM) into `docker/ca/` (not into
+the public repository, they are in `.gitignore`; see `docker/ca/LIESMICH.txt`). Proxy and
+package mirror apply only while building and do not end up in the image:
+
+```
+docker build --build-arg HTTPS_PROXY=http://proxy.company:8080 --build-arg NO_PROXY=.company \
+             --build-arg PIP_INDEX_URL=https://artifactory.company/api/pypi/pypi/simple \
+             -t registry.company/baukasten:1.1.0 .
+```
+
+The image sets `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `PIP_CERT` to the system certificate
+store (`/etc/ssl/certs/ca-certificates.crt`). pip, requests, the Keycloak login
+(`OIDC_VERIFY_SSL` may additionally point to a file of its own), the database drivers and the
+alerting therefore trust the company certificates.
+
+**In the cluster:** set `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` in the ConfigMap (template
+in `k8s/app.yaml`). `NO_PROXY` must contain every target in the cluster and in the company
+network that does not go through the proxy, at least `localhost,127.0.0.1,.svc,.cluster.local`
+and the names of the database and Redis. If you do not want to rebuild the image, mount a
+complete CA file (public and company CAs) from a ConfigMap and point `REQUESTS_CA_BUNDLE` and
+`SSL_CERT_FILE` at it (example in `k8s/app.yaml` as well).
+
+**Communication matrix** for firewall and proxy requests:
+
+| From | To | Port | Purpose | Setting |
+|---|---|---|---|---|
+| Ingress | pod `baukasten` | 8000 | user interface, API, MCP | `k8s/app.yaml` |
+| `baukasten`, `baukasten-worker` | PostgreSQL | 5432 | storage | `DATABASE_URL` |
+| `baukasten`, `baukasten-worker` | Redis (optional, in the cluster) | 6379 | cache | `REDIS_URL` |
+| `baukasten` | Keycloak or identity provider | 443 | login | `OIDC_ISSUER` |
+| `baukasten`, `baukasten-worker` | databases, Databricks | per source | read-only queries, mirroring | `DATASOURCE_<NAME>` |
+| `baukasten`, `baukasten-worker` | approved web services | 443 | web request block, scripts, extensions | `HTTP_ALLOWED_HOSTS` |
+| browser | Tableau Server/Cloud | 443 | embedded dashboards | `TABLEAU_HOSTS` |
+| `baukasten` | Tableau | 443 | Connected App (sign-in) | `TABLEAU_CONNECTED_APP_*` |
+| `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten-worker` | **whatever automations need** | – | real Python; restrict tightly with a NetworkPolicy | – |
+| build environment | PyPI or package mirror, container registry | 443 | only while building | `PIP_INDEX_URL`, base image |
+| monitoring | pod `baukasten`, `/metrics` | 8000 | metrics | `METRICS_TOKEN` |
+
+The user interface loads nothing from third-party servers (no CDNs; fonts and scripts are in
+the image); browsers only need Baukasten itself and, if used, Tableau.
 
 ### Local Kubernetes (Docker Desktop)
 
