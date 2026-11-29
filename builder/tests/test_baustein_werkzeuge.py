@@ -49,3 +49,23 @@ class GeneratorTests(Base):
             self._run("Böse-Name")
         with self.assertRaises(CommandError):
             self._run("ok_name", "--einstellungen", "x:unbekannt")
+
+
+class GalleryTests(Base):
+    def test_shows_every_block_without_errors_and_saves_nothing(self):
+        from builder.blocks import all_types
+        from builder.models import App
+
+        apps_before = App.objects.count()
+        self.client.force_login(self.designer)
+        response = self.client.get("/designer/bausteine/galerie/")
+        self.assertEqual(response.status_code, 200)
+        shown = [b for group in response.context["groups"] for b in group["blocks"]]
+        self.assertEqual({b["key"] for b in shown}, set(all_types()))
+        self.assertEqual([b["key"] for b in shown if b["error"]], [])
+        self.assertEqual(App.objects.count(), apps_before)
+        self.assertContains(response, 'data-block="galerie-details"')
+
+    def test_only_for_designers(self):
+        self.client.force_login(self.user)
+        self.assertIn(self.client.get("/designer/bausteine/galerie/").status_code, (302, 403))

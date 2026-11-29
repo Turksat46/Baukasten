@@ -6395,3 +6395,23 @@ msgstr "Half wide"
 #: builder/views.py
 msgid "Zwei Drittel breit"
 msgstr "Two thirds wide"
+
+#: builder/templates/designer/blocks.html
+msgid "Alle Bausteine ansehen (Galerie)"
+msgstr "See all blocks (gallery)"
+
+#: builder/templates/designer/galerie.html
+msgid "Baustein-Galerie"
+msgstr "Block gallery"
+
+#: builder/templates/designer/galerie.html
+msgid "Galerie"
+msgstr "Gallery"
+
+#: builder/templates/designer/galerie.html
+msgid "Jeder Baustein mit Beispieldaten. Die Daten sind nur für diese Ansicht erzeugt und werden nicht gespeichert."
+msgstr "Every block with sample data. The data is created only for this view and is not saved."
+
+#: builder/templates/designer/galerie.html
+msgid "eigener Ordner"
+msgstr "own folder"

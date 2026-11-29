@@ -8,7 +8,10 @@
     <h1>{% translate "Eigene Bausteine" %}</h1>
     <p class="subtitle">{% translate "Eigene Bausteine stehen im Seiten-Designer aller Apps zur Verfügung, unter „Eigene Bausteine“." %}</p>
   </div>
-  <a class="btn" href="{% url 'designer_block_new' %}">{% translate "Neuen HTML-Baustein anlegen" %}</a>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{% url 'designer_block_gallery' %}">{% translate "Alle Bausteine ansehen (Galerie)" %}</a>
+    <a class="btn" href="{% url 'designer_block_new' %}">{% translate "Neuen HTML-Baustein anlegen" %}</a>
+  </div>
 </div>
 
 <div class="grid">
