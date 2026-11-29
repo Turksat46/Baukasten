@@ -30,6 +30,10 @@ jobs:
         run: pip install "ruff==0.17.6" "packaging>=24"
       - name: ruff
         run: ruff check --output-format=github .
+      - name: Sicherheitsprüfung des Codes (bandit, ab „medium“)
+        run: |
+          pip install "bandit>=1.8"
+          bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
 

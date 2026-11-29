@@ -50,6 +50,8 @@ class Client:
 
     def __init__(self, url, app, key, timeout=30, cafile=None):
         """cafile: eigene Zertifizierungsstelle (z. B. die interne CA des Unternehmens) als PEM-Datei."""
+        if not url.lower().startswith(("http://", "https://")):
+            raise ValueError("url muss mit http:// oder https:// beginnen")
         self.base = url.rstrip("/") + f"/api/v1/{quote(app)}/"
         self.key = key
         self.timeout = timeout
@@ -68,7 +70,7 @@ class Client:
             **({"Content-Type": "application/json"} if body is not None else {}),
         })
         try:
-            with urlopen(req, timeout=self.timeout, context=self._context) as response:
+            with urlopen(req, timeout=self.timeout, context=self._context) as response:  # nur http/https (__init__)  # nosec B310
                 raw = response.read()
                 return json.loads(raw) if raw else None
         except HTTPError as exc:
