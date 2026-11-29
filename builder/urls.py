@@ -8,6 +8,7 @@ urlpatterns = [
     path("profil/", profile.profile, name="profile"),
     path("hilfe/", help.help_page, name="help"),
     path("ueber/", about.about, name="about"),
+    path("verwaltung/plugins/", about.plugin_overview, name="plugin_overview"),
     path("manifest.webmanifest", pwa.manifest, name="pwa_manifest"),
     path("sw.js", pwa.service_worker, name="pwa_service_worker"),
     path("offline/", pwa.offline, name="pwa_offline"),

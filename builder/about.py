@@ -54,3 +54,16 @@ def about(request):
         ],
         "latest": latest_release(),
     })
+
+
+@login_required
+def plugin_overview(request):
+    """Geladene Plugins mit Beiträgen und Fehlern (nur Verwalter)."""
+    from django.core.exceptions import PermissionDenied
+
+    from . import plugins
+    from .sdk import SDK_VERSION
+
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    return render(request, "builder/plugins.html", {"plugins": plugins.LOADED, "sdk_version": SDK_VERSION})

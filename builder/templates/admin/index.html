@@ -26,6 +26,9 @@
   </table>
 </div>
 {% endif %}
+{% if request.user.is_superuser %}
+<p class="baukasten-plugins"><a href="{% url 'plugin_overview' %}">{% translate "Plugins und SDK ansehen" %}</a></p>
+{% endif %}
 {{ block.super }}
 {% endblock %}
 {% block extrastyle %}{{ block.super }}

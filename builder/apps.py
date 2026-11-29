@@ -44,6 +44,10 @@ class BuilderConfig(AppConfig):
         post_migrate.connect(release_notes.on_post_migrate, sender=self, dispatch_uid="baukasten-release-notes-sync")
         _register_checks()
 
+        from . import plugins
+
+        plugins.load()
+
         try:
             import extensions
         except ImportError:

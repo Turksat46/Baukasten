@@ -6395,3 +6395,47 @@ msgstr "Half wide"
 #: builder/views.py
 msgid "Zwei Drittel breit"
 msgstr "Two thirds wide"
+
+#: builder/sdk/builtin.py
+msgid "Adresse, an die ein JSON-POST geht"
+msgstr "Address that receives a JSON POST"
+
+#: builder/sdk/builtin.py
+msgid "E-Mail-Adressen, durch Komma getrennt"
+msgstr "E-mail addresses, separated by commas"
+
+#: builder/sdk/builtin.py
+msgid "Teams-Webhook-URL"
+msgstr "Teams webhook URL"
+
+#: builder/templates/admin/index.html
+msgid "Plugins und SDK ansehen"
+msgstr "View plugins and SDK"
+
+#: builder/templates/builder/plugins.html
+msgid "Beiträge"
+msgstr "Contributions"
+
+#: builder/templates/builder/plugins.html
+msgid "Geladene Erweiterungen und was sie beisteuern. SDK-Version %(sdk_version)s."
+msgstr "Loaded extensions and what they contribute. SDK version %(sdk_version)s."
+
+#: builder/templates/builder/plugins.html
+msgid "Hosts"
+msgstr "Hosts"
+
+#: builder/templates/builder/plugins.html
+msgid "Plugin"
+msgstr "Plugin"
+
+#: builder/templates/builder/plugins.html
+msgid "Plugins"
+msgstr "Plugins"
+
+#: builder/templates/builder/plugins.html
+msgid "geladen"
+msgstr "loaded"
+
+#: builder/templates/builder/plugins.html
+msgid "nur Hintergrunddienst"
+msgstr "background service only"

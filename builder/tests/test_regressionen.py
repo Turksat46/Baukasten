@@ -217,7 +217,7 @@ class ReviewFindingsTests(TestCase):
         with patch("builder.platform.value", side_effect=lambda key: {
                 "alert_channel": "api", "alert_target": "https://alarm.example.com/hook",
                 "alert_auth_header": ""}.get(key)), \
-                patch("builder.alerts.requests.post") as post, self.settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60):
+                patch("builder.sdk.builtin.requests.post") as post, self.settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60):
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript X fehlgeschlagen", "Fehler", app=self.app))
             self.assertFalse(alerts.notify_failure("schedule_script", "Skript X fehlgeschlagen", "Fehler", app=self.app))
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript Y fehlgeschlagen", "Fehler", app=self.app))

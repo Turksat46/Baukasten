@@ -942,13 +942,7 @@ class PlatformSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(1440)])
     alert_channel = models.CharField(
         _("Alarmierung bei Hintergrund-Fehlern"), max_length=16, blank=True, default="",
-        choices=[
-            ("", _("Standard aus der Umgebung")),
-            ("off", _("Aus")),
-            ("teams", _("Microsoft Teams (Webhook)")),
-            ("email", _("E-Mail")),
-            ("api", _("API-Call (HTTP POST)")),
-        ],
+        # Auswahl kommt aus den geladenen Plugins (builder/plugins.py, Formular in admin.py)
         help_text=_("Sendet eine Benachrichtigung, wenn eine Automatisierung, ein geplantes Skript oder ein Datenquellen-Abgleich fehlschlägt."),
     )
     alert_target = models.CharField(

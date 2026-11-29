@@ -402,7 +402,16 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
     def get_form(self, request, obj=None, **kwargs):
         from . import platform
 
+        from django import forms as django_forms
+
+        from . import plugins
+
         form = super().get_form(request, obj, **kwargs)
+        channel = form.base_fields.get("alert_channel")
+        if channel is not None:  # Kanäle aus den geladenen Plugins (Teams, E-Mail, API und weitere)
+            form.base_fields["alert_channel"] = django_forms.ChoiceField(
+                label=channel.label, required=False, help_text=channel.help_text,
+                choices=[("", _("Standard aus der Umgebung")), ("off", _("Aus")), *plugins.channel_choices()])
         for name in platform.FALLBACK:
             field = form.base_fields.get(name)
             if field is not None:
