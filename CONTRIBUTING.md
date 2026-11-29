@@ -48,13 +48,14 @@ mit PostgreSQL, mit Python 3.10 und ob das Docker-Image baut und startet.
 |---|---|---|
 | `requirements.in` | Bibliotheken des Baukastens mit Versionsgrenzen | Entwickler |
 | `requirements-automation.in` | zusätzliche Bibliotheken für Automatisierungen | Betrieb, Entwickler |
+| `requirements-plugins.in` | Plugins für das Image (eigene Pakete mit Entry Point, siehe ADR 0013) | Betrieb, Entwickler |
 | `requirements.txt` | **Lockdatei**: genaue Versionen mit Prüfsummen, daraus baut das Image | wird erzeugt, nie von Hand |
 
 Nach jeder Änderung an einer `.in`-Datei die Lockdatei neu erzeugen. Der Befehl läuft im selben
 Python wie das Image (Linux, 3.13) und braucht nur Docker:
 
 ```powershell
-docker run --rm -v "${PWD}:/src" -w /src python:3.13-slim sh -c "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras --allow-unsafe --no-emit-index-url --output-file=requirements.txt requirements.in requirements-automation.in"
+docker run --rm -v "${PWD}:/src" -w /src python:3.13-slim sh -c "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras --allow-unsafe --no-emit-index-url --output-file=requirements.txt requirements.in requirements-automation.in requirements-plugins.in"
 ```
 
 Ohne `--upgrade` bleiben alle übrigen Versionen, wie sie sind. Alles neu auflösen:

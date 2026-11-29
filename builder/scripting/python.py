@@ -112,9 +112,25 @@ class Handler:
         self.tables = TableOps(app, user=user, enforce_flags=False)
         self.secrets = secrets  # nur Automatisierungen (Hintergrunddienst)
 
+    def _plugin_call(self, args):
+        """plugin("name", …) aus einem Skript: läuft hier im Elternprozess, mit der App des Skripts."""
+        func = _plugin_function(args.get("name"))
+        if func is None:
+            raise OpsError(_("Die Plugin-Funktion „%(name)s“ gibt es nicht.") % {"name": args.get("name")})
+        if func.automations_only and not self.secrets:
+            raise OpsError(_("„%(name)s“ ist nur in Automatisierungen verfügbar.") % {"name": func.name})
+        result = func.fn(self.app, *list(args.get("args") or []), **dict(args.get("kwargs") or {}))
+        try:
+            json.dumps(result, default=str)
+        except (TypeError, ValueError) as exc:
+            raise OpsError(_("Die Plugin-Funktion lieferte kein JSON-fähiges Ergebnis.")) from exc
+        return result
+
     def __call__(self, op, args):
         if op == "secret" and self.secrets:
             return script_secret(args.get("name"))
+        if op == "plugin.call":
+            return self._plugin_call(args)
         if op.startswith("table."):
             method = op.split(".", 1)[1]
             if method not in ("filter", "get", "count", "aggregate", "create", "update", "delete"):
@@ -138,6 +154,12 @@ class Handler:
 
 
 SECRET_PREFIX = "SCRIPT_SECRET_"
+
+
+def _plugin_function(name):
+    from .. import plugins
+
+    return plugins.SCRIPT_FUNCTIONS.get(str(name))
 
 
 def script_secret(name):

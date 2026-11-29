@@ -1,0 +1,4 @@
+# Plugins für dieses Image (siehe Handbuch, Abschnitt „Plugins“, und docs/adr/0013).
+# Nur geprüfte Pakete aus der internen Paketablage, mit Versionsgrenze, z. B.:
+#   baukasten-sap>=1.2,<2
+# Danach Lockdatei neu erzeugen (CONTRIBUTING.md) und das Image neu bauen.

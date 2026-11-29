@@ -141,6 +141,21 @@ class EmbedProvider:
 
 
 @dataclass
+class ScriptFunction:
+    """Funktion für Python-Skripte und Automatisierungen: plugin("name", …) im Skript.
+
+    Läuft im Baukasten (Elternprozess), nicht in der Sandbox; bekommt die App des Skripts als
+    ersten Wert: fn(app, *args, **kwargs). Ergebnis muss JSON-fähig sein. automations_only=True:
+    nur in Automatisierungen (Hintergrunddienst), z. B. wenn die Funktion Geheimnisse nutzt.
+    Die Funktion entscheidet selbst, was sie für welche App erlaubt."""
+
+    name: str
+    fn: object
+    description: str = ""
+    automations_only: bool = False
+
+
+@dataclass
 class Plugin:
     """Was ein Plugin beisteuert. Alle Listen sind optional."""
 
@@ -152,10 +167,19 @@ class Plugin:
     drivers: list = field(default_factory=list)
     sinks: list = field(default_factory=list)
     embeds: list = field(default_factory=list)
+    script_functions: list = field(default_factory=list)
     # Hosts, die das Plugin selbst erreichen muss (zusätzlich zu denen seiner Verbindungen)
     hosts: list = field(default_factory=list)
     # Läuft das Plugin nur im Hintergrunddienst (Worker), nicht in den Web-Pods?
     worker_only: bool = False
 
 
-__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "EmbedProvider", "EventSink", "NotificationChannel", "Plugin"]
+# Bausteine, Aktionen, Hooks und API-Endpunkte (wie im Ordner extensions/), hier für Plugins:
+#   @action("inventur", label="Inventur abschließen")      -> Button „Python-Aktion ausführen“
+#   @block("sap_bestand", label="SAP-Bestand", fields=[…])  -> Baustein im Designer
+#   @on_save(entity="gerate")                              -> nach jedem Speichern
+#   @api("statistik")                                      -> /api/v1/<app>/x/statistik/
+from builder.hooks import action, api, block, on_save  # noqa: E402
+
+__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "EmbedProvider", "EventSink", "NotificationChannel", "Plugin",
+           "ScriptFunction", "action", "api", "block", "on_save"]

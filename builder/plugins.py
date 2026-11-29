@@ -40,6 +40,7 @@ CHANNELS = {}
 DRIVERS = {}
 SINKS = {}
 EMBEDS = {}
+SCRIPT_FUNCTIONS = {}
 
 
 def _version_tuple(text):
@@ -86,8 +87,18 @@ def _register(plugin, source):
         if embed.key:
             EMBEDS[embed.key] = embed
             entry.provides.setdefault("embeds", []).append(embed.key)
+    for func in plugin.script_functions:
+        SCRIPT_FUNCTIONS[func.name] = func
+        entry.provides.setdefault("script_functions", []).append(func.name)
     LOADED.append(entry)
     return entry
+
+
+def _hook_keys():
+    from . import hooks
+
+    return {"blocks": set(hooks.CUSTOM_BLOCKS), "actions": set(hooks.ACTIONS), "api": set(hooks.API_ENDPOINTS),
+            "save_hooks": {id(h) for h in hooks.SAVE_HOOKS}}
 
 
 def _entry_points():
@@ -105,15 +116,24 @@ def load(extra=()):
     DRIVERS.clear()
     SINKS.clear()
     EMBEDS.clear()
+    SCRIPT_FUNCTIONS.clear()
     from .sdk import builtin
 
     _register(builtin.plugin, "eingebaut")
     for ep in _entry_points():
         try:
+            before = _hook_keys()
             plugin = ep.load()
             if not isinstance(plugin, Plugin):
                 raise TypeError(f"{ep.value} ist kein builder.sdk.Plugin")
-            _register(plugin, f"Paket {ep.dist.name if ep.dist else ep.value}")
+            entry = _register(plugin, f"Paket {ep.dist.name if ep.dist else ep.value}")
+            after = _hook_keys()
+            for kind in ("blocks", "actions", "api"):  # über die Dekoratoren aus builder.sdk angemeldet
+                added = sorted(after[kind] - before[kind])
+                if added:
+                    entry.provides[kind] = added
+            if len(after["save_hooks"]) > len(before["save_hooks"]):
+                entry.provides["save_hooks"] = [str(len(after["save_hooks"]) - len(before["save_hooks"]))]
         except Exception as exc:  # ein kaputtes Plugin darf den Start nicht verhindern
             log.exception("Plugin %s konnte nicht geladen werden", ep.name)
             LOADED.append(Loaded(name=ep.name, source=ep.value, error=f"{type(exc).__name__}: {exc}"))

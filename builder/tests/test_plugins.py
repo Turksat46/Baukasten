@@ -492,3 +492,81 @@ class OidcTests(TestCase):
 
         names = claim_names({"groups": ["1111-aaaa", "2222-bbbb", "3333-cccc"]}, "groups")
         self.assertEqual(names, {"Controlling", "Lager", "3333-cccc"})
+
+
+class ScriptFunctionTests(PluginTestCase):
+    def setUp(self):
+        super().setUp()
+        from ..models import App
+
+        plugins.load(extra=[beispiel_plugin()])
+        self.app = App.objects.create(name="Planung", published=True)
+
+    def test_sandboxed_script_calls_plugin_function(self):
+        from ..scripting.python import run
+
+        result = run('print(plugin("kalenderwoche", "2026-11-29"))', self.app)
+        self.assertTrue(result.ok, result.error)
+        self.assertEqual(result.log, ["48"])
+
+    def test_unknown_function_is_a_clear_error(self):
+        from ..scripting.python import run
+
+        result = run('plugin("gibtsnicht")', self.app)
+        self.assertFalse(result.ok)
+        self.assertIn("gibtsnicht", result.error)
+
+    def test_automations_only_functions_are_refused_in_normal_scripts(self):
+        from ..scripting.python import Handler
+        from ..scripting.ops import OpsError
+        from ..sdk import ScriptFunction
+
+        plugins.load(extra=[Plugin(name="geheim", script_functions=[
+            ScriptFunction("erp_token", lambda app: "t", automations_only=True)])])
+        with self.assertRaises(OpsError):
+            Handler(self.app)("plugin.call", {"name": "erp_token"})
+        self.assertEqual(Handler(self.app, secrets=True)("plugin.call", {"name": "erp_token"}), "t")
+
+    def test_plugin_gets_the_app_of_the_script(self):
+        from ..scripting.python import Handler
+        from ..sdk import ScriptFunction
+
+        plugins.load(extra=[Plugin(name="x", script_functions=[ScriptFunction("wer", lambda app: app.slug)])])
+        self.assertEqual(Handler(self.app)("plugin.call", {"name": "wer"}), self.app.slug)
+
+
+class HookContributionTests(PluginTestCase):
+    def test_blocks_and_actions_from_entry_point_are_listed(self):
+        import importlib
+
+        from .. import hooks
+
+        for key in ("beispiel_hallo",):
+            hooks.CUSTOM_BLOCKS.pop(key, None)
+        hooks.ACTIONS.pop("beispiel_zaehlen", None)
+        sys.modules.pop("baukasten_beispiel", None)
+        sys.path.insert(0, str(BEISPIEL))
+        self.addCleanup(sys.path.remove, str(BEISPIEL))
+        ep = mock.Mock()
+        ep.name, ep.value = "beispiel", "baukasten_beispiel:plugin"
+        ep.dist.name = "baukasten-beispiel"
+        ep.load.side_effect = lambda: importlib.import_module("baukasten_beispiel").plugin
+        with mock.patch.object(plugins, "_entry_points", return_value=[ep]):
+            plugins.load()
+        entry = next(p for p in plugins.LOADED if p.name == "beispiel")
+        self.assertEqual(entry.provides["blocks"], ["beispiel_hallo"])
+        self.assertEqual(entry.provides["actions"], ["beispiel_zaehlen"])
+        self.assertIn("kalenderwoche", entry.provides["script_functions"])
+
+
+# Konformität: das eingebaute Plugin und das Beispiel-Plugin halten das SDK ein
+from ..sdk.builtin import plugin as _builtin_plugin  # noqa: E402
+from ..sdk.testing import PluginContract  # noqa: E402
+
+
+class BuiltinPluginContract(PluginContract):
+    plugin = _builtin_plugin
+
+
+class BeispielPluginContract(PluginContract):
+    plugin = beispiel_plugin()

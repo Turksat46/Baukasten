@@ -181,6 +181,11 @@ def secret(name):
     return _call("secret", name=str(name))
 
 
+def plugin(name, *args, **kwargs):
+    """Funktion eines Plugins (builder.sdk.ScriptFunction), ausgeführt im Baukasten, nicht im Skript."""
+    return _call("plugin.call", name=str(name), args=list(args), kwargs=dict(kwargs))
+
+
 class _Printer:
     def __init__(self, _getattr_=None):
         pass
@@ -247,6 +252,7 @@ def _globals(context):
         "_print_": _Printer,
         "app": App(app.get("name", ""), app.get("slug", ""), app.get("translations")),
         "ui": UI(),
+        "plugin": plugin,
         "http": Http(),
         "db": Db(),
         "message": message,
@@ -324,6 +330,7 @@ def _full_globals(context):
         "message": message,
         "token": token,
         "secret": secret,
+        "plugin": plugin,
         "event": context.get("event") or {},
         "params": context.get("params") or {},
         "ScriptError": ScriptError,

@@ -7,15 +7,21 @@ Beiträge:
   Arbeitsspeicher geladen.
 - EventSink „protokoll“: schreibt jedes Ereignis (Eintrag angelegt, App veröffentlicht …) ins Log;
   Vorlage für Kafka, MQTT oder einen Data Lake.
+- Skript-Funktion „kalenderwoche“: plugin("kalenderwoche", "2026-11-29") → 48 in Skripten.
+- Baustein „Hallo aus dem Plugin“ und Aktion „Einträge zählen“ über die Dekoratoren des SDK.
 """
 import csv
+import datetime
 import logging
 import sqlite3
 import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from builder.sdk import DataSourceDriver, EventSink, NotificationChannel, Plugin
+from django.utils.html import format_html
+
+from builder.sdk import (DataSourceDriver, EventSink, NotificationChannel, Plugin, ScriptFunction, action,
+                         block)
 
 log = logging.getLogger("baukasten.beispiel")
 
@@ -77,6 +83,25 @@ class LogSink(EventSink):
         log.info("EREIGNIS %s %s/%s %s", event["event"], event.get("app"), event.get("table"), event["id"])
 
 
+def kalenderwoche(app, datum):
+    """ISO-Kalenderwoche eines Datums (JJJJ-MM-TT)."""
+    return datetime.date.fromisoformat(str(datum)[:10]).isocalendar()[1]
+
+
+@block("beispiel_hallo", label="Hallo aus dem Plugin", icon="👋",
+       fields=[{"key": "name", "label": "Name", "type": "text", "default": "Welt"}])
+def hallo(request, app, props):
+    return format_html("<h3>Hallo {}!</h3><p>Dieser Baustein kommt aus dem Beispiel-Plugin.</p>",
+                       props.get("name") or "Welt")
+
+
+@action("beispiel_zaehlen", label="Einträge zählen (Beispiel-Plugin)")
+def zaehlen(request, app):
+    from builder.models import Record
+
+    return f"{Record.objects.filter(entity__app=app).count()} Einträge in „{app.name}“."
+
+
 plugin = Plugin(
     name="beispiel",
     version="1.0.0",
@@ -85,4 +110,5 @@ plugin = Plugin(
     channels=[LogChannel()],
     drivers=[CsvDriver()],
     sinks=[LogSink()],
+    script_functions=[ScriptFunction("kalenderwoche", kalenderwoche, "ISO-Kalenderwoche eines Datums")],
 )
