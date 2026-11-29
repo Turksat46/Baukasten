@@ -507,6 +507,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
+| | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
 | Scripts | Output | shows values, text or tables that a script sets |
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
@@ -795,6 +796,30 @@ therefore always up to date.
 
 The same section also shows the address of the app's [MCP server](#mcp-server-ai-agents-n8n)
 for AI agents. How the API works in detail is described in [Part 3](#api).
+
+### Events to other systems (webhooks)
+
+In the app's Designer under "Interface (API)", section "Events to other systems", a designer
+creates a **subscription**: an address, the events and optionally a table. The background
+service then sends JSON by POST for every event, retrying on errors (after 1, 5, 15, 60 …
+minutes, alert after eight attempts). This lets n8n, Power Automate or an ERP adapter react to
+changes without polling.
+
+| Event | when |
+|---|---|
+| `record.created`, `record.updated`, `record.deleted` | entry created, changed, deleted (through any channel) |
+| `app.published` | the app was published |
+| `script.failed` | a script of the app failed |
+
+```json
+{"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
+ "app": "stoerungen", "table": "meldungen", "record": {"id": 42, "data": {"titel": "Line 3 stopped"}}}
+```
+
+Every message carries `X-Baukasten-Signatur: sha256=<HMAC>` over the body, made with the
+subscription's secret (shown only when it is created). The receiver checks it before trusting
+the content. Target addresses must be listed in `HTTP_ALLOWED_HOSTS`. The event is created in
+the same transaction as the change; anything rolled back is never sent.
 
 ### Data from databases and Databricks
 
@@ -1146,6 +1171,53 @@ def stocktaking(request, app):
 `http_request(method, url, …)` from `builder.services`. Calls only go to hosts
 listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
 also applies to the block "Web request".
+
+### Plugins
+
+Plugins extend Baukasten without changing the core: Python packages of their own that register
+through an entry point and only use `builder.sdk` (background: ADR 0013). A plugin is worth it
+when users should operate a connection in the Designer. Flows between systems belong in the
+integration platform instead; they use the API, MCP and webhooks.
+
+| Interface | For | Example |
+|---|---|---|
+| `NotificationChannel` | alert channel (`ALERT_CHANNEL`) | Webex, ServiceNow incident, SMS |
+| `DataSourceDriver` | another kind of data source | Snowflake, Oracle, historian |
+| `EventSink` | receive events | Kafka, MQTT, data lake |
+| `EmbedProvider` | provider in the "Embed" block | Power BI with token, Grafana |
+| `ScriptFunction` | `plugin("name", …)` in scripts | read material master data from SAP |
+| `action`, `block`, `on_save`, `api` | actions, blocks, hooks, endpoints | as in the `extensions/` folder |
+
+```python
+# pyproject.toml:  [project.entry-points."baukasten.plugins"]  sap = "baukasten_sap:plugin"
+from builder.sdk import Plugin, ScriptFunction
+
+
+def material(app, number):
+    return {"number": number, "text": "…"}          # e.g. read from SAP
+
+
+plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
+                script_functions=[ScriptFunction("sap_material", material)])
+```
+
+A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
+image** through `requirements-plugins.in` (package from the internal package index, with a
+version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
+administrators see what is loaded, what it contributes and which plugins failed to load.
+
+**Checking:** plugin repositories run the SDK's conformance tests in their CI:
+
+```python
+from builder.sdk.testing import PluginContract
+import baukasten_sap
+
+class SapConformance(PluginContract):
+    plugin = baukasten_sap.plugin
+```
+
+Plugins are trusted code with all permissions of the application: only reviewed packages, and
+only through the lock file with checksums.
 
 ### API
 
@@ -1540,6 +1612,12 @@ Everything environment-specific comes from environment variables.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | sign-in via Keycloak, see below |
 | `OIDC_ONLY` | `1` hides the local sign-in |
 | `OIDC_GROUPS_CLAIM` | name of the claim with the groups, default `groups` |
+| `OIDC_PROVIDER` | `keycloak` (default), `entra` or `generic`, see [Sign-in via Keycloak](#sign-in-via-keycloak) |
+| `OIDC_AUTHORIZATION_ENDPOINT`, `OIDC_TOKEN_ENDPOINT`, `OIDC_USERINFO_ENDPOINT`, `OIDC_JWKS_ENDPOINT`, `OIDC_LOGOUT_ENDPOINT` | the provider's endpoints; required with `generic`, otherwise to override |
+| `OIDC_GROUP_MAP` | translate group IDs into names (Entra ID): `<id>=Name,<id2>=Name2` |
+| `EMBED_HOSTS` | https hosts the "Embed" block may show, comma-separated |
+| `CONNECTION_CHECK_MINUTES` | check connections this often, default 10, 0 = never |
+| `CONNECTION_SECRET_<NAME>` | secret for connections, `{secret:NAME}` in the settings |
 | `OIDC_DESIGNER_ROLE` | role for the Designer, default `baukasten-designer` |
 | `DATASOURCE_<NAME>` | a data source, see [Setting up data sources](#setting-up-data-sources) |
 | `SCRIPT_TIMEOUT` | timeout for Python scripts in seconds, default 10 |
@@ -1731,6 +1809,24 @@ additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 All designers can use all data sources. The results of saved queries can be seen
 by everyone who may use the app.
 
+### Connections
+
+Instead of `DATASOURCE_<NAME>`, data sources can also be set up under `/admin/` →
+**Connections**, without a restart. The type is a driver (built in or from a plugin); the form
+for the settings comes from the driver. **Never credentials in plain text:** the settings
+contain `{secret:LAGER}`, the value comes from `CONNECTION_SECRET_LAGER` (secret
+`baukasten-verbindungen`, template in `k8s/secret.example.yaml`). "Only for these apps" limits a
+connection to individual apps; other apps do not see it and cannot query it through scripts
+either.
+
+The background service checks active connections every `CONNECTION_CHECK_MINUTES` (default 10)
+and alerts on failure; the result appears in the list and under `/metrics` as
+`baukasten_connection_up`. For firewall and proxy requests, a command lists all targets:
+
+```
+python manage.py kommunikationsmatrix
+```
+
 ### Background work
 
 The **background service** `python manage.py hintergrund --dauerhaft` starts,
@@ -1792,6 +1888,16 @@ On the first login the user is created. Name, email, groups and the designer
 role are taken from Keycloak on **every** login; whoever loses the role there
 also loses it here on the next login. A local account with a password is never
 taken over by a Keycloak account of the same name.
+
+**Other providers.** `OIDC_PROVIDER=entra` for Microsoft Entra ID (issuer
+`https://login.microsoftonline.com/<tenant>/v2.0`, groups as object IDs, names through
+`OIDC_GROUP_MAP="<id>=Controlling,<id2>=Lager"`, designers through the app role
+`baukasten-designer` in the `roles` claim). For any other provider `OIDC_PROVIDER=generic`; the
+endpoints come from:
+
+```
+python manage.py oidc_endpunkte https://sso.example.com/realms/firma
+```
 
 ### Permissions
 
@@ -2028,8 +2134,9 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   send no e-mail, they are only shown in the Designer. The pod's network is not
   restricted. On Windows (development) there is no memory limit, and "Stop" ends
   the process immediately without cleanup.
-- **Data sources:** set up by operations through environment variables, not in
-  the Designer; all designers can use all sources. Mirrored tables do not
+- **Data sources:** set up by operations (environment variables or connections under
+  `/admin/`), not in the Designer; sources from the environment are open to all apps,
+  connections can be limited to apps. Mirrored tables do not
   trigger "after saving" scripts.
 - **Permissions** apply per app and per table, not per page, entry or field
   (public pages are the exception). Whoever may use an app sees all its pages.

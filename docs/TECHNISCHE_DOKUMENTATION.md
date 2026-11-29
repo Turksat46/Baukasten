@@ -907,6 +907,17 @@ Im Einzelnen:
 
 ---
 
+### Plugins, Verbindungen und Ereignisse
+
+| Modul | Aufgabe |
+|---|---|
+| `builder/sdk/` | öffentliche Schnittstelle für Plugins (`SDK_VERSION`), eingebautes Plugin (`builtin.py`), Konformitätstests (`testing.py`) |
+| `builder/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
+| `builder/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
+| `builder/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
+| `builder/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
+| `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
+
 ## 15. Entwicklung und Tests
 
 ```powershell
