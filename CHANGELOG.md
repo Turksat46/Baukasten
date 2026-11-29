@@ -150,6 +150,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
+  Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
+  Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.
+  `tools/devcontainer_pruefen.py` prüft in der CI, dass alle dort genannten Dateien existieren.
 - **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
   `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
   Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
@@ -159,6 +163,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
+  Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
+  `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
+  Abfragen unabhängig von der Zahl der Einträge.
 - Histogramm und Boxplot: Bei kleinen Bereichen (Messwerte 24,001–24,012 mm) hießen alle Klassen
   „24,00–24,00“. Die Nachkommastellen richten sich jetzt nach der Spannweite; ebenso bei der
   Kennzahl „Durchschnitt“ eines Kommazahlfelds.
