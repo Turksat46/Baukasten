@@ -6395,3 +6395,11 @@ msgstr "Half wide"
 #: builder/views.py
 msgid "Zwei Drittel breit"
 msgstr "Two thirds wide"
+
+#: builder/api.py
+msgid "Zu viele Anfragen mit diesem Schlüssel. Bitte kurz warten."
+msgstr "Too many requests with this key. Please wait a moment."
+
+#: builder/security.py
+msgid "Zu viele fehlgeschlagene Anmeldungen. Bitte in %(minutes)s Minuten erneut versuchen."
+msgstr "Too many failed sign-ins. Please try again in %(minutes)s minutes."

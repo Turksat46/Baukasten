@@ -1,0 +1,108 @@
+# OPTIONAL, aber für Produktion empfohlen: Netzwerkregeln für den Namespace des Baukastens.
+# Wirkt nur, wenn das Netzwerk-Plugin des Clusters NetworkPolicies durchsetzt (z. B. Calico, Cilium).
+#
+# Grundsatz: Alles ist verboten (default-deny), dann wird gezielt geöffnet. Besonders wichtig ist
+# der Worker: Automatisierungen sind echtes Python und erreichen sonst alles, was der Pod erreicht.
+#
+# VOR DEM EINSPIELEN ANPASSEN (alle Stellen mit „ANPASSEN“):
+#   - Namespace des Ingress-Controllers und des Monitorings
+#   - Adressbereiche von PostgreSQL, Proxy bzw. Identity-Provider und Datenquellen
+# Die Kommunikationsmatrix im Handbuch („Firmenproxy und eigene Zertifizierungsstelle“) listet,
+# wer wohin muss. Einspielen: kubectl -n baukasten apply -f k8s/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-default-deny
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# Namensauflösung für alle Pods
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-dns
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# Web: erreichbar nur vom Ingress-Controller und vom Monitoring (/metrics)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-web-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: baukasten
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx   # ANPASSEN
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring      # ANPASSEN
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+# Web, Worker und Migrations-Job: Datenbank, Redis und freigegebene Ziele nach außen
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-egress
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: ["baukasten", "baukasten-worker", "baukasten-migrate"]}
+  policyTypes: ["Egress"]
+  egress:
+    # PostgreSQL (betriebene Datenbank)
+    - to:
+        - ipBlock:
+            cidr: 10.20.30.0/24          # ANPASSEN: Adressbereich der PostgreSQL
+      ports:
+        - {protocol: TCP, port: 5432}
+    # Redis im selben Namespace (k8s/redis.yaml)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: baukasten-redis
+      ports:
+        - {protocol: TCP, port: 6379}
+    # Firmenproxy bzw. Identity-Provider, Datenquellen, Tableau, Teams (über den Proxy)
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.10/32           # ANPASSEN: Proxy
+        - ipBlock:
+            cidr: 10.0.1.0/24            # ANPASSEN: Keycloak / Datenquellen
+      ports:
+        - {protocol: TCP, port: 8080}    # ANPASSEN: Port des Proxys
+        - {protocol: TCP, port: 443}
+---
+# Redis: nur von Web und Worker
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-redis
+spec:
+  podSelector:
+    matchLabels:
+      app: baukasten-redis
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: ["baukasten", "baukasten-worker"]}
+      ports:
+        - {protocol: TCP, port: 6379}

@@ -1652,6 +1652,12 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
+| `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
+| `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
+| `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
+| `SECURE_HSTS_SECONDS` | HSTS duration, default 0, one year in the manifest |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP relay for alerts by e-mail (`EMAIL_TIMEOUT` in seconds, default 10) |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | corporate proxy for outgoing connections, see [Corporate proxy and own certificate authority](#corporate-proxy-and-own-certificate-authority) |
 | `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | certificate store for outgoing TLS connections; set to the system store in the image |
 | `LOG_LEVEL` | default `INFO` |
@@ -1760,12 +1766,14 @@ kubectl apply -f k8s/secret.yaml          (create from secret.example.yaml)
 kubectl apply -f k8s/migrate-job.yaml     (creates or updates tables)
 kubectl apply -f k8s/app.yaml
 kubectl apply -f k8s/worker.yaml          (background service, see below)
+kubectl apply -f k8s/networkpolicy.yaml   (network rules, adjust address ranges first)
 kubectl exec deploy/baukasten -- python manage.py createsuperuser
 ```
 
 First adjust image, host name and ingress class in the manifests. For every new
 version, roll out the migration job first, then the deployment. `/healthz`
-answers the probes. TLS and the redirect from http to https are handled by the
+shows that the process is alive, `/readyz` also checks the database connection (readiness
+probe). TLS and the redirect from http to https are handled by the
 ingress.
 
 ### Scaling and load
@@ -2065,7 +2073,21 @@ the Dockerfile).
 - **Public pages** are limited to `PUBLIC_RATE` requests per address and minute.
 - **Audit log:** who changed what when, per app, see [Audit log](#audit-log). Changes made
   directly in the database are not recorded.
-- **Not included:** a rate limit for the API (set it up at the ingress).
+- **Sign-in throttled:** after `LOGIN_MAX_FAILURES` (default 10) failed attempts per account
+  (five times as many per address), sign-in is locked for `LOGIN_LOCK_MINUTES` (15), even with
+  the right password; this applies to `/admin/` as well. With Keycloak and `OIDC_ONLY`,
+  Keycloak takes care of it.
+- **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
+- **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
+  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`
+  and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
+- **Sessions:** two weeks by default. `SESSION_HOURS=10` with `SESSION_SLIDING=true` signs
+  people out after ten hours without activity (as in the manifest).
+- **Kubernetes:** the manifests meet the Pod Security Standard "restricted" (no root,
+  read-only file system except `/tmp`, no Linux capabilities, seccomp);
+  `tools/manifeste_pruefen.py` checks this in CI. `k8s/networkpolicy.yaml` locks the namespace
+  down and only opens what is needed; above all, the worker should no longer reach the
+  network freely.
 
 ### Backup
 
@@ -2173,8 +2195,7 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   save last-write-wins without a warning.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
-- **API:** no rate limit, no sorting other than by `id`, filters only on
-  equality.
+- **API:** no sorting other than by `id`, filters only on equality.
 - **Tour:** whether someone has seen it is remembered by the browser, not by the
   server.
 - **Translation:** interface and handbook in German and English; app contents

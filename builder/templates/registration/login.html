@@ -52,7 +52,7 @@
       {% if not oidc_only %}
         {% if oidc_enabled %}<div class="login-or"><span>{% translate "oder mit lokalem Konto" %}</span></div>{% endif %}
         {% if form.non_field_errors %}
-          <div class="notice notice-danger" role="alert">{% translate "Benutzername oder Passwort stimmen nicht." %}</div>
+          <div class="notice notice-danger" role="alert">{% if form.throttled %}{{ form.non_field_errors.0 }}{% else %}{% translate "Benutzername oder Passwort stimmen nicht." %}{% endif %}</div>
         {% endif %}
         <form method="post" class="form">
           {% csrf_token %}
