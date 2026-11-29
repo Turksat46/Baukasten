@@ -112,8 +112,22 @@ def _origin(url):
     return f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme in ("http", "https") and parsed.netloc else ""
 
 
+def _embed_hosts():
+    """Hosts für den Baustein „Einbettung“ (EMBED_HOSTS und Einbettungs-Plugins), falls vorhanden."""
+    hosts = set(getattr(settings, "BAUKASTEN_EMBED_HOSTS", []) or [])
+    try:
+        from . import plugins
+
+        for provider in getattr(plugins, "EMBEDS", {}).values():
+            hosts.update(provider.hosts())
+    except Exception:  # noqa: BLE001 - ohne Plugins: nur EMBED_HOSTS
+        pass
+    return sorted(h for h in hosts if h)
+
+
 def content_security_policy(nonce):
     tableau = " ".join(f"https://{h}" for h in settings.BAUKASTEN_TABLEAU_HOSTS)
+    embeds = " ".join(f"https://{h}" for h in _embed_hosts())
     form_targets = " ".join(filter(None, [_origin(getattr(settings, "OIDC_ISSUER", ""))]))
     parts = [
         "default-src 'self'",
@@ -122,7 +136,7 @@ def content_security_policy(nonce):
         "img-src 'self' data: blob: https:",  # Baustein „Bild“ darf Bilder von https-Adressen zeigen
         "font-src 'self' data:",
         f"connect-src 'self' {tableau}".strip(),
-        f"frame-src 'self' {tableau}".strip(),
+        f"frame-src 'self' {tableau} {embeds}".strip(),
         "worker-src 'self' blob:",
         "manifest-src 'self'",
         "object-src 'none'",

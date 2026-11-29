@@ -79,6 +79,11 @@ class ContentSecurityPolicyTests(Base):
         self.assertIn("https://tableau.example.com", policy.split("script-src", 1)[1].split(";", 1)[0])
         self.assertIn("https://sso.example.com", policy.split("form-action", 1)[1].split(";", 1)[0])
 
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["app.powerbi.com"])
+    def test_embed_hosts_may_be_framed(self):
+        policy = self.client.get("/login/")["Content-Security-Policy"]
+        self.assertIn("https://app.powerbi.com", policy.split("frame-src", 1)[1].split(";", 1)[0])
+
     @override_settings(BAUKASTEN_CSP="report-only")
     def test_report_only(self):
         response = self.client.get("/login/")
