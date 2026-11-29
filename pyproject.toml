@@ -23,3 +23,11 @@ ignore = [
 # „# nosec Bxxx - Begründung“ direkt im Code.
 exclude_dirs = ["builder/tests", "builder/migrations", "staticfiles", ".venv"]
 
+[tool.coverage.run]
+source = ["builder", "config", "extensions"]
+omit = ["builder/tests/*", "builder/migrations/*", "*/management/commands/beispiel_*", "config/wsgi.py"]
+# Python-Skripte laufen in Kindprozessen; deren Abdeckung zählt nicht mit.
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = false
