@@ -399,3 +399,96 @@ class EventCostTests(PluginTestCase):
                 entity.records.create(data={"n": i})
         subscription_queries = [q for q in ctx.captured_queries if "builder_subscription" in q["sql"]]
         self.assertEqual(subscription_queries, [])
+
+
+class EmbedTests(PluginTestCase):
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth.models import User
+
+        from ..models import App
+
+        plugins.load()
+        self.app = App.objects.create(name="Kennzahlen", published=True)
+        self.user = User.objects.create_user("leser", password="x")
+
+    def _render(self, **props):
+        from django.contrib.sessions.backends.base import SessionBase
+        from django.test import RequestFactory
+
+        from ..blocks import make_block, render_block
+
+        request = RequestFactory().get(f"/a/{self.app.slug}/")
+        request.user, request.session = self.user, SessionBase()
+        return render_block(request, self.app, make_block("embed", **props))
+
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["app.powerbi.com"])
+    def test_allowed_https_host_is_embedded_in_sandbox(self):
+        html = self._render(url="https://app.powerbi.com/view?r=abc", title="Werk-KPI", height=480)
+        self.assertIn('src="https://app.powerbi.com/view?r=abc"', html)
+        self.assertIn("sandbox=", html)
+        self.assertIn("height: 480px", html)
+
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["app.powerbi.com"])
+    def test_other_hosts_and_http_are_refused(self):
+        self.assertIn("EMBED_HOSTS", self._render(url="https://evil.example.org/x"))
+        self.assertIn("EMBED_HOSTS", self._render(url="http://app.powerbi.com/x"))
+        self.assertNotIn("<iframe", self._render(url="javascript:alert(1)"))
+
+    def test_plugin_provider_appears_in_designer_options(self):
+        from django.utils.html import format_html
+
+        from ..blocks import REGISTRY
+        from ..sdk import EmbedProvider
+
+        class Grafana(EmbedProvider):
+            key, label = "grafana", "Grafana"
+
+            def allowed(self, url):
+                return url.startswith("https://grafana.example.com/")
+
+            def render(self, url, props, request):
+                return {"embed_html": format_html('<div class="grafana" data-src="{}"></div>', url)}
+
+        plugins.load(extra=[Plugin(name="grafana", embeds=[Grafana()])])
+        options = next(s for s in REGISTRY["embed"].fields if s["key"] == "provider")["options"]
+        self.assertIn(["grafana", "Grafana"], options)
+        html = self._render(provider="grafana", url="https://grafana.example.com/d/1")
+        self.assertIn('class="grafana"', html)
+
+
+class OidcTests(TestCase):
+    def test_keycloak_default(self):
+        from config.oidc import endpoints
+
+        e = endpoints("keycloak", "https://sso.example.com/realms/firma/", {})
+        self.assertEqual(e["authorization"], "https://sso.example.com/realms/firma/protocol/openid-connect/auth")
+        self.assertEqual(e["jwks"], "https://sso.example.com/realms/firma/protocol/openid-connect/certs")
+
+    def test_entra(self):
+        from config.oidc import endpoints
+
+        e = endpoints("entra", "https://login.microsoftonline.com/abc-tenant/v2.0", {})
+        self.assertEqual(e["authorization"], "https://login.microsoftonline.com/abc-tenant/oauth2/v2.0/authorize")
+        self.assertEqual(e["token"], "https://login.microsoftonline.com/abc-tenant/oauth2/v2.0/token")
+        self.assertEqual(e["jwks"], "https://login.microsoftonline.com/abc-tenant/discovery/v2.0/keys")
+
+    def test_generic_needs_endpoints_and_overrides_win(self):
+        from config.oidc import endpoints
+
+        with self.assertRaisesMessage(ValueError, "OIDC_AUTHORIZATION_ENDPOINT"):
+            endpoints("generic", "https://idp.example.com", {})
+        env = {"OIDC_AUTHORIZATION_ENDPOINT": "https://idp.example.com/a", "OIDC_TOKEN_ENDPOINT": "https://idp.example.com/t",
+               "OIDC_JWKS_ENDPOINT": "https://idp.example.com/k"}
+        self.assertEqual(endpoints("generic", "https://idp.example.com", env)["token"], "https://idp.example.com/t")
+        e = endpoints("keycloak", "https://sso.example.com/realms/x", {"OIDC_LOGOUT_ENDPOINT": "https://sso.example.com/bye"})
+        self.assertEqual(e["logout"], "https://sso.example.com/bye")
+        with self.assertRaises(ValueError):
+            endpoints("okta-unbekannt", "https://x", {})
+
+    @override_settings(OIDC_GROUP_MAP="1111-aaaa=Controlling, 2222-bbbb=Lager")
+    def test_entra_group_ids_become_names(self):
+        from ..auth import claim_names
+
+        names = claim_names({"groups": ["1111-aaaa", "2222-bbbb", "3333-cccc"]}, "groups")
+        self.assertEqual(names, {"Controlling", "Lager", "3333-cccc"})

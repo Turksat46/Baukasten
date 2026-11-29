@@ -1,4 +1,4 @@
-"""Anmeldung über Keycloak (OpenID Connect).
+"""Anmeldung über OpenID Connect: Keycloak, Microsoft Entra ID oder ein anderer Anbieter (config/oidc.py).
 
 Aktiv, sobald die Umgebungsvariablen OIDC_ISSUER, OIDC_CLIENT_ID und
 OIDC_CLIENT_SECRET gesetzt sind (siehe README). Nutzer werden beim ersten
@@ -28,10 +28,15 @@ def provider_logout(request):
 
 
 def claim_names(claims, key, prefix=""):
-    """Liest Gruppen- oder Rollennamen; Keycloak liefert Gruppen oft als Pfad („/Labor“)."""
+    """Liest Gruppen- oder Rollennamen; Keycloak liefert Gruppen oft als Pfad („/Labor“), Entra ID als
+    Objekt-ID (Namen über OIDC_GROUP_MAP)."""
+    from config.oidc import group_map
+
     values = claims.get(key) or []
     if isinstance(values, str):
         values = [values]
+    mapping = group_map(getattr(settings, "OIDC_GROUP_MAP", ""))
+    values = [mapping.get(str(v).strip(), v) for v in values]
     names = set()
     for v in values:
         if not v:

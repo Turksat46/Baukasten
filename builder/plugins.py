@@ -39,6 +39,7 @@ LOADED = []
 CHANNELS = {}
 DRIVERS = {}
 SINKS = {}
+EMBEDS = {}
 
 
 def _version_tuple(text):
@@ -81,6 +82,10 @@ def _register(plugin, source):
         if sink.key:
             SINKS[sink.key] = sink
             entry.provides.setdefault("sinks", []).append(sink.key)
+    for embed in plugin.embeds:
+        if embed.key:
+            EMBEDS[embed.key] = embed
+            entry.provides.setdefault("embeds", []).append(embed.key)
     LOADED.append(entry)
     return entry
 
@@ -99,6 +104,7 @@ def load(extra=()):
     CHANNELS.clear()
     DRIVERS.clear()
     SINKS.clear()
+    EMBEDS.clear()
     from .sdk import builtin
 
     _register(builtin.plugin, "eingebaut")
@@ -113,7 +119,20 @@ def load(extra=()):
             LOADED.append(Loaded(name=ep.name, source=ep.value, error=f"{type(exc).__name__}: {exc}"))
     for plugin in extra:
         _register(plugin, "Test")
+    _update_block_options()
     return LOADED
+
+
+def _update_block_options():
+    """Die Auswahl „Anbieter“ im Baustein „Einbettung“ folgt den geladenen EmbedProvidern."""
+    from .blocks import REGISTRY
+
+    block = REGISTRY.get("embed")
+    if block is None:
+        return
+    for spec in block.fields:
+        if spec["key"] == "provider":
+            spec["options"] = [[key, str(e.label or key)] for key, e in EMBEDS.items()]
 
 
 def channel_choices():

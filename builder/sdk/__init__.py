@@ -117,6 +117,29 @@ class EventSink:
         raise NotImplementedError
 
 
+class EmbedProvider:
+    """Einbettung fremder Dashboards und Seiten im Baustein „Einbettung“ (Power BI, Grafana, …).
+
+    allowed(url): darf diese Adresse eingebettet werden? Standard: https und Host in hosts().
+    render(url, props, request): {"embed_src": url} für ein iframe in einer Sandbox, oder
+    {"embed_html": <mit format_html erzeugtes HTML>} für eigene Einbettungen (z. B. mit Token)."""
+
+    key = ""
+    label = ""
+
+    def hosts(self):
+        return []
+
+    def allowed(self, url):
+        from urllib.parse import urlparse
+
+        parsed = urlparse(str(url or ""))
+        return parsed.scheme == "https" and parsed.hostname in set(self.hosts())
+
+    def render(self, url, props, request):
+        return {"embed_src": url}
+
+
 @dataclass
 class Plugin:
     """Was ein Plugin beisteuert. Alle Listen sind optional."""
@@ -128,10 +151,11 @@ class Plugin:
     channels: list = field(default_factory=list)
     drivers: list = field(default_factory=list)
     sinks: list = field(default_factory=list)
+    embeds: list = field(default_factory=list)
     # Hosts, die das Plugin selbst erreichen muss (zusätzlich zu denen seiner Verbindungen)
     hosts: list = field(default_factory=list)
     # Läuft das Plugin nur im Hintergrunddienst (Worker), nicht in den Web-Pods?
     worker_only: bool = False
 
 
-__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "EventSink", "NotificationChannel", "Plugin"]
+__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "EmbedProvider", "EventSink", "NotificationChannel", "Plugin"]

@@ -22,6 +22,7 @@
 
   // Symbole der Bausteine (Linienzeichnungen, 24er Raster)
   var ICONS = {
+    embed: "M4 5h16v14H4zM4 9h16M8 13l3 3-3 3M13 19h3",
     heading: "M5 6v12M12 6v12M5 12h7M16 11l3-2v9",
     text: "M5 7h14M5 12h14M5 17h9",
     notice: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.4v.2",

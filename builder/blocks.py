@@ -1216,6 +1216,7 @@ register("input", _("Eingabefeld"), "⌨️", [
 # Planung (Einsatzplanung, Wochenübersicht, Kanban) steht in einer eigenen Datei.
 from . import planning  # noqa: E402,F401  registriert die Planungs-Bausteine
 from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler, Aufklappbereich
+from . import embeds  # noqa: E402,F401  Einbettung über EmbedProvider (Plugins)
 from . import datascience  # noqa: E402,F401  Scatter, Boxplot, Heatmap, Spec-Chart
 from . import reports  # noqa: E402,F401  Berichte-Feed
 

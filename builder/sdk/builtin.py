@@ -11,7 +11,7 @@ from django.core.mail import send_mail
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from . import NotificationChannel, Plugin
+from . import EmbedProvider, NotificationChannel, Plugin
 
 
 def _host(url):
@@ -82,6 +82,16 @@ class ApiChannel(NotificationChannel):
         return _host(target)
 
 
+class IframeEmbed(EmbedProvider):
+    """Webseiten und Dashboards per iframe in einer Sandbox, nur von Hosts aus EMBED_HOSTS."""
+
+    key = "iframe"
+    label = gettext_lazy("Webseite oder Dashboard (iframe)")
+
+    def hosts(self):
+        return list(getattr(settings, "BAUKASTEN_EMBED_HOSTS", []))
+
+
 def _drivers():
     from ..datasources import BUILTIN_DRIVERS
 
@@ -93,4 +103,5 @@ plugin = Plugin(
     description="Eingebaute Fähigkeiten des Baukastens",
     channels=[TeamsChannel(), EmailChannel(), ApiChannel()],
     drivers=_drivers(),
+    embeds=[IframeEmbed()],
 )

@@ -6611,3 +6611,43 @@ msgstr "Only table (optional)"
 #: builder/templates/designer/_subscriptions.html
 msgid "alle Tabellen"
 msgstr "all tables"
+
+#: builder/embeds.py
+msgid "Adresse (https)"
+msgstr "Address (https)"
+
+#: builder/embeds.py
+msgid "Anbieter"
+msgstr "Provider"
+
+#: builder/embeds.py
+msgid "Bitte eine Adresse eintragen."
+msgstr "Please enter an address."
+
+#: builder/embeds.py
+msgid "Dashboard oder Seite eines anderen Systems einbetten (Power BI, Grafana …)"
+msgstr "Embed a dashboard or page from another system (Power BI, Grafana …)"
+
+#: builder/embeds.py
+msgid "Der Anbieter „%(key)s“ ist nicht geladen."
+msgstr "The provider “%(key)s” is not loaded."
+
+#: builder/embeds.py
+msgid "Diese Adresse darf nicht eingebettet werden. Der Betrieb gibt Hosts über EMBED_HOSTS frei (nur https)."
+msgstr "This address may not be embedded. Operations allows hosts via EMBED_HOSTS (https only)."
+
+#: builder/embeds.py
+msgid "Einbettung"
+msgstr "Embed"
+
+#: builder/embeds.py builder/sdk/builtin.py
+msgid "Webseite oder Dashboard (iframe)"
+msgstr "Web page or dashboard (iframe)"
+
+#: builder/embeds.py
+msgid "Überschrift (optional)"
+msgstr "Heading (optional)"
+
+#: builder/templates/builder/block.html
+msgid "In neuem Fenster öffnen"
+msgstr "Open in a new window"

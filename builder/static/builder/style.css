@@ -384,6 +384,7 @@ body:has(#coach.collapsed) main { padding-bottom: 6rem; }
 /* Tableau-Ansicht */
 .tableau-card tableau-viz { display: block; width: 100%; min-height: 200px; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); }
 .tableau-hint { margin: .5rem 0 0; }
+.embed-frame { display: block; width: 100%; border: 0; border-radius: var(--radius); background: var(--surface-2); }
 
 /* Karten und Seitenkacheln */
 .record-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .9rem; }

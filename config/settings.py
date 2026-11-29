@@ -160,6 +160,8 @@ OIDC_ONLY = OIDC_ENABLED and env_bool("OIDC_ONLY", False)  # lokale Anmeldung au
 OIDC_GROUPS_CLAIM = os.environ.get("OIDC_GROUPS_CLAIM", "groups")
 OIDC_GROUP_PREFIX = os.environ.get("OIDC_GROUP_PREFIX", "")
 OIDC_DESIGNER_ROLE = os.environ.get("OIDC_DESIGNER_ROLE", "baukasten-designer")
+# Entra ID liefert Gruppen als Objekt-IDs: „<id>=Controlling,<id2>=Lager“ macht daraus Namen
+OIDC_GROUP_MAP = os.environ.get("OIDC_GROUP_MAP", "")
 OIDC_VERIFY_SSL = _oidc_verify_ssl()
 if OIDC_ENABLED:
     INSTALLED_APPS.append("mozilla_django_oidc")
@@ -167,16 +169,23 @@ if OIDC_ENABLED:
         "builder.auth.KeycloakBackend",
         "django.contrib.auth.backends.ModelBackend",
     ]
-    _oidc = f"{OIDC_ISSUER}/protocol/openid-connect"
+    from .oidc import endpoints as _oidc_endpoints
+
+    # Vorlage keycloak (Standard), entra oder generic; einzelne Endpunkte per OIDC_*_ENDPOINT (config/oidc.py)
+    OIDC_PROVIDER = os.environ.get("OIDC_PROVIDER", "keycloak")
+    try:
+        _oidc = _oidc_endpoints(OIDC_PROVIDER, OIDC_ISSUER, os.environ)
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from exc
     OIDC_RP_CLIENT_ID = os.environ["OIDC_CLIENT_ID"]
     OIDC_RP_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "")
     if not OIDC_RP_CLIENT_SECRET and not DEBUG:
         raise ImproperlyConfigured("OIDC_CLIENT_SECRET fehlt bei eingeschaltetem OIDC.")
-    OIDC_OP_AUTHORIZATION_ENDPOINT = f"{_oidc}/auth"
-    OIDC_OP_TOKEN_ENDPOINT = f"{_oidc}/token"
-    OIDC_OP_USER_ENDPOINT = f"{_oidc}/userinfo"
-    OIDC_OP_JWKS_ENDPOINT = f"{_oidc}/certs"
-    OIDC_OP_LOGOUT_ENDPOINT = f"{_oidc}/logout"
+    OIDC_OP_AUTHORIZATION_ENDPOINT = _oidc["authorization"]
+    OIDC_OP_TOKEN_ENDPOINT = _oidc["token"]
+    OIDC_OP_USER_ENDPOINT = _oidc["user"]
+    OIDC_OP_JWKS_ENDPOINT = _oidc["jwks"]
+    OIDC_OP_LOGOUT_ENDPOINT = _oidc["logout"]
     OIDC_RP_SIGN_ALGO = "RS256"
     OIDC_RP_SCOPES = os.environ.get("OIDC_SCOPES", "openid email profile")
     OIDC_STORE_ID_TOKEN = True
@@ -244,6 +253,9 @@ if DEBUG and DEMO_DATASOURCE_FILE.exists():
 
 # Web-Requests aus Bausteinen und Erweiterungen dürfen nur diese Hosts erreichen.
 BAUKASTEN_HTTP_ALLOWED_HOSTS = env_list("HTTP_ALLOWED_HOSTS")
+
+# Baustein „Einbettung“: Webseiten und Dashboards (Power BI, Grafana …) nur von diesen https-Hosts
+BAUKASTEN_EMBED_HOSTS = env_list("EMBED_HOSTS")
 
 # Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/tableau.py und Handbuch „Tableau“)
 BAUKASTEN_TABLEAU_HOSTS = env_list("TABLEAU_HOSTS")
