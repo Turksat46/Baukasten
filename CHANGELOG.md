@@ -157,6 +157,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
+  Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
+  `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
+  Abfragen unabhängig von der Zahl der Einträge.
 - Histogramm und Boxplot: Bei kleinen Bereichen (Messwerte 24,001–24,012 mm) hießen alle Klassen
   „24,00–24,00“. Die Nachkommastellen richten sich jetzt nach der Spannweite; ebenso bei der
   Kennzahl „Durchschnitt“ eines Kommazahlfelds.
