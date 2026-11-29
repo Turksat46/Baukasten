@@ -286,8 +286,8 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 
 ## Stand
 
-Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). 325 automatische Tests laufen bei jeder Änderung
-in GitHub Actions gegen SQLite und PostgreSQL, dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
+Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). Alle automatischen Tests laufen bei jeder Änderung
+in GitHub Actions gegen SQLite und PostgreSQL (Zahl und Testabdeckung dort), dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
 Desktop mit PostgreSQL 16. Nicht getestet: ein echter Produktions-Cluster (Ingress,
 TLS), der vollständige Login gegen einen echten Keycloak und Verbindungen zu
 echten Datenbanken außer SQLite und PostgreSQL, auch nicht zu Databricks. Alle

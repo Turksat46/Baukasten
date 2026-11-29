@@ -63,6 +63,7 @@ At the end you find [Frequently asked questions](#frequently-asked-questions),
 | Inventar (inventory) | tables, forms, metrics, charts, data source, Python and JavaScript scripts | `python manage.py demo` |
 | Aufnahme-Einwilligung (recording consent) | a process across several people: create an event, send a link, agree or decline, evaluation; also for guests without an account | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz (shift planning) | scheduling staff into shifts by drag and drop, lines with priorities, confirmations when overbooking, week overview, Kanban board; a tasks page with filter bar, checklist, sliders and calendar | `python manage.py beispiel_einsatzplanung` |
+| Agenten-Berichte (agent reports) | reports from n8n agents, Teams workflows and Copilot with text, emojis, tables and charts in the report feed, see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) | `python manage.py beispiel_berichte` |
 | 20 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board. Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 The example apps are built in German. With [translations](#translating-an-app)
@@ -328,6 +329,7 @@ entry. The first field serves as the entry's name, for example in references.
 |---|---|---|
 | Text | single line | up to 500 characters |
 | Long text | multiple lines | |
+| Formatted text (HTML) | HTML or Markdown | bold, lists, tables, links, images; sanitised when saved, embedded images are stored by Baukasten itself. Lists show the beginning as text, the detail view and the report feed show it formatted |
 | Whole number | number without decimals | usable for sum and average |
 | Decimal number | number with decimals | usable for sum and average |
 | Date | date picker | usable for timeline and line chart |
@@ -484,17 +486,25 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Cards | the same entries as cards |
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
+| | CSV import | load entries from a CSV file into the table, with preview |
+| | Search box | quick search on a field, optionally jumping to a target page |
+| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
+| | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
-| | Sliders | one slider per entry that changes a number field right away (e.g. progress in %), with range and step |
+| | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
+| | Slider | one slider per entry that changes a number field right away (e.g. progress in %), with range and step |
 | Planning | Shift planning | assign entries (e.g. staff) to targets (e.g. shifts) by drag and drop, per day; with capacity, groups with priority and confirmations, see [Planning with drag and drop](#planning-with-drag-and-drop) |
 | | Week overview | assignments and capacity per target and day of a week, coloured by open, full, overbooked; a click opens the day’s planning |
 | | Kanban board | move entries between the values of a choice field (e.g. status) by drag and drop, optionally with a maximum per column |
 | | Calendar | monthly view by a date field, optionally with an end date (several days) and colour by a choice field; “+” creates an entry for that day |
 | | Checklist | tick a yes/no field, with progress; done items can be hidden |
-| Evaluation | Metric | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
+| | Gantt chart | entries as bars between start and end date over four weeks, optionally grouped and coloured |
+| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
+| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
 | | Progress | value relative to a target |
 | | Bar chart | count, sum or average per value of a field, as a ranking; optionally as Pareto with cumulative share |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
+| | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
 | | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band ($\pm 1\,\sigma$), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
 | | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson $r$ and $R^2$ |
@@ -795,6 +805,71 @@ therefore always up to date.
 
 The same section also shows the address of the app's [MCP server](#mcp-server-ai-agents-n8n)
 for AI agents. How the API works in detail is described in [Part 3](#api).
+
+### Reports from n8n, Teams and Copilot
+
+Agents in n8n, Teams workflows (Power Automate) or Copilot often write reports only
+into a Teams channel. Baukasten accepts **the same message** in addition and shows it
+in the **Report feed** block: searchable, filterable by agent and with charts, tables
+and emojis as in Teams.
+
+**Try it quickly:** `python manage.py beispiel_berichte --schluessel` creates the app
+"Agent reports" with sample reports and prints an API key with write permission (only
+this once).
+
+**Set it up yourself:**
+
+1. Create a table, e.g. "Reports", with the fields **Title** (text), **Agent** (text,
+   optional) and **Content** (formatted text (HTML)).
+2. Enable the table under "Interface (API)" and create a key with "May write".
+3. Add the **Report feed** block to a page and choose the field "Agent" as "Source".
+   A quick filter then appears for each agent.
+
+**Inbox:** `POST /api/v1/<app>/<table>/eingang/` with the key in the header
+`Authorization: Bearer bk_…`. The content goes into the first field of type
+"Formatted text", the heading into a field with the short name `titel` or `title`
+(otherwise into the first text field). If the sender sends no heading, the first
+heading of the content becomes the title, otherwise the beginning of the text. You fill
+other fields by their short name, as a JSON key or in the address
+(`…/eingang/?agent=Sales`).
+
+| Sender sends | Example | becomes |
+|---|---|---|
+| HTML (`Content-Type: text/html`) | `<h2>Weekly report 📈</h2><p><b>71</b> orders</p>` | HTML, sanitised |
+| Text or Markdown (`text/plain`) | `**71** orders ✅` | HTML |
+| Teams webhook (JSON) | `{"title": "…", "text": "<b>…</b>"}` | HTML; text without HTML counts as Markdown |
+| Adaptive Card (Teams workflows) | `{"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": {…}}]}` | text blocks, headings, facts as a table, images, tables, links |
+| MessageCard (old connectors) | `{"@type": "MessageCard", "sections": [{"facts": […]}]}` | sections, facts, images, links |
+| Graph message (Teams channel) | `{"body": {"contentType": "html", "content": "…"}, "hostedContents": […]}` | HTML with the images sent along |
+
+**In n8n:** next to the Teams node, add an "HTTP Request" node: method `POST`, the inbox
+address, under "Headers" `Authorization` with `Bearer bk_…`, as body the same HTML or
+JSON as for Teams. If you already have a webhook call to Teams, copy it and change only
+the address and the header.
+
+**Images and charts:** best sent **embedded**, as
+`<img src="data:image/png;base64,…">` (in n8n e.g. from the binary field of a chart
+node). Baukasten stores such images in the database and shows them under
+`/a/<app>/bild/…` only to people who may use the app (for apps with public pages also
+to guests). PNG, JPEG, GIF and WebP up to 5 MB per image are allowed; SVG is not taken
+over for security reasons. Images with an `https://` address stay links. They must be
+reachable for all viewers; image addresses from Teams itself need a Microsoft sign-in
+and therefore often do not appear. A message may be at most 10 MB.
+
+**Security:** formatted text is sanitised when saved and when shown: scripts, event
+attributes (`onclick` …), embedded third-party content and unsafe addresses are
+removed, as with [custom blocks](#custom-blocks).
+
+**Copilot:**
+
+- **Copilot Studio** can include the app's [MCP server](#mcp-server-ai-agents-n8n) as a
+  tool. The tool `create_<table>` creates a report; HTML or Markdown in the content
+  field is converted as with the inbox. With `list_<table>` Copilot reads existing
+  reports, e.g. for "Summarise this week's reports". A key without write permission
+  only allows reading.
+- **Microsoft 365 Copilot** (declarative agent with API plugin) and custom connectors
+  use the app's OpenAPI description (`/api/v1/<app>/openapi.json`); the inbox appears
+  there as `<table>_bericht_ablegen`.
 
 ### Data from databases and Databricks
 
@@ -1540,6 +1615,13 @@ Everything environment-specific comes from environment variables.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | sign-in via Keycloak, see below |
 | `OIDC_ONLY` | `1` hides the local sign-in |
 | `OIDC_GROUPS_CLAIM` | name of the claim with the groups, default `groups` |
+| `OIDC_SCOPES` | requested scopes, default `openid email profile` |
+| `OIDC_GROUP_PREFIX` | only take over groups with this prefix (the prefix is removed), default empty |
+| `OIDC_VERIFY_SSL` | verify the identity provider's certificate: `1` (default), `0` or path to a CA file |
+| `CACHE_BACKEND` | force the cache: `redis`, `database` or `memory`; by default it follows `REDIS_URL` and `DEBUG` |
+| `COOKIE_SECURE` | cookies only over HTTPS, default `true`; `false` only for local installations without TLS |
+| `SECURE_SSL_REDIRECT` | redirect http to https (otherwise the ingress does it), default `false` |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this long; default 0 (off) |
 | `OIDC_DESIGNER_ROLE` | role for the Designer, default `baukasten-designer` |
 | `DATASOURCE_<NAME>` | a data source, see [Setting up data sources](#setting-up-data-sources) |
 | `SCRIPT_TIMEOUT` | timeout for Python scripts in seconds, default 10 |
@@ -2006,7 +2088,8 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 
 ## Current limitations
 
-- **Tested** with SQLite: 205 automated tests and runs in the browser (Chrome),
+- **Tested** with SQLite and PostgreSQL: all automated tests (number and coverage in CI
+  under "Actions") and runs in the browser (Chrome),
   including Python and JavaScript scripts, live display and mirroring with a
   SQLite data source, and the Python library against a real server. With
   PostgreSQL (for Baukasten and as a data source) and gunicorn as in the
@@ -2024,17 +2107,16 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   JavaScript scripts need a current browser.
 - **Automations:** schedules are accurate to a few seconds. There is one worker
   pod; all scripts share its CPU and memory and one library environment (no
-  packages of their own per script). Secrets apply to all automations. Errors
-  send no e-mail, they are only shown in the Designer. The pod's network is not
+  packages of their own per script). Secrets apply to all automations. The Designer
+  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is not
   restricted. On Windows (development) there is no memory limit, and "Stop" ends
   the process immediately without cleanup.
 - **Data sources:** set up by operations through environment variables, not in
   the Designer; all designers can use all sources. Mirrored tables do not
   trigger "after saving" scripts.
-- **Permissions** apply per app and per table, not per page, entry or field
-  (public pages are the exception). Whoever may use an app sees all its pages.
-  In the Designer there is only "may edit the whole app", no permissions per
-  page or script. Custom blocks and presets apply to all designers.
+- **Permissions** apply per app, per table (read and change by group) and per
+  page (visibility by group), not per entry or field. In the Designer there is
+  only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
 - **Concurrent editing:** pages in the page designer check their version on save
   (`409 Conflict`) and warn before overwriting concurrent changes. Scripts still
   save last-write-wins without a warning.
