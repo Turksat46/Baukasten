@@ -103,6 +103,22 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Baustein „Einbettung“** für Power BI, Grafana und andere (`EMBED_HOSTS`).
 - **Anmeldung mit Microsoft Entra ID oder jedem OIDC-Anbieter:** `OIDC_PROVIDER=entra|generic`,
   `OIDC_*_ENDPOINT`, `OIDC_GROUP_MAP`, `python manage.py oidc_endpunkte`.
+- **Härtung für den Produktivbetrieb:**
+  - Anmeldung gedrosselt: nach `LOGIN_MAX_FAILURES` Fehlversuchen `LOGIN_LOCK_MINUTES` gesperrt (auch `/admin/`).
+  - Content-Security-Policy mit Nonce auf allen Seiten (`CSP=on|report-only|off`), Permissions-Policy.
+  - API: `API_RATE` Anfragen je Schlüssel und Minute, darüber `429`.
+  - Sitzungen: `SESSION_HOURS`, `SESSION_SLIDING` (Leerlauf-Abmeldung); SMTP über `EMAIL_*` einstellbar
+    (Alarme per E-Mail gingen bisher an `localhost`).
+  - Kubernetes: Pod Security Standard „restricted“ (Seccomp, schreibgeschütztes Dateisystem, `/tmp` als
+    `emptyDir`), Readiness über `/readyz`, Startup-Probe, HSTS und Sitzungsdauer in der ConfigMap,
+    Ingress mit Klasse, Größen- und Ratenbegrenzung; neue `k8s/networkpolicy.yaml`;
+    `tools/manifeste_pruefen.py` prüft die Manifeste in der CI.
+- **Firmenproxy und eigene Zertifizierungsstelle:** Stammzertifikate als `.crt` in `docker/ca/`
+  übernimmt das Image in den Systemspeicher; `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` und `PIP_CERT`
+  zeigen darauf. So baut das Image hinter einem Proxy mit TLS-Inspektion, und Keycloak, Datenquellen,
+  Alarmierung und Web-Requests vertrauen der Firmen-CA. Neu: `--build-arg PIP_INDEX_URL` für einen
+  internen Paketspiegel, Vorlagen für `HTTPS_PROXY`/`NO_PROXY` und eine CA aus einer ConfigMap in
+  `k8s/app.yaml`, Handbuch-Abschnitt mit Kommunikationsmatrix für Firewall- und Proxy-Anträge.
 - Seitenrechte: `Page.groups` (Migration 0023), `Page.user_can_view()` und `Page.visible_to()`.
   Geprüft beim Seitenaufruf, für Einzelbausteine (`/b/`), Baustein-Aktionen, Menü, Seitenlinks und
   Startseiten-Widgets; Bearbeiter der App sehen alles, öffentliche Seiten bleiben öffentlich.
@@ -157,6 +173,27 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
+  (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
+  umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
+  rendert Bausteine in Tests, und die **Baustein-Galerie** (`/designer/bausteine/galerie/`) zeigt jeden
+  Baustein mit Beispieldaten.
+- **Doku bleibt aktuell:** `python manage.py doku pruefen` (läuft auch als Test) prüft Handbücher und
+  Betriebshandbuch gegen den Code: Umgebungsvariablen, Kennzahlen, Bausteine, gleiche Gliederung von
+  Deutsch und Englisch, Verweise, überholte Grenzen. `doku aktualisieren` erzeugt die Bausteinzahl in
+  der README und die Baustein-Referenz der technischen Dokumentation. Die erste Prüfung fand
+  10 undokumentierte Einstellungen, fehlende Bausteine und zwei fehlende Handbuch-Abschnitte.
+- **Mehr als eine Person:** `docs/EINARBEITUNG.md` (Einarbeitung an einem Tag), Vorlage für Pull
+  Requests, `.github/CODEOWNERS` für Pflicht-Reviews, Rotation und Urlaubstest im Betriebshandbuch;
+  die CI verlangt zu Codeänderungen einen CHANGELOG-Eintrag (Label `keine-doku` zum Überspringen).
+- **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
+  Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
+  Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der
+  Python-Abhängigkeiten. Das Image enthält kein pip mehr.
+- **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
+  Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
+  Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.
+  `tools/devcontainer_pruefen.py` prüft in der CI, dass alle dort genannten Dateien existieren.
 - **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
   `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
   Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
@@ -166,6 +203,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
+  Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
+  `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
+  Abfragen unabhängig von der Zahl der Einträge.
 - Histogramm und Boxplot: Bei kleinen Bereichen (Messwerte 24,001–24,012 mm) hießen alle Klassen
   „24,00–24,00“. Die Nachkommastellen richten sich jetzt nach der Spannweite; ebenso bei der
   Kennzahl „Durchschnitt“ eines Kommazahlfelds.

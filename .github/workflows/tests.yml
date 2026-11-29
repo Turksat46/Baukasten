@@ -1,5 +1,6 @@
-# Prüft jede Änderung automatisch: Codeprüfung (ruff) und Lockdatei, Tests mit SQLite und
-# PostgreSQL, fehlende Migrationen, und ob das Docker-Image baut.
+# Prüft jede Änderung automatisch: Codeprüfung (ruff), Sicherheitsprüfung (bandit, pip-audit) und
+# Lockdatei, Tests mit SQLite und PostgreSQL (mit Testabdeckung), fehlende Migrationen, und ob das
+# Docker-Image baut; dazu Stückliste (SBOM) und Schwachstellen-Scan des Images (Trivy).
 # Ergebnis steht im Pull Request bzw. unter „Actions“.
 name: Tests
 
@@ -23,15 +24,32 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # für den CHANGELOG-Abgleich mit dem Ziel-Branch
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Werkzeuge installieren
-        run: pip install "ruff==0.17.6" "packaging>=24"
+        run: pip install "ruff==0.17.6" "packaging>=24" "pyyaml>=6"
       - name: ruff
         run: ruff check --output-format=github .
+      - name: Sicherheitsprüfung des Codes (bandit, ab „medium“)
+        run: |
+          pip install "bandit>=1.8"
+          bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium
+      - name: Bekannte Schwachstellen in den Abhängigkeiten (pip-audit)
+        run: |
+          pip install "pip-audit>=2.7"
+          pip-audit -r requirements.txt --require-hashes --disable-pip
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
+      - name: Kubernetes-Manifeste erfüllen „restricted“
+        run: python tools/manifeste_pruefen.py
+      - name: CHANGELOG-Eintrag zu Codeänderungen (Label „keine-doku“ zum Überspringen)
+        if: github.event_name == 'pull_request'
+        run: python tools/changelog_pruefen.py "origin/${{ github.base_ref }}"
+      - name: Dev Container verweist nur auf vorhandene Dateien
+        run: python tools/devcontainer_pruefen.py
 
   tests:
     # Der Name ohne deps muss so bleiben: Die Regeln für main verlangen genau diese Check-Namen.
@@ -91,7 +109,24 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: Tests
+        if: matrix.database != 'postgres'
         run: python manage.py test builder --noinput
+
+      # Testabdeckung einmal messen (PostgreSQL, Lockdatei); sinkt sie unter die Grenze, wird es rot.
+      - name: Tests mit Testabdeckung
+        if: matrix.database == 'postgres'
+        run: |
+          pip install "coverage>=7.6"
+          coverage run manage.py test builder --noinput
+          coverage report --fail-under="$(cat .coverage-grenze)"
+          coverage html -d abdeckung
+      - name: Bericht der Testabdeckung aufheben
+        if: matrix.database == 'postgres' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testabdeckung
+          path: abdeckung/
+          retention-days: 14
 
   docker:
     name: Docker-Image baut
@@ -111,3 +146,32 @@ jobs:
           done
           docker logs baukasten
           exit 1
+      - name: Stückliste (SBOM, CycloneDX) des Images
+        uses: anchore/sbom-action@v0
+        with:
+          image: baukasten:ci
+          format: cyclonedx-json
+          output-file: sbom-image.cdx.json
+          upload-artifact: false
+      - name: Stückliste aufheben
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom-image.cdx.json
+          retention-days: 90
+      # Kritische Lücken mit verfügbarer Korrektur machen den Build rot; HIGH wird nur gemeldet.
+      - name: Schwachstellen im Image (Trivy, kritisch)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: baukasten:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Schwachstellen im Image (Trivy, hoch, nur Bericht)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: baukasten:ci
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: "0"

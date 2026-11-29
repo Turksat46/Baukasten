@@ -43,7 +43,7 @@
   <tr>
     <td width="33%" valign="top">
       <h3>🧱 Bauen statt programmieren</h3>
-      Tabellen festlegen, Seite aus 45 Bausteinen zusammenschieben, veröffentlichen.
+      Tabellen festlegen, Seite aus <!-- auto:anzahl-bausteine -->46<!-- /auto:anzahl-bausteine --> Bausteinen zusammenschieben, veröffentlichen.
       Aus jeder Tabelle wird per Klick eine fertige Seite mit Liste, Suche und Formular.
     </td>
     <td width="33%" valign="top">
@@ -191,7 +191,7 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 
 - **Daten → fertige App:** Tabellen und Felder festlegen (inklusive **berechneter Formelspalten** wie `preis * menge`), daraus entsteht per
   Klick eine Seite mit Liste, Suche, Anlegen, Bearbeiten und Löschen.
-- **Seiten-Designer:** 45 Bausteine per Drag-and-drop, Tastatursteuerung und Überschreib-Schutz (`409 Conflict`), mit Vorschau auf echten
+- **Seiten-Designer:** <!-- auto:anzahl-bausteine -->46<!-- /auto:anzahl-bausteine --> Bausteine per Drag-and-drop, Tastatursteuerung und Überschreib-Schutz (`409 Conflict`), mit Vorschau auf echten
   Daten: Listen, Karten, Formulare, Kennzahlen, Diagramme, Verlauf, Export, Eingabefelder mit Schiebereglern, Filterleiste,
   Cross-Filtering per Klick, Kalender, Checkliste, Einsatzplanung per Drag-and-drop, Wochenübersicht, Kanban …
 - **Startseite mit persönlichen Widgets:** Kennzahlen, Diagramme, Abfragen und eigene Bausteine aus beliebigen Apps auf der eigenen Startseite anpinnen („Meine Widgets“).
@@ -286,8 +286,8 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 
 ## Stand
 
-Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). 325 automatische Tests laufen bei jeder Änderung
-in GitHub Actions gegen SQLite und PostgreSQL, dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
+Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). Alle automatischen Tests laufen bei jeder Änderung
+in GitHub Actions gegen SQLite und PostgreSQL (Zahl und Testabdeckung dort), dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
 Desktop mit PostgreSQL 16. Nicht getestet: ein echter Produktions-Cluster (Ingress,
 TLS), der vollständige Login gegen einen echten Keycloak und Verbindungen zu
 echten Datenbanken außer SQLite und PostgreSQL, auch nicht zu Databricks. Alle

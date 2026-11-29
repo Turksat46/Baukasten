@@ -24,6 +24,7 @@
 13. [Konfiguration (Umgebungsvariablen)](#13-konfiguration-umgebungsvariablen)
 14. [Sicherheit](#14-sicherheit)
 15. [Entwicklung und Tests](#15-entwicklung-und-tests)
+- [Anhang: Baustein-Referenz](#anhang-baustein-referenz) (erzeugt)
 
 ---
 
@@ -976,3 +977,61 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
 
 *Siehe auch:* [HANDBUCH.md](HANDBUCH.md) · [HANDBOOK.en.md](HANDBOOK.en.md) ·
 [README](../README.md)
+
+## Anhang: Baustein-Referenz
+
+Erzeugt aus `REGISTRY` in `builder/blocks.py` mit `python manage.py doku aktualisieren`; nicht von
+Hand ändern. Die Spalte „Einstellungen“ nennt die Schlüssel in `props`, die gespeicherte Seiten
+verwenden (siehe `builder/bausteinvertrag.json`). „Interaktiv“: Der Baustein nimmt Aktionen über
+`/a/<app>/p/<seite>/b/<baustein>/aktion/` an.
+
+<!-- auto:baustein-referenz -->
+| Schlüssel | Baustein | Gruppe | Einstellungen | Interaktiv |
+|---|---|---|---|---|
+| `embed` | Einbettung | Anbindung | `title`, `provider`, `url`, `height` |  |
+| `http` | Web-Request | Anbindung | `label`, `url`, `path`, `max_rows` |  |
+| `query` | Datenbank-Abfrage | Anbindung | `query`, `title`, `max_rows`, `show_time` |  |
+| `tableau` | Tableau-Ansicht | Anbindung | `label`, `url`, `height`, `toolbar`, `hide_tabs`, `filters`, `selection_map` |  |
+| `boxplot` | Boxplot & Verteilung | Auswertung | `title`, `entity`, `query`, `field`, `group_field`, `show_outliers`, `where` |  |
+| `chart` | Balkendiagramm | Auswertung | `label`, `entity`, `field`, `agg`, `value_field`, `pareto`, `where` |  |
+| `donut` | Kreisdiagramm | Auswertung | `label`, `entity`, `field`, `where` |  |
+| `heatmap` | Heatmap & Korrelation | Auswertung | `title`, `entity`, `query`, `mode`, `row_field`, `col_field`, `agg`, `value_field`, `where` |  |
+| `histogram` | Histogramm & Drift | Auswertung | `title`, `entity`, `query`, `field`, `bins`, `group_field`, `where` |  |
+| `line` | Liniendiagramm | Auswertung | `label`, `entity`, `date_field`, `aggregate`, `field`, `period`, `count`, `unit`, `show_band`, `threshold`, `threshold_low`, `where` |  |
+| `pivot` | Kreuztabelle | Auswertung | `title`, `entity`, `row_field`, `col_field`, `agg`, `value_field`, `show_totals`, `where` |  |
+| `progress` | Fortschritt | Auswertung | `label`, `entity`, `aggregate`, `field`, `target`, `unit`, `where` |  |
+| `scatter` | Streudiagramm | Auswertung | `title`, `entity`, `query`, `x_field`, `y_field`, `color_field`, `size_field`, `label_field`, `trendline`, `where` |  |
+| `spec_chart` | Spec-Chart (Vega-Lite) | Auswertung | `title`, `entity`, `query`, `spec` |  |
+| `stat` | Kennzahl | Auswertung | `label`, `entity`, `aggregate`, `field`, `unit`, `direction`, `warn_at`, `alarm_at`, `compare_field`, `compare_days`, `where` |  |
+| `timeline` | Verlauf | Auswertung | `label`, `entity`, `field`, `months`, `where` |  |
+| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `where` |  |
+| `csv_import` | CSV-Import | Daten | `entity`, `label` |  |
+| `detail` | Detailansicht | Daten | `title`, `entity`, `param`, `show_actions` |  |
+| `export` | CSV-Export | Daten | `entity`, `label` |  |
+| `filter` | Filterleiste | Daten | `entity`, `field`, `field2`, `field3`, `field4` |  |
+| `form` | Formular | Daten | `entity`, `submit_label` |  |
+| `related_list` | Unterliste | Daten | `title`, `entity`, `ref_field`, `param`, `show_add` |  |
+| `report_feed` | Berichte-Feed | Daten | `title`, `entity`, `field`, `title_field`, `source_field`, `page_size`, `where` |  |
+| `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
+| `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
+| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |
+| `details` | Aufklappbereich | Inhalt | `title`, `text`, `open` |  |
+| `greeting` | Begrüßung | Inhalt | `text` |  |
+| `heading` | Überschrift | Inhalt | `text`, `subtitle`, `level` |  |
+| `image` | Bild | Inhalt | `url`, `alt`, `caption` |  |
+| `notice` | Hinweis | Inhalt | `title`, `text`, `tone` |  |
+| `text` | Text | Inhalt | `text` |  |
+| `divider` | Trennlinie | Layout | – |  |
+| `spacer` | Abstand | Layout | `size` |  |
+| `button` | Button | Navigation | `label`, `target`, `page`, `url`, `script`, `action`, `style`, `align` |  |
+| `pagelinks` | Seitenkacheln | Navigation | `title` |  |
+| `assign` | Einsatzplanung | Planung | `title`, `source`, `source_label`, `source_info`, `source_active`, `target`, `capacity_field`, `group_field`, `priority_field`, `link`, `link_source`, `link_target`, `link_date`, `overbook`, `double_check`, `priority_check` | ja |
+| `calendar` | Kalender | Planung | `title`, `entity`, `date_field`, `end_field`, `label_field`, `color_field`, `create_links`, `where` |  |
+| `checklist` | Checkliste | Planung | `title`, `entity`, `field`, `label_field`, `detail`, `hide_done`, `where` | ja |
+| `gantt` | Zeitstrahl | Planung | `title`, `entity`, `start_field`, `end_field`, `label_field`, `group_field`, `color_field`, `where` |  |
+| `kanban` | Kanban-Board | Planung | `title`, `entity`, `field`, `detail`, `limit`, `where` | ja |
+| `stepper` | Status-Leiste | Planung | `title`, `entity`, `field`, `param` | ja |
+| `weekplan` | Wochenübersicht | Planung | `title`, `source`, `target`, `capacity_field`, `group_field`, `priority_field`, `link`, `link_source`, `link_target`, `link_date`, `show_names`, `weekdays_only`, `page` |  |
+| `input` | Eingabefeld | Skripte | `label`, `param`, `kind`, `required`, `placeholder`, `min`, `max`, `step`, `options` |  |
+| `output` | Ausgabe | Skripte | `label`, `unit`, `text` |  |
+<!-- /auto:baustein-referenz -->

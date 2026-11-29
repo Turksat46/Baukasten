@@ -47,7 +47,6 @@
     assign: "M7 8a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM3 13c.8-2 2.3-3 4-3s3.2 1 4 3M13 6h8v14h-8zM13 11h8M13 16h8",
     weekplan: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h2M14 13h2M8 17h2M14 17h2",
     kanban: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z",
-    details: "M4 5h16v5H4zM9 7.5l1.5 1 1.5-1M4 13h16M4 17h11",
     filter: "M4 5h16l-6 7v6l-4 2v-8z",
     calendar: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z",
     checklist: "M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 7h8M12 13h8M12 19h8",
@@ -86,13 +85,17 @@
     return node;
   }
 
+  // Symbole von Bausteinen aus builder/bausteine/<name>/ (register(..., svg=...))
+  var BLOCK_SVGS = {};
+  (cfg.blocks || []).forEach(function (b) { if (b.svg) BLOCK_SVGS[b.key] = b.svg; });
+
   function icon(typeKey) {
     var svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("class", "bicon");
     svg.setAttribute("aria-hidden", "true");
     var path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", ICONS[typeKey] || ICONS.custom);
+    path.setAttribute("d", ICONS[typeKey] || BLOCK_SVGS[typeKey] || ICONS.custom);
     svg.appendChild(path);
     return svg;
   }

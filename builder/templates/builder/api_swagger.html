@@ -22,7 +22,7 @@
 <body>
   <div id="swagger"></div>
   <script src="{% static 'builder/swagger/swagger-ui-bundle.js' %}"></script>
-  <script>
+  <script nonce="{{ request.csp_nonce }}">
     window.ui = SwaggerUIBundle({
       url: "{{ spec_url|escapejs }}",
       dom_id: "#swagger",

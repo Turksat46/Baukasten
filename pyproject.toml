@@ -17,3 +17,17 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Der Kindprozess erweitert sys.path, bevor er RestrictedPython importieren kann.
 "builder/scripting/child.py" = ["E402"]
+
+[tool.bandit]
+# Sicherheitsprüfung in der CI (Schweregrad ab „medium“). Geprüfte Ausnahmen stehen als
+# „# nosec Bxxx - Begründung“ direkt im Code.
+exclude_dirs = ["builder/tests", "builder/migrations", "staticfiles", ".venv"]
+
+[tool.coverage.run]
+source = ["builder", "config", "extensions"]
+omit = ["builder/tests/*", "builder/migrations/*", "*/management/commands/beispiel_*", "config/wsgi.py"]
+# Python-Skripte laufen in Kindprozessen; deren Abdeckung zählt nicht mit.
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = false

@@ -11,6 +11,9 @@
 {% elif error %}
   <div class="block-error">{{ error }}</div>
 
+{% elif block_template %}
+  {% include block_template %}
+
 {% elif type == "heading" %}
   <div class="heading-block heading-{{ p.level }}">
     {% if p.level == "1" %}<h1 data-slot="text">{{ p.text }}</h1>{% elif p.level == "3" %}<h3 data-slot="text">{{ p.text }}</h3>{% else %}<h2 data-slot="text">{{ p.text }}</h2>{% endif %}
@@ -357,12 +360,6 @@
       <p class="empty">{% translate "Die Abfrage liefert keine Zeilen." %}</p>
     {% endif %}
   </section>
-
-{% elif type == "details" %}
-  <details class="card details-block"{% if p.open %} open{% endif %}>
-    <summary data-slot="title">{{ p.title }}</summary>
-    <p class="text-block" data-slot="text">{{ p.text|linebreaksbr }}</p>
-  </details>
 
 {% elif type == "filter" %}
   {% include "builder/blocks/filter.html" %}

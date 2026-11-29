@@ -705,6 +705,14 @@ def custom_blocks(request):
 
 
 @designer_required
+def block_gallery(request):
+    """Alle Bausteine mit Beispieldaten (builder/galerie.py); nichts wird gespeichert."""
+    from .galerie import gallery
+
+    return render(request, "designer/galerie.html", {"groups": gallery(request)})
+
+
+@designer_required
 def custom_block_edit(request, pk=None):
     block = get_object_or_404(CustomBlock, pk=pk, kind=CustomBlock.HTML) if pk else None
     form = CustomBlockForm(request.POST or None, instance=block)

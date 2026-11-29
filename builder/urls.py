@@ -58,6 +58,7 @@ urlpatterns = [
     path("designer/einfuehrung/ende/", designer.tutorial_stop, name="tutorial_stop"),
     path("designer/bausteine/", designer.custom_blocks, name="designer_blocks"),
     path("designer/bausteine/neu/", designer.custom_block_edit, name="designer_block_new"),
+    path("designer/bausteine/galerie/", designer.block_gallery, name="designer_block_gallery"),
     path("designer/bausteine/vorschau/", designer.custom_block_preview, name="designer_block_preview"),
     path("designer/bausteine/vorlage/", designer.preset_save, name="designer_preset_save"),
     path("designer/bausteine/<int:pk>/", designer.custom_block_edit, name="designer_block_edit"),

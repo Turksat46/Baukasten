@@ -365,7 +365,7 @@ def main_full(context):
         _finish(ok=False, error=f"SyntaxError: {exc.msg}", line=exc.lineno)
         return
     try:
-        exec(code, glob)
+        exec(code, glob)  # Automatisierung: echtes Python im Worker (ADR 0004)  # nosec B102
     except Stopped:
         sys.stdout.flush()
         _finish(ok=False, stopped=True, error="Gestoppt.")
@@ -409,7 +409,7 @@ def main():
         return
     glob = _globals(context)
     try:
-        exec(code, glob)
+        exec(code, glob)  # mit RestrictedPython übersetzt (ADR 0002)  # nosec B102
     except ScriptError as exc:
         _finish(ok=False, error=str(exc), line=_line_of(exc), record=glob.get("record"))
         return

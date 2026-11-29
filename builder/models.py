@@ -198,9 +198,21 @@ class Entity(models.Model):
     def __str__(self):
         return self.name
 
+    def label_key(self):
+        """Schlüssel des Feldes, das einen Eintrag benennt (das erste Feld), oder None.
+
+        Je Objekt zwischengespeichert: Einträge aus ``entity.records`` teilen sich dieses Objekt,
+        so kostet das Benennen vieler Einträge eine Abfrage statt einer je Eintrag. Mit
+        ``prefetch_related("fields")`` kostet es keine."""
+        if not hasattr(self, "_label_key"):
+            first = next(iter(self.fields.all()), None)
+            self._label_key = first.key if first else None
+        return self._label_key
+
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = unique_slug(self.app.entities, slugify(self.name) or "tabelle")
+        self.__dict__.pop("_label_key", None)
         super().save(*args, **kwargs)
 
     def _in_groups(self, user, relation):
@@ -288,6 +300,11 @@ class Field(models.Model):
             last = self.entity.fields.order_by("-order").first()
             self.order = (last.order + 1) if last else 1
         super().save(*args, **kwargs)
+        self.entity.__dict__.pop("_label_key", None)
+
+    def delete(self, *args, **kwargs):
+        self.entity.__dict__.pop("_label_key", None)
+        return super().delete(*args, **kwargs)
 
     def choice_list(self):
         return [c.strip() for c in self.choices.splitlines() if c.strip()]
@@ -308,8 +325,8 @@ class Record(models.Model):
         ordering = ["-id"]
 
     def __str__(self):
-        first = self.entity.fields.first()
-        value = self.data.get(first.key) if first else None
+        key = self.entity.label_key()
+        value = self.data.get(key) if key else None
         return str(value) if value not in (None, "") else f"#{self.pk}"
 
     def save(self, *args, **kwargs):
