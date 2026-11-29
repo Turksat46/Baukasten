@@ -149,3 +149,100 @@ class DriverTests(PluginTestCase):
                 datasources.run("listen", "DELETE FROM teile")
             kinds = {s["name"]: s["kind"] for s in datasources.describe_sources()}
             self.assertEqual(kinds["listen"], "CSV-Ordner (Beispiel-Plugin)")
+
+
+class ConnectionTests(PluginTestCase):
+    def setUp(self):
+        super().setUp()
+        import tempfile
+
+        from django.contrib.auth.models import User
+
+        from ..models import App, Connection
+
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, self.folder)
+        (self.folder / "teile.csv").write_text("nr,name\nA1,Schraube\n", encoding="utf-8")
+        plugins.load(extra=[beispiel_plugin()])
+        self.lager = App.objects.create(name="Lager", published=True)
+        self.andere = App.objects.create(name="Andere", published=True)
+        self.conn = Connection.objects.create(name="listen", type="csv", settings={"ordner": str(self.folder)})
+        self.chef = User.objects.create_superuser("chef", password="x")
+
+    def test_connection_is_a_datasource_for_all_apps(self):
+        from .. import datasources
+
+        self.assertIn("listen", datasources.sources(self.andere))
+        rows = datasources.run("listen", "SELECT name FROM teile", app=self.lager)["rows"]
+        self.assertEqual(len(rows), 1)
+
+    def test_restricted_to_selected_apps(self):
+        from .. import datasources
+        from ..models import DataQuery
+
+        self.conn.apps.add(self.lager)
+        self.assertIn("listen", datasources.sources(self.lager))
+        self.assertNotIn("listen", datasources.sources(self.andere))
+        with self.assertRaises(datasources.QueryError):
+            datasources.run("listen", "SELECT 1", app=self.andere)
+        query = DataQuery.objects.create(app=self.andere, name="Teile", source="listen", sql="SELECT * FROM teile")
+        with self.assertRaisesMessage(datasources.QueryError, "für diese App nicht eingerichtet"):
+            datasources.run_saved(query)
+        names = [s["name"] for s in datasources.describe_sources(self.andere)]
+        self.assertNotIn("listen", names)
+
+    def test_secrets_come_from_environment_and_never_show(self):
+        from .. import connections
+
+        self.conn.settings = {"ordner": str(self.folder) + "{secret:SUFFIX}"}
+        self.conn.save()
+        with mock.patch.dict("os.environ", {"CONNECTION_SECRET_SUFFIX": "/gibtsnicht-geheim"}):
+            self.assertFalse(connections.check(self.conn))
+            self.assertNotIn("geheim", self.conn.last_check_message)
+        with self.assertRaisesMessage(connections.ConnectionError, "CONNECTION_SECRET_SUFFIX"):
+            connections.url_of(self.conn)
+
+    def test_check_records_result_and_metrics(self):
+        from .. import connections, metrics
+
+        self.assertTrue(connections.check(self.conn))
+        self.conn.refresh_from_db()
+        self.assertTrue(self.conn.last_check_ok)
+        self.assertIn('baukasten_connection_up{name="listen"} 1', metrics.collect())
+
+    def test_worker_checks_and_alerts(self):
+        from ..models import Connection
+        from ..scripting import worker
+
+        Connection.objects.create(name="kaputt", type="csv", settings={"ordner": "/gibt/es/nicht"})
+        with mock.patch("builder.alerts.notify_failure") as notify:
+            worker._check_connections()
+        self.assertEqual(notify.call_count, 1)
+        self.assertEqual(notify.call_args.kwargs["source"], "connection")
+
+    def test_admin_form_comes_from_driver_schema(self):
+        self.client.force_login(self.chef)
+        response = self.client.get(f"/admin/builder/connection/{self.conn.pk}/change/")
+        self.assertContains(response, 'name="s_ordner"')
+        self.assertContains(response, "Ordner mit CSV-Dateien")
+        response = self.client.post(f"/admin/builder/connection/{self.conn.pk}/change/", {
+            "name": "listen", "kind": "datenquelle", "type": "csv", "description": "", "active": "on",
+            "s_ordner": "/neu/ordner",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.conn.refresh_from_db()
+        self.assertEqual(self.conn.settings, {"ordner": "/neu/ordner"})
+
+    def test_communication_matrix_lists_hosts_without_secrets(self):
+        import io
+
+        from django.core.management import call_command
+
+        out = io.StringIO()
+        with self.settings(BAUKASTEN_DATASOURCES={"dwh": "postgresql://leser:geheim@db.example.com:5432/x"},
+                           BAUKASTEN_HTTP_ALLOWED_HOSTS=["api.example.com"]):
+            call_command("kommunikationsmatrix", stdout=out)
+        text = out.getvalue()
+        self.assertIn("| web, worker | db.example.com | 5432 | Datenquelle dwh (Umgebung) |", text)
+        self.assertIn("api.example.com", text)
+        self.assertNotIn("geheim", text)

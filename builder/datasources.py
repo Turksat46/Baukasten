@@ -115,12 +115,29 @@ def slot(source, hold_seconds, wait=None):
             cache.delete(key)
 
 
-def sources():
-    """Eingerichtete Quellen: Name -> Adresse (ohne Zugangsdaten nach außen geben!)."""
-    return dict(getattr(settings, "BAUKASTEN_DATASOURCES", {}))
+def sources(app=None, all_apps=False):
+    """Eingerichtete Quellen: Name -> Adresse (ohne Zugangsdaten nach außen geben!).
+
+    Aus der Umgebung (DATASOURCE_<NAME>, für alle Apps) und aus Verbindungen unter /admin/
+    (builder/connections.py), dort ggf. nur für ausgewählte Apps. all_apps=True: alle, z. B. für
+    den Betrieb."""
+    result = dict(getattr(settings, "BAUKASTEN_DATASOURCES", {}))
+    from . import connections
+
+    try:
+        for conn in connections.datasource_connections():
+            if conn.name in result or not (all_apps or connections.allowed(conn, app)):
+                continue
+            try:
+                result[conn.name] = connections.url_of(conn)
+            except connections.ConnectionError:
+                result[conn.name] = f"{conn.type}://"  # unvollständig: Abfragen melden den Fehler
+    except Exception:  # noqa: BLE001 - z. B. Tabelle vor der ersten Migration
+        pass
+    return result
 
 
-def describe_sources():
+def describe_sources(app=None, all_apps=False):
     from . import plugins
 
     def kind(url):
@@ -128,7 +145,7 @@ def describe_sources():
         driver = plugins.DRIVERS.get(scheme)
         return str(driver.label) if driver else KINDS.get(scheme, scheme)
 
-    return [{"name": name, "kind": kind(url)} for name, url in sorted(sources().items())]
+    return [{"name": name, "kind": kind(url)} for name, url in sorted(sources(app, all_apps).items())]
 
 
 # ---------- SQL prüfen und Parameter umsetzen ----------
@@ -399,13 +416,15 @@ def _clean_message(exc, url):
     return message
 
 
-def run(source, sql, params=None, limit=LIVE_LIMIT, timeout=None, wait=None):
+def run(source, sql, params=None, limit=LIVE_LIMIT, timeout=None, wait=None, app=None):
     """Führt eine lesende Abfrage aus. Gibt {"columns", "rows", "truncated"} zurück.
+
+    app: Quellen, die nur für bestimmte Apps freigegeben sind, gibt es nur für diese App.
 
     timeout: Sekunden, Standard QUERY_TIMEOUT. Belegt für die Dauer einen Platz der Datenquelle.
     wait: so lange auf einen freien Platz warten (Standard QUERY_WAIT); 0 = sofort QueryBusy.
     """
-    url = sources().get(str(source))
+    url = sources(app, all_apps=app is None).get(str(source))
     if not url:
         raise QueryError(_("Die Datenquelle „%(name)s“ ist nicht eingerichtet.") % {"name": source})
     check_read_only(sql)
@@ -466,6 +485,8 @@ def run_saved(query, params=None, wait=None):
     wait=0 für Aufrufer, die selbst später nachfragen (nachladende Bausteine): dann blockiert
     kein Thread, sondern es kommt sofort QueryBusy.
     """
+    if query.source not in sources(query.app):
+        raise QueryError(_("Die Datenquelle „%(name)s“ ist für diese App nicht eingerichtet.") % {"name": query.source})
     key = query_cache_key(query, params)
     fresh_seconds = int(query.cache_seconds or 0)
     if fresh_seconds:
@@ -492,7 +513,7 @@ def run_saved(query, params=None, wait=None):
         raise QueryBusy(_("Die Abfrage „%(name)s“ wird gerade geladen. Bitte gleich noch einmal versuchen.")
                         % {"name": query.name})
     try:
-        result = run(query.source, query.sql, params, timeout=timeout, wait=wait)
+        result = run(query.source, query.sql, params, timeout=timeout, wait=wait, app=query.app)
     except QueryError:
         if last is not None:
             return dict(last, stale=True)
@@ -536,7 +557,7 @@ def sync(query):
     """Spiegelt das Ergebnis in eine Tabelle der App. Gibt die Anzahl der Zeilen zurück."""
     from .models import Entity, Field
 
-    result = run(query.source, query.sql, limit=SYNC_LIMIT, timeout=sync_timeout())
+    result = run(query.source, query.sql, limit=SYNC_LIMIT, timeout=sync_timeout(), app=query.app)
     if result["truncated"]:
         raise QueryError(_("Die Abfrage liefert mehr als %(limit)s Zeilen. Bitte im SQL eingrenzen.")
                          % {"limit": SYNC_LIMIT})

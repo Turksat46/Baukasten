@@ -72,9 +72,29 @@ class DataSourceDriver:
     schemes = ()
     label = ""
     paramstyle = "qmark"
+    # Einstellungen einer Verbindung im Admin (Formular entsteht daraus). Werte dürfen
+    # Platzhalter {secret:NAME} enthalten; eingesetzt wird CONNECTION_SECRET_NAME aus der Umgebung.
+    settings_schema = {
+        "url": {"type": "string", "title": "Adresse", "required": True,
+                "help": "z. B. postgresql://leser:{secret:LAGER}@db.example.com:5432/lager"},
+    }
 
     def connect(self, url, timeout):
         raise NotImplementedError
+
+    def build_url(self, settings):
+        """Adresse aus den Einstellungen einer Verbindung (Platzhalter sind schon ersetzt)."""
+        return str(settings.get("url") or "")
+
+    def health(self, url, timeout=5):
+        """Kurzer Verbindungstest; wirft bei Fehlern. Standard: SELECT 1."""
+        conn = self.connect(url, timeout)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT 1")
+            cur.fetchall()
+        finally:
+            conn.close()
 
     def hosts(self, url):
         from urllib.parse import urlparse

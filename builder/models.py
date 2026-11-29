@@ -1029,3 +1029,36 @@ class TourSeen(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.tour_id}"
+
+
+class Connection(models.Model):
+    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/connections.py).
+
+    Heute: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin). Zugangsdaten stehen
+    nie hier, sondern als {secret:NAME} in den Einstellungen; der Wert kommt aus der Umgebung
+    (CONNECTION_SECRET_NAME, z. B. aus dem Secret baukasten-verbindungen)."""
+
+    DATASOURCE = "datenquelle"
+    KINDS = [(DATASOURCE, _("Datenquelle"))]
+
+    name = models.SlugField(_("Kurzname"), max_length=40, unique=True,
+                            help_text=_("Unter diesem Namen wählen Designer die Quelle aus."))
+    kind = models.CharField(_("Art"), max_length=20, choices=KINDS, default=DATASOURCE)
+    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks"))
+    settings = models.JSONField(_("Einstellungen"), default=dict, blank=True, encoder=UnicodeJSONEncoder)
+    apps = models.ManyToManyField(App, blank=True, related_name="connections", verbose_name=_("Nur für diese Apps"),
+                                  help_text=_("Leer lassen: alle Apps dürfen die Verbindung nutzen."))
+    active = models.BooleanField(_("Aktiv"), default=True)
+    description = models.CharField(_("Beschreibung"), max_length=200, blank=True)
+    last_check_at = models.DateTimeField(_("Zuletzt geprüft"), null=True, blank=True)
+    last_check_ok = models.BooleanField(_("Erreichbar"), null=True, blank=True)
+    last_check_message = models.CharField(_("Ergebnis der Prüfung"), max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = _("Verbindung")
+        verbose_name_plural = _("Verbindungen")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+

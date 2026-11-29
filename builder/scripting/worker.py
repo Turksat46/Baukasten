@@ -72,6 +72,18 @@ def alive():
         pass
 
 
+def _check_connections():
+    """Aktive Verbindungen testen (connections.check); Ausfälle alarmieren (mit Wiederholungssperre)."""
+    from .. import alerts, connections
+    from ..models import Connection
+
+    for conn in Connection.objects.filter(active=True):
+        if not connections.check(conn):
+            log.warning("Verbindung %s nicht erreichbar: %s", conn.name, conn.last_check_message)
+            alerts.notify_failure(source="connection", title=_("Verbindung „%(name)s“ nicht erreichbar") % {"name": conn.name},
+                                  details=conn.last_check_message)
+
+
 def background_once(out=None):
     """Bisherige Hintergrundarbeiten einmal: fällige Skripte normaler Apps und Abgleiche."""
     from ..datasources import sync_and_record
@@ -88,6 +100,9 @@ def background_once(out=None):
         if removed:
             log.info("Änderungsprotokoll: %s alte Einträge gelöscht", removed)
     scripts = run_due(now)
+    check_minutes = int(getattr(settings, "BAUKASTEN_CONNECTION_CHECK_MINUTES", 10) or 0)
+    if check_minutes and cache.add("baukasten-verbindungen-pruefen", 1, check_minutes * 60):
+        _check_connections()
     syncs = failed = 0
     for query in DataQuery.objects.filter(sync_interval__gt=0).select_related("app", "sync_entity"):
         if query.last_sync_at and query.last_sync_at + timedelta(minutes=query.sync_interval) > now:

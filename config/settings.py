@@ -230,6 +230,8 @@ BAUKASTEN_QUERY_WAIT = float(os.environ.get("QUERY_WAIT", "2"))
 BAUKASTEN_LAZY_QUERIES = env_bool("LAZY_QUERIES", True)
 
 # Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/datasources.py
+# Verbindungen unter /admin/ (builder/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
+BAUKASTEN_CONNECTION_CHECK_MINUTES = int(os.environ.get("CONNECTION_CHECK_MINUTES", "10"))
 BAUKASTEN_DATASOURCES = {
     key[len("DATASOURCE_"):].lower(): value
     for key, value in os.environ.items()

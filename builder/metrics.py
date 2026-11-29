@@ -79,6 +79,12 @@ def collect():
     for kind in (App.APP, App.AUTOMATION):
         gauge("baukasten_script_runs_failed_24h", failed.get(kind, 0),
               "Fehlgeschlagene Skriptläufe der letzten 24 Stunden", {"kind": kind})
+    from .models import Connection
+
+    for conn in Connection.objects.filter(active=True).only("name", "last_check_ok"):
+        state = -1 if conn.last_check_ok is None else int(conn.last_check_ok)
+        gauge("baukasten_connection_up", state, "Verbindung zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1)",
+              {"name": conn.name})
     gauge("baukasten_datasource_sync_failed",
           DataQuery.objects.filter(sync_interval__gt=0, last_sync_ok=False).count(),
           "Abfragen, deren letzter Abgleich fehlschlug")

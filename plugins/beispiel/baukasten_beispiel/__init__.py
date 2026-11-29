@@ -31,6 +31,14 @@ class CsvDriver(DataSourceDriver):
     schemes = ("csv",)
     label = "CSV-Ordner (Beispiel-Plugin)"
     paramstyle = "qmark"
+    # Formular unter /admin/ → Verbindungen
+    settings_schema = {
+        "ordner": {"type": "string", "title": "Ordner mit CSV-Dateien", "required": True,
+                   "help": "Pfad im Container, z. B. /daten/listen"},
+    }
+
+    def build_url(self, settings):
+        return "csv://" + str(settings.get("ordner") or "")
 
     def connect(self, url, timeout):
         folder = Path(unquote(urlparse(url).path))

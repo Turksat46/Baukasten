@@ -6439,3 +6439,79 @@ msgstr "loaded"
 #: builder/templates/builder/plugins.html
 msgid "nur Hintergrunddienst"
 msgstr "background service only"
+
+#: builder/admin.py
+msgid "Bitte Passwörter als {secret:NAME} eintragen, nicht im Klartext: %(keys)s"
+msgstr "Please enter passwords as {secret:NAME}, not in plain text: %(keys)s"
+
+#: builder/admin.py
+msgid "Jetzt prüfen"
+msgstr "Check now"
+
+#: builder/admin.py
+msgid "Passwörter und Schlüssel nur als {secret:NAME}; der Wert kommt aus der Umgebungsvariable CONNECTION_SECRET_NAME."
+msgstr "Passwords and keys only as {secret:NAME}; the value comes from the environment variable CONNECTION_SECRET_NAME."
+
+#: builder/admin.py
+msgid "Prüfung"
+msgstr "Check"
+
+#: builder/admin.py
+msgid "Treiber aus dem Baukasten oder einem Plugin. Nach dem Wechsel speichern, dann erscheinen die passenden Einstellungen."
+msgstr "Driver from Baukasten or a plugin. Save after changing it; the matching settings then appear."
+
+#: builder/connections.py
+msgid "Für den Typ „%(type)s“ ist kein Treiber geladen."
+msgstr "No driver is loaded for the type “%(type)s”."
+
+#: builder/connections.py
+msgid "Geheimnis „%(name)s“ fehlt (Umgebungsvariable CONNECTION_SECRET_%(name)s)."
+msgstr "Secret “%(name)s” is missing (environment variable CONNECTION_SECRET_%(name)s)."
+
+#: builder/connections.py
+msgid "erreichbar"
+msgstr "reachable"
+
+#: builder/datasources.py
+msgid "Die Datenquelle „%(name)s“ ist für diese App nicht eingerichtet."
+msgstr "The data source “%(name)s” is not set up for this app."
+
+#: builder/models.py
+msgid "Ergebnis der Prüfung"
+msgstr "Result of the check"
+
+#: builder/models.py
+msgid "Erreichbar"
+msgstr "Reachable"
+
+#: builder/models.py
+msgid "Leer lassen: alle Apps dürfen die Verbindung nutzen."
+msgstr "Leave empty: all apps may use the connection."
+
+#: builder/models.py
+msgid "Nur für diese Apps"
+msgstr "Only for these apps"
+
+#: builder/models.py
+msgid "Treiber, z. B. postgresql oder databricks"
+msgstr "Driver, e.g. postgresql or databricks"
+
+#: builder/models.py
+msgid "Unter diesem Namen wählen Designer die Quelle aus."
+msgstr "Designers choose the source under this name."
+
+#: builder/models.py
+msgid "Verbindung"
+msgstr "Connection"
+
+#: builder/models.py
+msgid "Verbindungen"
+msgstr "Connections"
+
+#: builder/models.py
+msgid "Zuletzt geprüft"
+msgstr "Last checked"
+
+#: builder/scripting/worker.py
+msgid "Verbindung „%(name)s“ nicht erreichbar"
+msgstr "Connection “%(name)s” not reachable"

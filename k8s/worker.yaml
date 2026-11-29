@@ -45,6 +45,10 @@ spec:
                 name: baukasten-config
             - secretRef:
                 name: baukasten-secret
+            # Geheimnisse für Verbindungen unter /admin/ ({secret:NAME} → CONNECTION_SECRET_NAME)
+            - secretRef:
+                name: baukasten-verbindungen
+                optional: true
             - secretRef:
                 name: baukasten-skript-geheimnisse
                 optional: true

@@ -286,7 +286,7 @@ def app_detail(request, app):
         "versions": version_list,
         "scripts": app.scripts.select_related("page", "entity"),
         "queries": app.queries.select_related("sync_entity"),
-        "sources": datasources.describe_sources(),
+        "sources": datasources.describe_sources(app),
         "can_manage": policy.darf(request.user, policy.VERWALTEN, app),
         "translation_progress": translation_progress(app),
         "editors": app.editors.order_by("username"),
@@ -851,7 +851,7 @@ def query_edit(request, app, pk=None):
         action = request.POST.get("action")
         if action == "test":
             try:
-                preview = datasources.run(query.source, query.sql, limit=20)
+                preview = datasources.run(query.source, query.sql, limit=20, app=app)
             except datasources.QueryError as exc:
                 error = str(exc)
             form = QueryForm(instance=query, app=app)
@@ -864,7 +864,7 @@ def query_edit(request, app, pk=None):
             return redirect("designer_query", app.slug, query.pk)
     return render(request, "designer/query.html", {
         "app": app, "query": query, "form": form, "preview": preview, "error": error,
-        "sources": datasources.describe_sources(),
+        "sources": datasources.describe_sources(app),
     })
 
 

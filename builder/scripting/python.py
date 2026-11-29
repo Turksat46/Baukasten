@@ -128,7 +128,7 @@ class Handler:
             return response.json() if response.content else None
         if op == "db.query":
             return datasources.run(args.get("source"), str(args.get("sql", "")), args.get("params") or {},
-                                   limit=args.get("limit") or 1000)["rows"]
+                                   limit=args.get("limit") or 1000, app=self.app)["rows"]
         if op == "db.saved":
             query = self.app.queries.filter(slug=str(args.get("slug"))).first()
             if query is None:
