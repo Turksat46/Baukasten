@@ -3,6 +3,8 @@
 Schlägt fehl, wenn eine neue Einstellung, Kennzahl oder ein neuer Baustein nicht dokumentiert
 ist, das deutsche und das englische Handbuch auseinanderlaufen, ein Verweis ins Leere geht oder
 ein erzeugter Abschnitt veraltet ist. Die Meldung sagt, was zu tun ist."""
+import io
+
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase
@@ -38,4 +40,4 @@ class DocumentationTests(SimpleTestCase):
 
         with mock.patch.object(doku, "check", return_value=["etwas fehlt"]):
             with self.assertRaises(CommandError):
-                call_command("doku", "pruefen", stdout=open("/dev/null", "w"))
+                call_command("doku", "pruefen", stdout=io.StringIO())
