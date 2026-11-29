@@ -6651,3 +6651,15 @@ msgstr "Heading (optional)"
 #: builder/templates/builder/block.html
 msgid "In neuem Fenster öffnen"
 msgstr "Open in a new window"
+
+#: builder/scripting/python.py
+msgid "Die Plugin-Funktion lieferte kein JSON-fähiges Ergebnis."
+msgstr "The plugin function did not return a JSON-compatible result."
+
+#: builder/scripting/python.py
+msgid "Die Plugin-Funktion „%(name)s“ gibt es nicht."
+msgstr "The plugin function “%(name)s” does not exist."
+
+#: builder/scripting/python.py
+msgid "„%(name)s“ ist nur in Automatisierungen verfügbar."
+msgstr "“%(name)s” is only available in automations."
