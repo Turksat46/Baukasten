@@ -5124,7 +5124,7 @@ msgstr "Row field"
 
 #: builder/widgets.py
 msgid "Zeitstrahl"
-msgstr "Timeline"
+msgstr "Gantt chart"
 
 #: builder/templates/builder/blocks/detail.html builder/templates/builder/blocks/stepper.html
 msgid "Wähle einen Eintrag über ?%(param)s=… aus."

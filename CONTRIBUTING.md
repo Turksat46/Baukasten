@@ -22,12 +22,17 @@ python manage.py runserver
 
 ```powershell
 ruff check .                               # Codeprüfung (Regeln in pyproject.toml)
+bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium   # Sicherheit
 python manage.py test builder              # alle Tests
 python manage.py makemigrations --check --dry-run
 ```
 
 Die CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) prüft dasselbe, zusätzlich
-mit PostgreSQL, mit Python 3.10 und ob das Docker-Image baut und startet.
+mit PostgreSQL, mit Python 3.10 und ob das Docker-Image baut und startet. Außerdem: bekannte
+Schwachstellen (pip-audit), Testabdeckung (Untergrenze in `.coverage-grenze`; nur anheben, nie
+senken), Stückliste und Schwachstellen-Scan des Images (Trivy) und CodeQL
+([codeql.yml](.github/workflows/codeql.yml)). Eine bandit-Meldung, die geprüft und harmlos ist,
+bekommt am Zeilenende `# Begründung  # nosec Bxxx`.
 
 - **Tests** liegen in [builder/tests/](builder/tests/), eine Datei je Bereich (Laufzeit, Designer,
   API, Skripte, …). Gemeinsame Testdaten: `Base` in [builder/tests/base.py](builder/tests/base.py).
@@ -66,6 +71,14 @@ Ohne `--upgrade` bleiben alle übrigen Versionen, wie sie sind. Alles neu auflö
 
 ## Commits und Pull Requests
 
+Neu dabei? Erst [docs/EINARBEITUNG.md](docs/EINARBEITUNG.md) lesen.
+
 - Ein Thema je Pull Request, Branch von `main` (`feat/…`, `fix/…`, `chore/…`).
-- Pull Requests brauchen grüne CI. Gemergt wird über GitHub.
+- Pull Requests brauchen grüne CI und die Freigabe einer anderen Person als des Autors
+  (`.github/CODEOWNERS`; im Branch-Schutz von `main` „Require review from Code Owners“
+  einschalten). Die Prüfliste steht in der Vorlage für Pull Requests.
+- Zu Codeänderungen gehört ein CHANGELOG-Eintrag; die CI prüft das. Ausnahme mit dem Label
+  `keine-doku` (Refaktorierung, nur Tests, Dependabot).
+- Die Doku muss zum Code passen: `python manage.py doku pruefen` (läuft auch als Test).
+  Abschnitte zwischen `<!-- auto:… -->` erzeugt `python manage.py doku aktualisieren`.
 - Ein Release entsteht über den Tag `v<version>`; siehe [.github/workflows/release.yml](.github/workflows/release.yml).

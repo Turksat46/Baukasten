@@ -36,3 +36,11 @@ jobs:
           python -m builder.release_notes abschnitt "$VERSION" > notes.md
           TITLE=$(python -m builder.release_notes titel "$VERSION")
           gh release create "$GITHUB_REF_NAME" --title "Baukasten $VERSION – $TITLE" --notes-file notes.md --verify-tag
+      # Stückliste der Python-Abhängigkeiten (CycloneDX) für OSS-Freigabe und Lizenzprüfung
+      - name: SBOM an das Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install "cyclonedx-bom>=4"
+          cyclonedx-py requirements requirements.txt --output-format JSON --output-file "baukasten-${GITHUB_REF_NAME}-python.cdx.json"
+          gh release upload "$GITHUB_REF_NAME" "baukasten-${GITHUB_REF_NAME}-python.cdx.json"
