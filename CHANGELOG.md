@@ -144,6 +144,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
+  Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
+  Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der
+  Python-Abhängigkeiten. Das Image enthält kein pip mehr.
 - **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
   `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
   Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
