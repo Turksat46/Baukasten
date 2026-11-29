@@ -34,6 +34,10 @@ jobs:
         run: |
           pip install "bandit>=1.8"
           bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium
+      - name: Bekannte Schwachstellen in den Abhängigkeiten (pip-audit)
+        run: |
+          pip install "pip-audit>=2.7"
+          pip-audit -r requirements.txt --require-hashes --disable-pip
       - name: Lockdatei passt zu requirements*.in
         run: python tools/lockdatei_pruefen.py
 
