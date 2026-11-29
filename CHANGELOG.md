@@ -144,6 +144,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
+  Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
+  Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.
+  `tools/devcontainer_pruefen.py` prüft in der CI, dass alle dort genannten Dateien existieren.
 - **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
   `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
   Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
