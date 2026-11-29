@@ -17,7 +17,7 @@ class BuilderConfig(AppConfig):
         from django.contrib.auth.signals import user_logged_in
         from django.db.models.signals import post_save
 
-        from . import accounts, audit
+        from . import accounts, audit, security  # noqa: F401  (security: Zählen fehlgeschlagener Anmeldungen)
 
         post_save.connect(accounts.on_user_saved, sender=get_user_model(), dispatch_uid="baukasten-standardgruppen")
         user_logged_in.connect(accounts.on_login, dispatch_uid="baukasten-standardgruppen-login")

@@ -496,6 +496,10 @@ prüfen.
 | | Karten | dieselben Einträge als Karten |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
+| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
+| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
+| | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
 | | Berichte-Feed | Einträge mit formatiertem Text als Zeitleiste, neueste zuerst, mit Schnellfilter nach Quelle (z. B. Agent), siehe [Berichte aus n8n, Teams und Copilot](#berichte-aus-n8n-teams-und-copilot) |
@@ -504,10 +508,13 @@ prüfen.
 | | Kanban-Board | Einträge per Drag-and-drop zwischen den Werten eines Auswahlfelds (z. B. Status) verschieben, optional mit Höchstzahl je Spalte |
 | | Kalender | Monatsansicht nach einem Datumsfeld, optional mit Enddatum (mehrtägig) und Farbe nach Auswahlfeld; „+“ legt einen Eintrag für den Tag an |
 | | Checkliste | Ja/Nein-Feld per Häkchen setzen, mit Fortschritt; Erledigte optional ausblenden |
+| | Zeitstrahl | Einträge als Balken zwischen Start- und Enddatum über vier Wochen (Gantt), optional gruppiert und farbig |
+| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
 | Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
 | | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste; optional als Pareto mit kumuliertem Anteil |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
+| | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
 | | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband ($\pm 1\,\sigma$), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
 | | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-$r$ und Bestimmtheitsmaß $R^2$ |
@@ -667,6 +674,24 @@ In den Einstellungen der App:
 - **Gruppen:** Ohne Auswahl dürfen alle angemeldeten Nutzer die App verwenden.
   Mit Auswahl nur Mitglieder dieser Gruppen. Mit Keycloak kommen die Gruppen
   von dort.
+
+### Eigentümer und Mitbearbeiter
+
+Wer eine App anlegt, ist ihre **Eigentümerin** bzw. ihr **Eigentümer**. Im Designer der
+App, Abschnitt „Mitbearbeiter“:
+
+- Die Eigentümerin lädt Designer über den Benutzernamen ein oder fügt eine ganze Gruppe
+  hinzu. Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
+  können die App nicht bearbeiten.
+- Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
+  sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
+  (Superuser).
+- Andere Designer sehen die App im Designer nicht. Benutzen dürfen sie sie wie alle
+  anderen, sobald sie veröffentlicht und für ihre Gruppe freigegeben ist.
+- Apps ohne Eigentümer/in (vor dieser Funktion angelegt, oder das Konto wurde gelöscht)
+  bleiben für alle Designer offen, auch zum Löschen. Jeder Designer kann eine solche App
+  mit „App übernehmen“ an sich nehmen; danach brauchen andere eine Einladung.
+- Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
 
 ### Übersetzungen
 
@@ -1303,6 +1328,22 @@ Fehler haben die Form `{"error": "…"}`.
 Erzeugen nicht mehr auslesbar. Ein gelöschter Schlüssel funktioniert sofort
 nicht mehr. Der Designer zeigt, wann ein Schlüssel zuletzt benutzt wurde.
 
+**Eigener Endpunkt:**
+
+```python
+@hooks.api("statistik")                                  # GET /api/v1/<app>/x/statistik/
+def statistik(request, app, daten):
+    return {"tabellen": {e.name: e.records.count() for e in app.entities.all()}}
+
+@hooks.api("buchen", methods=("POST",), write=True)      # braucht einen Schlüssel mit Schreibrecht
+def buchen(request, app, daten):
+    ...
+    return {"ok": True}
+```
+
+`daten` ist bei POST, PUT und PATCH der JSON-Inhalt, bei GET die
+Abfrageparameter.
+
 ### Tableau
 
 Der Baustein **Tableau-Ansicht** (Gruppe „Anbindung“) zeigt ein Dashboard von
@@ -1394,22 +1435,6 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 ```
 
 Der Host, unter dem n8n den Baukasten aufruft, muss in `ALLOWED_HOSTS` stehen.
-
-**Eigener Endpunkt:**
-
-```python
-@hooks.api("statistik")                                  # GET /api/v1/<app>/x/statistik/
-def statistik(request, app, daten):
-    return {"tabellen": {e.name: e.records.count() for e in app.entities.all()}}
-
-@hooks.api("buchen", methods=("POST",), write=True)      # braucht einen Schlüssel mit Schreibrecht
-def buchen(request, app, daten):
-    ...
-    return {"ok": True}
-```
-
-`daten` ist bei POST, PUT und PATCH der JSON-Inhalt, bei GET die
-Abfrageparameter.
 
 ### Apps mit KI bauen (MCP für den Designer)
 
@@ -1642,6 +1667,13 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Anmeldung über Keycloak, siehe unten |
 | `OIDC_ONLY` | `1` blendet die lokale Anmeldung aus |
 | `OIDC_GROUPS_CLAIM` | Name der Angabe mit den Gruppen, Standard `groups` |
+| `OIDC_SCOPES` | angefragte Scopes, Standard `openid email profile` |
+| `OIDC_GROUP_PREFIX` | nur Gruppen mit diesem Präfix übernehmen (Präfix wird entfernt), Standard leer |
+| `OIDC_VERIFY_SSL` | Zertifikat des Identity-Providers prüfen: `1` (Standard), `0` oder Pfad zu einer CA-Datei |
+| `CACHE_BACKEND` | Zwischenspeicher erzwingen: `redis`, `database` oder `memory`; Standard ergibt sich aus `REDIS_URL` und `DEBUG` |
+| `COOKIE_SECURE` | Cookies nur über HTTPS, Standard `true`; nur für lokale Installationen ohne TLS `false` |
+| `SECURE_SSL_REDIRECT` | http auf https umleiten (sonst macht es der Ingress), Standard `false` |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so lange nur HTTPS; Standard 0 (aus) |
 | `OIDC_DESIGNER_ROLE` | Rolle für den Designer, Standard `baukasten-designer` |
 | `DATASOURCE_<NAME>` | eine Datenquelle, siehe [Datenquellen einrichten](#datenquellen-einrichten) |
 | `SCRIPT_TIMEOUT` | Zeitlimit für Python-Skripte in Sekunden, Standard 10 |
@@ -1672,8 +1704,65 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
+| `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
+| `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
+| `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
+| `SECURE_HSTS_SECONDS` | HSTS-Dauer, Standard 0, im Manifest ein Jahr |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP-Relay für Alarme per E-Mail (`EMAIL_TIMEOUT` in Sekunden, Standard 10) |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Firmenproxy für ausgehende Verbindungen, siehe [Firmenproxy und eigene Zertifizierungsstelle](#firmenproxy-und-eigene-zertifizierungsstelle) |
+| `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | Zertifikatsspeicher für ausgehende TLS-Verbindungen; im Image auf den Systemspeicher gesetzt |
 | `LOG_LEVEL` | Standard `INFO` |
 | `DEBUG` | nur lokal auf `1` |
+
+### Firmenproxy und eigene Zertifizierungsstelle
+
+In vielen Firmennetzen gehen Verbindungen nach außen über einen Proxy, der TLS aufbricht und
+mit einer Firmen-CA neu signiert. Interne Dienste (Keycloak, Datenbanken, Tableau) haben oft
+ebenfalls Zertifikate dieser CA. Ohne Vorbereitung scheitern dann schon der Bau des Images
+(`pip install`: `CERTIFICATE_VERIFY_FAILED`) und später jede ausgehende Verbindung.
+
+**Image bauen:** Stammzertifikate als `.crt` (PEM) nach `docker/ca/` legen (nicht ins
+öffentliche Repository, steht in `.gitignore`; siehe `docker/ca/LIESMICH.txt`). Proxy und
+Paketspiegel gelten nur beim Bauen und landen nicht im Image:
+
+```
+docker build --build-arg HTTPS_PROXY=http://proxy.firma:8080 --build-arg NO_PROXY=.firma \
+             --build-arg PIP_INDEX_URL=https://artifactory.firma/api/pypi/pypi/simple \
+             -t registry.firma/baukasten:1.1.0 .
+```
+
+Das Image setzt `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` und `PIP_CERT` auf den Zertifikatsspeicher
+des Systems (`/etc/ssl/certs/ca-certificates.crt`). Damit vertrauen pip, requests, der
+Keycloak-Login (`OIDC_VERIFY_SSL` kann zusätzlich auf eine eigene Datei zeigen), die
+Datenbanktreiber und die Alarmierung den Firmen-Zertifikaten.
+
+**Im Cluster:** `HTTPS_PROXY`, `HTTP_PROXY` und `NO_PROXY` in der ConfigMap setzen (Vorlage in
+`k8s/app.yaml`). `NO_PROXY` muss alle Ziele im Cluster und im Firmennetz enthalten, die nicht
+über den Proxy gehen, mindestens `localhost,127.0.0.1,.svc,.cluster.local` und die Namen von
+Datenbank und Redis. Wer das Image nicht neu bauen will, hängt eine vollständige CA-Datei
+(öffentliche und Firmen-CAs) aus einer ConfigMap ein und lässt `REQUESTS_CA_BUNDLE` und
+`SSL_CERT_FILE` darauf zeigen (Beispiel ebenfalls in `k8s/app.yaml`).
+
+**Kommunikationsmatrix** für Firewall- und Proxy-Anträge:
+
+| Von | Nach | Port | Wozu | Einstellung |
+|---|---|---|---|---|
+| Ingress | Pod `baukasten` | 8000 | Oberfläche, API, MCP | `k8s/app.yaml` |
+| `baukasten`, `baukasten-worker` | PostgreSQL | 5432 | Datenhaltung | `DATABASE_URL` |
+| `baukasten`, `baukasten-worker` | Redis (optional, im Cluster) | 6379 | Zwischenspeicher | `REDIS_URL` |
+| `baukasten` | Keycloak bzw. Identity-Provider | 443 | Anmeldung | `OIDC_ISSUER` |
+| `baukasten`, `baukasten-worker` | Datenbanken, Databricks | je Quelle | lesende Abfragen, Spiegeln | `DATASOURCE_<NAME>` |
+| `baukasten`, `baukasten-worker` | freigegebene Web-Dienste | 443 | Web-Request-Baustein, Skripte, Erweiterungen | `HTTP_ALLOWED_HOSTS` |
+| Browser | Tableau Server/Cloud | 443 | eingebettete Dashboards | `TABLEAU_HOSTS` |
+| `baukasten` | Tableau | 443 | Connected App (Anmeldung) | `TABLEAU_CONNECTED_APP_*` |
+| `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten-worker` | **alles, was Automatisierungen brauchen** | – | echtes Python; mit NetworkPolicy eng begrenzen | – |
+| Build-Umgebung | PyPI bzw. Paketspiegel, Container-Registry | 443 | nur beim Bauen | `PIP_INDEX_URL`, Basis-Image |
+| Monitoring | Pod `baukasten`, `/metrics` | 8000 | Kennzahlen | `METRICS_TOKEN` |
+
+Die Oberfläche lädt nichts von fremden Servern (keine CDNs, Schriften und Skripte liegen im
+Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau.
 
 ### Lokal mit Kubernetes (Docker Desktop)
 
@@ -1730,12 +1819,14 @@ kubectl apply -f k8s/secret.yaml          (aus secret.example.yaml erstellen)
 kubectl apply -f k8s/migrate-job.yaml     (legt Tabellen an bzw. aktualisiert sie)
 kubectl apply -f k8s/app.yaml
 kubectl apply -f k8s/worker.yaml          (Hintergrunddienst, siehe unten)
+kubectl apply -f k8s/networkpolicy.yaml   (Netzwerkregeln, vorher Adressbereiche anpassen)
 kubectl exec deploy/baukasten -- python manage.py createsuperuser
 ```
 
 Vorher in den Manifesten Image, Hostname und Ingress-Klasse anpassen. Bei jeder
 neuen Version zuerst den Migrations-Job, dann das Deployment ausrollen.
-`/healthz` beantwortet die Probes. TLS und die Weiterleitung von http auf https
+`/healthz` zeigt, dass der Prozess lebt, `/readyz` zusätzlich die Datenbankverbindung
+(Readiness-Probe). TLS und die Weiterleitung von http auf https
 übernimmt der Ingress.
 
 ### Skalierung und Last
@@ -2063,8 +2154,21 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Änderungsprotokoll:** wer wann was geändert hat, je App, siehe
   [Änderungsprotokoll](#änderungsprotokoll). Nicht erfasst werden Änderungen direkt in der
   Datenbank.
-- **Nicht enthalten:** eine Begrenzung der Anfragen pro Zeit für die API (am
-  Ingress einrichten).
+- **Anmeldung gedrosselt:** Nach `LOGIN_MAX_FAILURES` (Standard 10) Fehlversuchen je
+  Konto (je Adresse das Fünffache) ist die Anmeldung `LOGIN_LOCK_MINUTES` (15) gesperrt,
+  auch mit richtigem Passwort; gilt auch für `/admin/`. Mit Keycloak und `OIDC_ONLY` übernimmt
+  das Keycloak.
+- **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
+- **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
+  Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind
+  zusätzlich die `TABLEAU_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
+- **Sitzungen:** Standard zwei Wochen. `SESSION_HOURS=10` mit `SESSION_SLIDING=true` meldet
+  nach zehn Stunden ohne Aktivität ab (so im Manifest).
+- **Kubernetes:** Die Manifeste erfüllen den Pod Security Standard „restricted“ (kein root,
+  schreibgeschütztes Dateisystem außer `/tmp`, keine Linux-Capabilities, Seccomp);
+  `tools/manifeste_pruefen.py` prüft das in der CI. `k8s/networkpolicy.yaml` sperrt den
+  Namespace ab und öffnet nur, was nötig ist; vor allem der Worker sollte nicht mehr frei ins
+  Netz dürfen.
 
 ### Sicherung
 
@@ -2139,7 +2243,8 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 
 ## Grenzen des jetzigen Stands
 
-- **Getestet** mit SQLite: 205 automatische Tests und Durchläufe im Browser
+- **Getestet** mit SQLite und PostgreSQL: alle automatischen Tests (Zahl und Abdeckung in der
+  CI unter „Actions“) und Durchläufe im Browser
   (Chrome), darunter Python- und JavaScript-Skripte, Live-Anzeige und Spiegeln
   mit einer SQLite-Datenquelle sowie die Python-Bibliothek gegen einen echten
   Server. Mit PostgreSQL (für den Baukasten und als Datenquelle) und gunicorn
@@ -2158,15 +2263,15 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 - **Automatisierungen:** Zeitpläne sind auf wenige Sekunden genau. Es gibt
   einen Worker-Pod; alle Skripte teilen sich seine CPU und seinen Speicher und
   eine gemeinsame Bibliotheks-Umgebung (keine eigenen Pakete je Skript).
-  Geheimnisse gelten für alle Automatisierungen. Bei Fehlern gibt es keine
-  E-Mail, nur die Anzeige im Designer. Das Netz des Pods ist nicht
+  Geheimnisse gelten für alle Automatisierungen. Fehler zeigt der Designer;
+  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nicht
   eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
   „Stoppen“ beendet den Prozess sofort ohne Aufräumen.
 - **Datenquellen:** werden vom Betrieb über Umgebungsvariablen eingerichtet,
   nicht im Designer; alle Designer können alle Quellen nutzen. Gespiegelte
   Tabellen lösen keine Skripte „nach dem Speichern“ aus.
-- **Rechte** gelten pro App und pro Tabelle, nicht pro Seite, Eintrag oder
-  Feld (Ausnahme: öffentliche Seiten). Wer eine App benutzen darf, sieht alle ihre Seiten. Im Designer gibt es
+- **Rechte** gelten pro App, pro Tabelle (Lesen und Ändern nach Gruppen) und pro
+  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
 - **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer prüfen beim Speichern
@@ -2174,8 +2279,7 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   hat. Bei Skripten gilt weiterhin die zuletzt gespeicherte Fassung ohne Warnung.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
-- **API:** keine Begrenzung der Anfragen pro Zeit, keine Sortierung außer nach
-  `id`, Filter nur auf Gleichheit.
+- **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
 - **Führung:** Ob jemand sie gesehen hat, merkt sich der Browser, nicht der
   Server.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von

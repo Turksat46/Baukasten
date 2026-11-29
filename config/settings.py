@@ -57,6 +57,7 @@ MIDDLEWARE = [
     "builder.audit.AuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "builder.security.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -115,6 +116,30 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
+# Sitzungen: Standard zwei Wochen. Mit SESSION_SLIDING verlängert jede Anfrage die Sitzung, sie endet
+# also erst nach SESSION_HOURS ohne Aktivität (Leerlauf-Abmeldung, z. B. 10 Stunden für eine Schicht).
+SESSION_COOKIE_AGE = int(float(os.environ.get("SESSION_HOURS", "336")) * 3600)
+SESSION_SAVE_EVERY_REQUEST = env_bool("SESSION_SLIDING", False)
+
+# Anmeldung: nach LOGIN_MAX_FAILURES Fehlversuchen je Konto (je Adresse das Fünffache) ist sie
+# LOGIN_LOCK_MINUTES gesperrt. 0 = keine Sperre. Zählt über den gemeinsamen Cache, also über alle Pods.
+BAUKASTEN_LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
+BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
+# Content-Security-Policy: on | report-only | off (builder/security.py)
+BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
+# API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze
+BAUKASTEN_API_RATE = int(os.environ.get("API_RATE", "600"))
+
+# E-Mail (Alarmierung über ALERT_CHANNEL=email): SMTP-Relay des Unternehmens
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "baukasten@localhost")
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "login"

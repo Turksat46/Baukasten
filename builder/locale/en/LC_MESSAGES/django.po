@@ -5124,7 +5124,7 @@ msgstr "Row field"
 
 #: builder/widgets.py
 msgid "Zeitstrahl"
-msgstr "Timeline"
+msgstr "Gantt chart"
 
 #: builder/templates/builder/blocks/detail.html builder/templates/builder/blocks/stepper.html
 msgid "Wähle einen Eintrag über ?%(param)s=… aus."
@@ -6415,3 +6415,11 @@ msgstr "Every block with sample data. The data is created only for this view and
 #: builder/templates/designer/galerie.html
 msgid "eigener Ordner"
 msgstr "own folder"
+
+#: builder/api.py
+msgid "Zu viele Anfragen mit diesem Schlüssel. Bitte kurz warten."
+msgstr "Too many requests with this key. Please wait a moment."
+
+#: builder/security.py
+msgid "Zu viele fehlgeschlagene Anmeldungen. Bitte in %(minutes)s Minuten erneut versuchen."
+msgstr "Too many failed sign-ins. Please try again in %(minutes)s minutes."

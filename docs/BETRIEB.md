@@ -41,6 +41,8 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 | täglich, automatisch | Sicherung der Datenbank | Abschnitt 4; prüfen, dass sie wirklich entsteht |
 | monatlich | Image neu bauen, auch ohne Codeänderung | holt Sicherheitsupdates des Basis-Images `python:3.13-slim` |
 | vierteljährlich | Wiederherstellung üben | Abschnitt 4.3, Ergebnis kurz notieren |
+| monatlich | Rotation | Dependabot, Releases und Rechte-Review wechseln zwischen den beiden Zuständigen ([EINARBEITUNG.md](EINARBEITUNG.md)) |
+| halbjährlich | Urlaubstest | die Vertretung macht ein Release und eine Wiederherstellung allein; Lücken in EINARBEITUNG.md nachtragen |
 | vierteljährlich | Rechte prüfen | Wer ist Superuser, Designer, Automatisierer? `/admin/` → Gruppen; alte KI-Zugänge und API-Schlüssel löschen |
 | alle zwei Jahre | Django-Hauptversion | Django-LTS-Plan beachten (5.2 bis April 2028); Versionshinweise lesen, Tests, einspielen |
 

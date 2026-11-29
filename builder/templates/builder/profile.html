@@ -224,7 +224,7 @@ Authorization: Bearer {% translate 'DEIN_KI_ZUGANG' %}</pre>
 </div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
   document.getElementById("tours-reset").addEventListener("click", function () {
     try {
       Object.keys(window.localStorage).filter(function (k) { return k.indexOf("baukasten-tour-") === 0; })

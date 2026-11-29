@@ -131,7 +131,7 @@ def render_custom_report(custom, request, app, props):
         "datum": date_format(timezone.localdate(), "SHORT_DATE_FORMAT"),
     })
     clean, warnings = sanitize_html_report(fill_placeholders(custom.html, values))
-    return mark_safe(clean), warnings
+    return mark_safe(clean), warnings  # bereinigt (sanitize_html_report)  # nosec B308 B703
 
 
 def render_custom(custom, request, app, props):
@@ -205,7 +205,7 @@ def display_value(f, value, refs=None):
 def rich_value(f, value, refs=None):
     """Wie display_value, formatierter Text aber als bereinigtes HTML (Detailansicht, Berichte)."""
     if f.type == Field.HTML and value:
-        return mark_safe(f'<div class="rich-text">{sanitize_html(str(value))}</div>')
+        return mark_safe(f'<div class="rich-text">{sanitize_html(str(value))}</div>')  # bereinigt (sanitize_html)  # nosec B308 B703
     return display_value(f, value, refs)
 
 

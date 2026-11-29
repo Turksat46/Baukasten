@@ -10,6 +10,18 @@ data:
   # Hosts, die Web-Request-Bausteine und Erweiterungen aufrufen dürfen (kommagetrennt)
   HTTP_ALLOWED_HOSTS: ""
   LOG_LEVEL: "INFO"
+  # Firmenproxy für ausgehende Verbindungen (Handbuch „Firmenproxy und eigene Zertifizierungsstelle“).
+  # NO_PROXY: alles im Cluster und im Firmennetz, was nicht über den Proxy gehen soll.
+  # HTTPS_PROXY: "http://proxy.example.com:8080"
+  # HTTP_PROXY: "http://proxy.example.com:8080"
+  # NO_PROXY: "localhost,127.0.0.1,.svc,.cluster.local,baukasten-redis,postgres-host,.example.com"
+  # Firmen-CA ohne neues Image: vollständige CA-Datei (öffentliche + Firmen-CAs) als ConfigMap
+  # „baukasten-ca“ (Schlüssel ca-bundle.crt) anlegen, in web und worker einhängen
+  #   volumes: [{name: ca, configMap: {name: baukasten-ca}}]
+  #   volumeMounts: [{name: ca, mountPath: /etc/baukasten/ca, readOnly: true}]
+  # und hier darauf zeigen lassen (Standard im Image: Systemspeicher mit den CAs aus docker/ca/):
+  # REQUESTS_CA_BUNDLE: "/etc/baukasten/ca/ca-bundle.crt"
+  # SSL_CERT_FILE: "/etc/baukasten/ca/ca-bundle.crt"
   # Skripte: Zeitlimit in Sekunden, Speicher je Lauf in MB
   SCRIPT_TIMEOUT: "10"
   SCRIPT_MEMORY_MB: "512"
@@ -36,6 +48,23 @@ data:
   QUERY_PARALLEL: "4"
   QUERY_WAIT: "2"
   LAZY_QUERIES: "true"
+  # ---- Sicherheit (Handbuch, Abschnitt „Sicherheit“) ----
+  # HSTS: Browser nutzen ein Jahr lang nur HTTPS. Erst setzen, wenn TLS am Ingress sicher läuft.
+  SECURE_HSTS_SECONDS: "31536000"
+  # Sitzung endet nach 10 Stunden ohne Aktivität (eine Schicht)
+  SESSION_HOURS: "10"
+  SESSION_SLIDING: "true"
+  # Anmeldung sperren nach 10 Fehlversuchen für 15 Minuten; API-Anfragen je Schlüssel und Minute
+  LOGIN_MAX_FAILURES: "10"
+  LOGIN_LOCK_MINUTES: "15"
+  API_RATE: "600"
+  # Content-Security-Policy: on | report-only | off
+  CSP: "on"
+  # E-Mail für Alarme (ALERT_CHANNEL=email): SMTP-Relay; Zugangsdaten ggf. ins Secret
+  # EMAIL_HOST: "smtp.example.com"
+  # EMAIL_PORT: "587"
+  # EMAIL_USE_TLS: "true"
+  # DEFAULT_FROM_EMAIL: "baukasten@example.com"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -62,8 +91,13 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: web
+          # Produktiv besser per Digest (registry…/baukasten@sha256:…): genau das geprüfte Image.
           image: registry.example.com/baukasten:1.0.0
           ports:
             - containerPort: 8000
@@ -72,12 +106,19 @@ spec:
                 name: baukasten-config
             - secretRef:
                 name: baukasten-secret
-          readinessProbe:
+          # Bereit erst mit Datenbankverbindung (/readyz); am Leben, solange der Prozess antwortet (/healthz).
+          startupProbe:
             httpGet:
               path: /healthz
               port: 8000
-            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz
@@ -93,8 +134,17 @@ spec:
               memory: 1536Mi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # Schreibbar ist nur /tmp (Skripte, Lebenszeichen des Workers, temporäre Dateien).
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
 ---
 apiVersion: v1
 kind: Service
@@ -111,7 +161,19 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: baukasten
+  # Für ingress-nginx; bei einem anderen Controller die entsprechenden Angaben verwenden.
+  annotations:
+    # Größe einer Anfrage: Berichte-Eingang und CSV-Import bis 10 MB
+    nginx.ingress.kubernetes.io/proxy-body-size: "12m"
+    # Länger als QUERY_TIMEOUT und GUNICORN_TIMEOUT
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "90"
+    # Grobe Begrenzung je Adresse (Anfragen/Sekunde); feiner: API_RATE, PUBLIC_RATE
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+    # Die Kopfzeile „Server: gunicorn“ entfernt man am besten global im Controller
+    # (ingress-nginx: ConfigMap-Eintrag hide-headers: "Server"); Snippet-Annotationen sind dort meist gesperrt.
 spec:
+  ingressClassName: nginx
   tls:
     - hosts:
         - baukasten.example.com
