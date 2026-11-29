@@ -100,6 +100,13 @@ def background_once(out=None):
         if removed:
             log.info("Änderungsprotokoll: %s alte Einträge gelöscht", removed)
     scripts = run_due(now)
+    from .. import events
+
+    delivered, undelivered = events.deliver_pending()
+    if delivered or undelivered:
+        log.info("Ereignisse: %s zugestellt, %s fehlgeschlagen", delivered, undelivered)
+    if cache.add("baukasten-ereignisse-aufraeumen", 1, 3600):
+        events.cleanup(now)
     check_minutes = int(getattr(settings, "BAUKASTEN_CONNECTION_CHECK_MINUTES", 10) or 0)
     if check_minutes and cache.add("baukasten-verbindungen-pruefen", 1, check_minutes * 60):
         _check_connections()

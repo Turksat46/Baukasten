@@ -38,6 +38,7 @@ class Loaded:
 LOADED = []
 CHANNELS = {}
 DRIVERS = {}
+SINKS = {}
 
 
 def _version_tuple(text):
@@ -76,6 +77,10 @@ def _register(plugin, source):
         for scheme in driver.schemes:
             DRIVERS[scheme] = driver
             entry.provides.setdefault("drivers", []).append(scheme)
+    for sink in plugin.sinks:
+        if sink.key:
+            SINKS[sink.key] = sink
+            entry.provides.setdefault("sinks", []).append(sink.key)
     LOADED.append(entry)
     return entry
 
@@ -93,6 +98,7 @@ def load(extra=()):
     LOADED.clear()
     CHANNELS.clear()
     DRIVERS.clear()
+    SINKS.clear()
     from .sdk import builtin
 
     _register(builtin.plugin, "eingebaut")

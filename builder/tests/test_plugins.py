@@ -246,3 +246,156 @@ class ConnectionTests(PluginTestCase):
         self.assertIn("| web, worker | db.example.com | 5432 | Datenquelle dwh (Umgebung) |", text)
         self.assertIn("api.example.com", text)
         self.assertNotIn("geheim", text)
+
+
+class EventTests(PluginTestCase):
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth.models import User
+
+        from ..models import App, Subscription
+
+        plugins.load()
+        self.app = App.objects.create(name="Störungen", published=True)
+        self.entity = self.app.entities.create(name="Meldungen")
+        self.entity.fields.create(label="Titel")
+        self.sub = Subscription.objects.create(app=self.app, url="https://hooks.example.com/x",
+                                               events=["record.created", "record.deleted"], secret="s3cret")
+        self.designer = User.objects.create_user("des", password="x", is_staff=True)
+
+    def _deliveries(self):
+        from ..models import Delivery
+
+        return list(Delivery.objects.select_related("event"))
+
+    def test_record_created_goes_to_outbox_with_data(self):
+        self.entity.records.create(data={"titel": "Band steht"})
+        (delivery,) = self._deliveries()
+        self.assertEqual(delivery.event.type, "record.created")
+        self.assertEqual(delivery.event.payload["record"]["data"], {"titel": "Band steht"})
+        self.assertEqual(delivery.event.payload["table"], "meldungen")
+
+    def test_not_subscribed_events_create_nothing(self):
+        from ..models import Event
+
+        record = self.entity.records.create(data={"titel": "x"})
+        record.data = {"titel": "y"}
+        record.save()  # record.updated ist nicht abonniert
+        self.assertEqual(Event.objects.filter(type="record.updated").count(), 0)
+
+    def test_rollback_removes_event_too(self):
+        from django.db import transaction
+
+        from ..models import Event
+
+        with self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                self.entity.records.create(data={"titel": "x"})
+                raise RuntimeError
+        self.assertEqual(Event.objects.count(), 0)
+
+    @override_settings(BAUKASTEN_HTTP_ALLOWED_HOSTS=["hooks.example.com"])
+    def test_delivery_is_signed_and_marked_done(self):
+        import hashlib
+        import hmac
+
+        from .. import events
+
+        self.entity.records.create(data={"titel": "Band steht"})
+        with mock.patch("builder.services.requests.request") as request:
+            request.return_value.status_code = 200
+            self.assertEqual(events.deliver_pending(), (1, 0))
+        kwargs = request.call_args.kwargs
+        body = kwargs["data"]
+        expected = "sha256=" + hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+        self.assertEqual(kwargs["headers"]["X-Baukasten-Signatur"], expected)
+        self.assertEqual(kwargs["headers"]["X-Baukasten-Ereignis"], "record.created")
+        self.assertEqual(self._deliveries()[0].status, "zugestellt")
+
+    def test_host_not_allowed_is_retried_then_given_up_with_alert(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .. import events
+
+        self.entity.records.create(data={"titel": "x"})
+        now = timezone.now()
+        with mock.patch("builder.alerts.notify_failure") as notify:
+            for i in range(events.MAX_ATTEMPTS):
+                events.deliver_pending(now=now + timedelta(days=i))
+        delivery = self._deliveries()[0]
+        self.assertEqual(delivery.status, "aufgegeben")
+        self.assertIn("HttpNotAllowed", delivery.last_error)
+        self.assertEqual(notify.call_count, 1)
+
+    def test_backoff_after_first_failure(self):
+        from django.utils import timezone
+
+        from .. import events
+
+        self.entity.records.create(data={"titel": "x"})
+        now = timezone.now()
+        events.deliver_pending(now=now)
+        delivery = self._deliveries()[0]
+        self.assertEqual(delivery.attempts, 1)
+        self.assertGreater(delivery.next_attempt_at, now)
+        self.assertEqual(events.deliver_pending(now=now), (0, 0))  # noch nicht wieder fällig
+
+    def test_app_published_and_script_failed(self):
+        from ..models import Event, Script, Subscription
+
+        draft = type(self.app).objects.create(name="Neu", published=False)
+        Subscription.objects.create(app=draft, url="https://hooks.example.com/y",
+                                    events=["app.published", "script.failed"], secret="x")
+        draft.published = True
+        draft.save()
+        script = Script.objects.create(app=draft, name="Rechnen", code="1/0")
+        script.runs.create(trigger="button", ok=False, log="ZeroDivisionError")
+        self.assertEqual(list(Event.objects.filter(app=draft).values_list("type", flat=True)),
+                         ["app.published", "script.failed"])
+
+    def test_plugin_event_sink_receives_every_event(self):
+        from .. import events
+
+        plugins.load(extra=[beispiel_plugin()])
+        self.entity.records.create(data={"titel": "x"})
+        self.sub.delete()
+        record = self.entity.records.create(data={"titel": "y"})
+        record.data = {"titel": "z"}
+        record.save()
+        with self.assertLogs("baukasten.beispiel", "INFO") as logs:
+            events.deliver_pending()
+        self.assertEqual(sum("EREIGNIS" in line for line in logs.output), 3)
+
+    def test_designer_creates_subscription_only_for_allowed_hosts(self):
+        from ..models import Subscription
+
+        self.client.force_login(self.designer)
+        url = f"/designer/{self.app.slug}/ereignisse/"
+        self.client.post(url, {"url": "https://evil.example.org/x", "events": ["record.created"]})
+        self.assertFalse(Subscription.objects.filter(url__contains="evil").exists())
+        with self.settings(BAUKASTEN_HTTP_ALLOWED_HOSTS=["n8n.example.com"]):
+            response = self.client.post(url, {"url": "https://n8n.example.com/webhook/1",
+                                              "events": ["record.updated"]}, follow=True)
+        sub = Subscription.objects.get(url="https://n8n.example.com/webhook/1")
+        self.assertEqual(len(sub.secret), 64)
+        self.assertContains(response, sub.secret)
+
+
+class EventCostTests(PluginTestCase):
+    def test_many_records_do_not_ask_for_subscriptions_each_time(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from ..models import App
+
+        plugins.load()
+        app = App.objects.create(name="Viel", published=True)
+        entity = app.entities.create(name="Zeilen")
+        entity.records.create(data={})  # füllt den Zwischenspeicher
+        with CaptureQueriesContext(connection) as ctx:
+            for i in range(20):
+                entity.records.create(data={"n": i})
+        subscription_queries = [q for q in ctx.captured_queries if "builder_subscription" in q["sql"]]
+        self.assertEqual(subscription_queries, [])

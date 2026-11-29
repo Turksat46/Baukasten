@@ -5,6 +5,8 @@ Beiträge:
 - Datenbank-Treiber „csv“: ein Ordner mit CSV-Dateien als Datenquelle, jede Datei eine Tabelle
   (DATASOURCE_LISTEN=csv:///daten/listen). Nur lesend: Die Dateien werden in eine Datenbank im
   Arbeitsspeicher geladen.
+- EventSink „protokoll“: schreibt jedes Ereignis (Eintrag angelegt, App veröffentlicht …) ins Log;
+  Vorlage für Kafka, MQTT oder einen Data Lake.
 """
 import csv
 import logging
@@ -13,7 +15,7 @@ import time
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from builder.sdk import DataSourceDriver, NotificationChannel, Plugin
+from builder.sdk import DataSourceDriver, EventSink, NotificationChannel, Plugin
 
 log = logging.getLogger("baukasten.beispiel")
 
@@ -66,6 +68,15 @@ class CsvDriver(DataSourceDriver):
         return []
 
 
+class LogSink(EventSink):
+    key = "protokoll"
+    label = "Protokoll (Beispiel-Plugin)"
+    events = ()  # alle
+
+    def handle(self, event):
+        log.info("EREIGNIS %s %s/%s %s", event["event"], event.get("app"), event.get("table"), event["id"])
+
+
 plugin = Plugin(
     name="beispiel",
     version="1.0.0",
@@ -73,4 +84,5 @@ plugin = Plugin(
     description="Beispiel für alle Schnittstellen des SDK",
     channels=[LogChannel()],
     drivers=[CsvDriver()],
+    sinks=[LogSink()],
 )

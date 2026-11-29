@@ -1062,3 +1062,63 @@ class Connection(models.Model):
     def __str__(self):
         return self.name
 
+
+class Subscription(models.Model):
+    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/events.py)."""
+
+    EVENTS = [
+        ("record.created", _("Eintrag angelegt")), ("record.updated", _("Eintrag geändert")),
+        ("record.deleted", _("Eintrag gelöscht")), ("app.published", _("App veröffentlicht")),
+        ("script.failed", _("Skript fehlgeschlagen")),
+    ]
+
+    app = models.ForeignKey(App, related_name="subscriptions", on_delete=models.CASCADE)
+    url = models.URLField(_("Adresse"), max_length=500,
+                          help_text=_("Der Host muss in HTTP_ALLOWED_HOSTS freigegeben sein."))
+    events = models.JSONField(_("Ereignisse"), default=list)
+    entity = models.ForeignKey(Entity, null=True, blank=True, on_delete=models.CASCADE, verbose_name=_("Nur Tabelle"))
+    secret = models.CharField(max_length=64, editable=False)
+    active = models.BooleanField(_("Aktiv"), default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Abonnement")
+        verbose_name_plural = _("Abonnements")
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.app.slug} → {self.url}"
+
+
+class Event(models.Model):
+    """Ein Ereignis in der Outbox. Entsteht in derselben Transaktion wie die Änderung."""
+
+    app = models.ForeignKey(App, null=True, blank=True, related_name="events", on_delete=models.SET_NULL)
+    type = models.CharField(max_length=40, db_index=True)
+    payload = models.JSONField(default=dict, encoder=UnicodeJSONEncoder)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("Ereignis")
+        verbose_name_plural = _("Ereignisse")
+        ordering = ["id"]
+
+
+class Delivery(models.Model):
+    """Zustellung eines Ereignisses an ein Abonnement oder an einen EventSink eines Plugins."""
+
+    PENDING, DONE, FAILED = "offen", "zugestellt", "aufgegeben"
+    event = models.ForeignKey(Event, related_name="deliveries", on_delete=models.CASCADE)
+    subscription = models.ForeignKey(Subscription, null=True, blank=True, related_name="deliveries",
+                                     on_delete=models.CASCADE)
+    sink = models.CharField(max_length=40, blank=True)
+    status = models.CharField(max_length=12, default=PENDING, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(db_index=True)
+    last_error = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = _("Zustellung")
+        verbose_name_plural = _("Zustellungen")
+        ordering = ["id"]

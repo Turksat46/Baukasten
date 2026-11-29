@@ -103,6 +103,20 @@ class DataSourceDriver:
         return [host] if host else []
 
 
+class EventSink:
+    """Empfänger für Ereignisse des Baukastens (z. B. Kafka, MQTT, ein Data Lake).
+
+    handle() bekommt jedes Ereignis als Dictionary ({"id", "event", "time", "app", ...}) im
+    Hintergrunddienst, mit Wiederholung bei Fehlern (wirft eine Ausnahme = später erneut)."""
+
+    key = ""
+    label = ""
+    events = ()  # leer = alle Arten
+
+    def handle(self, event):
+        raise NotImplementedError
+
+
 @dataclass
 class Plugin:
     """Was ein Plugin beisteuert. Alle Listen sind optional."""
@@ -113,10 +127,11 @@ class Plugin:
     description: str = ""
     channels: list = field(default_factory=list)
     drivers: list = field(default_factory=list)
+    sinks: list = field(default_factory=list)
     # Hosts, die das Plugin selbst erreichen muss (zusätzlich zu denen seiner Verbindungen)
     hosts: list = field(default_factory=list)
     # Läuft das Plugin nur im Hintergrunddienst (Worker), nicht in den Web-Pods?
     worker_only: bool = False
 
 
-__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "NotificationChannel", "Plugin"]
+__all__ = ["SDK_VERSION", "Alert", "DataSourceDriver", "EventSink", "NotificationChannel", "Plugin"]

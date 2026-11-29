@@ -6515,3 +6515,99 @@ msgstr "Last checked"
 #: builder/scripting/worker.py
 msgid "Verbindung „%(name)s“ nicht erreichbar"
 msgstr "Connection “%(name)s” not reachable"
+
+#: builder/designer.py
+msgid "Abonnement angelegt. Geheimnis für die Signatur (nur jetzt sichtbar): %(secret)s"
+msgstr "Subscription created. Secret for the signature (visible only now): %(secret)s"
+
+#: builder/designer.py
+msgid "Abonnement gelöscht."
+msgstr "Subscription deleted."
+
+#: builder/designer.py
+msgid "Bitte eine http(s)-Adresse und mindestens ein Ereignis angeben."
+msgstr "Please enter an http(s) address and at least one event."
+
+#: builder/designer.py
+msgid "Der Host „%(host)s“ ist nicht freigegeben (HTTP_ALLOWED_HOSTS, Betrieb fragen)."
+msgstr "The host “%(host)s” is not allowed (HTTP_ALLOWED_HOSTS, ask operations)."
+
+#: builder/models.py
+msgid "Abonnement"
+msgstr "Subscription"
+
+#: builder/models.py
+msgid "Abonnements"
+msgstr "Subscriptions"
+
+#: builder/models.py builder/templates/designer/_subscriptions.html
+msgid "Adresse"
+msgstr "Address"
+
+#: builder/models.py
+msgid "App veröffentlicht"
+msgstr "App published"
+
+#: builder/models.py
+msgid "Der Host muss in HTTP_ALLOWED_HOSTS freigegeben sein."
+msgstr "The host must be allowed in HTTP_ALLOWED_HOSTS."
+
+#: builder/models.py
+msgid "Eintrag angelegt"
+msgstr "Entry created"
+
+#: builder/models.py
+msgid "Eintrag gelöscht"
+msgstr "Entry deleted"
+
+#: builder/models.py
+msgid "Eintrag geändert"
+msgstr "Entry changed"
+
+#: builder/models.py
+msgid "Ereignis"
+msgstr "Event"
+
+#: builder/models.py builder/templates/designer/_subscriptions.html
+msgid "Ereignisse"
+msgstr "Events"
+
+#: builder/models.py
+msgid "Nur Tabelle"
+msgstr "Only table"
+
+#: builder/models.py
+msgid "Skript fehlgeschlagen"
+msgstr "Script failed"
+
+#: builder/models.py
+msgid "Zustellung"
+msgstr "Delivery"
+
+#: builder/models.py
+msgid "Zustellungen"
+msgstr "Deliveries"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Abonnement anlegen"
+msgstr "Create subscription"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Abonnement löschen? Es werden keine Ereignisse mehr an diese Adresse geschickt."
+msgstr "Delete subscription? No more events will be sent to this address."
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Bei jedem gewählten Ereignis schickt der Hintergrunddienst ein JSON per POST an die Adresse, mit Wiederholung bei Fehlern. Die Kopfzeile <code>X-Baukasten-Signatur</code> enthält eine HMAC-SHA256-Signatur mit dem Geheimnis des Abonnements. Der Host muss in <code>HTTP_ALLOWED_HOSTS</code> stehen."
+msgstr "For every chosen event, the background service sends JSON by POST to the address, retrying on errors. The header <code>X-Baukasten-Signatur</code> contains an HMAC-SHA256 signature with the subscription's secret. The host must be listed in <code>HTTP_ALLOWED_HOSTS</code>."
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Ereignisse an andere Systeme (Webhooks)"
+msgstr "Events to other systems (webhooks)"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Nur Tabelle (optional)"
+msgstr "Only table (optional)"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "alle Tabellen"
+msgstr "all tables"

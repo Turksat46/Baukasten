@@ -22,6 +22,9 @@ class BuilderConfig(AppConfig):
         post_save.connect(accounts.on_user_saved, sender=get_user_model(), dispatch_uid="baukasten-standardgruppen")
         user_logged_in.connect(accounts.on_login, dispatch_uid="baukasten-standardgruppen-login")
         audit.connect()  # Änderungsprotokoll
+        from . import events
+
+        events.connect()  # ausgehende Ereignisse (Outbox, Webhooks, EventSinks)
 
         from . import platform
         from .models import PlatformSettings
