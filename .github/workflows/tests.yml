@@ -152,7 +152,7 @@ jobs:
           retention-days: 90
       # Kritische Lücken mit verfügbarer Korrektur machen den Build rot; HIGH wird nur gemeldet.
       - name: Schwachstellen im Image (Trivy, kritisch)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           image-ref: baukasten:ci
           severity: CRITICAL
@@ -160,7 +160,7 @@ jobs:
           exit-code: "1"
       - name: Schwachstellen im Image (Trivy, hoch, nur Bericht)
         if: always()
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           image-ref: baukasten:ci
           severity: HIGH
