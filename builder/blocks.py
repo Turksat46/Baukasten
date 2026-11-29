@@ -61,6 +61,8 @@ class BlockType:
     category: str = "Eigene"
     hint: str = ""
     action: object = None  # fn(app, block, payload, user) für interaktive Bausteine (views.block_action)
+    template: str = ""  # eigenes Template (Bausteine in builder/bausteine/<name>/), sonst Zweig in block.html
+    svg: str = ""  # Symbol im Designer als SVG-Pfad (24er Raster), sonst aus ICONS in designer.js
 
 
 REGISTRY = {}
@@ -71,8 +73,9 @@ CATEGORIES = [
 ]
 
 
-def register(key, label, icon, fields=(), prepare=None, category="Inhalt", hint="", action=None):
-    REGISTRY[key] = BlockType(key, label, icon, list(fields), prepare, category, hint, action)
+def register(key, label, icon, fields=(), prepare=None, category="Inhalt", hint="", action=None,
+             template="", svg=""):
+    REGISTRY[key] = BlockType(key, label, icon, list(fields), prepare, category, hint, action, template, svg)
 
 
 def _call_hook_block(fn, request, app, props):
@@ -1215,7 +1218,8 @@ register("input", _("Eingabefeld"), "⌨️", [
 
 # Planung (Einsatzplanung, Wochenübersicht, Kanban) steht in einer eigenen Datei.
 from . import planning  # noqa: E402,F401  registriert die Planungs-Bausteine
-from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler, Aufklappbereich
+from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler
+from . import bausteine  # noqa: E402,F401  je Baustein ein Ordner (builder/bausteine/<name>/), z. B. Aufklappbereich
 from . import datascience  # noqa: E402,F401  Scatter, Boxplot, Heatmap, Spec-Chart
 from . import reports  # noqa: E402,F401  Berichte-Feed
 
@@ -1272,7 +1276,8 @@ def render_block(request, app, block, types=None, overrides=None):
         return None
     return render_to_string(
         "builder/block.html",
-        {"type": block["type"], "p": props, "bid": block["id"], "app": app, "block_name": block.get("name", ""), **ctx},
+        {"type": block["type"], "p": props, "bid": block["id"], "app": app, "block_name": block.get("name", ""),
+         "block_template": block_type.template, **ctx},
         request=request,
     )
 
@@ -1440,7 +1445,7 @@ def designer_config(app, page):
     return {
         "blocks": [
             {"key": t.key, "label": t.label, "icon": t.icon, "fields": t.fields,
-             "category": t.category, "hint": t.hint}
+             "category": t.category, "hint": t.hint, "svg": t.svg}
             for t in all_types().values()
         ],
         "categories": [{"key": key, "label": label} for key, label in CATEGORIES],
