@@ -574,7 +574,7 @@ class ComfortAndAlertingTests(TestCase):
         settings_row.alert_target = "https://outlook.office.com/webhook/test"
         settings_row.save()
         platform.forget()
-        with patch("builder.alerts.requests.post") as mock_post:
+        with patch("builder.sdk.builtin.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
             self.assertTrue(alerts.notify_failure("automation", "Job X kaputt", "ZeroDivisionError", app=self.app))
             self.assertEqual(mock_post.call_count, 1)
@@ -599,7 +599,7 @@ class ComfortAndAlertingTests(TestCase):
         settings_row.alert_auth_header = "Bearer geheim-123"
         settings_row.save()
         platform.forget()
-        with patch("builder.alerts.requests.post") as mock_post:
+        with patch("builder.sdk.builtin.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript Y", "Fehler in Zeile 3", app=self.app))
             self.assertEqual(mock_post.call_count, 1)

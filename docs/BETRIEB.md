@@ -184,6 +184,7 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | `baukasten_automation_waiting_requests` | angeforderte Starts, die seit über 60 s warten |
 | `baukasten_automation_continuous_failing` | Dauerläufer, die nach Fehlern auf den Neustart warten |
 | `baukasten_script_runs_failed_24h{kind}` | fehlgeschlagene Skriptläufe der letzten 24 Stunden |
+| `baukasten_connection_up{name}` | Verbindung unter /admin/ zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1) |
 | `baukasten_datasource_sync_failed` | Abfragen, deren letzter Abgleich fehlschlug |
 | `baukasten_apps{kind}`, `baukasten_records` | Umfang |
 

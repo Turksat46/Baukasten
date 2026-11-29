@@ -96,7 +96,7 @@ jobs:
 
       - name: Abhängigkeiten installieren (neueste innerhalb der Grenzen)
         if: matrix.deps == 'ranges'
-        run: pip install -r requirements.in -r requirements-automation.in
+        run: pip install -r requirements.in -r requirements-automation.in -r requirements-plugins.in
 
       - name: Datenbank wählen
         if: matrix.database == 'postgres'

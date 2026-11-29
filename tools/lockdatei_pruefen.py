@@ -14,7 +14,7 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 ROOT = Path(__file__).resolve().parent.parent
-INPUTS = ["requirements.in", "requirements-automation.in"]
+INPUTS = ["requirements.in", "requirements-automation.in", "requirements-plugins.in"]
 LOCK = "requirements.txt"
 PIN = re.compile(r"^([A-Za-z0-9._-]+)==([^\s\\;]+)")
 

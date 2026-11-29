@@ -1220,6 +1220,7 @@ register("input", _("Eingabefeld"), "⌨️", [
 from . import planning  # noqa: E402,F401  registriert die Planungs-Bausteine
 from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler
 from . import bausteine  # noqa: E402,F401  je Baustein ein Ordner (builder/bausteine/<name>/), z. B. Aufklappbereich
+from . import embeds  # noqa: E402,F401  Einbettung über EmbedProvider (Plugins)
 from . import datascience  # noqa: E402,F401  Scatter, Boxplot, Heatmap, Spec-Chart
 from . import reports  # noqa: E402,F401  Berichte-Feed
 

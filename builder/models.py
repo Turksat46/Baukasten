@@ -959,13 +959,7 @@ class PlatformSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(1440)])
     alert_channel = models.CharField(
         _("Alarmierung bei Hintergrund-Fehlern"), max_length=16, blank=True, default="",
-        choices=[
-            ("", _("Standard aus der Umgebung")),
-            ("off", _("Aus")),
-            ("teams", _("Microsoft Teams (Webhook)")),
-            ("email", _("E-Mail")),
-            ("api", _("API-Call (HTTP POST)")),
-        ],
+        # Auswahl kommt aus den geladenen Plugins (builder/plugins.py, Formular in admin.py)
         help_text=_("Sendet eine Benachrichtigung, wenn eine Automatisierung, ein geplantes Skript oder ein Datenquellen-Abgleich fehlschlägt."),
     )
     alert_target = models.CharField(
@@ -1052,3 +1046,96 @@ class TourSeen(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.tour_id}"
+
+
+class Connection(models.Model):
+    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/connections.py).
+
+    Heute: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin). Zugangsdaten stehen
+    nie hier, sondern als {secret:NAME} in den Einstellungen; der Wert kommt aus der Umgebung
+    (CONNECTION_SECRET_NAME, z. B. aus dem Secret baukasten-verbindungen)."""
+
+    DATASOURCE = "datenquelle"
+    KINDS = [(DATASOURCE, _("Datenquelle"))]
+
+    name = models.SlugField(_("Kurzname"), max_length=40, unique=True,
+                            help_text=_("Unter diesem Namen wählen Designer die Quelle aus."))
+    kind = models.CharField(_("Art"), max_length=20, choices=KINDS, default=DATASOURCE)
+    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks"))
+    settings = models.JSONField(_("Einstellungen"), default=dict, blank=True, encoder=UnicodeJSONEncoder)
+    apps = models.ManyToManyField(App, blank=True, related_name="connections", verbose_name=_("Nur für diese Apps"),
+                                  help_text=_("Leer lassen: alle Apps dürfen die Verbindung nutzen."))
+    active = models.BooleanField(_("Aktiv"), default=True)
+    description = models.CharField(_("Beschreibung"), max_length=200, blank=True)
+    last_check_at = models.DateTimeField(_("Zuletzt geprüft"), null=True, blank=True)
+    last_check_ok = models.BooleanField(_("Erreichbar"), null=True, blank=True)
+    last_check_message = models.CharField(_("Ergebnis der Prüfung"), max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = _("Verbindung")
+        verbose_name_plural = _("Verbindungen")
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Subscription(models.Model):
+    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/events.py)."""
+
+    EVENTS = [
+        ("record.created", _("Eintrag angelegt")), ("record.updated", _("Eintrag geändert")),
+        ("record.deleted", _("Eintrag gelöscht")), ("app.published", _("App veröffentlicht")),
+        ("script.failed", _("Skript fehlgeschlagen")),
+    ]
+
+    app = models.ForeignKey(App, related_name="subscriptions", on_delete=models.CASCADE)
+    url = models.URLField(_("Adresse"), max_length=500,
+                          help_text=_("Der Host muss in HTTP_ALLOWED_HOSTS freigegeben sein."))
+    events = models.JSONField(_("Ereignisse"), default=list)
+    entity = models.ForeignKey(Entity, null=True, blank=True, on_delete=models.CASCADE, verbose_name=_("Nur Tabelle"))
+    secret = models.CharField(max_length=64, editable=False)
+    active = models.BooleanField(_("Aktiv"), default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Abonnement")
+        verbose_name_plural = _("Abonnements")
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.app.slug} → {self.url}"
+
+
+class Event(models.Model):
+    """Ein Ereignis in der Outbox. Entsteht in derselben Transaktion wie die Änderung."""
+
+    app = models.ForeignKey(App, null=True, blank=True, related_name="events", on_delete=models.SET_NULL)
+    type = models.CharField(max_length=40, db_index=True)
+    payload = models.JSONField(default=dict, encoder=UnicodeJSONEncoder)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("Ereignis")
+        verbose_name_plural = _("Ereignisse")
+        ordering = ["id"]
+
+
+class Delivery(models.Model):
+    """Zustellung eines Ereignisses an ein Abonnement oder an einen EventSink eines Plugins."""
+
+    PENDING, DONE, FAILED = "offen", "zugestellt", "aufgegeben"
+    event = models.ForeignKey(Event, related_name="deliveries", on_delete=models.CASCADE)
+    subscription = models.ForeignKey(Subscription, null=True, blank=True, related_name="deliveries",
+                                     on_delete=models.CASCADE)
+    sink = models.CharField(max_length=40, blank=True)
+    status = models.CharField(max_length=12, default=PENDING, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(db_index=True)
+    last_error = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = _("Zustellung")
+        verbose_name_plural = _("Zustellungen")
+        ordering = ["id"]

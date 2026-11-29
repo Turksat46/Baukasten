@@ -106,6 +106,10 @@ spec:
                 name: baukasten-config
             - secretRef:
                 name: baukasten-secret
+            # Geheimnisse für Verbindungen unter /admin/ ({secret:NAME} → CONNECTION_SECRET_NAME)
+            - secretRef:
+                name: baukasten-verbindungen
+                optional: true
           # Bereit erst mit Datenbankverbindung (/readyz); am Leben, solange der Prozess antwortet (/healthz).
           startupProbe:
             httpGet:

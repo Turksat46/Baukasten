@@ -1,0 +1,41 @@
+{% load i18n %}
+<h4 class="spaced" id="ereignisse">{% translate "Ereignisse an andere Systeme (Webhooks)" %}</h4>
+<p class="muted small">{% blocktranslate %}Bei jedem gewählten Ereignis schickt der Hintergrunddienst ein JSON per POST an die Adresse, mit Wiederholung bei Fehlern. Die Kopfzeile <code>X-Baukasten-Signatur</code> enthält eine HMAC-SHA256-Signatur mit dem Geheimnis des Abonnements. Der Host muss in <code>HTTP_ALLOWED_HOSTS</code> stehen.{% endblocktranslate %}</p>
+{% if subscriptions %}
+  <table>
+    <tbody>
+      {% for sub in subscriptions %}
+        <tr>
+          <td><code>{{ sub.url }}</code>{% if not sub.active %} <span class="muted">({% translate "aus" %})</span>{% endif %}</td>
+          <td class="muted small">{{ sub.events|join:", " }}{% if sub.entity %} · {{ sub.entity.name }}{% endif %}</td>
+          <td class="row-actions">
+            <form method="post" action="{% url 'designer_subscription_delete' app.slug sub.pk %}" data-confirm="{% translate 'Abonnement löschen? Es werden keine Ereignisse mehr an diese Adresse geschickt.' %}">
+              {% csrf_token %}<button class="link danger">{% translate "Löschen" %}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+<form method="post" action="{% url 'designer_subscription_create' app.slug %}" class="form">
+  {% csrf_token %}
+  <div>
+    <label for="sub-url">{% translate "Adresse" %}</label>
+    <input type="url" id="sub-url" name="url" required placeholder="https://n8n.example.com/webhook/…">
+  </div>
+  <fieldset>
+    <legend>{% translate "Ereignisse" %}</legend>
+    {% for value, label in event_choices %}
+      <label class="check"><input type="checkbox" name="events" value="{{ value }}"{% if forloop.first %} checked{% endif %}> {{ label }} <code>{{ value }}</code></label>
+    {% endfor %}
+  </fieldset>
+  <div>
+    <label for="sub-entity">{% translate "Nur Tabelle (optional)" %}</label>
+    <select id="sub-entity" name="entity">
+      <option value="">{% translate "alle Tabellen" %}</option>
+      {% for e in app.entities.all %}<option value="{{ e.pk }}">{{ e.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-secondary btn-small">{% translate "Abonnement anlegen" %}</button>
+</form>

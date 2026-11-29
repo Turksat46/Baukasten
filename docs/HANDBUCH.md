@@ -527,6 +527,7 @@ prüfen.
 | Layout | Trennlinie, Abstand | gliedern die Seite |
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
+| | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
 | Skripte | Ausgabe | zeigt Werte, Text oder Tabellen, die ein Skript setzt |
 | | Eingabefeld | Text, E-Mail, Zahl, langer Text, Schieberegler, Datum, Auswahl oder Ja/Nein, den ein Skript-Button mitschickt (`params["…"]`; Ja/Nein als `"1"` oder leer) |
@@ -825,6 +826,30 @@ entsteht automatisch aus den Tabellen und ist daher immer aktuell.
 Im selben Abschnitt steht auch die Adresse des [MCP-Servers](#mcp-server-ki-agenten-n8n)
 der App für KI-Agenten. Wie die API im Einzelnen funktioniert, steht in
 [Teil 3](#api).
+
+### Ereignisse an andere Systeme (Webhooks)
+
+Im Designer der App unter „Schnittstelle (API)“, Abschnitt „Ereignisse an andere Systeme“,
+legt ein Designer ein **Abonnement** an: eine Adresse, die Ereignisse und optional eine Tabelle.
+Der Hintergrunddienst schickt dann bei jedem Ereignis ein JSON per POST, mit Wiederholung bei
+Fehlern (nach 1, 5, 15, 60 … Minuten, nach acht Versuchen Alarm). So reagieren n8n, Power
+Automate oder ein ERP-Adapter auf Änderungen, ohne regelmäßig nachzufragen.
+
+| Ereignis | wann |
+|---|---|
+| `record.created`, `record.updated`, `record.deleted` | Eintrag angelegt, geändert, gelöscht (über jeden Weg) |
+| `app.published` | App wurde veröffentlicht |
+| `script.failed` | ein Skript der App ist fehlgeschlagen |
+
+```json
+{"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
+ "app": "stoerungen", "table": "meldungen", "record": {"id": 42, "data": {"titel": "Band 3 steht"}}}
+```
+
+Jede Nachricht trägt `X-Baukasten-Signatur: sha256=<HMAC>` über den Inhalt, gebildet mit dem
+Geheimnis des Abonnements (nur beim Anlegen sichtbar). Der Empfänger prüft sie, bevor er dem
+Inhalt traut. Zieladressen müssen in `HTTP_ALLOWED_HOSTS` stehen. Das Ereignis entsteht in
+derselben Transaktion wie die Änderung; was zurückgerollt wird, wird nie verschickt.
 
 ### Berichte aus n8n, Teams und Copilot
 
@@ -1252,6 +1277,53 @@ def inventur(request, app):
 Hosts, die in der Einstellung `HTTP_ALLOWED_HOSTS` stehen; alles andere wird
 abgelehnt. Das gilt auch für den Baustein „Web-Request“.
 
+### Plugins
+
+Plugins erweitern den Baukasten, ohne den Kern zu ändern: eigene Python-Pakete, die sich über
+einen Entry Point anmelden und nur `builder.sdk` benutzen (Hintergrund: ADR 0013). Ein Plugin
+lohnt sich, wenn Nutzer eine Anbindung im Designer bedienen sollen. Abläufe zwischen Systemen
+gehören dagegen in die Integrationsplattform; sie nutzen API, MCP und Webhooks.
+
+| Schnittstelle | Wofür | Beispiel |
+|---|---|---|
+| `NotificationChannel` | Alarm-Kanal (`ALERT_CHANNEL`) | Webex, ServiceNow-Incident, SMS |
+| `DataSourceDriver` | weitere Art von Datenquelle | Snowflake, Oracle, Historian |
+| `EventSink` | Ereignisse empfangen | Kafka, MQTT, Data Lake |
+| `EmbedProvider` | Anbieter im Baustein „Einbettung“ | Power BI mit Token, Grafana |
+| `ScriptFunction` | `plugin("name", …)` in Skripten | Materialstamm aus SAP lesen |
+| `action`, `block`, `on_save`, `api` | Aktionen, Bausteine, Hooks, Endpunkte | wie im Ordner `extensions/` |
+
+```python
+# pyproject.toml:  [project.entry-points."baukasten.plugins"]  sap = "baukasten_sap:plugin"
+from builder.sdk import Plugin, ScriptFunction
+
+
+def material(app, nummer):
+    return {"nummer": nummer, "text": "…"}          # z. B. aus SAP gelesen
+
+
+plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
+                script_functions=[ScriptFunction("sap_material", material)])
+```
+
+Ein vollständiges Beispiel mit jeder Schnittstelle liegt in `plugins/beispiel/`. **Ins Image**
+kommt ein Plugin über `requirements-plugins.in` (Paket aus der internen Paketablage, mit
+Versionsgrenze), danach Lockdatei neu erzeugen und Image bauen. Unter `/verwaltung/plugins/`
+sehen Verwalter, was geladen ist, was es beisteuert und welche Plugins nicht laden konnten.
+
+**Prüfen:** Plugin-Repositories führen die Konformitätstests des SDK in ihrer CI aus:
+
+```python
+from builder.sdk.testing import PluginContract
+import baukasten_sap
+
+class SapKonform(PluginContract):
+    plugin = baukasten_sap.plugin
+```
+
+Plugins sind vertrauenswürdiger Code mit allen Rechten der Anwendung: nur geprüfte Pakete, und
+nur über die Lockdatei mit Prüfsummen.
+
 ### API
 
 Jede App hat eine JSON-API für die Tabellen, die im Designer freigeschaltet
@@ -1667,6 +1739,12 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Anmeldung über Keycloak, siehe unten |
 | `OIDC_ONLY` | `1` blendet die lokale Anmeldung aus |
 | `OIDC_GROUPS_CLAIM` | Name der Angabe mit den Gruppen, Standard `groups` |
+| `OIDC_PROVIDER` | `keycloak` (Standard), `entra` oder `generic`, siehe [Anmeldung über Keycloak](#anmeldung-über-keycloak) |
+| `OIDC_AUTHORIZATION_ENDPOINT`, `OIDC_TOKEN_ENDPOINT`, `OIDC_USERINFO_ENDPOINT`, `OIDC_JWKS_ENDPOINT`, `OIDC_LOGOUT_ENDPOINT` | Endpunkte des Anbieters; Pflicht bei `generic`, sonst zum Überschreiben |
+| `OIDC_GROUP_MAP` | Gruppen-IDs in Namen übersetzen (Entra ID): `<id>=Name,<id2>=Name2` |
+| `EMBED_HOSTS` | https-Hosts, die der Baustein „Einbettung“ zeigen darf, kommagetrennt |
+| `CONNECTION_CHECK_MINUTES` | Verbindungen so oft prüfen, Standard 10, 0 = nie |
+| `CONNECTION_SECRET_<NAME>` | Geheimnis für Verbindungen, in den Einstellungen `{secret:NAME}` |
 | `OIDC_SCOPES` | angefragte Scopes, Standard `openid email profile` |
 | `OIDC_GROUP_PREFIX` | nur Gruppen mit diesem Präfix übernehmen (Präfix wird entfernt), Standard leer |
 | `OIDC_VERIFY_SSL` | Zertifikat des Identity-Providers prüfen: `1` (Standard), `0` oder Pfad zu einer CA-Datei |
@@ -1927,6 +2005,24 @@ begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 
 Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
 Abfragen kann jede Person sehen, die die App benutzen darf.
 
+### Verbindungen
+
+Statt über `DATASOURCE_<NAME>` lassen sich Datenquellen auch unter `/admin/` → **Verbindungen**
+einrichten, ohne Neustart. Der Typ ist ein Treiber (eingebaut oder aus einem Plugin); das
+Formular für die Einstellungen kommt vom Treiber. **Zugangsdaten nie im Klartext:** in den
+Einstellungen steht `{secret:LAGER}`, der Wert kommt aus `CONNECTION_SECRET_LAGER` (Secret
+`baukasten-verbindungen`, Vorlage in `k8s/secret.example.yaml`). Unter „Nur für diese Apps“
+lässt sich eine Verbindung auf einzelne Apps beschränken; andere Apps sehen sie nicht und
+können sie auch über Skripte nicht abfragen.
+
+Der Hintergrunddienst prüft aktive Verbindungen alle `CONNECTION_CHECK_MINUTES` (Standard 10)
+und alarmiert bei Ausfall; das Ergebnis steht in der Liste und unter `/metrics` als
+`baukasten_connection_up`. Für Firewall- und Proxy-Anträge listet ein Befehl alle Ziele:
+
+```
+python manage.py kommunikationsmatrix
+```
+
 ### Hintergrundarbeiten
 
 Der **Hintergrunddienst** `python manage.py hintergrund --dauerhaft` startet,
@@ -1990,6 +2086,16 @@ Beim ersten Login wird der Nutzer angelegt. Name, E-Mail, Gruppen und die
 Designer-Rolle werden bei **jedem** Login aus Keycloak übernommen; wer die Rolle
 dort verliert, verliert sie beim nächsten Login auch hier. Ein lokales Konto mit
 Passwort wird nie von einem gleichnamigen Keycloak-Konto übernommen.
+
+**Andere Anbieter.** `OIDC_PROVIDER=entra` für Microsoft Entra ID (Issuer
+`https://login.microsoftonline.com/<tenant>/v2.0`, Gruppen als Objekt-IDs, Namen über
+`OIDC_GROUP_MAP="<id>=Controlling,<id2>=Lager"`, Designer über die App-Rolle
+`baukasten-designer` im Claim `roles`). Für jeden anderen Anbieter `OIDC_PROVIDER=generic`; die
+Endpunkte liefert:
+
+```
+python manage.py oidc_endpunkte https://sso.example.com/realms/firma
+```
 
 ### Rechte
 
@@ -2267,8 +2373,9 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nicht
   eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
   „Stoppen“ beendet den Prozess sofort ohne Aufräumen.
-- **Datenquellen:** werden vom Betrieb über Umgebungsvariablen eingerichtet,
-  nicht im Designer; alle Designer können alle Quellen nutzen. Gespiegelte
+- **Datenquellen:** werden vom Betrieb eingerichtet (Umgebungsvariablen oder Verbindungen
+  unter `/admin/`), nicht im Designer; Quellen aus der Umgebung stehen allen Apps offen,
+  Verbindungen lassen sich auf Apps beschränken. Gespiegelte
   Tabellen lösen keine Skripte „nach dem Speichern“ aus.
 - **Rechte** gelten pro App, pro Tabelle (Lesen und Ändern nach Gruppen) und pro
   Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es

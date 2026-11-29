@@ -418,6 +418,17 @@
 {% elif type == "spec_chart" %}
   {% include "builder/blocks/spec_chart.html" %}
 
+{% elif type == "embed" %}
+  <section class="card embed-card">
+    {% if p.title %}<h3 data-slot="title">{{ p.title }}</h3>{% endif %}
+    {% if embed_html %}{{ embed_html }}{% else %}
+      <iframe src="{{ embed_src }}" title="{{ p.title|default:p.url }}" class="embed-frame" style="height: {{ height }}px"
+              loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="muted small"><a href="{{ embed_src }}" target="_blank" rel="noopener">{% translate "In neuem Fenster öffnen" %}</a></p>
+    {% endif %}
+  </section>
+
 {% elif type == "csv_import" %}
   <section class="card">
     {% if href %}

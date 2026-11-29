@@ -90,6 +90,19 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Einstellungen verschwinden; `python manage.py bausteinvertrag` trägt neue ein.
 
 ### Neu
+- **Plugins und SDK (ADR 0013):** Weitere Werkzeuge lassen sich als eigene Python-Pakete anbinden, ohne den
+  Kern zu ändern. Schnittstellen in `builder.sdk`: Alarm-Kanäle, Datenbank-Treiber, Ereignis-Empfänger,
+  Einbettungen, Skript-Funktionen (`plugin("name", …)`) sowie Bausteine, Aktionen, Hooks und Endpunkte.
+  Übersicht unter `/verwaltung/plugins/`, Beispiel-Plugin in `plugins/beispiel/`, Konformitätstests in
+  `builder/sdk/testing.py`, Einbindung ins Image über `requirements-plugins.in`.
+- **Verbindungen** unter `/admin/`: Datenquellen ohne Neustart, Geheimnisse nur als `{secret:NAME}`,
+  Freigabe je App, regelmäßige Prüfung mit Alarm und `baukasten_connection_up`;
+  `python manage.py kommunikationsmatrix` für Firewall- und Proxy-Anträge.
+- **Ereignisse an andere Systeme (Webhooks):** Abonnements je App im Designer, signiert (HMAC), mit
+  Outbox und Wiederholung; `record.*`, `app.published`, `script.failed`.
+- **Baustein „Einbettung“** für Power BI, Grafana und andere (`EMBED_HOSTS`).
+- **Anmeldung mit Microsoft Entra ID oder jedem OIDC-Anbieter:** `OIDC_PROVIDER=entra|generic`,
+  `OIDC_*_ENDPOINT`, `OIDC_GROUP_MAP`, `python manage.py oidc_endpunkte`.
 - **Härtung für den Produktivbetrieb:**
   - Anmeldung gedrosselt: nach `LOGIN_MAX_FAILURES` Fehlversuchen `LOGIN_LOCK_MINUTES` gesperrt (auch `/admin/`).
   - Content-Security-Policy mit Nonce auf allen Seiten (`CSP=on|report-only|off`), Permissions-Policy.

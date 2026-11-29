@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Plugins" %} – {% translate "Verwaltung" %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'admin:index' %}">{% translate "Verwaltung" %}</a> / {% translate "Plugins" %}</p>
+<div class="page-head">
+  <div>
+    <h1>{% translate "Plugins" %}</h1>
+    <p class="subtitle">{% blocktranslate %}Geladene Erweiterungen und was sie beisteuern. SDK-Version {{ sdk_version }}.{% endblocktranslate %}</p>
+  </div>
+</div>
+<div class="card">
+  <table class="table">
+    <thead><tr><th>{% translate "Plugin" %}</th><th>{% translate "Version" %}</th><th>{% translate "Quelle" %}</th><th>{% translate "Beiträge" %}</th><th>{% translate "Hosts" %}</th><th>{% translate "Zustand" %}</th></tr></thead>
+    <tbody>
+    {% for p in plugins %}
+      <tr>
+        <th scope="row">{{ p.name }}{% if p.description %}<br><span class="muted small">{{ p.description }}</span>{% endif %}</th>
+        <td>{{ p.version }}<br><span class="muted small">SDK {{ p.sdk }}</span></td>
+        <td>{{ p.source }}{% if p.worker_only %}<br><span class="muted small">{% translate "nur Hintergrunddienst" %}</span>{% endif %}</td>
+        <td>{% for kind, keys in p.provides.items %}<div><strong>{{ kind }}</strong>: {{ keys|join:", " }}</div>{% empty %}–{% endfor %}</td>
+        <td>{{ p.hosts|join:", "|default:"–" }}</td>
+        <td>{% if p.ok %}<span class="badge badge-ok">{% translate "geladen" %}</span>{% else %}<span class="badge badge-danger">{% translate "Fehler" %}</span><br><span class="small">{{ p.error }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
