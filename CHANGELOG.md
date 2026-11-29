@@ -144,6 +144,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
+  (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
+  umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
+  rendert Bausteine in Tests, und die **Baustein-Galerie** (`/designer/bausteine/galerie/`) zeigt jeden
+  Baustein mit Beispieldaten.
 - **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
   `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
   Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.

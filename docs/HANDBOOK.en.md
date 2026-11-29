@@ -1472,12 +1472,28 @@ server with a certificate from an internal certificate authority:
 
 ### Adding a block to the core
 
-A new standard block consists of three parts:
+A new standard block lives in a folder of its own, `builder/bausteine/<name>/`, and is
+found automatically at start-up. A command creates the folder:
 
-1. `register(...)` in `builder/blocks.py`: name, settings, group and a
-   `prep_…` function that delivers the data for display.
-2. A branch in `builder/templates/builder/block.html`.
-3. Optionally an icon in `ICONS` in `static/builder/designer.js`.
+```
+python manage.py baustein_neu kpi_ampel --label "KPI traffic light" --gruppe Auswertung --einstellungen entity,field,grenze:number
+```
+
+| File | Content |
+|---|---|
+| `__init__.py` | `register(...)`: name, settings, group, `prepare` function for the data, `template=` and `svg=` (icon in the Designer) |
+| `baustein.html` | display; receives `p` (settings) and everything `prepare` returns |
+| `test_<name>.py` | tests with `builder.testing.render_baustein(app, "kpi_ampel", user=…, entity=…)` |
+
+The command adds the block to the block contract and names the next steps (translation,
+tests, handbook). You can then look at it under **Designer → Custom blocks → Gallery**
+(`/designer/bausteine/galerie/`): every block appears there with sample data, without
+anything being saved. An example of the structure is `builder/bausteine/details/`
+(expandable section).
+
+Older blocks are still spread out: `register(...)` in `builder/blocks.py`, a branch in
+`builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
+They move into folders of their own step by step; keys and settings stay the same.
 
 The test `test_every_block_type_renders` automatically checks that every
 registered block renders without errors.

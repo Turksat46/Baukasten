@@ -1556,12 +1556,28 @@ einem Server mit Zertifikat einer internen Zertifizierungsstelle:
 
 ### Einen Baustein in den Kern aufnehmen
 
-Ein neuer Standard-Baustein besteht aus drei Teilen:
+Ein neuer Standard-Baustein liegt in einem eigenen Ordner `builder/bausteine/<name>/` und
+wird beim Start automatisch gefunden. Den Ordner legt ein Befehl an:
 
-1. `register(...)` in `builder/blocks.py`: Name, Einstellungen, Gruppe und eine
-   `prep_…`-Funktion, die die Daten für die Anzeige liefert.
-2. einem Zweig in `builder/templates/builder/block.html`.
-3. optional einem Symbol in `ICONS` in `static/builder/designer.js`.
+```
+python manage.py baustein_neu kpi_ampel --label "KPI-Ampel" --gruppe Auswertung --einstellungen entity,field,grenze:number
+```
+
+| Datei | Inhalt |
+|---|---|
+| `__init__.py` | `register(...)`: Name, Einstellungen, Gruppe, `prepare`-Funktion für die Daten, `template=` und `svg=` (Symbol im Designer) |
+| `baustein.html` | Anzeige; bekommt `p` (Einstellungen) und alles, was `prepare` liefert |
+| `test_<name>.py` | Tests mit `builder.testing.render_baustein(app, "kpi_ampel", user=…, entity=…)` |
+
+Der Befehl trägt den Baustein in den Bausteinvertrag ein und nennt die nächsten Schritte
+(Übersetzung, Tests, Handbuch). Ansehen lässt er sich danach unter **Designer → Eigene
+Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder Baustein mit
+Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
+`builder/bausteine/details/` (Aufklappbereich).
+
+Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/blocks.py`, ein Zweig in
+`builder/templates/builder/block.html`, ein Symbol in `ICONS` in `static/builder/designer.js`.
+Sie ziehen nach und nach in eigene Ordner um; Schlüssel und Einstellungen bleiben dabei gleich.
 
 Bausteine mit mehreren Tabellen geben Feld-Einstellungen ein `"of"` mit:
 `{"type": "field", "of": "target"}` zeigt die Felder der Tabelle aus der
