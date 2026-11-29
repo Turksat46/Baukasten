@@ -1,0 +1,11 @@
+# Wer Pull Requests freigibt. Mit „Require review from Code Owners“ im Branch-Schutz von main
+# muss immer eine andere Person als der Autor zustimmen.
+# Zweite Person (Vertretung) hier mit ihrem GitHub-Namen ergänzen, siehe docs/EINARBEITUNG.md.
+*                       @Turksat46
+
+# Sicherheitskritische Teile: Sandbox, Rechte, Schnittstellen für KI und Betrieb
+/builder/scripting/     @Turksat46
+/builder/policy.py      @Turksat46
+/builder/security.py    @Turksat46
+/builder/mcp*.py        @Turksat46
+/k8s/                   @Turksat46

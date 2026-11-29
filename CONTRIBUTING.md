@@ -66,6 +66,14 @@ Ohne `--upgrade` bleiben alle übrigen Versionen, wie sie sind. Alles neu auflö
 
 ## Commits und Pull Requests
 
+Neu dabei? Erst [docs/EINARBEITUNG.md](docs/EINARBEITUNG.md) lesen.
+
 - Ein Thema je Pull Request, Branch von `main` (`feat/…`, `fix/…`, `chore/…`).
-- Pull Requests brauchen grüne CI. Gemergt wird über GitHub.
+- Pull Requests brauchen grüne CI und die Freigabe einer anderen Person als des Autors
+  (`.github/CODEOWNERS`; im Branch-Schutz von `main` „Require review from Code Owners“
+  einschalten). Die Prüfliste steht in der Vorlage für Pull Requests.
+- Zu Codeänderungen gehört ein CHANGELOG-Eintrag; die CI prüft das. Ausnahme mit dem Label
+  `keine-doku` (Refaktorierung, nur Tests, Dependabot).
+- Die Doku muss zum Code passen: `python manage.py doku pruefen` (läuft auch als Test).
+  Abschnitte zwischen `<!-- auto:… -->` erzeugt `python manage.py doku aktualisieren`.
 - Ein Release entsteht über den Tag `v<version>`; siehe [.github/workflows/release.yml](.github/workflows/release.yml).
