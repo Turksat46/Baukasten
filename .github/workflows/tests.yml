@@ -122,7 +122,7 @@ jobs:
           coverage html -d abdeckung
       - name: Bericht der Testabdeckung aufheben
         if: matrix.database == 'postgres' && always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: testabdeckung
           path: abdeckung/
@@ -154,7 +154,7 @@ jobs:
           output-file: sbom-image.cdx.json
           upload-artifact: false
       - name: Stückliste aufheben
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom-image.cdx.json
