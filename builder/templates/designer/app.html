@@ -33,6 +33,7 @@
               <tr>
                 <td><a href="{% url 'designer_entity' app.slug entity.pk %}">{{ entity.name }}</a></td>
                 <td class="muted">{% blocktranslate count n=entity.fields.all|length %}{{ n }} Feld{% plural %}{{ n }} Felder{% endblocktranslate %}</td>
+                <td class="row-actions"><a href="{% url 'designer_data' app.slug %}?tabelle={{ entity.slug }}">{% translate "Daten ansehen" %}</a></td>
               </tr>
             {% endfor %}
           </tbody>

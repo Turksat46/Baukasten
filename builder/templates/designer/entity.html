@@ -9,7 +9,7 @@
     {% csrf_token %}<button class="btn" data-tour="make-page">{% translate "Seite aus dieser Tabelle erzeugen" %}</button>
   </form>
 </div>
-<p class="muted">{% blocktranslate count n=record_count %}{{ n }} Eintrag gespeichert.{% plural %}{{ n }} Einträge gespeichert.{% endblocktranslate %}</p>
+<p class="muted">{% blocktranslate count n=record_count %}{{ n }} Eintrag gespeichert.{% plural %}{{ n }} Einträge gespeichert.{% endblocktranslate %} <a href="{% url 'designer_data' app.slug %}?tabelle={{ entity.slug }}">{% translate "Daten ansehen" %}</a></p>
 
 <div class="grid">
   <div class="col col-8">
