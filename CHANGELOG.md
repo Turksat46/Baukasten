@@ -33,12 +33,18 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
+  ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
+  zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
 
 ### Neu
 - **Diagramm-Assistent im Designer:** Schreibt `props.spec` (Vega-Lite-Teilmenge) aus Feldern statt
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+- **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
+  mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
+  Versionen oder Menü der App.
 
 ### Geändert
 - **Spec-Chart sortiert standardmäßig aufsteigend nach X** (Zahlen nach Wert, sonst Text), wie
