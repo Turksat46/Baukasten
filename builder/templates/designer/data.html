@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Daten" %} – {{ app.name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / <a href="{% url 'designer_app' app.slug %}">{{ app.name }}</a> / {% translate "Daten" %}</p>
+<div class="head-row">
+  <h1>{% translate "Daten" %}{% if entity %}: {{ entity.name }}{% endif %}</h1>
+  {% if entity %}
+    <div class="actions">
+      <a class="btn btn-secondary btn-small" href="{% url 'entity_export' app.slug entity.slug %}">{% translate "Als CSV herunterladen" %}</a>
+      <a class="btn btn-secondary btn-small" href="{% url 'designer_entity' app.slug entity.pk %}">{% translate "Aufbau der Tabelle" %}</a>
+    </div>
+  {% endif %}
+</div>
+<p class="muted">{% translate "Alle gespeicherten Einträge der App, ungefiltert. Diese Ansicht sehen nur Personen, die die App bearbeiten dürfen." %}</p>
+
+{% if not entities %}
+  <p class="empty">{% translate "Diese App hat noch keine Tabellen." %}</p>
+{% else %}
+<section class="card">
+  <div class="segmented" role="group" aria-label="{% translate 'Tabelle' %}">
+    {% for e in entities %}
+      <a href="?tabelle={{ e.slug }}"{% if e.pk == entity.pk %} class="current" aria-current="true"{% endif %}>{{ e.name }} ({{ e.record_count }})</a>
+    {% endfor %}
+  </div>
+
+  <form method="get" class="audit-filter">
+    <input type="hidden" name="tabelle" value="{{ entity.slug }}">
+    <input type="search" name="q" value="{{ query }}" placeholder="{% translate 'Text oder Nummer (#12) suchen …' %}" aria-label="{% translate 'Suchen' %}">
+    <button class="btn btn-secondary btn-small">{% translate "Suchen" %}</button>
+    {% if query %}<a href="?tabelle={{ entity.slug }}">{% translate "Filter zurücksetzen" %}</a>{% endif %}
+  </form>
+
+  {% if rows %}
+    <div class="table-wrap">
+    <table class="compact-table data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          {% for label in fields %}<th>{{ label }}</th>{% endfor %}
+          <th>{% translate "Geändert" %}</th>
+          <th><span class="visually-hidden">{% translate "Aktionen" %}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="small muted">{{ row.record.pk }}</td>
+            {% for cell in row.cells %}<td class="small">{{ cell|truncatechars:80 }}</td>{% endfor %}
+            <td class="small nowrap muted">{{ row.record.updated_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+            <td class="row-actions small nowrap">
+              <a href="{% url 'record_edit' app.slug entity.slug row.record.pk %}?next={{ here|urlencode }}">{% translate "Bearbeiten" %}</a>
+              · <a href="{% url 'designer_audit' app.slug %}?eintrag={{ row.record.pk }}">{% translate "Verlauf" %}</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+      <div class="pager">
+        {% if page_obj.has_previous %}<a href="?{{ params }}{% if params %}&amp;{% endif %}seite={{ page_obj.previous_page_number }}">{% translate "Zurück" %}</a>{% endif %}
+        <span class="muted">{% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Seite {{ number }} von {{ total }}{% endblocktranslate %}</span>
+        {% if page_obj.has_next %}<a href="?{{ params }}{% if params %}&amp;{% endif %}seite={{ page_obj.next_page_number }}">{% translate "Weiter" %}</a>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="empty">{% if query %}{% translate "Keine passenden Einträge." %}{% else %}{% translate "Noch keine Einträge." %}{% endif %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

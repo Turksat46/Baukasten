@@ -6395,3 +6395,23 @@ msgstr "Half wide"
 #: builder/views.py
 msgid "Zwei Drittel breit"
 msgstr "Two thirds wide"
+
+#: builder/templates/designer/data.html
+msgid "Alle gespeicherten Einträge der App, ungefiltert. Diese Ansicht sehen nur Personen, die die App bearbeiten dürfen."
+msgstr "All stored entries of the app, unfiltered. Only people who may edit the app can see this view."
+
+#: builder/templates/designer/data.html
+msgid "Aufbau der Tabelle"
+msgstr "Table structure"
+
+#: builder/templates/designer/data.html
+msgid "Diese App hat noch keine Tabellen."
+msgstr "This app has no tables yet."
+
+#: builder/templates/designer/data.html
+msgid "Keine passenden Einträge."
+msgstr "No matching entries."
+
+#: builder/templates/designer/data.html
+msgid "Text oder Nummer (#12) suchen …"
+msgstr "Search text or number (#12) …"
