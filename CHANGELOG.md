@@ -19,11 +19,23 @@ Beim Ausrollen gleicht `migrate` die Release Notes im Baukasten ab: Versionen bi
 Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimmen; ein Tag
 `v1.2.3` erzeugt das GitHub-Release aus demselben Abschnitt.
 
-## Unveröffentlicht
+## 1.0.0 – 2026-12-07
 
-**Kurz gesagt:** Berichte aus n8n und Teams, Data Science, persönliche Startseite, Planung per Drag-and-drop und Fehler-Alarme
+**Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern
+
+Erste Version für den produktiven Einsatz.
 
 ### Für Nutzer
+Der Baukasten ist da. Fachabteilungen bauen ihre internen Apps selbst im Browser.
+
+- Tabellen und Felder festlegen, daraus per Klick eine fertige Seite mit Liste, Suche und Formular
+- Seiten-Designer mit 24 Bausteinen: Kennzahlen, Diagramme, Formulare, Tableau und mehr
+- Öffentliche Seiten für Gäste ohne Konto, z. B. Anmeldungen oder Einwilligungen
+- Versionen, Übersetzungen, Mitbearbeiter und eine geführte Einführung „Deine erste App“
+- Skripte in Python und JavaScript; Automatisierungen mit echtem Python im Hintergrund
+- REST-API, MCP-Server für KI-Agenten, Apps mit einer KI deiner Wahl bauen
+- Datenbanken und Databricks live anzeigen oder regelmäßig spiegeln
+
 - **Seiten nur für bestimmte Gruppen:** Im Seiten-Designer legt „Sichtbar für“ fest, welche Gruppen
   eine Seite sehen, z. B. „Kosten“ nur für das Controlling. Für alle anderen fehlt sie im Menü, in
   Seitenlinks und Widgets.
@@ -74,6 +86,31 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   mit, ohne die Seite neu zu laden.
 - **Englisch vollständig** und viele Fehler behoben, unter anderem bei Filtern per Klick, Kommazahlen
   und dem CSV-Export.
+
+### Apps bauen
+- Tabellen mit zehn Feldtypen, daraus per Klick fertige Seiten mit Liste, Suche, Anlegen, Bearbeiten
+- Seiten-Designer mit 24 Bausteinen (Listen, Formulare, Kennzahlen, Diagramme, Liniendiagramm,
+  Tableau-Einbettung, Eingabefelder …), eigene HTML-Bausteine und Vorlagen
+- Öffentliche Seiten für Gäste ohne Konto, mit Anfragebegrenzung
+- Versionen, Export und Import von Apps; Übersetzungen der App-Inhalte (auch per CSV)
+- Mitbearbeiter je App (Personen und Gruppen), Eigentümer/in
+- Geführte Einführung „Deine erste App“, Führungen durch die Oberfläche
+
+### Logik und Anbindung
+- Skripte in Python (abgeschottet, RestrictedPython) und JavaScript (Sandbox im Browser)
+- Automatisierungen: zweite App-Art mit echtem Python im Hintergrunddienst, zeitgesteuert,
+  täglich, ständig laufend oder per Webhook/MCP, mit Live-Protokoll und Stoppen
+- REST-API je App mit OpenAPI und Swagger, Python-Bibliothek `baukasten-client`
+- MCP-Server je App; MCP-Server für den Designer: Apps mit einer KI nach Wahl bauen
+- Datenquellen (PostgreSQL, Databricks, SQL Server, MySQL, SQLite) live oder gespiegelt
+
+### Betrieb
+- Docker-Image, Kubernetes-Manifeste (Web mit Autoscaling, Worker, Migrations-Job, optional Redis)
+- Anmeldung lokal oder über Keycloak (OpenID Connect) mit Gruppen und Designer-Rolle
+- Überwachung über `/metrics` (Prometheus), Health-Check `/healthz`
+- CI mit Tests gegen SQLite und PostgreSQL, automatische Abhängigkeits-Updates (Dependabot)
+- Betriebshandbuch mit Störfällen, Sicherungsskript mit Probe-Wiederherstellung,
+  Entscheidungsprotokoll (docs/adr/)
 
 ### Rückwärtskompatibel bei Updates
 - Bausteine und Einstellungen, die eine Version nicht kennt, gehen beim Speichern nicht mehr
@@ -171,6 +208,93 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   anderen Browsern nicht erneut von selbst. Ein bisher nur im Browser gemerkter Wert wird beim
   nächsten Besuch einmalig übernommen. Gäste ohne Konto merken es sich weiter im Browser, und das
   Fragezeichen startet die Führung wie bisher erneut.
+
+- **Data-Science-Visualisierungen (Stufe 1 & 2) & Tableau-Bidirektionalität:**
+  - Neue Bausteine unter „Auswertung“: **Streudiagramm (`scatter`)** (X/Y-Zahlenfelder, Bubble-Größe,
+    Farbgruppen, lineare Regression mit Trendlinie, Pearson-$r$ und $R^2$), **Boxplot & Verteilung (`boxplot`)**
+    (Quantile $Q_1$/Median/$Q_3$, Mittelwert, Whisker und $1{,}5\times\text{IQR}$-Ausreißer, optional gruppiert),
+    **Heatmap & Korrelation (`heatmap`)** (Pearson-Korrelationsmatrix über alle Zahlenfelder oder
+    farbcodierte Kreuztabelle), **Histogramm & Drift (`histogram`)** (Häufigkeitsverteilung in 3–20 Intervallen
+    mit automatischer Berechnung des **Population Stability Index / PSI** zum Erkennen von Data Drift) und
+    **Spec-Chart (`spec_chart`)** (deklarative Vega-Lite-JSON-Spezifikation).
+  - **Live-Datenquellen in allen Data-Science-Bausteinen:** `scatter`, `boxplot`, `heatmap`, `histogram` und
+    `spec_chart` arbeiten wahlweise auf einer Baukasten-Tabelle oder direkt auf einer Live-`DataQuery` (SQL / Databricks).
+  - **Berechnete Felder (`Field.formula`):** Zahlenfelder berechnen ihren Wert beim Speichern automatisch per
+    sicherem arithmetischem Ausdruck aus anderen Feldern des Datensatzes (z. B. `preis * menge`,
+    `round(ausschuss - prognose, 2)`).
+  - **CSV-Export für Abfragen & aktive Filter:** Der Baustein „Datenbank-Abfrage“ hat einen „CSV“-Button
+    (`/a/<app>/q/<query>/export.csv`); der Tabellen-CSV-Export berücksichtigt aktive Seitenfilter (`?tabelle.feld=wert`).
+  - **Liniendiagramm (`line`)** erweitert um optionales **Konfidenzband ($\pm 1\,\sigma$)**,
+    **Schwellenwert-Linie** und automatische **Anomalie-Markierung**.
+  - **Cross-Filtering per Klick:** Klick auf Balken (`chart`), Segmente (`donut`), Heatmap-Zellen,
+    Boxplot-Gruppen oder Scatter-Cluster filtert alle Bausteine derselben Tabelle auf der Seite (`?tabelle.feld=wert`).
+  - **Tableau-Ansicht (`tableau`):** Neue Zuordnung `selection_map` („Tableau-Feld = URL-Parameter“),
+    die bei Klick im Tableau-Dashboard (`markselectionchanged`) die Baukasten-Seite und Write-Back-Formulare filtert.
+  - **Beispiel-App:** `python manage.py beispiel_datascience` legt das „Qualitäts- & Modell-Cockpit“
+    (`/a/datascience/`) mit Drift-Analyse, Histogramm/PSI, Formelspalte, What-If-Simulator und Write-Back an.
+- **Designer- & Betriebskomfort + Fehler-Alarmierung:**
+  - **Versions-Diff im Designer:** Jede gespeicherte `AppVersion` zeigt vor dem Wiederherstellen aufklappbar alle
+    Unterschiede zum aktuellen Stand (hinzugefügte/entfernte/geänderte Tabellen, Seiten, Skripte und Abfragen).
+  - **App duplizieren (`app_clone`):** Apps und Automatisierungen lassen sich im Designer per Klick samt Tabellen,
+    Feldern, Formeln, Seiten, Skripten und Abfragen als neuer Entwurf (`„<Name> (Kopie)“`) klonen.
+  - **Überschreib-Schutz für Skripte (`409 Conflict`):** Verhindert im Skript-Editor (Apps & Automatisierungen)
+    stilles Überschreiben, wenn zwei Personen dasselbe Skript gleichzeitig bearbeiten.
+  - **Fehler-Alarmierung (Microsoft Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst eine Automatisierung,
+    ein zeitgesteuertes Skript oder ein Datenquellen-Abgleich fehl, sendet der Baukasten auf Wunsch einen Alarm per
+    **Microsoft Teams (MessageCard-Webhook)**, **E-Mail** oder **API-Call (HTTP POST mit optionalem Authorization-Header)**
+    — einstellbar ohne Neustart unter `/admin/` → Einstellungen oder über `ALERT_CHANNEL`, `ALERT_TARGET` und `ALERT_AUTH_HEADER`.
+- **Startseite:** Persönliche Widgets („Meine Widgets“) zum Anpinnen von Kennzahlen, Diagrammen, Hinweisen,
+  Abfragen und eigenen Bausteinen mit asynchronem Nachladen (`HomeWidget`); Auswahl über ein
+  Widget-Sheet wie unter Android (je App aufklappbar, mit Suche und Live-Vorschau); App-Kacheln zeigen
+  Hinweise (`notice`-Bausteine) der Seiten sowie für Designer Fehler-Badges bei fehlgeschlagenen Skripten
+  oder Abgleichen; „Neue App bauen“ springt direkt zum Anlege-Formular (`?neu=app#neu-anlegen`).
+- **Seiten-Designer:** Drag-and-drop mit Vor-/Nach-Indikatoren je Blockhälfte, Quell-Markierung,
+  Auto-Scroll und No-Op-Schutz; vollständige Tastaturbedienung auf Bausteinen (Pfeiltasten zur
+  Navigation, `Alt+Pfeil` zum Verschieben, `Entf` zum Entfernen, `Strg+S`/`Cmd+S` zum Speichern,
+  `Escape` zum Abwählen) samt Kürzel-Hinweis; Überschreib-Schutz (`Page.version` / HTTP `409 Conflict`
+  mit Konflikt-Hinweis); Seiten-Footer im Designer ausgeblendet.
+- **Eigene Bausteine (Mensch & KI):** Live-Vorschau beim Tippen, klickbare Platzhalter-Chips,
+  Start-Vorlagen (Snippets) und Sanitizer-Hinweise (`sanitize_html_report`); typisierte Einstellungen
+  (`Name : typ = Wert` mit `number`, `checkbox`, `textarea`, `select(...)` sowie JSON-Format);
+  `@hooks.block` unterstützt `fields` und `hint` sowie `(request, app, props)`; MCP-Designer-Tools
+  `list_custom_blocks`, `save_custom_block` und `delete_custom_block` samt `design_system`- und
+  HTML-Regel-Referenz in `guide`.
+- Englische Oberfläche vollständig: rund 530 fehlende Texte übersetzt (auch aus Änderungsprotokoll,
+  Einstellungen, App-Installation, Automatisierungen, Übersetzungsseite), Datumsformate je Sprache.
+- `python manage.py uebersetzungen pruefen|ergaenzen|kompilieren` pflegt Übersetzungen ohne GNU
+  gettext; ein Test meldet fehlende Übersetzungen.
+- Bausteingruppe **Planung**: „Einsatzplanung“ (Einträge per Drag-and-drop Zielen je Tag
+  zuordnen, mit Kapazität, Gruppen mit Priorität und Rückfragen bei Überplanung,
+  Doppelbelegung oder offenen Plätzen in wichtigeren Gruppen), „Wochenübersicht“ (Belegung
+  und Kapazität je Tag) und „Kanban-Board“ (Status per Drag-and-drop, Höchstzahl je Spalte).
+  Beispiel-App: `python manage.py beispiel_einsatzplanung`.
+- Neue Bausteine: „Filterleiste“ (filtert alle Bausteine derselben Tabelle auf der Seite über
+  `?tabelle.feld=wert`), „Kalender“ (Monatsansicht, mehrtägig, Farben, „+“ zum Anlegen),
+  „Checkliste“ (Ja/Nein per Häkchen), „Schieberegler“ (Zahlenfelder direkt ändern) und
+  „Aufklappbereich“. Das Eingabefeld kann jetzt auch Schieberegler, Datum, Auswahl und Ja/Nein.
+- „Neu“-Links belegen Felder aus der Adresse vor (`…/neu/?feld=wert`).
+- Dialog `BaukastenDialog` (modal.js) für alle Seiten; Rückfragen wie „Eintrag wirklich
+  löschen?“ erscheinen jetzt darin statt im Fenster des Browsers.
+- Wiederverwendbares Drag-and-drop `BaukastenDnD` (dnd.js), auch ohne Maus bedienbar.
+- Feld-Einstellungen von Bausteinen können sich auf andere Tabellen beziehen (`"of"`),
+  auch über ein Verweisfeld; Seiten-Designer und KI-Prüfung verstehen das.
+- Änderungsprotokoll: wer hat wann was geändert und auf welchem Weg (Oberfläche, Designer, API,
+  MCP, KI-Zugang, Skript, Automatisierung, Abgleich, Verwaltung). Je App im Designer mit Filter,
+  Suche und CSV-Export, „Verlauf“ im Formular eines Eintrags, alle Apps unter `/admin/`.
+  Massenvorgänge als ein zusammenfassender Eintrag. Aufbewahrung über `AUDIT_RETENTION_DAYS`
+  (Standard 365 Tage).
+- Heruntergeladene Versionen in eine bestehende App einspielen; ältere Dateien und gespeicherte
+  Versionen werden automatisch auf das aktuelle Format gehoben (Format 2), weggefallene
+  Bausteine werden genannt, Dateien aus neueren Baukasten-Versionen klar abgelehnt.
+- Fachliche Einstellungen unter `/admin/` ohne Neustart (Gäste-Grenze, KI-Grenze,
+  Aufbewahrung, Zeitlimits); leer = Wert aus der Umgebung.
+- Als App installieren (Progressive Web App): Manifest, App-Symbole, Service Worker nur für
+  statische Dateien und eine Offline-Seite; Knopf „Als App installieren“ unten auf jeder Seite.
+- Seite „Über den Baukasten“ (`/ueber/`) mit Version und Release Notes; Hinweis „Was ist neu?“
+  unten auf jeder Seite.
+- Release Notes kommen aus dieser Datei: `migrate` gleicht sie beim Ausrollen ab
+  (`python manage.py release_notes`), ein Test prüft CHANGELOG und `BAUKASTEN_VERSION`, ein Tag
+  `v…` erzeugt das GitHub-Release. Unter `/admin/` sind diese Einträge nur noch lesbar.
 
 ### Entwicklung
 - **Smoke-Test im Browser:** `builder/tests/test_browser.py` geht die Checkliste vor einem Release
@@ -300,136 +424,5 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - CSV-Import bietet Formelfelder nicht mehr als Ziel an (ihr Wert wird ohnehin berechnet).
 - Konsole: abgebrochene Seitenübergänge erzeugten „Uncaught (in promise)“-Fehler.
 
-### Neu
-- **Data-Science-Visualisierungen (Stufe 1 & 2) & Tableau-Bidirektionalität:**
-  - Neue Bausteine unter „Auswertung“: **Streudiagramm (`scatter`)** (X/Y-Zahlenfelder, Bubble-Größe,
-    Farbgruppen, lineare Regression mit Trendlinie, Pearson-$r$ und $R^2$), **Boxplot & Verteilung (`boxplot`)**
-    (Quantile $Q_1$/Median/$Q_3$, Mittelwert, Whisker und $1{,}5\times\text{IQR}$-Ausreißer, optional gruppiert),
-    **Heatmap & Korrelation (`heatmap`)** (Pearson-Korrelationsmatrix über alle Zahlenfelder oder
-    farbcodierte Kreuztabelle), **Histogramm & Drift (`histogram`)** (Häufigkeitsverteilung in 3–20 Intervallen
-    mit automatischer Berechnung des **Population Stability Index / PSI** zum Erkennen von Data Drift) und
-    **Spec-Chart (`spec_chart`)** (deklarative Vega-Lite-JSON-Spezifikation).
-  - **Live-Datenquellen in allen Data-Science-Bausteinen:** `scatter`, `boxplot`, `heatmap`, `histogram` und
-    `spec_chart` arbeiten wahlweise auf einer Baukasten-Tabelle oder direkt auf einer Live-`DataQuery` (SQL / Databricks).
-  - **Berechnete Felder (`Field.formula`):** Zahlenfelder berechnen ihren Wert beim Speichern automatisch per
-    sicherem arithmetischem Ausdruck aus anderen Feldern des Datensatzes (z. B. `preis * menge`,
-    `round(ausschuss - prognose, 2)`).
-  - **CSV-Export für Abfragen & aktive Filter:** Der Baustein „Datenbank-Abfrage“ hat einen „CSV“-Button
-    (`/a/<app>/q/<query>/export.csv`); der Tabellen-CSV-Export berücksichtigt aktive Seitenfilter (`?tabelle.feld=wert`).
-  - **Liniendiagramm (`line`)** erweitert um optionales **Konfidenzband ($\pm 1\,\sigma$)**,
-    **Schwellenwert-Linie** und automatische **Anomalie-Markierung**.
-  - **Cross-Filtering per Klick:** Klick auf Balken (`chart`), Segmente (`donut`), Heatmap-Zellen,
-    Boxplot-Gruppen oder Scatter-Cluster filtert alle Bausteine derselben Tabelle auf der Seite (`?tabelle.feld=wert`).
-  - **Tableau-Ansicht (`tableau`):** Neue Zuordnung `selection_map` („Tableau-Feld = URL-Parameter“),
-    die bei Klick im Tableau-Dashboard (`markselectionchanged`) die Baukasten-Seite und Write-Back-Formulare filtert.
-  - **Beispiel-App:** `python manage.py beispiel_datascience` legt das „Qualitäts- & Modell-Cockpit“
-    (`/a/datascience/`) mit Drift-Analyse, Histogramm/PSI, Formelspalte, What-If-Simulator und Write-Back an.
-- **Designer- & Betriebskomfort + Fehler-Alarmierung:**
-  - **Versions-Diff im Designer:** Jede gespeicherte `AppVersion` zeigt vor dem Wiederherstellen aufklappbar alle
-    Unterschiede zum aktuellen Stand (hinzugefügte/entfernte/geänderte Tabellen, Seiten, Skripte und Abfragen).
-  - **App duplizieren (`app_clone`):** Apps und Automatisierungen lassen sich im Designer per Klick samt Tabellen,
-    Feldern, Formeln, Seiten, Skripten und Abfragen als neuer Entwurf (`„<Name> (Kopie)“`) klonen.
-  - **Überschreib-Schutz für Skripte (`409 Conflict`):** Verhindert im Skript-Editor (Apps & Automatisierungen)
-    stilles Überschreiben, wenn zwei Personen dasselbe Skript gleichzeitig bearbeiten.
-  - **Fehler-Alarmierung (Microsoft Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst eine Automatisierung,
-    ein zeitgesteuertes Skript oder ein Datenquellen-Abgleich fehl, sendet der Baukasten auf Wunsch einen Alarm per
-    **Microsoft Teams (MessageCard-Webhook)**, **E-Mail** oder **API-Call (HTTP POST mit optionalem Authorization-Header)**
-    — einstellbar ohne Neustart unter `/admin/` → Einstellungen oder über `ALERT_CHANNEL`, `ALERT_TARGET` und `ALERT_AUTH_HEADER`.
-- **Startseite:** Persönliche Widgets („Meine Widgets“) zum Anpinnen von Kennzahlen, Diagrammen, Hinweisen,
-  Abfragen und eigenen Bausteinen mit asynchronem Nachladen (`HomeWidget`); Auswahl über ein
-  Widget-Sheet wie unter Android (je App aufklappbar, mit Suche und Live-Vorschau); App-Kacheln zeigen
-  Hinweise (`notice`-Bausteine) der Seiten sowie für Designer Fehler-Badges bei fehlgeschlagenen Skripten
-  oder Abgleichen; „Neue App bauen“ springt direkt zum Anlege-Formular (`?neu=app#neu-anlegen`).
-- **Seiten-Designer:** Drag-and-drop mit Vor-/Nach-Indikatoren je Blockhälfte, Quell-Markierung,
-  Auto-Scroll und No-Op-Schutz; vollständige Tastaturbedienung auf Bausteinen (Pfeiltasten zur
-  Navigation, `Alt+Pfeil` zum Verschieben, `Entf` zum Entfernen, `Strg+S`/`Cmd+S` zum Speichern,
-  `Escape` zum Abwählen) samt Kürzel-Hinweis; Überschreib-Schutz (`Page.version` / HTTP `409 Conflict`
-  mit Konflikt-Hinweis); Seiten-Footer im Designer ausgeblendet.
-- **Eigene Bausteine (Mensch & KI):** Live-Vorschau beim Tippen, klickbare Platzhalter-Chips,
-  Start-Vorlagen (Snippets) und Sanitizer-Hinweise (`sanitize_html_report`); typisierte Einstellungen
-  (`Name : typ = Wert` mit `number`, `checkbox`, `textarea`, `select(...)` sowie JSON-Format);
-  `@hooks.block` unterstützt `fields` und `hint` sowie `(request, app, props)`; MCP-Designer-Tools
-  `list_custom_blocks`, `save_custom_block` und `delete_custom_block` samt `design_system`- und
-  HTML-Regel-Referenz in `guide`.
-- Englische Oberfläche vollständig: rund 530 fehlende Texte übersetzt (auch aus Änderungsprotokoll,
-  Einstellungen, App-Installation, Automatisierungen, Übersetzungsseite), Datumsformate je Sprache.
-- `python manage.py uebersetzungen pruefen|ergaenzen|kompilieren` pflegt Übersetzungen ohne GNU
-  gettext; ein Test meldet fehlende Übersetzungen.
-- Bausteingruppe **Planung**: „Einsatzplanung“ (Einträge per Drag-and-drop Zielen je Tag
-  zuordnen, mit Kapazität, Gruppen mit Priorität und Rückfragen bei Überplanung,
-  Doppelbelegung oder offenen Plätzen in wichtigeren Gruppen), „Wochenübersicht“ (Belegung
-  und Kapazität je Tag) und „Kanban-Board“ (Status per Drag-and-drop, Höchstzahl je Spalte).
-  Beispiel-App: `python manage.py beispiel_einsatzplanung`.
-- Neue Bausteine: „Filterleiste“ (filtert alle Bausteine derselben Tabelle auf der Seite über
-  `?tabelle.feld=wert`), „Kalender“ (Monatsansicht, mehrtägig, Farben, „+“ zum Anlegen),
-  „Checkliste“ (Ja/Nein per Häkchen), „Schieberegler“ (Zahlenfelder direkt ändern) und
-  „Aufklappbereich“. Das Eingabefeld kann jetzt auch Schieberegler, Datum, Auswahl und Ja/Nein.
-- „Neu“-Links belegen Felder aus der Adresse vor (`…/neu/?feld=wert`).
-- Dialog `BaukastenDialog` (modal.js) für alle Seiten; Rückfragen wie „Eintrag wirklich
-  löschen?“ erscheinen jetzt darin statt im Fenster des Browsers.
-- Wiederverwendbares Drag-and-drop `BaukastenDnD` (dnd.js), auch ohne Maus bedienbar.
-- Feld-Einstellungen von Bausteinen können sich auf andere Tabellen beziehen (`"of"`),
-  auch über ein Verweisfeld; Seiten-Designer und KI-Prüfung verstehen das.
-- Änderungsprotokoll: wer hat wann was geändert und auf welchem Weg (Oberfläche, Designer, API,
-  MCP, KI-Zugang, Skript, Automatisierung, Abgleich, Verwaltung). Je App im Designer mit Filter,
-  Suche und CSV-Export, „Verlauf“ im Formular eines Eintrags, alle Apps unter `/admin/`.
-  Massenvorgänge als ein zusammenfassender Eintrag. Aufbewahrung über `AUDIT_RETENTION_DAYS`
-  (Standard 365 Tage).
-- Heruntergeladene Versionen in eine bestehende App einspielen; ältere Dateien und gespeicherte
-  Versionen werden automatisch auf das aktuelle Format gehoben (Format 2), weggefallene
-  Bausteine werden genannt, Dateien aus neueren Baukasten-Versionen klar abgelehnt.
-- Fachliche Einstellungen unter `/admin/` ohne Neustart (Gäste-Grenze, KI-Grenze,
-  Aufbewahrung, Zeitlimits); leer = Wert aus der Umgebung.
-- Als App installieren (Progressive Web App): Manifest, App-Symbole, Service Worker nur für
-  statische Dateien und eine Offline-Seite; Knopf „Als App installieren“ unten auf jeder Seite.
-- Seite „Über den Baukasten“ (`/ueber/`) mit Version und Release Notes; Hinweis „Was ist neu?“
-  unten auf jeder Seite.
-- Release Notes kommen aus dieser Datei: `migrate` gleicht sie beim Ausrollen ab
-  (`python manage.py release_notes`), ein Test prüft CHANGELOG und `BAUKASTEN_VERSION`, ein Tag
-  `v…` erzeugt das GitHub-Release. Unter `/admin/` sind diese Einträge nur noch lesbar.
-
-### Behoben
 - Status-Leiste (`stepper`): `field_label` wird auch dann bereitgestellt, wenn noch kein Eintrag über `?id=…` gewählt ist.
 - Altlasten-Ordner `_to_delete/` entfernt.
-
-## 1.0.0 – 2026-11-17
-
-**Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern
-
-Erste Version für den produktiven Einsatz.
-
-### Für Nutzer
-Der Baukasten ist da. Fachabteilungen bauen ihre internen Apps selbst im Browser.
-
-- Tabellen und Felder festlegen, daraus per Klick eine fertige Seite mit Liste, Suche und Formular
-- Seiten-Designer mit 24 Bausteinen: Kennzahlen, Diagramme, Formulare, Tableau und mehr
-- Öffentliche Seiten für Gäste ohne Konto, z. B. Anmeldungen oder Einwilligungen
-- Versionen, Übersetzungen, Mitbearbeiter und eine geführte Einführung „Deine erste App“
-- Skripte in Python und JavaScript; Automatisierungen mit echtem Python im Hintergrund
-- REST-API, MCP-Server für KI-Agenten, Apps mit einer KI deiner Wahl bauen
-- Datenbanken und Databricks live anzeigen oder regelmäßig spiegeln
-
-### Apps bauen
-- Tabellen mit zehn Feldtypen, daraus per Klick fertige Seiten mit Liste, Suche, Anlegen, Bearbeiten
-- Seiten-Designer mit 24 Bausteinen (Listen, Formulare, Kennzahlen, Diagramme, Liniendiagramm,
-  Tableau-Einbettung, Eingabefelder …), eigene HTML-Bausteine und Vorlagen
-- Öffentliche Seiten für Gäste ohne Konto, mit Anfragebegrenzung
-- Versionen, Export und Import von Apps; Übersetzungen der App-Inhalte (auch per CSV)
-- Mitbearbeiter je App (Personen und Gruppen), Eigentümer/in
-- Geführte Einführung „Deine erste App“, Führungen durch die Oberfläche
-
-### Logik und Anbindung
-- Skripte in Python (abgeschottet, RestrictedPython) und JavaScript (Sandbox im Browser)
-- Automatisierungen: zweite App-Art mit echtem Python im Hintergrunddienst, zeitgesteuert,
-  täglich, ständig laufend oder per Webhook/MCP, mit Live-Protokoll und Stoppen
-- REST-API je App mit OpenAPI und Swagger, Python-Bibliothek `baukasten-client`
-- MCP-Server je App; MCP-Server für den Designer: Apps mit einer KI nach Wahl bauen
-- Datenquellen (PostgreSQL, Databricks, SQL Server, MySQL, SQLite) live oder gespiegelt
-
-### Betrieb
-- Docker-Image, Kubernetes-Manifeste (Web mit Autoscaling, Worker, Migrations-Job, optional Redis)
-- Anmeldung lokal oder über Keycloak (OpenID Connect) mit Gruppen und Designer-Rolle
-- Überwachung über `/metrics` (Prometheus), Health-Check `/healthz`
-- CI mit Tests gegen SQLite und PostgreSQL, automatische Abhängigkeits-Updates (Dependabot)
-- Betriebshandbuch mit Störfällen, Sicherungsskript mit Probe-Wiederherstellung,
-  Entscheidungsprotokoll (docs/adr/)
