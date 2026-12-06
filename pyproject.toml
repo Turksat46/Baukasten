@@ -9,10 +9,15 @@ extend-exclude = ["builder/migrations", "staticfiles"]
 [tool.ruff.lint]
 # Bewusst schmal: echte Fehler (F), Syntax- und Importprobleme (E4, E7, E9) und typische
 # Fallen (B). Weitere Regeln nur zusammen mit dem Aufräumen des betroffenen Codes einschalten.
-select = ["E4", "E7", "E9", "F", "B"]
+select = ["E4", "E7", "E9", "F", "B", "C901"]
 ignore = [
     "B905",  # zip() ohne strict=: an mehreren Stellen ist Abschneiden gewollt
 ]
+
+[tool.ruff.lint.mccabe]
+# Höchstens so viele Verzweigungen je Funktion. Nur senken, nie anheben: Wer eine Funktion über der
+# nächsten Stufe anfasst, teilt sie auf (Stand 2026-12: 11 Funktionen zwischen 18 und 20).
+max-complexity = 20
 
 [tool.ruff.lint.per-file-ignores]
 # Der Kindprozess erweitert sys.path, bevor er RestrictedPython importieren kann.
