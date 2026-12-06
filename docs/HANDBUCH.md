@@ -1712,8 +1712,9 @@ Das geht ohne GNU gettext, also auch unter Windows. Der Test
 englische Übersetzung hat oder die `.mo`-Dateien nicht zu den `.po`-Dateien passen.
 Datumsformate laufen ebenfalls durch die Übersetzung (`gettext("l, j. F Y")` wird
 auf Englisch `l, F j, Y`). Mit GNU gettext gehen weiterhin
-`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien liegen
-im Repository, im Container ist gettext nicht nötig. Eine weitere Sprache kommt
+`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien sind
+Build-Ausgabe und nicht im Repository: Der Start (lokal, Codespaces, Tests) erzeugt sie, wenn sie
+fehlen oder älter als die `.po`-Datei sind, das Image beim Bauen; gettext ist dafür nicht nötig. Eine weitere Sprache kommt
 über `LANGUAGES` in `config/settings.py` und einen neuen Ordner unter
 `locale/` dazu; der Sprachumschalter in `templates/builder/_language.html`
 braucht dann einen weiteren Knopf. Das Handbuch hat je Sprache eine Datei in

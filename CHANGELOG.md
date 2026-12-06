@@ -179,6 +179,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Komplexitätsgrenze:** ruff prüft `C901` mit höchstens 20 Verzweigungen je Funktion. Die fünf
   Funktionen darüber sind aufgeteilt (Liniendiagramm, CSV-Import, Heatmap, Automatisierungslauf,
   KI-Designer-Werkzeuge); `validate_app` prüft eine Definition dabei nur noch einmal statt zweimal.
+- **Übersetzungen ohne `.mo` im Repository:** Die kompilierten Dateien sind Build-Ausgabe. Das Image
+  erzeugt sie beim Bauen, lokal und in den Tests der Start, wenn sie fehlen oder veraltet sind. Beim
+  Mergen gibt es damit keine Konflikte in Binärdateien mehr.
 - **Tests parallel:** `python manage.py test builder --parallel` (auch in der CI) braucht rund 2 statt
   6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
   Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.
