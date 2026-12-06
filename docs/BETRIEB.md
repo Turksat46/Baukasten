@@ -48,6 +48,8 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 
 ## 3. Neue Version einspielen
 
+Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier nur die Technik.
+
 1. Tests auf `main` sind grün (GitHub Actions).
 2. In `CHANGELOG.md` aus „## Unveröffentlicht“ die Version machen (`## 1.1.0 – JJJJ-MM-TT`,
    mit „**Kurz gesagt:** …“ und „### Für Nutzer“), darüber ein neues leeres „## Unveröffentlicht“
