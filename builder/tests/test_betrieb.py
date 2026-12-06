@@ -365,13 +365,17 @@ class AboutTests(TestCase):
     def test_notes_from_changelog_and_login_required(self):
         """migrate gleicht die Release Notes mit CHANGELOG.md ab (post_migrate)."""
         from ..models import ReleaseNote
-        from ..release_notes import OLD_SEED_TITLE, UNRELEASED
+        from ..release_notes import OLD_SEED_TITLE, UNRELEASED, managed_versions
 
         note = ReleaseNote.objects.get(version="1.0.0")
         self.assertTrue(note.published)
         self.assertEqual(note.title, "Erste Version: Apps bauen, automatisieren und mit KI erweitern")
         self.assertIn("Fachabteilungen bauen ihre internen Apps", note.body)
-        self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        # Direkt nach einem Release gibt es keinen Abschnitt „Unveröffentlicht“; sonst ist er ein Entwurf.
+        if UNRELEASED in managed_versions():
+            self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        else:
+            self.assertFalse(ReleaseNote.objects.filter(version=UNRELEASED).exists())
         self.assertFalse(ReleaseNote.objects.filter(title=OLD_SEED_TITLE).exists())  # alter Entwurf aufgeräumt
         self.assertEqual(self.client.get(reverse("about")).status_code, 302)
 
