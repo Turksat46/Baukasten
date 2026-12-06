@@ -108,16 +108,20 @@ jobs:
       - name: Keine vergessenen Migrationen
         run: python manage.py makemigrations --check --dry-run
 
+      # --parallel: ein Prozess je Kern. tblib braucht Django, um Fehler aus den Prozessen zu melden.
       - name: Tests
         if: matrix.database != 'postgres'
-        run: python manage.py test builder --noinput
+        run: |
+          pip install "tblib>=3"
+          python manage.py test builder --noinput --parallel
 
       # Testabdeckung einmal messen (PostgreSQL, Lockdatei); sinkt sie unter die Grenze, wird es rot.
       - name: Tests mit Testabdeckung
         if: matrix.database == 'postgres'
         run: |
-          pip install "coverage>=7.6"
-          coverage run manage.py test builder --noinput
+          pip install "coverage>=7.6" "tblib>=3"
+          coverage run manage.py test builder --noinput --parallel
+          coverage combine
           coverage report --fail-under="$(cat .coverage-grenze)"
           coverage html -d abdeckung
       - name: Bericht der Testabdeckung aufheben

@@ -5,11 +5,11 @@ from pathlib import Path
 
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
-from django.test import LiveServerTestCase, TestCase, override_settings
+from django.test import LiveServerTestCase, override_settings
 from django.urls import reverse
 
 from ..models import App, Record
-from .base import BUILDER_DIR, _DEMO_DIR, Base
+from .base import BUILDER_DIR, Base, TestCase, _DEMO_DIR
 
 
 class ApiTests(Base):

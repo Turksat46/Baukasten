@@ -6,14 +6,14 @@ from unittest import mock
 
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from .. import hooks
 from ..blocks import REGISTRY, clean_layout, make_block
 from ..management.commands.demo import months_ago
 from ..models import App, Entity, Field, Page, Record
-from .base import BUILDER_DIR, Base
+from .base import BUILDER_DIR, Base, TestCase
 
 
 class RuntimeTests(Base):

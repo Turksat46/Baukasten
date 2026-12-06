@@ -173,6 +173,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Tests parallel:** `python manage.py test builder --parallel` (auch in der CI) braucht rund 2 statt
+  6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
+  Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.
+- **Tests unter Windows grün:** Das Beispiel-Plugin versteht Windows-Pfade (`csv://C:/daten`).
+- **`compose.yaml` entfernt:** Ausgerollt wird nur auf Kubernetes (lokal über `k8s/lokal/deploy.ps1`).
 - **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
   (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
   umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
@@ -203,6 +208,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Geheimnisse in Meldungen von Verbindungen:** Die Prüfung einer Verbindung ersetzte ein Geheimnis
+  nur in der Schreibweise aus der Umgebungsvariable. Stand es als Teil eines Pfads in der
+  Windows-Schreibweise (`\`) in der Fehlermeldung, war es unter `/admin/` → Verbindungen lesbar.
 - **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
   Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
   `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der

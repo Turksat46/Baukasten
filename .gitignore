@@ -19,6 +19,7 @@ plugins/*/build/
 plugins/*/*.egg-info/
 # Testabdeckung (coverage)
 .coverage
+.coverage.*
 abdeckung/
 # Firmen-Zertifikate für das Image (siehe docker/ca/LIESMICH.txt)
 docker/ca/*.crt

@@ -5,12 +5,26 @@ from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+import django.test
+from django.core.cache import cache
+from django.test import override_settings
 
 from ..models import App
 
 BUILDER_DIR = Path(__file__).resolve().parent.parent
 _DEMO_DIR = tempfile.mkdtemp(prefix="baukasten-test-")
+
+
+class TestCase(django.test.TestCase):
+    """TestCase, der vor jedem Test den Cache leert.
+
+    Die Datenbank rollt Django nach jedem Test zurück, den Cache nicht. Sonst sieht ein Test, was
+    ein anderer zwischengespeichert hat (z. B. Abonnements einer App, die es nicht mehr gibt), und
+    das Ergebnis hängt davon ab, welche Tests vorher im selben Prozess liefen (--parallel)."""
+
+    def __call__(self, result=None):
+        cache.clear()
+        return super().__call__(result)
 
 
 @override_settings(DEMO_DATASOURCE_FILE=Path(_DEMO_DIR) / "demo-datenquelle.sqlite3")

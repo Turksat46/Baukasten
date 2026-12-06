@@ -25,6 +25,9 @@ exclude_dirs = ["builder/tests", "builder/migrations", "staticfiles", ".venv"]
 
 [tool.coverage.run]
 source = ["builder", "config", "extensions"]
+# Tests laufen mit --parallel in mehreren Prozessen; „coverage combine“ führt die Daten zusammen.
+parallel = true
+concurrency = ["multiprocessing"]
 omit = ["builder/tests/*", "builder/migrations/*", "*/management/commands/beispiel_*", "config/wsgi.py"]
 # Python-Skripte laufen in Kindprozessen; deren Abdeckung zählt nicht mit.
 

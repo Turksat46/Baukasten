@@ -23,7 +23,7 @@ python manage.py runserver
 ```powershell
 ruff check .                               # Codeprüfung (Regeln in pyproject.toml)
 bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium   # Sicherheit
-python manage.py test builder              # alle Tests
+python manage.py test builder --parallel   # alle Tests, ein Prozess je Kern (pip install tblib)
 python manage.py makemigrations --check --dry-run
 ```
 
@@ -36,6 +36,8 @@ bekommt am Zeilenende `# Begründung  # nosec Bxxx`.
 
 - **Tests** liegen in [builder/tests/](builder/tests/), eine Datei je Bereich (Laufzeit, Designer,
   API, Skripte, …). Gemeinsame Testdaten: `Base` in [builder/tests/base.py](builder/tests/base.py).
+  Neue Testklassen erben von `Base` oder `TestCase` aus `base.py`, nicht von `django.test.TestCase`:
+  Der leert vor jedem Test den Cache, sonst hängen Ergebnisse unter `--parallel` von der Reihenfolge ab.
   Einzelne Bereiche: `python manage.py test builder.tests.test_designer`.
 - **Formatierung:** `ruff format` ist bewusst nicht eingeschaltet, damit die Historie
   (`git blame`) lesbar bleibt. Neuer Code orientiert sich am umgebenden Stil, Zeilen bis 120 Zeichen.

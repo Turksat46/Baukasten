@@ -4,10 +4,11 @@ from pathlib import Path
 from unittest import mock
 
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import override_settings
 
 from .. import alerts, plugins
 from ..sdk import NotificationChannel, Plugin
+from .base import TestCase
 
 BEISPIEL = Path(__file__).resolve().parents[2] / "plugins" / "beispiel"
 
