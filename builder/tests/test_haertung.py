@@ -51,6 +51,67 @@ class LoginThrottleTests(Base):
         self.assertEqual(self._login("x").status_code, 302)
 
 
+class ClientAddressBehindIngressTests(Base):
+    """Hinter dem Ingress haben alle Anfragen dieselbe REMOTE_ADDR (die des Ingress-Controllers)."""
+
+    INGRESS = "10.1.0.7"
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def _login(self, username, password, person):
+        return self.client.post(
+            "/login/",
+            {"username": username, "password": password},
+            REMOTE_ADDR=self.INGRESS,
+            HTTP_X_FORWARDED_FOR=person,
+        )
+
+    def _request(self, remote, forwarded=None):
+        from django.test import RequestFactory
+
+        extra = {"REMOTE_ADDR": remote}
+        if forwarded is not None:
+            extra["HTTP_X_FORWARDED_FOR"] = forwarded
+        return RequestFactory().get("/", **extra)
+
+    @override_settings(BAUKASTEN_PROXY_HOPS=1)
+    def test_address_comes_from_last_forwarded_entry(self):
+        from ..security import client_ip
+
+        self.assertEqual(client_ip(self._request(self.INGRESS, "203.0.113.5")), "203.0.113.5")
+        # Was die Person selbst mitschickt, steht links und zählt nicht.
+        self.assertEqual(client_ip(self._request(self.INGRESS, "1.2.3.4, 203.0.113.5")), "203.0.113.5")
+        # Ohne Header: die Adresse der Verbindung.
+        self.assertEqual(client_ip(self._request(self.INGRESS)), self.INGRESS)
+
+    @override_settings(BAUKASTEN_PROXY_HOPS=2)
+    def test_two_hops_skip_load_balancer_entry(self):
+        from ..security import client_ip
+
+        request = self._request(self.INGRESS, "1.2.3.4, 203.0.113.5, 10.2.0.1")
+        self.assertEqual(client_ip(request), "203.0.113.5")
+        self.assertEqual(client_ip(self._request(self.INGRESS, "203.0.113.5")), self.INGRESS)
+
+    @override_settings(BAUKASTEN_PROXY_HOPS=0)
+    def test_without_hops_header_is_ignored(self):
+        from ..security import client_ip
+
+        self.assertEqual(client_ip(self._request(self.INGRESS, "203.0.113.5")), self.INGRESS)
+
+    @override_settings(BAUKASTEN_PROXY_HOPS=1, BAUKASTEN_LOGIN_MAX_FAILURES=2)
+    def test_failures_of_others_do_not_lock_everyone(self):
+        # Viele Fehlversuche von einer Adresse auf wechselnde Konten: Adress-Grenze (2 × 5) erreicht.
+        for i in range(10):
+            self._login(f"unbekannt{i}", "falsch", "198.51.100.9")
+        blocked = self._login("designer", "x", "198.51.100.9")
+        self.assertContains(blocked, "Zu viele fehlgeschlagene Anmeldungen")
+        # Eine andere Person hinter demselben Ingress meldet sich normal an.
+        response = self._login("nutzer", "x", "203.0.113.5")
+        self.assertEqual(response.status_code, 302)
+
+
 class ContentSecurityPolicyTests(Base):
     def test_pages_send_policy_with_nonce_for_inline_scripts(self):
         self.client.force_login(self.designer)

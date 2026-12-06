@@ -1747,6 +1747,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
+| `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
 | `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
@@ -2198,7 +2199,8 @@ the Dockerfile).
 - **Sign-in throttled:** after `LOGIN_MAX_FAILURES` (default 10) failed attempts per account
   (five times as many per address), sign-in is locked for `LOGIN_LOCK_MINUTES` (15), even with
   the right password; this applies to `/admin/` as well. With Keycloak and `OIDC_ONLY`,
-  Keycloak takes care of it.
+  Keycloak takes care of it. Behind the ingress the address comes from `X-Forwarded-For`
+  (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
 - **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
 - **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
   being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`

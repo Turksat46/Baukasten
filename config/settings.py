@@ -125,6 +125,9 @@ SESSION_SAVE_EVERY_REQUEST = env_bool("SESSION_SLIDING", False)
 # LOGIN_LOCK_MINUTES gesperrt. 0 = keine Sperre. Zählt über den gemeinsamen Cache, also über alle Pods.
 BAUKASTEN_LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
+# So viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2). Dann zählt für
+# Anmeldesperre und PUBLIC_RATE die Adresse aus X-Forwarded-For statt der des Ingress. 0 = REMOTE_ADDR.
+BAUKASTEN_PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "0"))
 # Content-Security-Policy: on | report-only | off (builder/security.py)
 BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
 # API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze

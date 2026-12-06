@@ -353,6 +353,11 @@ Der Baukasten ist da. Fachabteilungen bauen ihre internen Apps selbst im Browser
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Anmeldesperre hinter dem Ingress:** Die Sperre je Adresse und `PUBLIC_RATE` zählten nach
+  `REMOTE_ADDR`, hinter dem Ingress also alle Personen als eine Adresse. 50 Fehlversuche von irgendwem
+  sperrten die Anmeldung für alle. Neu: `PROXY_HOPS` (im Manifest 1) nimmt die Adresse aus
+  `X-Forwarded-For`, und zwar nur den Eintrag, den der Ingress angehängt hat; was die Person selbst
+  mitschickt, zählt nicht.
 - **Geheimnisse in Meldungen von Verbindungen:** Die Prüfung einer Verbindung ersetzte ein Geheimnis
   nur in der Schreibweise aus der Umgebungsvariable. Stand es als Teil eines Pfads in der
   Windows-Schreibweise (`\`) in der Fehlermeldung, war es unter `/admin/` → Verbindungen lesbar.

@@ -88,7 +88,9 @@ def guest_allowed(request):
     limit = platform.value("public_rate")
     if not limit:
         return True
-    key = f"oeffentlich:{request.META.get('REMOTE_ADDR', '')}:{int(time.time() // 60)}"
+    from .security import client_ip
+
+    key = f"oeffentlich:{client_ip(request)}:{int(time.time() // 60)}"
     cache.add(key, 0, 90)
     try:
         return cache.incr(key) <= limit
