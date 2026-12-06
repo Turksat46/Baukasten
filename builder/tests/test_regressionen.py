@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from ..models import App, Entity, Field, Page, Record
 from ..services import HttpNotAllowed, http_request
-from .base import _DEMO_DIR
+from .base import TestCase, _DEMO_DIR
 
 
 class ReviewHardeningTests(TestCase):

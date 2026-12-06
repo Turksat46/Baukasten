@@ -173,6 +173,32 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Smoke-Test im Browser:** `builder/tests/test_browser.py` geht die Checkliste vor einem Release
+  mit Playwright in Chromium durch (Anmelden, Startseite, Seiten, Eintrag anlegen/ändern/löschen,
+  CSV-Export, Seitenrechte, Designer, „Was ist neu“) und meldet jeden JavaScript- oder CSP-Fehler.
+  Die CI führt ihn als eigenen Job „Browser (Playwright)“ mit PostgreSQL aus. Ohne Playwright oder
+  ohne Browser wird er lokal übersprungen.
+- **Python 3.11 oder neuer, RestrictedPython 9:** Python 3.10 bekommt seit Oktober 2026 keine
+  Sicherheitsupdates mehr, RestrictedPython 9 setzt 3.11 voraus. Skripte können `bytes`, `sorted`,
+  `tuple` und `zip` weiter nutzen (ADR 0002). Das Image nutzt unverändert Python 3.13.
+- **Komplexitätsgrenze:** ruff prüft `C901` mit höchstens 20 Verzweigungen je Funktion. Die fünf
+  Funktionen darüber sind aufgeteilt (Liniendiagramm, CSV-Import, Heatmap, Automatisierungslauf,
+  KI-Designer-Werkzeuge); `validate_app` prüft eine Definition dabei nur noch einmal statt zweimal.
+- **Übersetzungen ohne `.mo` im Repository:** Die kompilierten Dateien sind Build-Ausgabe. Das Image
+  erzeugt sie beim Bauen, lokal und in den Tests der Start, wenn sie fehlen oder veraltet sind. Beim
+  Mergen gibt es damit keine Konflikte in Binärdateien mehr.
+- **Tests parallel:** `python manage.py test builder --parallel` (auch in der CI) braucht rund 2 statt
+  6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
+  Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.
+- **Tests unter Windows grün:** Das Beispiel-Plugin versteht Windows-Pfade (`csv://C:/daten`).
+- **Image beim Release:** Ein Tag `v1.2.3` baut das Image im Workflow „Release“ und legt es als
+  `ghcr.io/turksat46/baukasten:1.2.3` ab; der Digest steht im GitHub-Release. Vorher prüft der
+  Workflow, dass die Image-Tags in `k8s/*.yaml` zur Version passen. Die Manifeste zeigen auf dieses
+  Image statt auf `registry.example.com`.
+- **Lasttest:** `builder/tests/test_last.py` misst Seiten, API und Export mit vielen Einträgen
+  (`LASTTEST=50000`); die CI prüft mit PostgreSQL und 20.000 Einträgen. Ergebnisse und Grenzen in
+  ADR 0001.
+- **`compose.yaml` entfernt:** Ausgerollt wird nur auf Kubernetes (lokal über `k8s/lokal/deploy.ps1`).
 - **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
   (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
   umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
@@ -203,6 +229,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Geheimnisse in Meldungen von Verbindungen:** Die Prüfung einer Verbindung ersetzte ein Geheimnis
+  nur in der Schreibweise aus der Umgebungsvariable. Stand es als Teil eines Pfads in der
+  Windows-Schreibweise (`\`) in der Fehlermeldung, war es unter `/admin/` → Verbindungen lesbar.
 - **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
   Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
   `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der

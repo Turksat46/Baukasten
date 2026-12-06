@@ -39,7 +39,9 @@ RUN if [ -n "$EXTRA_PACKAGES" ]; then \
     fi
 
 COPY . .
-RUN SECRET_KEY=nur-fuer-den-build python manage.py collectstatic --noinput
+# Übersetzungen (.mo) sind Build-Ausgabe und nicht im Repository; ohne GNU gettext erzeugt.
+RUN SECRET_KEY=nur-fuer-den-build python manage.py uebersetzungen kompilieren \
+ && SECRET_KEY=nur-fuer-den-build python manage.py collectstatic --noinput
 
 # pip wird zur Laufzeit nicht gebraucht (Bibliotheken kommen nur über die Lockdatei ins Image).
 # Ohne pip fehlen auch dessen mitgelieferte Kopien von urllib3 und msgpack, die Scanner sonst

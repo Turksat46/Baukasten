@@ -14,7 +14,7 @@ und ein Update einer Bibliothek kam unbemerkt mit dem nächsten Build in Produkt
 - `requirements.txt` ist die daraus mit `pip-compile --generate-hashes` erzeugte **Lockdatei**
   (Linux, Python 3.13 wie das Image). Das Image installiert nur sie, mit `--require-hashes`.
 - Die CI testet die Lockdatei (Python 3.13) und zusätzlich die neuesten Versionen innerhalb der
-  Bereiche (Python 3.10). `tools/lockdatei_pruefen.py` stellt sicher, dass beide zusammenpassen.
+  Bereiche (Python 3.11). `tools/lockdatei_pruefen.py` stellt sicher, dass beide zusammenpassen.
 - Dependabot hebt Versionen in der Lockdatei per Pull Request an, auch Sicherheitsupdates.
 
 Verworfen: Poetry oder uv als Projektwerkzeug. Beide hätten den Aufbau des Projekts geändert;

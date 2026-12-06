@@ -1,11 +1,12 @@
 """Eigene Fehlerseite 403: sagt, was fehlt, wer helfen kann, und führt zurück."""
 
 from django.contrib.auth.models import Group, User
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory
 from django.urls import reverse
 
 from ..models import App, Page
 from ..views import permission_denied
+from .base import TestCase
 
 
 class FehlerseiteTests(TestCase):

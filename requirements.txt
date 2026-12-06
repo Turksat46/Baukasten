@@ -687,9 +687,9 @@ requests==2.34.2 \
     #   -r requirements.in
     #   databricks-sql-connector
     #   mozilla-django-oidc
-restrictedpython==8.5 \
-    --hash=sha256:4ed1269dbe3caa88db650d1af325198a952aeb1451eca05df0cfa65db4466215 \
-    --hash=sha256:6c70e0a3af13e830d37225788cdc8ab5804a8df4b500c135086eaef34b5c01e0
+restrictedpython==9.0 \
+    --hash=sha256:77df98181cf8f20810038b492ca4760b12712c9aa572f6fb5b8f2b02cfd5fc7e \
+    --hash=sha256:9e809cc073b9398f41084f1b801cf9a8c2a126feb0003b6af52fedeb2a3408e1
     # via -r requirements.in
 six==1.17.0 \
     --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274 \

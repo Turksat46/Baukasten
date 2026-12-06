@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Turksat46/Baukasten/actions/workflows/tests.yml"><img src="https://github.com/Turksat46/Baukasten/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Version-1.0.0-006c7a" alt="Version 1.0.0">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-006c7a?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-006c7a?logo=python&logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/Django-5.2%2B-006c7a?logo=django&logoColor=white" alt="Django 5.2+">
   <img src="https://img.shields.io/badge/Kubernetes-bereit-006c7a?logo=kubernetes&logoColor=white" alt="Kubernetes">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-d98a1f" alt="MIT-Lizenz"></a>
@@ -141,7 +141,7 @@ Kennzahlen, Diagramme und Listen; ein Klick auf einen Balken filtert die Seite.
 > Nach ein bis zwei Minuten öffnet sich Baukasten mit allen Beispiel-Apps im Browser.
 > Anmeldung: `demo` / `demo`.
 
-Voraussetzung: Python 3.10 oder neuer.
+Voraussetzung: Python 3.11 oder neuer.
 
 ```
 python -m venv .venv

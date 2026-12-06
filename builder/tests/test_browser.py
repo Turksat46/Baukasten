@@ -1,0 +1,238 @@
+"""Smoke-Test im echten Browser (Playwright): die Checkliste 14.1 aus docs/RELEASES.md automatisch.
+
+Prüft, was nur mit JavaScript geht oder nur im Browser auffällt: Anmelden und Abmelden, Startseite mit
+Widgets und „Anordnen“, Seiten einer App, Eintrag anlegen, ändern und löschen, CSV-Export, Seitenrechte,
+Designer speichern, „Was ist neu“, und dass dabei kein Skript an der Content-Security-Policy scheitert.
+
+Läuft nur, wenn Playwright installiert ist, sonst wird er übersprungen:
+
+    pip install playwright tblib
+    python -m playwright install chromium
+    python manage.py test builder.tests.test_browser
+
+BROWSER_SICHTBAR=1 zeigt das Browserfenster, BROWSER_PFAD nimmt einen vorhandenen Chrome/Chromium
+(z. B. auf Firmenrechnern ohne Download). In der CI läuft der Test als eigener Job „Browser“."""
+import os
+import socket
+import threading
+import unittest
+
+from django.conf import settings
+from django.contrib.auth.models import Group, User
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.cache import cache
+from django.core.management import call_command
+from django.core.servers.basehttp import ThreadedWSGIServer
+from django.db import connection
+from django.test import override_settings
+from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
+
+from ..blocks import make_block
+from ..models import App, Page, Record, TourSeen
+from ..tours import TOURS
+from .base import _DEMO_DIR
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:  # pragma: no cover - ohne Playwright: übersprungen
+    sync_playwright = None
+
+# Playwright betreibt den Browser über eine Ereignisschleife im selben Thread; Django hält jeden
+# Datenbankzugriff darin sonst für unsicher. Die Testdaten legt nur der Test selbst an.
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
+
+PASSWORT = "Browser-Test-1"
+
+
+class _EineAnfrageJeVerbindung(QuietWSGIRequestHandler):
+    """Schließt die Verbindung nach jeder Antwort. Sonst hielte eine offene Keep-Alive-Verbindung des
+    Browsers die Sperre unten, und alle anderen Anfragen warteten, bis sie abläuft."""
+
+    def handle(self):
+        self.close_connection = True
+        self.handle_one_request()
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+
+
+class _NacheinanderServer(ThreadedWSGIServer):
+    """Beantwortet Anfragen nacheinander. Der Browser lädt Bausteine parallel nach, und die
+    Test-Datenbank (SQLite im Arbeitsspeicher) teilt sich eine Verbindung über alle Threads."""
+
+    _sperre = threading.Lock()
+
+    def __init__(self, server_address, handler_class, *args, **kwargs):
+        super().__init__(server_address, _EineAnfrageJeVerbindung, *args, **kwargs)
+
+    def process_request_thread(self, request, client_address):
+        with self._sperre:
+            super().process_request_thread(request, client_address)
+
+
+class _EinThreadServer(LiveServerThread):
+    server_class = _NacheinanderServer
+
+
+@unittest.skipIf(sync_playwright is None, "Playwright ist nicht installiert (pip install playwright)")
+@override_settings(DEMO_DATASOURCE_FILE=os.path.join(_DEMO_DIR, "demo-datenquelle.sqlite3"))
+class BrowserSmokeTests(StaticLiveServerTestCase):
+    server_thread_class = _EinThreadServer
+
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        try:
+            cls.browser = cls.playwright.chromium.launch(headless=not os.environ.get("BROWSER_SICHTBAR"),
+                                                         executable_path=os.environ.get("BROWSER_PFAD") or None)
+        except Exception as exc:
+            cls.playwright.stop()
+            if os.environ.get("CI"):  # in der CI ist ein fehlender Browser ein Fehler
+                raise
+            raise unittest.SkipTest(f"Kein Browser für Playwright (python -m playwright install chromium): "
+                                    f"{str(exc).splitlines()[0]}") from exc
+        super().setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.playwright.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        cache.clear()
+        call_command("demo", verbosity=0)
+        self.app = App.objects.get(slug="inventar")
+        self.entity = self.app.entities.get()
+        self.designer = User.objects.create_user("designer", password=PASSWORT, is_staff=True)
+        self.werker = User.objects.create_user("werker", password=PASSWORT)
+        self.controller = User.objects.create_user("controller", password=PASSWORT)
+        controlling = Group.objects.create(name="Controlling")
+        self.controller.groups.add(controlling)
+        self.app.created_by = self.designer
+        self.app.save()
+        self.kosten = Page.objects.create(app=self.app, title="Kosten", slug="kosten", order=99,
+                                          layout=[make_block("text", text="Nur fürs Controlling")])
+        self.kosten.groups.add(controlling)
+        for user in (self.designer, self.werker, self.controller):  # Führungen nicht einblenden
+            TourSeen.objects.bulk_create([TourSeen(user=user, tour_id=t) for t in TOURS])
+
+        self.context = self.browser.new_context(locale="de-DE", accept_downloads=True)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(15000)
+        self.fehler = []
+        self.page.on("pageerror", lambda exc: self.fehler.append(f"JavaScript: {exc}"))
+        # Fehlermeldungen der Konsole, z. B. Verstöße gegen die Content-Security-Policy. Fehlgeschlagene
+        # Anfragen meldet der Browser dort auch; die zählen über ihren Status (500 = Fehler, 403 kann gewollt sein).
+        self.page.on("console", lambda msg: self.fehler.append(f"Konsole: {msg.text}")
+                     if msg.type == "error" and not msg.text.startswith("Failed to load resource") else None)
+        self.page.on("response", lambda r: self.fehler.append(f"Server: {r.status} {r.url}")
+                     if r.status >= 500 else None)
+
+    def tearDown(self):
+        self.context.close()
+        # Kein Skript darf an der Content-Security-Policy oder einem Fehler scheitern.
+        self.assertEqual(self.fehler, [], "Fehler im Browser")
+
+    # ---- Hilfen ----
+
+    def url(self, path):
+        return self.live_server_url + path
+
+    def anmelden(self, user):
+        self.page.goto(self.url("/login/"))
+        self.page.fill("#id_username", user.username)
+        self.page.fill("#id_password", PASSWORT)
+        self.page.get_by_role("button", name="Anmelden", exact=True).click()
+        self.page.wait_for_url(lambda url: "/login/" not in url)
+
+    # ---- Checkliste ----
+
+    def test_anmelden_startseite_und_abmelden(self):
+        self.anmelden(self.designer)
+        expect(self.page.get_by_role("heading", name="Meine Widgets")).to_be_visible()
+        self.page.locator("[data-widget-sheet-open]").click()
+        expect(self.page.locator("#widget-sheet-title")).to_be_visible()
+        self.page.locator("[data-widget-sheet-close]").click()
+        self.page.get_by_role("button", name="Abmelden").click()
+        self.page.wait_for_url(lambda url: "/login/" in url)
+        expect(self.page.locator("#id_username")).to_be_visible()
+
+    def test_app_seiten_zeigen_liste_kennzahl_und_diagramm(self):
+        self.anmelden(self.designer)
+        seiten = self.app.pages.exclude(slug="kosten")
+        if connection.vendor == "sqlite":
+            # „Live-Daten“ startet ein Skript, dessen Antworten ein eigener Thread mit eigener Verbindung
+            # liest. SQLite im Arbeitsspeicher sperrt dann die Tabellen der offenen Test-Transaktion.
+            # Die CI prüft die Seite mit PostgreSQL.
+            seiten = seiten.exclude(slug="live-daten")
+        for page in seiten:
+            response = self.page.goto(self.url(f"/a/inventar/p/{page.slug}/"))
+            self.assertEqual(response.status, 200, page.slug)
+            expect(self.page.locator("[data-block]").first).to_be_visible()
+        self.page.goto(self.url("/a/inventar/"))
+        self.assertGreater(self.page.locator("[data-block]").count(), 2)
+
+    def test_eintrag_anlegen_aendern_loeschen_und_exportieren(self):
+        self.anmelden(self.designer)
+        vorher = Record.objects.filter(entity=self.entity).count()
+        self.page.goto(self.url(f"/a/inventar/t/{self.entity.slug}/neu/"))
+        self.page.fill("[name=bezeichnung]", "Browser-Testgerät")
+        self.page.select_option("[name=kategorie]", index=1)  # Pflichtfeld
+        with self.page.expect_navigation():
+            self.page.get_by_role("button", name="Speichern").click()
+        record = Record.objects.filter(entity=self.entity).order_by("-id").first()
+        self.assertEqual(Record.objects.filter(entity=self.entity).count(), vorher + 1)
+        self.assertEqual(record.data["bezeichnung"], "Browser-Testgerät")
+
+        self.page.goto(self.url(f"/a/inventar/t/{self.entity.slug}/{record.pk}/"))
+        self.page.fill("[name=bezeichnung]", "Browser-Testgerät 2")
+        with self.page.expect_navigation():
+            self.page.get_by_role("button", name="Speichern").click()
+        record.refresh_from_db()
+        self.assertEqual(record.data["bezeichnung"], "Browser-Testgerät 2")
+
+        with self.page.expect_download() as download:
+            self.page.evaluate(f"location.href = '/a/inventar/t/{self.entity.slug}/export.csv'")
+        self.assertIn("Browser-Testgerät 2", open(download.value.path(), encoding="utf-8-sig").read())
+
+        # Löschen aus der Liste, mit Rückfrage im Dialog des Baukastens (confirm.js, modal.js)
+        liste = self.app.pages.get(slug="gerate")
+        self.page.goto(self.url(f"/a/inventar/p/{liste.slug}/?q=Browser-Testger%C3%A4t"))
+        zeile = self.page.locator("tr", has_text="Browser-Testgerät 2")
+        zeile.get_by_role("button", name="Löschen").click()
+        self.page.get_by_role("button", name="Ja, fortfahren").click()
+        expect(self.page.get_by_text("Gelöscht.")).to_be_visible()
+        self.assertFalse(Record.objects.filter(pk=record.pk).exists())
+
+    def test_seitenrechte(self):
+        self.anmelden(self.werker)
+        response = self.page.goto(self.url("/a/inventar/p/kosten/"))
+        self.assertEqual(response.status, 403)
+        expect(self.page.get_by_text("Dafür fehlt dir die Berechtigung")).to_be_visible()
+        self.page.goto(self.url("/a/inventar/"))
+        self.assertEqual(self.page.locator('a[href="/a/inventar/p/kosten/"]').count(), 0)
+
+        self.context.clear_cookies()
+        self.anmelden(self.controller)
+        response = self.page.goto(self.url("/a/inventar/p/kosten/"))
+        self.assertEqual(response.status, 200)
+        expect(self.page.get_by_text("Nur fürs Controlling")).to_be_visible()
+
+    def test_designer_speichert_seite(self):
+        self.anmelden(self.designer)
+        seite = self.app.pages.order_by("order").first()
+        stand = seite.layout
+        self.page.goto(self.url(f"/designer/inventar/seite/{seite.pk}/"))
+        save = self.page.locator("#save")
+        expect(save).to_be_visible()
+        save.click()
+        expect(self.page.get_by_text("Gespeichert").first).to_be_visible()
+        seite.refresh_from_db()
+        self.assertEqual(len(seite.layout), len(stand))
+
+    def test_was_ist_neu(self):
+        self.anmelden(self.designer)
+        self.page.goto(self.url("/ueber/"))
+        expect(self.page.get_by_text(settings.BAUKASTEN_VERSION).first).to_be_visible()

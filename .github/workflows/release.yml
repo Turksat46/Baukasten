@@ -1,5 +1,7 @@
-# Erzeugt bei einem Tag v1.2.3 das GitHub-Release aus dem passenden Abschnitt in CHANGELOG.md.
-# Vorher prüft er, dass Tag, BAUKASTEN_VERSION und CHANGELOG zusammenpassen.
+# Bei einem Tag v1.2.3: prüfen, dass Tag, BAUKASTEN_VERSION, CHANGELOG und die Image-Tags in k8s/
+# zusammenpassen; Image bauen und als ghcr.io/<owner>/baukasten:1.2.3 ablegen; GitHub-Release aus dem
+# passenden Abschnitt in CHANGELOG.md anlegen, mit Image-Digest und Stückliste (SBOM).
+# Dasselbe Image (gleicher Digest) geht in Test und Produktion, gebaut wird nur hier.
 name: Release
 
 on:
@@ -8,12 +10,13 @@ on:
 
 permissions:
   contents: write
+  packages: write   # Image in die GitHub Container Registry legen
 
 jobs:
   release:
     name: GitHub-Release aus CHANGELOG.md
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -28,12 +31,35 @@ jobs:
             exit 1
           fi
           python -m builder.release_notes pruefen "$VERSION"
+          # Die Manifeste rollen genau diese Version aus (Abschnitt „Neue Version einspielen“).
+          FALSCH=$(grep -hoP 'image: \S+/baukasten:\K\S+' k8s/*.yaml | grep -vx "$VERSION" || true)
+          if [ -n "$FALSCH" ]; then
+            echo "::error::Image-Tags in k8s/*.yaml ($FALSCH) passen nicht zu $VERSION"
+            exit 1
+          fi
+      - name: Image-Name festlegen
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/baukasten" >> "$GITHUB_ENV"
+      - name: Bei der GitHub Container Registry anmelden
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Image bauen und hochladen
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          docker build \
+            --label org.opencontainers.image.source="${{ github.server_url }}/${{ github.repository }}" \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.revision="${{ github.sha }}" \
+            -t "$IMAGE:$VERSION" .
+          docker push "$IMAGE:$VERSION"
+          DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")
+          echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          echo "Image: \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Release anlegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           python -m builder.release_notes abschnitt "$VERSION" > notes.md
+          printf '\n---\n\n**Image:** `%s`\n' "$DIGEST" >> notes.md
           TITLE=$(python -m builder.release_notes titel "$VERSION")
           gh release create "$GITHUB_REF_NAME" --title "Baukasten $VERSION – $TITLE" --notes-file notes.md --verify-tag
       # Stückliste der Python-Abhängigkeiten (CycloneDX) für OSS-Freigabe und Lizenzprüfung

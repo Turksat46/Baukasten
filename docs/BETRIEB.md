@@ -51,20 +51,24 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 1. Tests auf `main` sind grün (GitHub Actions).
 2. In `CHANGELOG.md` aus „## Unveröffentlicht“ die Version machen (`## 1.1.0 – JJJJ-MM-TT`,
    mit „**Kurz gesagt:** …“ und „### Für Nutzer“), darüber ein neues leeres „## Unveröffentlicht“
-   anlegen und `BAUKASTEN_VERSION` in `config/settings.py` gleich setzen. Ein Test prüft, dass
-   beides zusammenpasst (`python manage.py release_notes pruefen`). Tag setzen:
-   `git tag v1.1.0 && git push --tags`. Der Workflow „Release“ legt daraus das GitHub-Release
-   an. Die Release Notes unter `/ueber/` entstehen beim Migrieren (Schritt 4) von selbst und sind
+   anlegen und `BAUKASTEN_VERSION` in `config/settings.py` sowie die Image-Tags in `k8s/*.yaml`
+   gleich setzen. Ein Test prüft, dass CHANGELOG und Version zusammenpassen
+   (`python manage.py release_notes pruefen`). Tag setzen: `git tag v1.1.0 && git push origin v1.1.0`.
+   Die Release Notes unter `/ueber/` entstehen beim Migrieren (Schritt 4) von selbst und sind
    veröffentlicht, sobald die neue Version läuft; nichts mehr unter `/admin/` von Hand pflegen.
-3. Image bauen und hochladen: `docker build -t registry.example.com/baukasten:1.1.0 .`
-   und `docker push …`.
+3. Der Workflow „Release“ prüft Tag, Version, CHANGELOG und Image-Tags, baut das Image, legt es als
+   `ghcr.io/turksat46/baukasten:1.1.0` ab und erzeugt das GitHub-Release mit dem Image-Digest und
+   der Stückliste. Gebaut wird nur dort; Test und Produktion bekommen dasselbe Image. Mit eigener
+   Registry: das Image von dort spiegeln (`docker pull` / `docker tag` / `docker push`) und den
+   Namen in `k8s/*.yaml` ersetzen. Ist das Paket auf GitHub privat, braucht der Cluster einen
+   `imagePullSecret`.
 4. **Erst migrieren, dann ausrollen:**
    ```
    kubectl -n baukasten delete job baukasten-migrate --ignore-not-found
    kubectl -n baukasten apply -f k8s/migrate-job.yaml     (Image-Tag vorher anpassen)
    kubectl -n baukasten wait --for=condition=complete job/baukasten-migrate --timeout=300s
-   kubectl -n baukasten set image deploy/baukasten web=registry.example.com/baukasten:1.1.0
-   kubectl -n baukasten set image deploy/baukasten-worker worker=registry.example.com/baukasten:1.1.0
+   kubectl -n baukasten set image deploy/baukasten web=ghcr.io/turksat46/baukasten:1.1.0
+   kubectl -n baukasten set image deploy/baukasten-worker worker=ghcr.io/turksat46/baukasten:1.1.0
    kubectl -n baukasten rollout status deploy/baukasten
    ```
 5. Prüfen: Startseite lädt, `/metrics` zeigt die neue Version und `baukasten_worker_up 1`.
