@@ -1783,6 +1783,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
+| `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
 | `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
@@ -2263,7 +2264,8 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Anmeldung gedrosselt:** Nach `LOGIN_MAX_FAILURES` (Standard 10) Fehlversuchen je
   Konto (je Adresse das Fünffache) ist die Anmeldung `LOGIN_LOCK_MINUTES` (15) gesperrt,
   auch mit richtigem Passwort; gilt auch für `/admin/`. Mit Keycloak und `OIDC_ONLY` übernimmt
-  das Keycloak.
+  das Keycloak. Hinter dem Ingress zählt die Adresse aus `X-Forwarded-For` (`PROXY_HOPS`),
+  sonst hätten alle Personen die Adresse des Ingress und sperrten sich gegenseitig aus.
 - **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
 - **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
   Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind

@@ -41,6 +41,8 @@ patches:
       - {op: replace, path: /data/CSRF_TRUSTED_ORIGINS, value: "http://localhost:8080,http://127.0.0.1:8080"}
       - {op: add, path: /data/COOKIE_SECURE, value: "false"}
       - {op: replace, path: /data/GUNICORN_WORKERS, value: "2"}
+      # Lokal ohne Ingress: niemand ergänzt X-Forwarded-For, die App sieht die Adresse direkt.
+      - {op: replace, path: /data/PROXY_HOPS, value: "0"}
   # Image nicht aus einer Registry ziehen; kleinere Anforderungen für den Laptop.
   # Ein Pod genügt lokal und spart rund 0,5–1,5 GB Arbeitsspeicher in der WSL-VM.
   - target: {kind: Deployment, name: baukasten}

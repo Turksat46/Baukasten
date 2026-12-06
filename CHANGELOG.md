@@ -203,6 +203,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
 
 ### Behoben
+- **Anmeldesperre hinter dem Ingress:** Die Sperre je Adresse und `PUBLIC_RATE` zählten nach
+  `REMOTE_ADDR`, hinter dem Ingress also alle Personen als eine Adresse. 50 Fehlversuche von irgendwem
+  sperrten die Anmeldung für alle. Neu: `PROXY_HOPS` (im Manifest 1) nimmt die Adresse aus
+  `X-Forwarded-For`, und zwar nur den Eintrag, den der Ingress angehängt hat; was die Person selbst
+  mitschickt, zählt nicht.
 - **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
   Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
   `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
