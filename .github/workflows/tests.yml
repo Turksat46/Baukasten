@@ -70,7 +70,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: baukasten
-          POSTGRES_PASSWORD: baukasten
+          POSTGRES_HOST_AUTH_METHOD: trust  # Wegwerf-Datenbank nur für die CI, ohne Passwort
           POSTGRES_DB: baukasten
         ports: ["5432:5432"]
         options: >-
@@ -100,7 +100,7 @@ jobs:
 
       - name: Datenbank wählen
         if: matrix.database == 'postgres'
-        run: echo "DATABASE_URL=postgres://baukasten:baukasten@localhost:5432/baukasten" >> "$GITHUB_ENV"
+        run: echo "DATABASE_URL=postgres://baukasten@localhost:5432/baukasten" >> "$GITHUB_ENV"
 
       - name: Django-Prüfungen
         run: python manage.py check
@@ -138,6 +138,43 @@ jobs:
           name: testabdeckung
           path: abdeckung/
           retention-days: 14
+
+  # Smoke-Test im echten Browser (builder/tests/test_browser.py, Checkliste 14.1 aus docs/RELEASES.md):
+  # Anmelden, Startseite, Seiten, Eintrag anlegen/ändern/löschen, Export, Seitenrechte, Designer.
+  browser:
+    name: Browser (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # PostgreSQL wie im Betrieb: mit SQLite im Arbeitsspeicher sperren sich Live-Server und Test gegenseitig.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: baukasten
+          POSTGRES_HOST_AUTH_METHOD: trust  # Wegwerf-Datenbank nur für die CI, ohne Passwort
+          POSTGRES_DB: baukasten
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U baukasten"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DEBUG: "1"
+      PYTHONUNBUFFERED: "1"
+      DATABASE_URL: postgres://baukasten@localhost:5432/baukasten
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Abhängigkeiten und Browser installieren
+        run: |
+          pip install --require-hashes -r requirements.txt
+          pip install "playwright>=1.49" "tblib>=3"
+          python -m playwright install --with-deps chromium-headless-shell
+      - name: Smoke-Test im Browser
+        run: python manage.py test builder.tests.test_browser --noinput
 
   docker:
     name: Docker-Image baut

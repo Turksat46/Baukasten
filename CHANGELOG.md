@@ -173,6 +173,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Smoke-Test im Browser:** `builder/tests/test_browser.py` geht die Checkliste vor einem Release
+  mit Playwright in Chromium durch (Anmelden, Startseite, Seiten, Eintrag anlegen/ändern/löschen,
+  CSV-Export, Seitenrechte, Designer, „Was ist neu“) und meldet jeden JavaScript- oder CSP-Fehler.
+  Die CI führt ihn als eigenen Job „Browser (Playwright)“ mit PostgreSQL aus. Ohne Playwright oder
+  ohne Browser wird er lokal übersprungen.
 - **Python 3.11 oder neuer, RestrictedPython 9:** Python 3.10 bekommt seit Oktober 2026 keine
   Sicherheitsupdates mehr, RestrictedPython 9 setzt 3.11 voraus. Skripte können `bytes`, `sorted`,
   `tuple` und `zip` weiter nutzen (ADR 0002). Das Image nutzt unverändert Python 3.13.
