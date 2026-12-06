@@ -1154,7 +1154,7 @@ Automatisierern importieren.
 
 ### Lokal starten
 
-Voraussetzung: Python 3.10 oder neuer.
+Voraussetzung: Python 3.11 oder neuer.
 
 ```
 python -m venv .venv

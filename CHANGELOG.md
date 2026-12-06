@@ -173,6 +173,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Fragezeichen startet die Führung wie bisher erneut.
 
 ### Entwicklung
+- **Python 3.11 oder neuer, RestrictedPython 9:** Python 3.10 bekommt seit Oktober 2026 keine
+  Sicherheitsupdates mehr, RestrictedPython 9 setzt 3.11 voraus. Skripte können `bytes`, `sorted`,
+  `tuple` und `zip` weiter nutzen (ADR 0002). Das Image nutzt unverändert Python 3.13.
 - **Tests parallel:** `python manage.py test builder --parallel` (auch in der CI) braucht rund 2 statt
   6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
   Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.

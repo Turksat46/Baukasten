@@ -1122,7 +1122,7 @@ An exported automation can only be imported by members of "Automatisierer".
 
 ### Running locally
 
-Requirement: Python 3.10 or newer.
+Requirement: Python 3.11 or newer.
 
 ```
 python -m venv .venv

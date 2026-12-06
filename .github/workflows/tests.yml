@@ -64,7 +64,7 @@ jobs:
           # ranges: neueste Versionen innerhalb der Grenzen aus requirements*.in
           - {python: "3.13", database: postgres, deps: lock}
           - {python: "3.13", database: sqlite, deps: lock}
-          - {python: "3.10", database: sqlite, deps: ranges}   # älteste unterstützte Version (README)
+          - {python: "3.11", database: sqlite, deps: ranges}   # älteste unterstützte Version (README)
     services:
       postgres:
         image: postgres:16

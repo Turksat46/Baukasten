@@ -55,6 +55,13 @@ class PythonScriptTests(Base):
         self.assertEqual(result.messages, ["fertig"])
         self.assertEqual(Record.objects.filter(entity=self.entity).count(), 6)
 
+    def test_builtins_stay_available_across_restrictedpython_versions(self):
+        # RestrictedPython 9 hat bytes, sorted, tuple und zip aus safe_builtins genommen.
+        result = self.run_code(
+            "print(sorted([3, 1, 2]), tuple(zip('ab', [1, 2])), list(reversed([1, 2])), bytes([104, 105]))\n")
+        self.assertTrue(result.ok, result.error_text())
+        self.assertEqual(result.log, ["[1, 2, 3] (('a', 1), ('b', 2)) [2, 1] b'hi'"])
+
     def test_errors_and_limits(self):
         cases = {
             "import os": "nicht verfügbar",

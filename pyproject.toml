@@ -2,7 +2,7 @@
 # Abhängigkeiten stehen in requirements.in (siehe CONTRIBUTING.md).
 
 [tool.ruff]
-target-version = "py310"   # älteste unterstützte Version (README)
+target-version = "py311"   # älteste unterstützte Version (README)
 line-length = 120
 extend-exclude = ["builder/migrations", "staticfiles"]
 
