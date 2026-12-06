@@ -124,6 +124,13 @@ jobs:
           coverage combine
           coverage report --fail-under="$(cat .coverage-grenze)"
           coverage html -d abdeckung
+      # Lasttest (builder/tests/test_last.py): 20.000 Einträge in einer Tabelle, jeder Aufruf unter 5 s
+      - name: Lasttest
+        if: matrix.database == 'postgres'
+        env:
+          LASTTEST: "20000"
+          LASTTEST_BUDGET: "5"
+        run: python manage.py test builder.tests.test_last --noinput
       - name: Bericht der Testabdeckung aufheben
         if: matrix.database == 'postgres' && always()
         uses: actions/upload-artifact@v7

@@ -181,6 +181,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `ghcr.io/turksat46/baukasten:1.2.3` ab; der Digest steht im GitHub-Release. Vorher prüft der
   Workflow, dass die Image-Tags in `k8s/*.yaml` zur Version passen. Die Manifeste zeigen auf dieses
   Image statt auf `registry.example.com`.
+- **Lasttest:** `builder/tests/test_last.py` misst Seiten, API und Export mit vielen Einträgen
+  (`LASTTEST=50000`); die CI prüft mit PostgreSQL und 20.000 Einträgen. Ergebnisse und Grenzen in
+  ADR 0001.
 - **`compose.yaml` entfernt:** Ausgerollt wird nur auf Kubernetes (lokal über `k8s/lokal/deploy.ps1`).
 - **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
   (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
