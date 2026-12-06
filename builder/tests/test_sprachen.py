@@ -5,12 +5,11 @@ from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
 from django.urls import reverse
 
 from ..blocks import make_block
 from ..models import App, Page
-from .base import Base
+from .base import Base, TestCase
 
 
 class LanguageTests(Base):

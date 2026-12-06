@@ -314,39 +314,46 @@ def prep_heatmap(request, app, block):
         return {"error": err}
     if rows is None:
         return {"error": gettext("Für diese Heatmap ist keine Tabelle ausgewählt.")}
-    mode = props.get("mode") or "correlation"
+    if (props.get("mode") or "correlation") == "correlation":
+        return _heatmap_correlation(rows, entity, labels)
+    return _heatmap_crosstab(request, props, rows, entity, labels)
 
-    if mode == "correlation":
-        if entity is not None:
-            num_keys = [(f.key, app_i18n.t(f.label)) for f in _num_fields(entity)[:10]]
-        else:
-            num_keys = []
-            for k, lbl in labels.items():
-                if any(_to_float(r["data"].get(k)) is not None for r in rows[:20]):
-                    num_keys.append((k, lbl))
-            num_keys = num_keys[:10]
-        if len(num_keys) < 2:
-            return {"error": gettext("Für eine Korrelationsmatrix braucht die Tabelle mindestens zwei Zahlenfelder.")}
-        col_labels = [lbl for _, lbl in num_keys]
-        matrix_rows = []
-        for k1, l1 in num_keys:
-            cells = []
-            for k2, l2 in num_keys:
-                if k1 == k2:
-                    r_val = 1.0
-                else:
-                    pairs = [(_to_float(r["data"].get(k1)), _to_float(r["data"].get(k2))) for r in rows]
-                    valid = [(x, y) for x, y in pairs if x is not None and y is not None]
-                    r_val = _pearson([x for x, _ in valid], [y for _, y in valid])[0] if len(valid) >= 2 else 0.0
-                    r_val = r_val or 0.0
-                cells.append({
-                    "value": _format_number(round(r_val, 2)),
-                    "css": _heat_class(r_val, negative=r_val < 0),
-                    "title": f"{l1} × {l2}: r = {_format_number(round(r_val, 3))}",
-                })
-            matrix_rows.append({"label": l1, "cells": cells})
-        return {"mode": "correlation", "columns": col_labels, "rows": matrix_rows, "empty": not rows}
 
+def _heatmap_correlation(rows, entity, labels):
+    """Korrelationsmatrix der (bis zu zehn) Zahlenfelder."""
+    if entity is not None:
+        num_keys = [(f.key, app_i18n.t(f.label)) for f in _num_fields(entity)[:10]]
+    else:
+        num_keys = []
+        for k, lbl in labels.items():
+            if any(_to_float(r["data"].get(k)) is not None for r in rows[:20]):
+                num_keys.append((k, lbl))
+        num_keys = num_keys[:10]
+    if len(num_keys) < 2:
+        return {"error": gettext("Für eine Korrelationsmatrix braucht die Tabelle mindestens zwei Zahlenfelder.")}
+    col_labels = [lbl for _, lbl in num_keys]
+    matrix_rows = []
+    for k1, l1 in num_keys:
+        cells = []
+        for k2, l2 in num_keys:
+            if k1 == k2:
+                r_val = 1.0
+            else:
+                pairs = [(_to_float(r["data"].get(k1)), _to_float(r["data"].get(k2))) for r in rows]
+                valid = [(x, y) for x, y in pairs if x is not None and y is not None]
+                r_val = _pearson([x for x, _ in valid], [y for _, y in valid])[0] if len(valid) >= 2 else 0.0
+                r_val = r_val or 0.0
+            cells.append({
+                "value": _format_number(round(r_val, 2)),
+                "css": _heat_class(r_val, negative=r_val < 0),
+                "title": f"{l1} × {l2}: r = {_format_number(round(r_val, 3))}",
+            })
+        matrix_rows.append({"label": l1, "cells": cells})
+    return {"mode": "correlation", "columns": col_labels, "rows": matrix_rows, "empty": not rows}
+
+
+def _heatmap_crosstab(request, props, rows, entity, labels):
+    """Kreuztabelle: Anzahl, Summe oder Durchschnitt je Zeilen- und Spaltenwert."""
     row_key, _ = _resolve_field_key(entity, labels, props.get("row_field"))
     col_key, _ = _resolve_field_key(entity, labels, props.get("col_field"))
     if not row_key or not col_key:

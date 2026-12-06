@@ -37,7 +37,7 @@ hat keine Seiten und führt nur Python-Skripte im Hintergrund aus.
 
 | Eigenschaft | Umsetzung |
 |---|---|
-| Sprache / Framework | Python ≥ 3.10, Django 5.2 |
+| Sprache / Framework | Python ≥ 3.11, Django 6 |
 | Datenbank | SQLite (lokal), PostgreSQL 16 (produktiv) über `DATABASE_URL` |
 | Cache | Redis, Datenbank-Tabelle oder Arbeitsspeicher (`CACHE_BACKEND`) |
 | Anwendungsserver | gunicorn (`gunicorn.conf.py`), statische Dateien über WhiteNoise |

@@ -208,6 +208,20 @@ def compile_mo(po, mo):
     return n
 
 
+def compile_outdated():
+    """Kompiliert .mo-Dateien, die fehlen oder älter als ihre .po-Datei sind. Gibt die Namen zurück.
+
+    Die .mo-Dateien liegen nicht im Repository (Build-Ausgabe). Das Image erzeugt sie beim Bauen;
+    lokal, in Codespaces und in den Tests erledigt das der Start (builder/apps.py)."""
+    done = []
+    for po in sorted((BUILDER / "locale").glob("*/LC_MESSAGES/*.po")):
+        mo = po.with_suffix(".mo")
+        if not mo.exists() or mo.stat().st_mtime < po.stat().st_mtime:
+            compile_mo(po, mo)
+            done.append(str(mo.relative_to(BUILDER)))
+    return done
+
+
 def missing(language="en"):
     """Fehlende Übersetzungen je Domäne: [(ctx, msgid, plural, where, vorhanden)]."""
     result = {}

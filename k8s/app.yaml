@@ -101,7 +101,7 @@ spec:
       containers:
         - name: web
           # Produktiv besser per Digest (registry…/baukasten@sha256:…): genau das geprüfte Image.
-          image: registry.example.com/baukasten:1.0.0
+          image: ghcr.io/turksat46/baukasten:1.0.0
           ports:
             - containerPort: 8000
           envFrom:

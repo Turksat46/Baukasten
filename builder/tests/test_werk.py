@@ -4,11 +4,11 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
 from django.urls import reverse
 
 from ..blocks import make_block
 from ..models import App, Entity, Field, Page, Record
+from .base import TestCase
 
 
 class WerkBausteinTests(TestCase):

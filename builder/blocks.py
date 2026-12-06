@@ -635,6 +635,28 @@ def _line_label(period, start):
     return date_format(start, "M"), date_format(start, "F Y")
 
 
+def _line_values(records, starts, bucket_of, value_field, aggregate):
+    """Werte je Zeitraum aus (Datum, data)-Paaren: Anzahl, Summe oder Durchschnitt (None = keine Werte)."""
+    sums, counts = {}, {}
+    for raw, data in records:
+        try:
+            day = date.fromisoformat(raw[:10]) if isinstance(raw, str) else timezone.localtime(raw).date()
+        except (TypeError, ValueError):
+            continue
+        number = 1
+        if value_field:
+            try:
+                number = float(data.get(value_field.key))
+            except (TypeError, ValueError):
+                continue
+        bucket = bucket_of(day)
+        sums[bucket] = sums.get(bucket, 0) + number
+        counts[bucket] = counts.get(bucket, 0) + 1
+    if aggregate == "avg":
+        return [sums[start] / counts[start] if counts.get(start) else None for start in starts]
+    return [sums.get(start, 0) for start in starts]
+
+
 def prep_line(request, app, block):
     """Liniendiagramm: Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat."""
     props = block["props"]
@@ -659,29 +681,7 @@ def prep_line(request, app, block):
                    .filter(_d__gte=starts[0].isoformat()).values_list("_d", "data"))
     else:
         records = records.filter(created_at__date__gte=starts[0]).values_list("created_at", "data")
-    sums, counts = {}, {}
-    for raw, data in records:
-        try:
-            day = date.fromisoformat(raw[:10]) if isinstance(raw, str) else timezone.localtime(raw).date()
-        except (TypeError, ValueError):
-            continue
-        bucket = bucket_of(day)
-        if value_field:
-            try:
-                number = float(data.get(value_field.key))
-            except (TypeError, ValueError):
-                continue
-        else:
-            number = 1
-        sums[bucket] = sums.get(bucket, 0) + number
-        counts[bucket] = counts.get(bucket, 0) + 1
-
-    values = []
-    for start in starts:
-        if aggregate == "avg":
-            values.append(sums[start] / counts[start] if counts.get(start) else None)
-        else:
-            values.append(sums.get(start, 0))
+    values = _line_values(records, starts, bucket_of, value_field, aggregate)
     known = [v for v in values if v is not None]
     digits = decimals_for((max(known) - min(known)) if len(known) > 1 else 0)
     # Obere und untere Grenze, z. B. OEG/UEG einer Regelkarte („24,03“ mit Komma geht auch)

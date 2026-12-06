@@ -13,6 +13,7 @@ Beiträge:
 import csv
 import datetime
 import logging
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -46,10 +47,21 @@ class CsvDriver(DataSourceDriver):
     }
 
     def build_url(self, settings):
-        return "csv://" + str(settings.get("ordner") or "")
+        # as_posix: Ein Windows-Pfad (C:\daten) würde mit „\“ nicht als URL-Pfad erkannt.
+        folder = str(settings.get("ordner") or "")
+        return "csv://" + (Path(folder).as_posix() if "\\" in folder else folder)
+
+    @staticmethod
+    def folder_of(url):
+        """Ordner aus csv:///daten/listen bzw. unter Windows csv://C:/daten/listen."""
+        parsed = urlparse(url)
+        path = unquote(parsed.path)
+        if re.fullmatch(r"[A-Za-z]:", parsed.netloc):  # Laufwerksbuchstabe landet im netloc
+            path = parsed.netloc + path
+        return Path(path)
 
     def connect(self, url, timeout):
-        folder = Path(unquote(urlparse(url).path))
+        folder = self.folder_of(url)
         if not folder.is_dir():
             raise FileNotFoundError(f"Ordner {folder} fehlt")
         conn = sqlite3.connect(":memory:")

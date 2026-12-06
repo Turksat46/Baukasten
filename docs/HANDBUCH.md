@@ -1154,7 +1154,7 @@ Automatisierern importieren.
 
 ### Lokal starten
 
-Voraussetzung: Python 3.10 oder neuer.
+Voraussetzung: Python 3.11 oder neuer.
 
 ```
 python -m venv .venv
@@ -1712,8 +1712,9 @@ Das geht ohne GNU gettext, also auch unter Windows. Der Test
 englische Übersetzung hat oder die `.mo`-Dateien nicht zu den `.po`-Dateien passen.
 Datumsformate laufen ebenfalls durch die Übersetzung (`gettext("l, j. F Y")` wird
 auf Englisch `l, F j, Y`). Mit GNU gettext gehen weiterhin
-`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien liegen
-im Repository, im Container ist gettext nicht nötig. Eine weitere Sprache kommt
+`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien sind
+Build-Ausgabe und nicht im Repository: Der Start (lokal, Codespaces, Tests) erzeugt sie, wenn sie
+fehlen oder älter als die `.po`-Datei sind, das Image beim Bauen; gettext ist dafür nicht nötig. Eine weitere Sprache kommt
 über `LANGUAGES` in `config/settings.py` und einen neuen Ordner unter
 `locale/` dazu; der Sprachumschalter in `templates/builder/_language.html`
 braucht dann einen weiteren Knopf. Das Handbuch hat je Sprache eine Datei in
@@ -1891,8 +1892,8 @@ Die Anwendung ist zustandslos: Sitzungen und Daten liegen in der Datenbank.
 Mehrere Replicas laufen ohne Sticky Sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (baut der Workflow „Release“ beim Tag v1.0.0;
+                                          eigene Registry: spiegeln und in k8s/*.yaml eintragen)
 
 kubectl apply -f k8s/secret.yaml          (aus secret.example.yaml erstellen)
 kubectl apply -f k8s/migrate-job.yaml     (legt Tabellen an bzw. aktualisiert sie)
