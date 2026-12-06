@@ -16,7 +16,7 @@ resources:
 
 # Lokal gebautes Image, kein Registry-Zugriff nötig (Docker Desktop teilt die Images mit Kubernetes).
 images:
-  - name: registry.example.com/baukasten
+  - name: ghcr.io/turksat46/baukasten
     newName: baukasten
     newTag: lokal
 

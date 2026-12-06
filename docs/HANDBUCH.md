@@ -1890,8 +1890,8 @@ Die Anwendung ist zustandslos: Sitzungen und Daten liegen in der Datenbank.
 Mehrere Replicas laufen ohne Sticky Sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (baut der Workflow „Release“ beim Tag v1.0.0;
+                                          eigene Registry: spiegeln und in k8s/*.yaml eintragen)
 
 kubectl apply -f k8s/secret.yaml          (aus secret.example.yaml erstellen)
 kubectl apply -f k8s/migrate-job.yaml     (legt Tabellen an bzw. aktualisiert sie)

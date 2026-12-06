@@ -177,6 +177,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
   Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.
 - **Tests unter Windows grün:** Das Beispiel-Plugin versteht Windows-Pfade (`csv://C:/daten`).
+- **Image beim Release:** Ein Tag `v1.2.3` baut das Image im Workflow „Release“ und legt es als
+  `ghcr.io/turksat46/baukasten:1.2.3` ab; der Digest steht im GitHub-Release. Vorher prüft der
+  Workflow, dass die Image-Tags in `k8s/*.yaml` zur Version passen. Die Manifeste zeigen auf dieses
+  Image statt auf `registry.example.com`.
 - **`compose.yaml` entfernt:** Ausgerollt wird nur auf Kubernetes (lokal über `k8s/lokal/deploy.ps1`).
 - **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
   (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel

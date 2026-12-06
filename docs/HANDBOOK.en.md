@@ -1852,8 +1852,8 @@ The application is stateless: sessions and data are in the database. Several
 replicas run without sticky sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (built by the "Release" workflow for tag v1.0.0;
+                                          own registry: mirror it and set it in k8s/*.yaml)
 
 kubectl apply -f k8s/secret.yaml          (create from secret.example.yaml)
 kubectl apply -f k8s/migrate-job.yaml     (creates or updates tables)

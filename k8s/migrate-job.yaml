@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: registry.example.com/baukasten:1.0.0
+          image: ghcr.io/turksat46/baukasten:1.0.0
           # Danach die Cache-Tabelle anlegen (nur nötig ohne REDIS_URL; schadet sonst nicht).
           command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py createcachetable"]
           envFrom:
