@@ -281,6 +281,7 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 | Kubernetes-Manifeste | `k8s/` |
 | Aufbau, Abläufe, Diagramme | [`docs/TECHNISCHE_DOKUMENTATION.md`](docs/TECHNISCHE_DOKUMENTATION.md) |
 | Betrieb: Zuständigkeiten, Updates, Sicherung, Störfälle, Alarme | [`docs/BETRIEB.md`](docs/BETRIEB.md) |
+| Release-Prozess: Wochenrhythmus, Freigabe, Rollback | [`docs/RELEASES.md`](docs/RELEASES.md) |
 | Warum etwas so gebaut ist | [`docs/adr/`](docs/adr/) |
 | Was sich geändert hat | [`CHANGELOG.md`](CHANGELOG.md) |
 
