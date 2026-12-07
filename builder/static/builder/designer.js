@@ -535,6 +535,163 @@
     return row;
   }
 
+  // ---------- Diagramm-Assistent (Spec-Chart) ----------
+  // Klickt die Vega-Lite-Beschreibung zusammen: Diagrammart, X, Berechnung, Y, Sortierung.
+  // Er ändert nur diese Teile der Beschreibung; was jemand von Hand ergänzt hat, bleibt erhalten.
+  var MARKS = [
+    ["bar", gettext("Balken"), "M4 4v16M4 7h12M4 12h8M4 17h14"],
+    ["line", gettext("Linie"), "M4 19h16M5 15l4-5 4 3 6-7"],
+    ["area", gettext("Fläche"), "M4 19h16M5 15l4-5 4 3 6-7v13H5z"],
+    ["point", gettext("Punkte"), "M6 16h.01M10 10h.01M14 13h.01M18 6h.01"],
+  ];
+  var AGGREGATES = [
+    ["count", gettext("Anzahl")], ["sum", gettext("Summe")], ["mean", gettext("Durchschnitt")],
+    ["median", gettext("Median")], ["min", gettext("Minimum")], ["max", gettext("Maximum")],
+  ];
+  var SORTS = [
+    ["ascending", gettext("Nach X aufsteigend")], ["descending", gettext("Nach X absteigend")],
+    ["-y", gettext("Größter Wert zuerst")], ["y", gettext("Kleinster Wert zuerst")],
+    ["none", gettext("Wie in den Daten")],
+  ];
+  var NUMERIC = ["number", "decimal"];
+  var queryColumns = {};  // Abfrage → Spalten (oder "loading"/Fehlertext)
+
+  function parseSpec(text) {
+    try {
+      var spec = JSON.parse(text || "{}");
+      return spec && typeof spec === "object" && !Array.isArray(spec) ? spec : null;
+    } catch (e) { return null; }
+  }
+
+  function chartColumns(block) {
+    if (block.props.query) {
+      var slug = block.props.query;
+      var known = queryColumns[slug];
+      if (known === undefined) {
+        queryColumns[slug] = "loading";
+        var url = root.dataset.queryColumnsUrl.replace("__slug__", encodeURIComponent(slug));
+        fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.ok) queryColumns[slug] = data.columns;
+            else if (data.busy) { delete queryColumns[slug]; window.setTimeout(renderProps, 2000); return; }
+            else queryColumns[slug] = { error: data.error || gettext("Die Spalten der Abfrage lassen sich nicht laden.") };
+            if (find(selectedId) === block) renderProps();
+          })
+          .catch(function () {
+            queryColumns[slug] = { error: gettext("Die Spalten der Abfrage lassen sich nicht laden.") };
+            if (find(selectedId) === block) renderProps();
+          });
+        return "loading";
+      }
+      return known;
+    }
+    var ent = entity(block.props.entity);
+    return ent ? ent.fields : null;
+  }
+
+  function writeSpec(block, change) {
+    var spec = parseSpec(block.props.spec) || {};
+    var enc = spec.encoding && typeof spec.encoding === "object" ? spec.encoding : {};
+    var x = enc.x && typeof enc.x === "object" ? enc.x : {};
+    var y = enc.y && typeof enc.y === "object" ? enc.y : {};
+    if ("mark" in change) {
+      if (spec.mark && typeof spec.mark === "object") spec.mark.type = change.mark; else spec.mark = change.mark;
+    }
+    if ("x" in change) x.field = change.x;
+    if ("sort" in change) {
+      if (change.sort === "ascending") delete x.sort;
+      else x.sort = change.sort === "none" ? null : change.sort;
+    }
+    if ("aggregate" in change) y.aggregate = change.aggregate;
+    if ("y" in change) y.field = change.y;
+    if (y.aggregate === "count") delete y.field;
+    enc.x = x;
+    enc.y = y;
+    spec.encoding = enc;
+    block.props.spec = JSON.stringify(spec, null, 2);
+    var textarea = document.getElementById("prop-spec");
+    if (textarea) textarea.value = block.props.spec;
+    markDirty();
+  }
+
+  function chartAssistant(block) {
+    var box = el("fieldset", { class: "chart-assistant" }, el("legend", { text: gettext("Diagramm-Assistent") }));
+    var spec = parseSpec(block.props.spec);
+    if (!spec) {
+      box.appendChild(el("p", { class: "muted small", text: gettext("Die Beschreibung unten ist kein gültiges JSON. Eine Auswahl hier setzt sie neu auf.") }));
+      spec = {};
+    }
+    var enc = spec.encoding || {};
+    var x = enc.x || {};
+    var y = enc.y || {};
+    var mark = String((spec.mark && spec.mark.type) || spec.mark || "bar");
+    var aggregate = String(y.aggregate || (y.field ? "sum" : "count")).replace("average", "mean").replace("avg", "mean");
+    var sort = x.sort === null ? "none" : String(x.sort || "ascending");
+
+    // Diagrammart als Knopfleiste
+    var marks = el("div", { class: "chart-marks", role: "group", "aria-label": gettext("Diagrammart") });
+    MARKS.forEach(function (m) {
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("class", "bicon");
+      svg.setAttribute("aria-hidden", "true");
+      var path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", m[2]);
+      svg.appendChild(path);
+      var button = el("button", { type: "button", class: "chart-mark", "aria-pressed": String(mark === m[0]), "data-mark": m[0] },
+        svg, el("span", { text: m[1] }));
+      button.addEventListener("click", function () { writeSpec(block, { mark: m[0] }); renderProps(); });
+      marks.appendChild(button);
+    });
+    box.appendChild(marks);
+
+    var columns = chartColumns(block);
+    if (columns === null) {
+      box.appendChild(el("p", { class: "muted small", text: gettext("Wähle oben eine Tabelle oder eine Datenbank-Abfrage.") }));
+      return box;
+    }
+    if (columns === "loading") {
+      box.appendChild(el("p", { class: "muted small", role: "status", text: gettext("Spalten der Abfrage werden geladen …") }));
+      return box;
+    }
+    if (columns.error) {
+      box.appendChild(el("p", { class: "muted small", role: "alert", text: columns.error }));
+      return box;
+    }
+    var all = columns.map(function (c) { return [c.key, c.label]; });
+    var numeric = columns.filter(function (c) { return NUMERIC.indexOf(c.type) >= 0; }).map(function (c) { return [c.key, c.label]; });
+
+    function row(id, label, input) {
+      return el("div", { class: "prop" }, el("label", { for: id, text: label }), input);
+    }
+    function choice(id, options, current, onChange) {
+      var input = selectInput(options, current, id);
+      input.addEventListener("change", function () { onChange(input.value); renderProps(); });
+      return input;
+    }
+
+    box.appendChild(row("chart-x", gettext("X-Achse (Gruppen)"),
+      choice("chart-x", [["", gettext("– wählen –")]].concat(all), x.field || "", function (v) { writeSpec(block, { x: v }); })));
+    box.appendChild(row("chart-agg", gettext("Berechnung"),
+      choice("chart-agg", AGGREGATES, aggregate, function (v) {
+        var change = { aggregate: v };
+        // Für Summe & Co. gleich das erste Zahlenfeld vorschlagen
+        if (v !== "count" && !y.field && numeric.length) change.y = numeric[0][0];
+        writeSpec(block, change);
+      })));
+    if (aggregate !== "count") {
+      var yOptions = numeric.length ? numeric : all;
+      box.appendChild(row("chart-y", gettext("Wert (Y-Achse)"),
+        choice("chart-y", [["", gettext("– wählen –")]].concat(yOptions), y.field || "", function (v) { writeSpec(block, { y: v }); })));
+      if (!numeric.length) box.appendChild(el("p", { class: "muted small", text: gettext("Keine Zahlenspalte erkannt; es werden alle Spalten angeboten.") }));
+    }
+    box.appendChild(row("chart-sort", gettext("Reihenfolge"),
+      choice("chart-sort", SORTS, sort, function (v) { writeSpec(block, { sort: v }); })));
+    box.appendChild(el("p", { class: "muted small", text: gettext("Höchstens 24 Gruppen. Mit „Größter Wert zuerst“ sind das die 24 größten.") }));
+    return box;
+  }
+
   function actionButton(text, handler, extraClass) {
     var button = el("button", { type: "button", class: "btn btn-secondary btn-small" + (extraClass || ""), text: text });
     button.addEventListener("click", handler);
@@ -608,7 +765,18 @@
 
     type.fields.forEach(function (spec) {
       var row = propRow(block, spec);
-      if (row) propsEl.appendChild(row);
+      if (!row) return;
+      if (block.type === "spec_chart" && spec.key === "spec") {
+        propsEl.appendChild(chartAssistant(block));
+        // Die Beschreibung bleibt für Fortgeschrittene erreichbar; nach dem Tippen zeigt der
+        // Assistent den neuen Stand (beim Verlassen des Felds, damit der Cursor nicht springt).
+        var manual = el("details", { class: "chart-manual" }, el("summary", { text: gettext("Beschreibung von Hand bearbeiten (Vega-Lite)") }), row);
+        if (!parseSpec(block.props.spec)) manual.open = true;
+        row.querySelector("textarea").addEventListener("change", renderProps);
+        propsEl.appendChild(manual);
+        return;
+      }
+      propsEl.appendChild(row);
     });
 
     propsEl.appendChild(el("div", { class: "prop-actions" },

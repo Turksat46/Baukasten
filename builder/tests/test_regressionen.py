@@ -357,6 +357,38 @@ class BugHuntTests(TestCase):
                                                                                 "spec": json.dumps(spec)}})
         self.assertIn("error", result)
 
+    def test_spec_chart_sorts_like_vega_lite_and_draws_round_dots(self):
+        """Diagramm-Assistent: encoding.x.sort; ohne Angabe aufsteigend nach X (Zahlen nach Wert)."""
+        from ..datascience import prep_spec_chart
+
+        Field.objects.create(entity=self.entity, label="Stufe", key="stufe", type=Field.NUMBER)
+        Field.objects.create(entity=self.entity, label="Wert", key="wert", type=Field.DECIMAL)
+        for stufe, wert in ((10, 1), (2, 5), (1, 3), (2, 4)):
+            Record.objects.create(entity=self.entity, data={"stufe": stufe, "wert": wert})
+
+        def order(sort=..., mark="bar"):
+            x = {"field": "stufe"}
+            if sort is not ...:
+                x["sort"] = sort
+            spec = {"mark": mark, "encoding": {"x": x, "y": {"field": "wert", "aggregate": "sum"}}}
+            result = prep_spec_chart(self.request(), self.app, {"id": "s", "props": {"entity": "posten",
+                                                                                    "spec": json.dumps(spec)}})
+            return [item["label"] for item in result["items"]], result
+
+        self.assertEqual(order()[0], ["1", "2", "10"])  # 10 nach 2, nicht als Text davor
+        self.assertEqual([item["value"] for item in order()[1]["items"]], ["3", "9", "1"])  # ohne „,00“
+        self.assertEqual(order("descending")[0], ["10", "2", "1"])
+        self.assertEqual(order("-y")[0], ["2", "1", "10"])  # 9, 3, 1
+        self.assertEqual(order("y")[0], ["10", "1", "2"])
+        self.assertEqual(order(None)[0], ["2", "1", "10"])  # wie in den Daten: neuester Eintrag zuerst
+        self.assertEqual(order("quatsch")[0], ["1", "2", "10"])
+        from django.template.loader import render_to_string
+
+        _labels, result = order(mark="point")
+        html = render_to_string("builder/blocks/spec_chart.html", {**result, "p": {"title": "T"}})
+        self.assertEqual(html.count('class="spec-dot"'), 3)
+        self.assertNotIn("<circle", html)
+
     def test_zero_is_its_own_group(self):
         from django.utils import translation
 
