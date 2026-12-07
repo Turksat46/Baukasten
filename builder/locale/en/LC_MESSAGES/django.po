@@ -6699,3 +6699,7 @@ msgstr "Values that deviate from the mean by more than 1.8 standard deviations, 
 #: builder/blocks.py
 msgid "Zeichnet eine Linie, z. B. ein Ziel. Allein markiert sie keine Punkte; dafür beide Grenzen setzen (Regelkarte)."
 msgstr "Draws a line, e.g. a target. On its own it marks no points; set both limits for that (control chart)."
+
+#: builder/designer.py
+msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
+msgstr "The query's columns cannot be loaded. Check the query in the app overview."
