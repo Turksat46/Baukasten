@@ -474,6 +474,21 @@ Erste Version.
         sync("1.1.0", path)
         self.assertEqual(ReleaseNote.objects.get(version="1.1.0").title, "Berichte aus n8n und Teams")
         self.assertEqual(sync("1.1.0", self.write("") .parent / "fehlt.md"), (0, 0))  # ohne Datei: nichts tun
+        self.assertTrue(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+
+    def test_sync_removes_draft_after_release(self):
+        """Wird „Unveröffentlicht“ beim Release zur Version, verschwindet der Entwurf unter /ueber/."""
+        from ..models import ReleaseNote
+        from ..release_notes import UNRELEASED, sync
+
+        ReleaseNote.objects.all().delete()
+        sync("1.1.0", self.write(self.CHANGELOG))
+        self.assertTrue(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+        released = self.CHANGELOG.split("## Unveröffentlicht", 1)[0] + "## 1.1.0" + \
+            self.CHANGELOG.split("## 1.1.0", 1)[1]
+        sync("1.1.0", self.write(released))
+        self.assertFalse(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+        self.assertTrue(ReleaseNote.objects.get(version="1.1.0").published)
 
     def test_admin_shows_changelog_notes_read_only(self):
         from ..models import ReleaseNote

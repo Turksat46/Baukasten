@@ -19,6 +19,15 @@ Beim Ausrollen gleicht `migrate` die Release Notes im Baukasten ab: Versionen bi
 Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimmen; ein Tag
 `v1.2.3` erzeugt das GitHub-Release aus demselben Abschnitt.
 
+## Unveröffentlicht
+
+**Kurz gesagt:** Fehlerbehebungen nach 1.0.0
+
+### Behoben
+- **Veralteter Entwurf unter „Was ist neu“:** Nach einem Release blieb der Entwurf „Unveröffentlicht“
+  in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
+  `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.
+
 ## 1.0.0 – 2026-12-07
 
 **Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern
