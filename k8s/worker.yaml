@@ -42,7 +42,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: worker
-          image: registry.example.com/baukasten:1.0.0
+          image: ghcr.io/turksat46/baukasten:1.0.0
           command: ["python", "manage.py", "hintergrund", "--dauerhaft"]
           envFrom:
             - configMapRef:

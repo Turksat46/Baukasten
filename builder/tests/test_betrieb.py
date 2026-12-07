@@ -6,12 +6,12 @@ from pathlib import Path
 
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from ..blocks import make_block
 from ..models import App, Entity, Field, Page, Record
-from .base import Base
+from .base import Base, TestCase
 
 
 class AdminTests(Base):
@@ -365,13 +365,17 @@ class AboutTests(TestCase):
     def test_notes_from_changelog_and_login_required(self):
         """migrate gleicht die Release Notes mit CHANGELOG.md ab (post_migrate)."""
         from ..models import ReleaseNote
-        from ..release_notes import OLD_SEED_TITLE, UNRELEASED
+        from ..release_notes import OLD_SEED_TITLE, UNRELEASED, managed_versions
 
         note = ReleaseNote.objects.get(version="1.0.0")
         self.assertTrue(note.published)
         self.assertEqual(note.title, "Erste Version: Apps bauen, automatisieren und mit KI erweitern")
         self.assertIn("Fachabteilungen bauen ihre internen Apps", note.body)
-        self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        # Direkt nach einem Release gibt es keinen Abschnitt „Unveröffentlicht“; sonst ist er ein Entwurf.
+        if UNRELEASED in managed_versions():
+            self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        else:
+            self.assertFalse(ReleaseNote.objects.filter(version=UNRELEASED).exists())
         self.assertFalse(ReleaseNote.objects.filter(title=OLD_SEED_TITLE).exists())  # alter Entwurf aufgeräumt
         self.assertEqual(self.client.get(reverse("about")).status_code, 302)
 

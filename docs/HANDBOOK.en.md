@@ -1122,7 +1122,7 @@ An exported automation can only be imported by members of "Automatisierer".
 
 ### Running locally
 
-Requirement: Python 3.10 or newer.
+Requirement: Python 3.11 or newer.
 
 ```
 python -m venv .venv
@@ -1676,8 +1676,9 @@ This works without GNU gettext, so also on Windows. The test
 translation or the `.mo` files don’t match the `.po` files. Date formats go
 through translation as well (`gettext("l, j. F Y")` becomes `l, F j, Y` in
 English). With GNU gettext, `django-admin makemessages -l en` and
-`compilemessages` in the folder `builder/` still work. The compiled `.mo` files are in the repository; the
-container does not need gettext. Another language is added via `LANGUAGES` in
+`compilemessages` in the folder `builder/` still work. The compiled `.mo` files are build output and not in
+the repository: startup (local, Codespaces, tests) creates them when they are missing or older than
+the `.po` file, the image does so while building; gettext is not needed for this. Another language is added via `LANGUAGES` in
 `config/settings.py` and a new folder under `locale/`; the language switch in
 `templates/builder/_language.html` then needs another button. The handbook has
 one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); the help page
@@ -1746,6 +1747,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
+| `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
 | `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
@@ -1852,8 +1854,8 @@ The application is stateless: sessions and data are in the database. Several
 replicas run without sticky sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (built by the "Release" workflow for tag v1.0.0;
+                                          own registry: mirror it and set it in k8s/*.yaml)
 
 kubectl apply -f k8s/secret.yaml          (create from secret.example.yaml)
 kubectl apply -f k8s/migrate-job.yaml     (creates or updates tables)
@@ -2197,7 +2199,8 @@ the Dockerfile).
 - **Sign-in throttled:** after `LOGIN_MAX_FAILURES` (default 10) failed attempts per account
   (five times as many per address), sign-in is locked for `LOGIN_LOCK_MINUTES` (15), even with
   the right password; this applies to `/admin/` as well. With Keycloak and `OIDC_ONLY`,
-  Keycloak takes care of it.
+  Keycloak takes care of it. Behind the ingress the address comes from `X-Forwarded-For`
+  (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
 - **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
 - **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
   being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`

@@ -1154,7 +1154,7 @@ Automatisierern importieren.
 
 ### Lokal starten
 
-Voraussetzung: Python 3.10 oder neuer.
+Voraussetzung: Python 3.11 oder neuer.
 
 ```
 python -m venv .venv
@@ -1712,8 +1712,9 @@ Das geht ohne GNU gettext, also auch unter Windows. Der Test
 englische Übersetzung hat oder die `.mo`-Dateien nicht zu den `.po`-Dateien passen.
 Datumsformate laufen ebenfalls durch die Übersetzung (`gettext("l, j. F Y")` wird
 auf Englisch `l, F j, Y`). Mit GNU gettext gehen weiterhin
-`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien liegen
-im Repository, im Container ist gettext nicht nötig. Eine weitere Sprache kommt
+`django-admin makemessages -l en` und `compilemessages` im Ordner `builder/`. Die kompilierten `.mo`-Dateien sind
+Build-Ausgabe und nicht im Repository: Der Start (lokal, Codespaces, Tests) erzeugt sie, wenn sie
+fehlen oder älter als die `.po`-Datei sind, das Image beim Bauen; gettext ist dafür nicht nötig. Eine weitere Sprache kommt
 über `LANGUAGES` in `config/settings.py` und einen neuen Ordner unter
 `locale/` dazu; der Sprachumschalter in `templates/builder/_language.html`
 braucht dann einen weiteren Knopf. Das Handbuch hat je Sprache eine Datei in
@@ -1783,6 +1784,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
+| `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
 | `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
@@ -1890,8 +1892,8 @@ Die Anwendung ist zustandslos: Sitzungen und Daten liegen in der Datenbank.
 Mehrere Replicas laufen ohne Sticky Sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (baut der Workflow „Release“ beim Tag v1.0.0;
+                                          eigene Registry: spiegeln und in k8s/*.yaml eintragen)
 
 kubectl apply -f k8s/secret.yaml          (aus secret.example.yaml erstellen)
 kubectl apply -f k8s/migrate-job.yaml     (legt Tabellen an bzw. aktualisiert sie)
@@ -2263,7 +2265,8 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Anmeldung gedrosselt:** Nach `LOGIN_MAX_FAILURES` (Standard 10) Fehlversuchen je
   Konto (je Adresse das Fünffache) ist die Anmeldung `LOGIN_LOCK_MINUTES` (15) gesperrt,
   auch mit richtigem Passwort; gilt auch für `/admin/`. Mit Keycloak und `OIDC_ONLY` übernimmt
-  das Keycloak.
+  das Keycloak. Hinter dem Ingress zählt die Adresse aus `X-Forwarded-For` (`PROXY_HOPS`),
+  sonst hätten alle Personen die Adresse des Ingress und sperrten sich gegenseitig aus.
 - **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
 - **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
   Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind

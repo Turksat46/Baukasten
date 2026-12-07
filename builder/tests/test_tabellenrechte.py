@@ -3,13 +3,13 @@
 import json
 
 from django.contrib.auth.models import Group, User
-from django.test import TestCase
 from django.urls import reverse
 
 from .. import versions
 from ..blocks import make_block
 from ..models import App, AuditEntry, Entity, Field, Page, Record
 from ..scripting.ops import OpsError, TableOps
+from .base import TestCase
 
 
 class TabellenrechteTests(TestCase):

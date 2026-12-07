@@ -19,11 +19,23 @@ Beim Ausrollen gleicht `migrate` die Release Notes im Baukasten ab: Versionen bi
 Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimmen; ein Tag
 `v1.2.3` erzeugt das GitHub-Release aus demselben Abschnitt.
 
-## Unveröffentlicht
+## 1.0.0 – 2026-12-07
 
-**Kurz gesagt:** Berichte aus n8n und Teams, Data Science, persönliche Startseite, Planung per Drag-and-drop und Fehler-Alarme
+**Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern
+
+Erste Version für den produktiven Einsatz.
 
 ### Für Nutzer
+Der Baukasten ist da. Fachabteilungen bauen ihre internen Apps selbst im Browser.
+
+- Tabellen und Felder festlegen, daraus per Klick eine fertige Seite mit Liste, Suche und Formular
+- Seiten-Designer mit 24 Bausteinen: Kennzahlen, Diagramme, Formulare, Tableau und mehr
+- Öffentliche Seiten für Gäste ohne Konto, z. B. Anmeldungen oder Einwilligungen
+- Versionen, Übersetzungen, Mitbearbeiter und eine geführte Einführung „Deine erste App“
+- Skripte in Python und JavaScript; Automatisierungen mit echtem Python im Hintergrund
+- REST-API, MCP-Server für KI-Agenten, Apps mit einer KI deiner Wahl bauen
+- Datenbanken und Databricks live anzeigen oder regelmäßig spiegeln
+
 - **Seiten nur für bestimmte Gruppen:** Im Seiten-Designer legt „Sichtbar für“ fest, welche Gruppen
   eine Seite sehen, z. B. „Kosten“ nur für das Controlling. Für alle anderen fehlt sie im Menü, in
   Seitenlinks und Widgets.
@@ -74,6 +86,31 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   mit, ohne die Seite neu zu laden.
 - **Englisch vollständig** und viele Fehler behoben, unter anderem bei Filtern per Klick, Kommazahlen
   und dem CSV-Export.
+
+### Apps bauen
+- Tabellen mit zehn Feldtypen, daraus per Klick fertige Seiten mit Liste, Suche, Anlegen, Bearbeiten
+- Seiten-Designer mit 24 Bausteinen (Listen, Formulare, Kennzahlen, Diagramme, Liniendiagramm,
+  Tableau-Einbettung, Eingabefelder …), eigene HTML-Bausteine und Vorlagen
+- Öffentliche Seiten für Gäste ohne Konto, mit Anfragebegrenzung
+- Versionen, Export und Import von Apps; Übersetzungen der App-Inhalte (auch per CSV)
+- Mitbearbeiter je App (Personen und Gruppen), Eigentümer/in
+- Geführte Einführung „Deine erste App“, Führungen durch die Oberfläche
+
+### Logik und Anbindung
+- Skripte in Python (abgeschottet, RestrictedPython) und JavaScript (Sandbox im Browser)
+- Automatisierungen: zweite App-Art mit echtem Python im Hintergrunddienst, zeitgesteuert,
+  täglich, ständig laufend oder per Webhook/MCP, mit Live-Protokoll und Stoppen
+- REST-API je App mit OpenAPI und Swagger, Python-Bibliothek `baukasten-client`
+- MCP-Server je App; MCP-Server für den Designer: Apps mit einer KI nach Wahl bauen
+- Datenquellen (PostgreSQL, Databricks, SQL Server, MySQL, SQLite) live oder gespiegelt
+
+### Betrieb
+- Docker-Image, Kubernetes-Manifeste (Web mit Autoscaling, Worker, Migrations-Job, optional Redis)
+- Anmeldung lokal oder über Keycloak (OpenID Connect) mit Gruppen und Designer-Rolle
+- Überwachung über `/metrics` (Prometheus), Health-Check `/healthz`
+- CI mit Tests gegen SQLite und PostgreSQL, automatische Abhängigkeits-Updates (Dependabot)
+- Betriebshandbuch mit Störfällen, Sicherungsskript mit Probe-Wiederherstellung,
+  Entscheidungsprotokoll (docs/adr/)
 
 ### Rückwärtskompatibel bei Updates
 - Bausteine und Einstellungen, die eine Version nicht kennt, gehen beim Speichern nicht mehr
@@ -172,101 +209,6 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   nächsten Besuch einmalig übernommen. Gäste ohne Konto merken es sich weiter im Browser, und das
   Fragezeichen startet die Führung wie bisher erneut.
 
-### Entwicklung
-- **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
-  (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
-  umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
-  rendert Bausteine in Tests, und die **Baustein-Galerie** (`/designer/bausteine/galerie/`) zeigt jeden
-  Baustein mit Beispieldaten.
-- **Doku bleibt aktuell:** `python manage.py doku pruefen` (läuft auch als Test) prüft Handbücher und
-  Betriebshandbuch gegen den Code: Umgebungsvariablen, Kennzahlen, Bausteine, gleiche Gliederung von
-  Deutsch und Englisch, Verweise, überholte Grenzen. `doku aktualisieren` erzeugt die Bausteinzahl in
-  der README und die Baustein-Referenz der technischen Dokumentation. Die erste Prüfung fand
-  10 undokumentierte Einstellungen, fehlende Bausteine und zwei fehlende Handbuch-Abschnitte.
-- **Mehr als eine Person:** `docs/EINARBEITUNG.md` (Einarbeitung an einem Tag), Vorlage für Pull
-  Requests, `.github/CODEOWNERS` für Pflicht-Reviews, Rotation und Urlaubstest im Betriebshandbuch;
-  die CI verlangt zu Codeänderungen einen CHANGELOG-Eintrag (Label `keine-doku` zum Überspringen).
-- **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
-  Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
-  Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der
-  Python-Abhängigkeiten. Das Image enthält kein pip mehr.
-- **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
-  Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
-  Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.
-  `tools/devcontainer_pruefen.py` prüft in der CI, dass alle dort genannten Dateien existieren.
-- **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
-  `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
-  Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
-  Lokal installieren: `pip install -r requirements.in -r requirements-automation.in`.
-- **Codeprüfung mit ruff** (Regeln in `pyproject.toml`) und Prüfung der Lockdatei als eigener CI-Job.
-- **Tests aufgeteilt:** `builder/tests.py` ist jetzt das Paket `builder/tests/` mit einer Datei je Bereich.
-- **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
-
-### Behoben
-- **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
-  Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
-  `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
-  Abfragen unabhängig von der Zahl der Einträge.
-- Histogramm und Boxplot: Bei kleinen Bereichen (Messwerte 24,001–24,012 mm) hießen alle Klassen
-  „24,00–24,00“. Die Nachkommastellen richten sich jetzt nach der Spannweite; ebenso bei der
-  Kennzahl „Durchschnitt“ eines Kommazahlfelds.
-- Liniendiagramm: Lagen alle Werte weit über 0, war die Linie flach. Die Achse beginnt jetzt knapp
-  unter dem kleinsten Wert.
-- Kreuztabelle und Widgets: Zahlen mit Dezimalpunkt und ohne Tausenderpunkt („1364.5“) – jetzt „1.364,5“.
-- Summe eines Ganzzahl-Felds zeigte „180,00“, jetzt „180“.
-- Filterleiste auf dem Handy: Das zweite Datumsfeld (bis) ragte über den Bildschirmrand.
-- Widgets auf der Startseite und neu geladene Bausteine: Ein Klick auf einen Punkt, Balken oder
-  eine Legende öffnete das nackte HTML des Bausteins (`…/b/<id>/`) statt der Seite. Filter-Links und
-  Rücksprünge (`next=`) zeigen jetzt immer auf die Seite (`builder/page_path.py`).
-- Anmeldeseite auf dem Handy: Der farbige Kopf nahm fast die halbe Höhe ein. Er ist jetzt nur so
-  hoch wie sein Inhalt, das Formular steht direkt darunter.
-- Installierte App (Windows, Android): Logo, Reiter und Knöpfe saßen in der Kopfzeile zu weit
-  unten. Der Abstand für die Statusleiste gilt jetzt nur noch, wo es eine gibt (iPhone).
-- Container: gunicorn meldete bei jedem Start „Control server error: Permission denied“, weil es
-  ab Version 25.1 eine Steuer-Socket im Home-Verzeichnis anlegen will, das der App-Nutzer nicht
-  hat. Die Socket ist jetzt abgeschaltet (`control_socket_disable`); ältere gunicorn-Versionen
-  ignorieren die Einstellung.
-- Schieberegler (u. a. What-If-Simulator im „Qualitäts- & Modell-Cockpit“): Ergebnisse
-  aktualisierten sich erst nach dem Neuladen der Seite. Ursache: Der Regler speicherte nur beim
-  Loslassen (`change`) und lud danach nur sich selbst neu. Die Prognose kommt aber aus einem
-  Seitenskript, das nur beim Aufbau der Seite lief. Jetzt speichert der Regler schon beim Ziehen,
-  kurz verzögert (`input`, Debounce), und lädt danach die übrigen Bausteine der Seite neu, also
-  Skript-Ausgaben und Diagramme. Bausteine mit Eingabefeldern lässt er aus. Die Beispiel-App
-  zeigt das aktuelle Szenario zusätzlich als Diagramm.
-- Beispiel-App „Qualitäts- & Modell-Cockpit“: Die Filterleiste zeigte nur den Hinweis
-  „Wähle mindestens ein Feld …“, weil `beispiel_datascience` die Felder falsch übergab.
-- Sicherheit: Der CSV-Export gespeicherter Abfragen (`/a/<app>/q/<abfrage>/export.csv`) war ohne
-  Anmeldung erreichbar; er verlangt jetzt eine Anmeldung und nimmt nur Parameter aus dem SQL an.
-- Abfrage-Export schrieb in jede Zeile die Spaltennamen statt der Werte.
-- Data-Science-Bausteine mit Datenbank-Abfrage als Quelle stürzten ab (`KeyError`); sie lesen die
-  Zeilen jetzt richtig und laden wie der Abfrage-Baustein nach, statt die Seite aufzuhalten.
-  Startseiten-Widgets fragen bei „wird geladen“ selbst nach.
-- Formeln mit unendlichem Ergebnis (z. B. sehr großen Werten) brachen das Speichern ab; Formeln
-  dürfen jetzt auch weiter hinten stehende Formelfelder nutzen.
-- CSV-Import: berechnet Formelfelder und verändert nicht mehr das globale CSV-Format des Prozesses.
-- Unterliste: zeigte bei Tabellen mit mehr als 500 Einträgen nicht alle Untereinträge.
-- Alarme: derselbe Fehler höchstens einmal je `ALERT_REPEAT_MINUTES` (Standard 60).
-- Klick-Filter in Diagramm und Kreisdiagramm filterten nach dem angezeigten Text statt nach dem
-  gespeicherten Wert: „Ja“ zeigte die Nein-Einträge, Verweise, Kommazahlen und übersetzte
-  Auswahlwerte filterten gar nicht.
-- Abfragen mit Parametern und `%` in Zeichenketten (`LIKE 'A%'`) scheiterten auf PostgreSQL und MySQL.
-- Sicherheit: Die Nur-Lese-Prüfung von Abfragen ließ sich mit Backslash-maskierten Anführungszeichen
-  (`'a\''`, MySQL bzw. PostgreSQL `E'…'`) umgehen.
-- Formelfelder behielten den alten Wert, wenn ein Eingangsfeld geleert wurde oder durch 0 geteilt
-  wurde; sie stehen nicht mehr als Eingabefeld im Formular. Der Designer prüft Formeln beim Speichern
-  (unbekannte Felder, nicht erlaubte Zeichen, nur für Zahlenfelder).
-- Spec-Chart: die Vega-Lite-Berechnungen `mean`, `average`, `median`, `min` und `max` wurden still
-  als Summe gerechnet; unbekannte Berechnungen melden jetzt einen Fehler.
-- Data-Science-Bausteine fassten den Wert 0 mit leeren Werten zu „Ohne“ bzw. „–“ zusammen.
-- CSV-Export: negative Zahlen bekamen ein Apostroph vorangestellt.
-- Im Designer neu angelegte Tabellen hatten „Anlegen/Bearbeiten/Löschen erlaubt“ ausgeschaltet,
-  Nutzer konnten dort also nichts erfassen.
-- Kommazahlen wurden auf zwei Stellen abgeschnitten statt gerundet (2,999 → 2,99; jetzt 3,00).
-- Spec-Chart zeigt Werte wie in Listen („Ja/Nein“ statt „True/False“, Namen statt Nummern).
-- CSV-Import bietet Formelfelder nicht mehr als Ziel an (ihr Wert wird ohnehin berechnet).
-- Konsole: abgebrochene Seitenübergänge erzeugten „Uncaught (in promise)“-Fehler.
-
-### Neu
 - **Data-Science-Visualisierungen (Stufe 1 & 2) & Tableau-Bidirektionalität:**
   - Neue Bausteine unter „Auswertung“: **Streudiagramm (`scatter`)** (X/Y-Zahlenfelder, Bubble-Größe,
     Farbgruppen, lineare Regression mit Trendlinie, Pearson-$r$ und $R^2$), **Boxplot & Verteilung (`boxplot`)**
@@ -354,48 +296,133 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   (`python manage.py release_notes`), ein Test prüft CHANGELOG und `BAUKASTEN_VERSION`, ein Tag
   `v…` erzeugt das GitHub-Release. Unter `/admin/` sind diese Einträge nur noch lesbar.
 
+### Entwicklung
+- **Smoke-Test im Browser:** `builder/tests/test_browser.py` geht die Checkliste vor einem Release
+  mit Playwright in Chromium durch (Anmelden, Startseite, Seiten, Eintrag anlegen/ändern/löschen,
+  CSV-Export, Seitenrechte, Designer, „Was ist neu“) und meldet jeden JavaScript- oder CSP-Fehler.
+  Die CI führt ihn als eigenen Job „Browser (Playwright)“ mit PostgreSQL aus. Ohne Playwright oder
+  ohne Browser wird er lokal übersprungen.
+- **Python 3.11 oder neuer, RestrictedPython 9:** Python 3.10 bekommt seit Oktober 2026 keine
+  Sicherheitsupdates mehr, RestrictedPython 9 setzt 3.11 voraus. Skripte können `bytes`, `sorted`,
+  `tuple` und `zip` weiter nutzen (ADR 0002). Das Image nutzt unverändert Python 3.13.
+- **Komplexitätsgrenze:** ruff prüft `C901` mit höchstens 20 Verzweigungen je Funktion. Die fünf
+  Funktionen darüber sind aufgeteilt (Liniendiagramm, CSV-Import, Heatmap, Automatisierungslauf,
+  KI-Designer-Werkzeuge); `validate_app` prüft eine Definition dabei nur noch einmal statt zweimal.
+- **Übersetzungen ohne `.mo` im Repository:** Die kompilierten Dateien sind Build-Ausgabe. Das Image
+  erzeugt sie beim Bauen, lokal und in den Tests der Start, wenn sie fehlen oder veraltet sind. Beim
+  Mergen gibt es damit keine Konflikte in Binärdateien mehr.
+- **Tests parallel:** `python manage.py test builder --parallel` (auch in der CI) braucht rund 2 statt
+  6 Minuten. Testklassen erben von `TestCase` aus `builder/tests/base.py`, der vor jedem Test den
+  Cache leert; vorher konnte ein Test zwischengespeicherte Abonnements eines anderen sehen.
+- **Tests unter Windows grün:** Das Beispiel-Plugin versteht Windows-Pfade (`csv://C:/daten`).
+- **Image beim Release:** Ein Tag `v1.2.3` baut das Image im Workflow „Release“ und legt es als
+  `ghcr.io/turksat46/baukasten:1.2.3` ab; der Digest steht im GitHub-Release. Vorher prüft der
+  Workflow, dass die Image-Tags in `k8s/*.yaml` zur Version passen. Die Manifeste zeigen auf dieses
+  Image statt auf `registry.example.com`.
+- **Lasttest:** `builder/tests/test_last.py` misst Seiten, API und Export mit vielen Einträgen
+  (`LASTTEST=50000`); die CI prüft mit PostgreSQL und 20.000 Einträgen. Ergebnisse und Grenzen in
+  ADR 0001.
+- **`compose.yaml` entfernt:** Ausgerollt wird nur auf Kubernetes (lokal über `k8s/lokal/deploy.ps1`).
+- **Bausteine einfacher entwickeln:** Ein Baustein kann ganz in `builder/bausteine/<name>/` liegen
+  (Code, Template, Symbol, Tests) und wird automatisch gefunden; der Aufklappbereich ist als Beispiel
+  umgezogen. `python manage.py baustein_neu` legt einen solchen Ordner an, `builder.testing.render_baustein`
+  rendert Bausteine in Tests, und die **Baustein-Galerie** (`/designer/bausteine/galerie/`) zeigt jeden
+  Baustein mit Beispieldaten.
+- **Doku bleibt aktuell:** `python manage.py doku pruefen` (läuft auch als Test) prüft Handbücher und
+  Betriebshandbuch gegen den Code: Umgebungsvariablen, Kennzahlen, Bausteine, gleiche Gliederung von
+  Deutsch und Englisch, Verweise, überholte Grenzen. `doku aktualisieren` erzeugt die Bausteinzahl in
+  der README und die Baustein-Referenz der technischen Dokumentation. Die erste Prüfung fand
+  10 undokumentierte Einstellungen, fehlende Bausteine und zwei fehlende Handbuch-Abschnitte.
+- **Mehr als eine Person:** `docs/EINARBEITUNG.md` (Einarbeitung an einem Tag), Vorlage für Pull
+  Requests, `.github/CODEOWNERS` für Pflicht-Reviews, Rotation und Urlaubstest im Betriebshandbuch;
+  die CI verlangt zu Codeänderungen einen CHANGELOG-Eintrag (Label `keine-doku` zum Überspringen).
+- **Sicherheit in der CI:** bandit (Code, ab „medium“) und pip-audit (Lockdatei) im Job „Codeprüfung“,
+  Testabdeckung mit Untergrenze (`.coverage-grenze`, heute 86 %), Stückliste (SBOM, CycloneDX) und
+  Trivy-Scan des Images, CodeQL für Python und JavaScript; das Release bekommt eine SBOM der
+  Python-Abhängigkeiten. Das Image enthält kein pip mehr.
+- **Codespaces startet wieder:** `.devcontainer/devcontainer.json` installierte aus der nicht vorhandenen
+  Datei `requirements-automation.txt`; jetzt aus der Lockdatei `requirements.txt` (enthält beide `.in`-Dateien).
+  Der Codespace lädt zusätzlich die Beispiel-Apps „Agenten-Berichte“ und die Werks-Apps.
+  `tools/devcontainer_pruefen.py` prüft in der CI, dass alle dort genannten Dateien existieren.
+- **Lockdatei:** `requirements.txt` hält jetzt genaue Versionen mit Prüfsummen und wird aus
+  `requirements.in` und `requirements-automation.in` erzeugt (früher standen dort Bereiche). Das
+  Image installiert nur noch aus der Lockdatei, derselbe Commit baut also immer dasselbe Image.
+  Lokal installieren: `pip install -r requirements.in -r requirements-automation.in`.
+- **Codeprüfung mit ruff** (Regeln in `pyproject.toml`) und Prüfung der Lockdatei als eigener CI-Job.
+- **Tests aufgeteilt:** `builder/tests.py` ist jetzt das Paket `builder/tests/` mit einer Datei je Bereich.
+- **CONTRIBUTING.md:** Einrichten, Prüfungen vor dem Pull Request, Abhängigkeiten pflegen.
+
 ### Behoben
+- **Anmeldesperre hinter dem Ingress:** Die Sperre je Adresse und `PUBLIC_RATE` zählten nach
+  `REMOTE_ADDR`, hinter dem Ingress also alle Personen als eine Adresse. 50 Fehlversuche von irgendwem
+  sperrten die Anmeldung für alle. Neu: `PROXY_HOPS` (im Manifest 1) nimmt die Adresse aus
+  `X-Forwarded-For`, und zwar nur den Eintrag, den der Ingress angehängt hat; was die Person selbst
+  mitschickt, zählt nicht.
+- **Geheimnisse in Meldungen von Verbindungen:** Die Prüfung einer Verbindung ersetzte ein Geheimnis
+  nur in der Schreibweise aus der Umgebungsvariable. Stand es als Teil eines Pfads in der
+  Windows-Schreibweise (`\`) in der Fehlermeldung, war es unter `/admin/` → Verbindungen lesbar.
+- **Seiten mit vielen Einträgen schneller:** Die Bezeichnung eines Eintrags (`str(record)`) fragte für jeden
+  Eintrag das erste Feld neu ab. Eine Data-Science-Seite mit 460 Einträgen brauchte so rund 1400 Abfragen.
+  `Entity.label_key()` merkt sich das Feld je Tabelle; ein Test (`test_leistung.py`) hält die Zahl der
+  Abfragen unabhängig von der Zahl der Einträge.
+- Histogramm und Boxplot: Bei kleinen Bereichen (Messwerte 24,001–24,012 mm) hießen alle Klassen
+  „24,00–24,00“. Die Nachkommastellen richten sich jetzt nach der Spannweite; ebenso bei der
+  Kennzahl „Durchschnitt“ eines Kommazahlfelds.
+- Liniendiagramm: Lagen alle Werte weit über 0, war die Linie flach. Die Achse beginnt jetzt knapp
+  unter dem kleinsten Wert.
+- Kreuztabelle und Widgets: Zahlen mit Dezimalpunkt und ohne Tausenderpunkt („1364.5“) – jetzt „1.364,5“.
+- Summe eines Ganzzahl-Felds zeigte „180,00“, jetzt „180“.
+- Filterleiste auf dem Handy: Das zweite Datumsfeld (bis) ragte über den Bildschirmrand.
+- Widgets auf der Startseite und neu geladene Bausteine: Ein Klick auf einen Punkt, Balken oder
+  eine Legende öffnete das nackte HTML des Bausteins (`…/b/<id>/`) statt der Seite. Filter-Links und
+  Rücksprünge (`next=`) zeigen jetzt immer auf die Seite (`builder/page_path.py`).
+- Anmeldeseite auf dem Handy: Der farbige Kopf nahm fast die halbe Höhe ein. Er ist jetzt nur so
+  hoch wie sein Inhalt, das Formular steht direkt darunter.
+- Installierte App (Windows, Android): Logo, Reiter und Knöpfe saßen in der Kopfzeile zu weit
+  unten. Der Abstand für die Statusleiste gilt jetzt nur noch, wo es eine gibt (iPhone).
+- Container: gunicorn meldete bei jedem Start „Control server error: Permission denied“, weil es
+  ab Version 25.1 eine Steuer-Socket im Home-Verzeichnis anlegen will, das der App-Nutzer nicht
+  hat. Die Socket ist jetzt abgeschaltet (`control_socket_disable`); ältere gunicorn-Versionen
+  ignorieren die Einstellung.
+- Schieberegler (u. a. What-If-Simulator im „Qualitäts- & Modell-Cockpit“): Ergebnisse
+  aktualisierten sich erst nach dem Neuladen der Seite. Ursache: Der Regler speicherte nur beim
+  Loslassen (`change`) und lud danach nur sich selbst neu. Die Prognose kommt aber aus einem
+  Seitenskript, das nur beim Aufbau der Seite lief. Jetzt speichert der Regler schon beim Ziehen,
+  kurz verzögert (`input`, Debounce), und lädt danach die übrigen Bausteine der Seite neu, also
+  Skript-Ausgaben und Diagramme. Bausteine mit Eingabefeldern lässt er aus. Die Beispiel-App
+  zeigt das aktuelle Szenario zusätzlich als Diagramm.
+- Beispiel-App „Qualitäts- & Modell-Cockpit“: Die Filterleiste zeigte nur den Hinweis
+  „Wähle mindestens ein Feld …“, weil `beispiel_datascience` die Felder falsch übergab.
+- Sicherheit: Der CSV-Export gespeicherter Abfragen (`/a/<app>/q/<abfrage>/export.csv`) war ohne
+  Anmeldung erreichbar; er verlangt jetzt eine Anmeldung und nimmt nur Parameter aus dem SQL an.
+- Abfrage-Export schrieb in jede Zeile die Spaltennamen statt der Werte.
+- Data-Science-Bausteine mit Datenbank-Abfrage als Quelle stürzten ab (`KeyError`); sie lesen die
+  Zeilen jetzt richtig und laden wie der Abfrage-Baustein nach, statt die Seite aufzuhalten.
+  Startseiten-Widgets fragen bei „wird geladen“ selbst nach.
+- Formeln mit unendlichem Ergebnis (z. B. sehr großen Werten) brachen das Speichern ab; Formeln
+  dürfen jetzt auch weiter hinten stehende Formelfelder nutzen.
+- CSV-Import: berechnet Formelfelder und verändert nicht mehr das globale CSV-Format des Prozesses.
+- Unterliste: zeigte bei Tabellen mit mehr als 500 Einträgen nicht alle Untereinträge.
+- Alarme: derselbe Fehler höchstens einmal je `ALERT_REPEAT_MINUTES` (Standard 60).
+- Klick-Filter in Diagramm und Kreisdiagramm filterten nach dem angezeigten Text statt nach dem
+  gespeicherten Wert: „Ja“ zeigte die Nein-Einträge, Verweise, Kommazahlen und übersetzte
+  Auswahlwerte filterten gar nicht.
+- Abfragen mit Parametern und `%` in Zeichenketten (`LIKE 'A%'`) scheiterten auf PostgreSQL und MySQL.
+- Sicherheit: Die Nur-Lese-Prüfung von Abfragen ließ sich mit Backslash-maskierten Anführungszeichen
+  (`'a\''`, MySQL bzw. PostgreSQL `E'…'`) umgehen.
+- Formelfelder behielten den alten Wert, wenn ein Eingangsfeld geleert wurde oder durch 0 geteilt
+  wurde; sie stehen nicht mehr als Eingabefeld im Formular. Der Designer prüft Formeln beim Speichern
+  (unbekannte Felder, nicht erlaubte Zeichen, nur für Zahlenfelder).
+- Spec-Chart: die Vega-Lite-Berechnungen `mean`, `average`, `median`, `min` und `max` wurden still
+  als Summe gerechnet; unbekannte Berechnungen melden jetzt einen Fehler.
+- Data-Science-Bausteine fassten den Wert 0 mit leeren Werten zu „Ohne“ bzw. „–“ zusammen.
+- CSV-Export: negative Zahlen bekamen ein Apostroph vorangestellt.
+- Im Designer neu angelegte Tabellen hatten „Anlegen/Bearbeiten/Löschen erlaubt“ ausgeschaltet,
+  Nutzer konnten dort also nichts erfassen.
+- Kommazahlen wurden auf zwei Stellen abgeschnitten statt gerundet (2,999 → 2,99; jetzt 3,00).
+- Spec-Chart zeigt Werte wie in Listen („Ja/Nein“ statt „True/False“, Namen statt Nummern).
+- CSV-Import bietet Formelfelder nicht mehr als Ziel an (ihr Wert wird ohnehin berechnet).
+- Konsole: abgebrochene Seitenübergänge erzeugten „Uncaught (in promise)“-Fehler.
+
 - Status-Leiste (`stepper`): `field_label` wird auch dann bereitgestellt, wenn noch kein Eintrag über `?id=…` gewählt ist.
 - Altlasten-Ordner `_to_delete/` entfernt.
-
-## 1.0.0 – 2026-11-17
-
-**Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern
-
-Erste Version für den produktiven Einsatz.
-
-### Für Nutzer
-Der Baukasten ist da. Fachabteilungen bauen ihre internen Apps selbst im Browser.
-
-- Tabellen und Felder festlegen, daraus per Klick eine fertige Seite mit Liste, Suche und Formular
-- Seiten-Designer mit 24 Bausteinen: Kennzahlen, Diagramme, Formulare, Tableau und mehr
-- Öffentliche Seiten für Gäste ohne Konto, z. B. Anmeldungen oder Einwilligungen
-- Versionen, Übersetzungen, Mitbearbeiter und eine geführte Einführung „Deine erste App“
-- Skripte in Python und JavaScript; Automatisierungen mit echtem Python im Hintergrund
-- REST-API, MCP-Server für KI-Agenten, Apps mit einer KI deiner Wahl bauen
-- Datenbanken und Databricks live anzeigen oder regelmäßig spiegeln
-
-### Apps bauen
-- Tabellen mit zehn Feldtypen, daraus per Klick fertige Seiten mit Liste, Suche, Anlegen, Bearbeiten
-- Seiten-Designer mit 24 Bausteinen (Listen, Formulare, Kennzahlen, Diagramme, Liniendiagramm,
-  Tableau-Einbettung, Eingabefelder …), eigene HTML-Bausteine und Vorlagen
-- Öffentliche Seiten für Gäste ohne Konto, mit Anfragebegrenzung
-- Versionen, Export und Import von Apps; Übersetzungen der App-Inhalte (auch per CSV)
-- Mitbearbeiter je App (Personen und Gruppen), Eigentümer/in
-- Geführte Einführung „Deine erste App“, Führungen durch die Oberfläche
-
-### Logik und Anbindung
-- Skripte in Python (abgeschottet, RestrictedPython) und JavaScript (Sandbox im Browser)
-- Automatisierungen: zweite App-Art mit echtem Python im Hintergrunddienst, zeitgesteuert,
-  täglich, ständig laufend oder per Webhook/MCP, mit Live-Protokoll und Stoppen
-- REST-API je App mit OpenAPI und Swagger, Python-Bibliothek `baukasten-client`
-- MCP-Server je App; MCP-Server für den Designer: Apps mit einer KI nach Wahl bauen
-- Datenquellen (PostgreSQL, Databricks, SQL Server, MySQL, SQLite) live oder gespiegelt
-
-### Betrieb
-- Docker-Image, Kubernetes-Manifeste (Web mit Autoscaling, Worker, Migrations-Job, optional Redis)
-- Anmeldung lokal oder über Keycloak (OpenID Connect) mit Gruppen und Designer-Rolle
-- Überwachung über `/metrics` (Prometheus), Health-Check `/healthz`
-- CI mit Tests gegen SQLite und PostgreSQL, automatische Abhängigkeits-Updates (Dependabot)
-- Betriebshandbuch mit Störfällen, Sicherungsskript mit Probe-Wiederherstellung,
-  Entscheidungsprotokoll (docs/adr/)

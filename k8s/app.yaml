@@ -57,6 +57,9 @@ data:
   # Anmeldung sperren nach 10 Fehlversuchen für 15 Minuten; API-Anfragen je Schlüssel und Minute
   LOGIN_MAX_FAILURES: "10"
   LOGIN_LOCK_MINUTES: "15"
+  # Ein Proxy vor der App (der Ingress): Adresse der Person aus X-Forwarded-For, nicht die des
+  # Ingress. Steht noch ein Load Balancer davor, der X-Forwarded-For ergänzt: "2".
+  PROXY_HOPS: "1"
   API_RATE: "600"
   # Content-Security-Policy: on | report-only | off
   CSP: "on"
@@ -98,7 +101,7 @@ spec:
       containers:
         - name: web
           # Produktiv besser per Digest (registry…/baukasten@sha256:…): genau das geprüfte Image.
-          image: registry.example.com/baukasten:1.0.0
+          image: ghcr.io/turksat46/baukasten:1.0.0
           ports:
             - containerPort: 8000
           envFrom:

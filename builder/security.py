@@ -4,6 +4,8 @@ Alles lässt sich über Umgebungsvariablen einstellen (Handbuch „Sicherheit“
 
 - LOGIN_MAX_FAILURES / LOGIN_LOCK_MINUTES: nach so vielen Fehlversuchen je Konto oder je
   Adresse ist die Anmeldung so lange gesperrt (gilt für /login/ und /admin/login/).
+- PROXY_HOPS: so viele Proxys (Ingress, Load Balancer) stehen vor der App; die Adresse der
+  Person kommt dann aus X-Forwarded-For statt aus REMOTE_ADDR (siehe client_ip).
 - CSP: ``on`` (Standard), ``report-only`` oder ``off``.
 - API_RATE: Anfragen je API-Schlüssel und Minute (0 = keine Grenze).
 """
@@ -23,15 +25,32 @@ from django.utils.translation import gettext as _
 # ---------------------------------------------------------------- Anmelde-Drosselung
 
 
-def _client_ip(request):
-    return (request.META.get("REMOTE_ADDR") or "") if request is not None else ""
+def client_ip(request):
+    """Adresse der Person, die die Anfrage stellt.
+
+    Hinter einem Ingress ist REMOTE_ADDR immer die Adresse des Ingress-Controllers, alle Personen
+    hätten also dieselbe Adresse. Mit PROXY_HOPS=n zählt die n-te Adresse von rechts in
+    X-Forwarded-For: Jeder Proxy hängt die Adresse an, von der er die Anfrage bekommen hat. Was
+    weiter links steht, kann die Person selbst mitschicken und wird deshalb nicht beachtet.
+    Fehlt der Header oder hat er zu wenige Einträge, gilt REMOTE_ADDR."""
+    if request is None:
+        return ""
+    remote = request.META.get("REMOTE_ADDR") or ""
+    hops = getattr(settings, "BAUKASTEN_PROXY_HOPS", 0)
+    if hops <= 0:
+        return remote
+    forwarded = [part.strip() for part in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")]
+    forwarded = [part for part in forwarded if part]
+    if len(forwarded) < hops:
+        return remote
+    return forwarded[-hops][:64] or remote
 
 
 def _keys(username, request):
     keys = []
     if username:
         keys.append("anmeldung:konto:" + str(username).strip().casefold()[:150])
-    ip = _client_ip(request)
+    ip = client_ip(request)
     if ip:
         keys.append("anmeldung:adresse:" + ip)
     return keys

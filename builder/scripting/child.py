@@ -232,8 +232,11 @@ def _globals(context):
     builtins = dict(safe_builtins)
     builtins.update(limited_builtins)
     builtins.update(utility_builtins)
+    # RestrictedPython 9 nimmt bytes, sorted, tuple und zip aus safe_builtins, weil sie ihr Argument
+    # an _getiter_ vorbei durchlaufen. Hier ist _getiter_ ohnehin nur ein Durchreichen; die Grenze ist
+    # der eigene Prozess ohne Zugangsdaten (ADR 0002). Deshalb bleiben sie für Skripte verfügbar.
     for name in ("sorted", "min", "max", "sum", "any", "all", "enumerate", "zip", "map", "filter",
-                 "list", "dict", "tuple", "reversed", "round", "abs", "isinstance", "len", "range"):
+                 "list", "dict", "tuple", "bytes", "reversed", "round", "abs", "isinstance", "len", "range"):
         builtins[name] = __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
     builtins["__import__"] = _import
     app = context.get("app") or {}

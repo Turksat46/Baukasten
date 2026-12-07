@@ -146,6 +146,76 @@ def _invalid(exc):
                      + ("\nHinweise:\n- " + "\n- ".join(exc.warnings) if exc.warnings else ""))
 
 
+def _list_custom_blocks():
+    """Alle eigenen HTML-Bausteine mit Einstellungen und Platzhaltern (Werkzeug list_custom_blocks)."""
+    items = []
+    for cb in CustomBlock.objects.filter(kind=CustomBlock.HTML).order_by("name"):
+        items.append({
+            "slug": cb.slug,
+            "type": f"c-{cb.slug}",
+            "name": cb.name,
+            "description": cb.description,
+            "settings": cb.setting_specs(),
+            "placeholders": [s["key"] for s in cb.setting_specs()] + BUILTIN_PLACEHOLDERS,
+            "html": cb.html,
+        })
+    return {"custom_blocks": items}
+
+
+def _save_custom_block(user, args):
+    """Legt einen eigenen HTML-Baustein an oder ändert ihn (Werkzeug save_custom_block)."""
+    import json as _json
+
+    name = str(args.get("name") or "").strip()[:80]
+    if not name:
+        raise ToolError("Bitte einen Namen für den Baustein angeben.")
+    raw_html = str(args.get("html") or "")
+    clean_html, warnings = sanitize_html_report(raw_html)
+    if not clean_html.strip():
+        raise ToolError("Nach der Sicherheitsbereinigung ist kein HTML übrig. Siehe custom_block_html_rules in guide.")
+    raw_settings = args.get("settings")
+    if isinstance(raw_settings, list):
+        settings_text = _json.dumps(raw_settings, ensure_ascii=False)
+    else:
+        settings_text = str(raw_settings or "")
+    slug = str(args.get("slug") or "").strip()
+    cb = CustomBlock.objects.filter(slug=slug, kind=CustomBlock.HTML).first() if slug else None
+    created = cb is None
+    if cb is None:
+        cb = CustomBlock(name=name, kind=CustomBlock.HTML, created_by=user)
+        if slug:
+            cb.slug = slug
+    else:
+        cb.name = name
+    cb.description = str(args.get("description") or "")[:120]
+    cb.settings = settings_text
+    cb.html = clean_html
+    cb.save()
+    return {
+        "saved": True,
+        "created": created,
+        "slug": cb.slug,
+        "type": f"c-{cb.slug}",
+        "placeholders": [s["key"] for s in cb.setting_specs()] + BUILTIN_PLACEHOLDERS,
+        "settings": cb.setting_specs(),
+        "warnings": warnings,
+    }
+
+
+def _validate(user, args):
+    """Prüft eine Definition, ohne zu speichern (Werkzeug validate_app)."""
+    slug = args.get("app")
+    app = _app(user, slug) if slug else None
+    data = args.get("definition")
+    kind = app.kind if app else (App.AUTOMATION if isinstance(data, dict) and data.get("kind") == App.AUTOMATION
+                                 else App.APP)
+    try:
+        _snapshot, warnings = ai_designer.normalize(data, app=app, kind=kind)
+    except ai_designer.Invalid as exc:
+        return {"valid": False, "errors": exc.errors, "warnings": exc.warnings}
+    return {"valid": True, "errors": [], "warnings": warnings}
+
+
 def build_tools(token, request):
     user = token.user
     tools = {}
@@ -188,17 +258,7 @@ def build_tools(token, request):
         "Für Änderungen holen, anpassen und an update_app geben.", _object({"app": app_arg}, ["app"]), run_get)
 
     def run_validate(args, request):
-        slug = args.get("app")
-        app = _app(user, slug) if slug else None
-        data = args.get("definition")
-        kind = app.kind if app else (App.AUTOMATION if isinstance(data, dict) and data.get("kind") == App.AUTOMATION
-                                     else App.APP)
-        try:
-            ai_designer.normalize(data, app=app, kind=kind)
-        except ai_designer.Invalid as exc:
-            return {"valid": False, "errors": exc.errors, "warnings": exc.warnings}
-        _snapshot, warnings = ai_designer.normalize(data, app=app, kind=kind)
-        return {"valid": True, "errors": [], "warnings": warnings}
+        return _validate(user, args)
 
     add("validate_app", "Definition prüfen",
         "Prüft eine Definition, ohne etwas zu speichern. Mit app: als Änderung dieser App.",
@@ -257,60 +317,14 @@ def build_tools(token, request):
                 ["app", "number"]), write(run_restore), read_only=False, destructive=True)
 
     def run_list_custom_blocks(args, request):
-        items = []
-        for cb in CustomBlock.objects.filter(kind=CustomBlock.HTML).order_by("name"):
-            items.append({
-                "slug": cb.slug,
-                "type": f"c-{cb.slug}",
-                "name": cb.name,
-                "description": cb.description,
-                "settings": cb.setting_specs(),
-                "placeholders": [s["key"] for s in cb.setting_specs()] + BUILTIN_PLACEHOLDERS,
-                "html": cb.html,
-            })
-        return {"custom_blocks": items}
+        return _list_custom_blocks()
 
     add("list_custom_blocks", "Eigene Bausteine auflisten",
         "Listet alle eigenen HTML-Bausteine (c-<slug>) mit ihren Einstellungen und Platzhaltern auf.",
         _object({}), run_list_custom_blocks)
 
     def run_save_custom_block(args, request):
-        import json as _json
-
-        name = str(args.get("name") or "").strip()[:80]
-        if not name:
-            raise ToolError("Bitte einen Namen für den Baustein angeben.")
-        raw_html = str(args.get("html") or "")
-        clean_html, warnings = sanitize_html_report(raw_html)
-        if not clean_html.strip():
-            raise ToolError("Nach der Sicherheitsbereinigung ist kein HTML übrig. Siehe custom_block_html_rules in guide.")
-        raw_settings = args.get("settings")
-        if isinstance(raw_settings, list):
-            settings_text = _json.dumps(raw_settings, ensure_ascii=False)
-        else:
-            settings_text = str(raw_settings or "")
-        slug = str(args.get("slug") or "").strip()
-        cb = CustomBlock.objects.filter(slug=slug, kind=CustomBlock.HTML).first() if slug else None
-        created = cb is None
-        if cb is None:
-            cb = CustomBlock(name=name, kind=CustomBlock.HTML, created_by=user)
-            if slug:
-                cb.slug = slug
-        else:
-            cb.name = name
-        cb.description = str(args.get("description") or "")[:120]
-        cb.settings = settings_text
-        cb.html = clean_html
-        cb.save()
-        return {
-            "saved": True,
-            "created": created,
-            "slug": cb.slug,
-            "type": f"c-{cb.slug}",
-            "placeholders": [s["key"] for s in cb.setting_specs()] + BUILTIN_PLACEHOLDERS,
-            "settings": cb.setting_specs(),
-            "warnings": warnings,
-        }
+        return _save_custom_block(user, args)
 
     add("save_custom_block", "Eigenen Baustein anlegen oder ändern",
         "Legt einen eigenen HTML-Baustein (c-<slug>) an oder aktualisiert ihn. Einstellungen können als "

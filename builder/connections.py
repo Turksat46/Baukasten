@@ -88,7 +88,9 @@ def check(connection, timeout=5):
             message = type(exc).__name__
     for key, value in os.environ.items():  # Geheimnisse nie in die Meldung
         if key.startswith("CONNECTION_SECRET_") and value:
-            message = str(message).replace(value, "***")
+            # Auch in der Schreibweise des Betriebssystems: Pfade erscheinen unter Windows mit „\“.
+            for variant in {value, value.replace("/", "\\"), value.replace("\\", "/")}:
+                message = str(message).replace(variant, "***")
     connection.last_check_at = timezone.now()
     connection.last_check_ok = ok
     connection.last_check_message = str(message)[:500]
