@@ -23,7 +23,17 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 **Kurz gesagt:** Fehlerbehebungen nach 1.0.0
 
+### Für Nutzer
+- **Liniendiagramm mit Konfidenzband:** Rot markiert sind jetzt nur echte Ausreißer, also Tage, die
+  deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
+  Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
+  alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+
 ### Behoben
+- **Anomalien im Liniendiagramm:** Mit „Konfidenzband“ markiert der Baustein Werte außerhalb von
+  Mittelwert ± 1,8σ auf beiden Seiten. Die Schwellenwert-Linie ist nur noch eine Linie (Ziel);
+  feste Grenzen setzt die Regelkarte mit oberer und unterer Grenze. Die Punkte sind Striche der
+  Länge 0 mit `vector-effect: non-scaling-stroke` und bleiben im gestreckten SVG rund.
 - **Veralteter Entwurf unter „Was ist neu“:** Nach einem Release blieb der Entwurf „Unveröffentlicht“
   in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
   `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.

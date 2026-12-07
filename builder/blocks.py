@@ -725,10 +725,11 @@ def prep_line(request, app, block):
         if points:
             x0, x1 = points[0][0], points[-1][0]
             band_area = f"{x0},{upper_y} {x1},{upper_y} {x1},{lower_y} {x0},{lower_y}"
-        limit_val = threshold_val if threshold_val is not None else (mean + 1.8 * std if std > 0 else None)
-        if limit_val is not None:
+        # Anomalie = statistischer Ausreißer nach oben oder unten. Die Schwellenwert-Linie ist ein Ziel
+        # (bei OEE z. B. 75 %) und entscheidet nicht mit; feste Grenzen setzt die Regelkarte oben.
+        if std > 0:
             for i, v in enumerate(values):
-                if v is not None and v > limit_val:
+                if v is not None and abs(v - mean) > 1.8 * std:
                     mark(i, v)
     if props.get("show_band") and lower_val is not None and len(known) >= 2:
         import math as _math
@@ -1135,8 +1136,12 @@ register("line", _("Liniendiagramm"), "📉", [
      "options": [["day", _("Tage")], ["week", _("Wochen")], ["month", _("Monate")]]},
     {"key": "count", "label": _("Anzahl Zeitabschnitte"), "type": "number", "default": 12},
     {"key": "unit", "label": _("Einheit (optional)"), "type": "text", "default": ""},
-    {"key": "show_band", "label": _("Konfidenzband (±1σ) und Anomalien anzeigen"), "type": "checkbox", "default": False},
-    {"key": "threshold", "label": _("Schwellenwert-Linie (optional)"), "type": "text", "default": ""},
+    {"key": "show_band", "label": _("Konfidenzband (±1σ) und Anomalien anzeigen"), "type": "checkbox", "default": False,
+     "help": _("Rot markiert werden Werte, die mehr als 1,8 Standardabweichungen vom Mittelwert abweichen, "
+               "nach oben wie nach unten.")},
+    {"key": "threshold", "label": _("Schwellenwert-Linie (optional)"), "type": "text", "default": "",
+     "help": _("Zeichnet eine Linie, z. B. ein Ziel. Allein markiert sie keine Punkte; dafür beide Grenzen "
+               "setzen (Regelkarte).")},
     {"key": "threshold_low", "label": _("Untere Grenze (optional)"), "type": "text", "default": "",
      "help": _("Mit beiden Grenzen wird das Diagramm zur Regelkarte: Punkte über der oberen oder unter der "
                "unteren Grenze (z. B. OEG/UEG) werden rot markiert.")},

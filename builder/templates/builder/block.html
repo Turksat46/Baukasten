@@ -239,7 +239,9 @@
           {% if lower_y is not None %}<line x1="0" y1="{{ lower_y }}" x2="{{ width }}" y2="{{ lower_y }}" class="line-threshold"/>{% endif %}
           {% if area %}<polygon points="{{ area }}" class="line-area"/>{% endif %}
           {% if line %}<polyline points="{{ line }}" class="line-path"/>{% endif %}
-          {% for a in anomalies %}<circle cx="{{ a.cx }}" cy="{{ a.cy }}" r="4.5" class="line-anomaly"><title>{% translate "Anomalie" %}: {{ a.value }}</title></circle>{% endfor %}
+          {# Punkte als Linie der Länge 0 mit runden Enden: Die Strichbreite skaliert nicht mit (non-scaling-stroke),
+             so bleiben sie rund, obwohl das Diagramm in die Breite gestreckt wird (preserveAspectRatio="none"). #}
+          {% for a in anomalies %}<path d="M{{ a.cx }} {{ a.cy }}h0" class="line-anomaly"><title>{% translate "Anomalie" %}: {{ a.value }}</title></path>{% endfor %}
         </svg>
         <div class="line-hits">{% for e in entries %}<span title="{{ e.title }}"></span>{% endfor %}</div>
         {% if empty %}<p class="line-empty muted small">{% translate "Im gewählten Zeitraum gibt es noch keine Werte." %}</p>{% endif %}
