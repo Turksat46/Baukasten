@@ -538,7 +538,8 @@ html.sheet-open { overflow: hidden; }
 .chart-filter-link:hover { color: var(--accent-strong); border-bottom-color: var(--accent); }
 .line-band { fill: var(--accent-soft); opacity: .55; }
 .line-threshold { stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.line-anomaly { fill: var(--danger); stroke: var(--surface); stroke-width: 1.5; }
+.line-anomaly { fill: none; stroke: var(--danger); stroke-width: 9px; stroke-linecap: round;
+                vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px var(--surface)); }
 .scatter-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; margin-bottom: .4rem; }
 .scatter-wrap { display: grid; grid-template-columns: auto 1fr; gap: .35rem; align-items: stretch; }
 .scatter-axis-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; padding: .2rem 0 1.45rem; font-variant-numeric: tabular-nums; }

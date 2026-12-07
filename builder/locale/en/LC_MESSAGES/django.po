@@ -6691,3 +6691,11 @@ msgstr "Too many requests with this key. Please wait a moment."
 #: builder/security.py
 msgid "Zu viele fehlgeschlagene Anmeldungen. Bitte in %(minutes)s Minuten erneut versuchen."
 msgstr "Too many failed sign-ins. Please try again in %(minutes)s minutes."
+
+#: builder/blocks.py
+msgid "Rot markiert werden Werte, die mehr als 1,8 Standardabweichungen vom Mittelwert abweichen, nach oben wie nach unten."
+msgstr "Values that deviate from the mean by more than 1.8 standard deviations, up or down, are marked red."
+
+#: builder/blocks.py
+msgid "Zeichnet eine Linie, z. B. ein Ziel. Allein markiert sie keine Punkte; dafür beide Grenzen setzen (Regelkarte)."
+msgstr "Draws a line, e.g. a target. On its own it marks no points; set both limits for that (control chart)."
