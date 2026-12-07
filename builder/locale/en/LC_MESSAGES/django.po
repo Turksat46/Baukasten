@@ -763,8 +763,8 @@ msgid "Für diese Parameter fehlt ein Wert: %(names)s"
 msgstr "A value is missing for these parameters: %(names)s"
 
 #: datasources.py:252
-msgid "Für MySQL fehlt das Paket „pymysql“ (pip install pymysql)."
-msgstr "The package “pymysql” is missing for MySQL (pip install pymysql)."
+msgid "Für MySQL und MariaDB fehlt das Paket „pymysql“ (pip install pymysql)."
+msgstr "The package “pymysql” is missing for MySQL and MariaDB (pip install pymysql)."
 
 #: datasources.py:263
 msgid "Für SQL Server fehlt das Paket „pyodbc“ samt ODBC-Treiber."

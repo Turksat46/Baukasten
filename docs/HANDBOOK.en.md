@@ -1954,7 +1954,7 @@ Special characters in passwords or tokens must be URL-encoded (`/` as `%2F`,
 | PostgreSQL | `psycopg`, included | the session is opened read-only |
 | Databricks | `databricks-sql-connector`, included | server host name and HTTP path from the SQL warehouse's connection details; token of a service principal with read permissions; additional timeout limit with `&timeout=seconds` |
 | SQL Server | `pyodbc` plus ODBC driver 18, **not included** | install in the Dockerfile; connection with `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **not included** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, included | `mysql://…` or `mariadb://…`; the session is opened read-only |
 
 **Important:** Baukasten only accepts queries that start with `SELECT` or `WITH`
 and rejects modifying statements. This check is a safeguard, not a replacement

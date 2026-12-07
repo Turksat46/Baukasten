@@ -23,6 +23,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 **Kurz gesagt:** Fehlerbehebungen nach 1.0.0
 
+### Neu
+- **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
+  eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
+  Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
+
 ### Für Nutzer
 - **Liniendiagramm mit Konfidenzband:** Rot markiert sind jetzt nur echte Ausreißer, also Tage, die
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der

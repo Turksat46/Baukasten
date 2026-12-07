@@ -123,8 +123,11 @@ class OverviewTests(PluginTestCase):
 class DriverTests(PluginTestCase):
     def test_builtin_drivers_registered(self):
         plugins.load()
-        for scheme in ("sqlite", "postgresql", "postgres", "mysql", "mssql", "databricks"):
+        for scheme in ("sqlite", "postgresql", "postgres", "mysql", "mariadb", "mssql", "databricks"):
             self.assertIn(scheme, plugins.DRIVERS)
+        # MariaDB nutzt denselben Treiber wie MySQL; pymysql ist im Image (requirements.in)
+        self.assertIs(plugins.DRIVERS["mariadb"], plugins.DRIVERS["mysql"])
+        import pymysql  # noqa: F401
 
     def test_unknown_scheme_is_a_clear_error(self):
         from .. import datasources

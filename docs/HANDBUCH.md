@@ -1994,7 +1994,7 @@ Sonderzeichen in Passwort oder Token müssen URL-kodiert werden (`/` als `%2F`,
 | PostgreSQL | `psycopg`, enthalten | Sitzung wird nur lesend geöffnet |
 | Databricks | `databricks-sql-connector`, enthalten | Server-Hostname und HTTP-Pfad aus den Verbindungsdetails des SQL-Warehouse; Token eines Service Principal mit Leserechten; zusätzliche Grenze für das Zeitlimit mit `&timeout=Sekunden` |
 | SQL Server | `pyodbc` plus ODBC-Treiber 18, **nicht enthalten** | im Dockerfile nachinstallieren; Verbindung mit `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **nicht enthalten** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, enthalten | `mysql://…` oder `mariadb://…`; Sitzung wird nur lesend geöffnet |
 
 **Wichtig:** Der Baukasten lässt nur Abfragen zu, die mit `SELECT` oder `WITH`
 beginnen, und weist verändernde Befehle zurück. Diese Prüfung ist eine
