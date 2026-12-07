@@ -98,7 +98,7 @@ Wir arbeiten **trunk-basiert**:
 - `main` ist der einzige langlebige Branch.
 - Arbeit passiert in kurzlebigen Branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`), die per Pull Request
   in `main` kommen und danach gelöscht werden. Ein Branch lebt Tage, nicht Wochen.
-- Pflicht-Checks für `main` (Ruleset auf GitHub): `Tests (Python 3.10, sqlite)`,
+- Pflicht-Checks für `main` (Ruleset auf GitHub): `Tests (Python 3.11, sqlite)`,
   `Tests (Python 3.13, sqlite)`, `Tests (Python 3.13, postgres)`, `Docker-Image baut`,
   `GitGuardian Security Checks`. Der Branch muss auf dem Stand von `main` sein.
 - Größere Funktionen, die nicht in eine Woche passen, kommen in Teilen und bleiben bis zur
@@ -169,9 +169,10 @@ Release aus. Sicherheitsupdates kommen trotzdem.
 1. **Version festlegen.** Neue Funktionen im CHANGELOG → MINOR, nur Fehlerbehebungen → PATCH.
 2. **Release-PR** `Release 1.4.0` (Branch `release-pr/1.4.0`):
    - In `CHANGELOG.md` wird aus „## Unveröffentlicht“ `## 1.4.0 – JJJJ-MM-TT`, mit
-     „**Kurz gesagt:** …“ (ein Satz, wird zum Titel des Releases). Darüber ein neues, leeres
-     „## Unveröffentlicht“.
+     „**Kurz gesagt:** …“ (ein Satz, wird zum Titel des Releases). Neue Einträge kommen danach
+     wieder unter ein neues „## Unveröffentlicht“, sobald es etwas einzutragen gibt.
    - `BAUKASTEN_VERSION = "1.4.0"` in `config/settings.py`.
+   - Image-Tags in `k8s/app.yaml`, `k8s/worker.yaml` und `k8s/migrate-job.yaml` auf `1.4.0`.
    - Prüfen: `python manage.py release_notes pruefen` (läuft auch in der CI).
 3. Release-PR reviewen und mergen.
 4. **Tag setzen** auf dem Merge-Commit:
@@ -180,20 +181,18 @@ Release aus. Sicherheitsupdates kommen trotzdem.
    git tag -a v1.4.0 -m "Baukasten 1.4.0"
    git push origin v1.4.0
    ```
-   Der Workflow **Release** (`.github/workflows/release.yml`) prüft Tag, Version und CHANGELOG und
-   legt das GitHub-Release mit den Release Notes an.
-5. **Image bauen und ablegen**, mit Versionsnummer und unveränderlich:
-   ```
-   docker build -t registry.example.com/baukasten:1.4.0 .
-   docker push registry.example.com/baukasten:1.4.0
-   ```
-   Den Digest (`sha256:…`) im Deploy-Protokoll notieren. Ziel: Das macht ein Workflow beim Tag
-   automatisch ([Abschnitt 13](#13-stand-und-offene-punkte)).
+   Der Workflow **Release** (`.github/workflows/release.yml`) prüft Tag, Version, CHANGELOG und die
+   Image-Tags in `k8s/`, baut das Image und legt es als `ghcr.io/turksat46/baukasten:1.4.0` in die
+   GitHub Container Registry. Danach legt er das GitHub-Release mit den Release Notes, dem
+   Image-Digest und der Stückliste (SBOM) an.
+5. **Digest notieren:** Den Digest (`sha256:…`) aus dem GitHub-Release ins Deploy-Protokoll
+   übernehmen. Ausgerollt wird genau dieses Image; niemand baut es noch einmal von Hand.
 6. **In Test ausrollen**, genau wie später in Produktion (Abschnitt 7.4), mit dem neuen Image.
 
 ### 7.3 Mittwoch–Donnerstag: Abnahme in Test
 
-- **Smoke-Test** nach Checkliste [14.1](#141-smoke-test). Dauert etwa 15 Minuten.
+- **Smoke-Test** nach Checkliste [14.1](#141-smoke-test). Dauert etwa 15 Minuten. Den Teil, der nur
+  den Browser braucht, prüft schon die CI bei jedem Pull Request (Job „Browser (Playwright)“).
 - **Neuerungen ausprobieren:** jede Zeile unter „Für Nutzer“ einmal anklicken.
 - **Rechte:** mit den Testkonten je Rolle prüfen, dass niemand mehr sieht als vorher.
 - **Migrationen:** Lief der Migrations-Job sauber durch und wie lange? Bei mehr als einer Minute
@@ -212,8 +211,8 @@ Im Wartungsfenster, Betrieb und Release-Verantwortliche/r gemeinsam:
    kubectl -n baukasten delete job baukasten-migrate --ignore-not-found
    kubectl -n baukasten apply -f k8s/migrate-job.yaml        # Image-Tag 1.4.0
    kubectl -n baukasten wait --for=condition=complete job/baukasten-migrate --timeout=300s
-   kubectl -n baukasten set image deploy/baukasten web=registry.example.com/baukasten:1.4.0
-   kubectl -n baukasten set image deploy/baukasten-worker worker=registry.example.com/baukasten:1.4.0
+   kubectl -n baukasten set image deploy/baukasten web=ghcr.io/turksat46/baukasten:1.4.0
+   kubectl -n baukasten set image deploy/baukasten-worker worker=ghcr.io/turksat46/baukasten:1.4.0
    kubectl -n baukasten rollout status deploy/baukasten
    kubectl -n baukasten rollout status deploy/baukasten-worker
    ```
@@ -325,19 +324,20 @@ Vier Kennzahlen (nach DORA), einmal im Monat kurz ansehen:
 | Baustein | Stand |
 |---|---|
 | Pull Requests mit Pflicht-Checks, Branch muss aktuell sein | ✅ eingerichtet (Ruleset auf `main`) |
+| Erstes Release | ✅ [`v1.0.0`](https://github.com/Turksat46/Baukasten/releases/tag/v1.0.0) am 2026-12-07 |
 | CHANGELOG mit „Für Nutzer“ und „Was ist neu“ unter `/ueber/` | ✅ eingerichtet |
-| GitHub-Release automatisch aus Tag und CHANGELOG | ✅ eingerichtet (`release.yml`), aber **noch nie benutzt**: Es gibt noch kein Tag, auch nicht für 1.0.0 |
+| GitHub-Release automatisch aus Tag und CHANGELOG | ✅ eingerichtet (`release.yml`), zuerst benutzt für 1.0.0 |
 | Dependabot (wöchentlich, Sicherheitsupdates sofort) | ✅ eingerichtet |
 | Sicherung und Wiederherstellungsprobe | ✅ eingerichtet ([`BETRIEB.md`](BETRIEB.md), Abschnitt 4) |
 | Review durch eine zweite Person | ❌ das Ruleset verlangt heute keine Genehmigung. Sobald zwei Personen am Code arbeiten: „Require a pull request before merging“ mit einer Genehmigung einschalten |
 | Rollen und Vertretungen | ⚠️ in [Abschnitt 2](#2-rollen) und [`BETRIEB.md`](BETRIEB.md) eintragen |
-| Image beim Tag automatisch bauen und in die Registry legen | ❌ fehlt; heute baut `deploy.ps1` lokal. Vorschlag: Workflow-Schritt in `release.yml`, der `baukasten:<version>` baut und pusht |
+| Image beim Tag automatisch bauen und in die Registry legen | ✅ eingerichtet (`release.yml` → `ghcr.io/turksat46/baukasten:<version>`, Digest im GitHub-Release). Ist das Paket privat, braucht der Cluster ein `imagePullSecret` |
 | Testumgebung (Staging) | ⚠️ heute die lokale Kubernetes-Umgebung mit Werks-Apps und Testkonten. Für die Produktion: eigener Namespace oder Cluster mit anonymisierter Kopie |
-| Smoke-Test automatisch | ❌ fehlt; heute Checkliste 14.1 von Hand. Vorschlag: kleines Skript, das mit Testkonten die wichtigsten Seiten aufruft |
+| Smoke-Test automatisch | ⚠️ teilweise: `builder/tests/test_browser.py` (Playwright) prüft Anmelden, Seiten, Einträge, Export, Seitenrechte und Designer bei jedem Pull Request. Keycloak und die Werks-Apps in Test bleiben Handarbeit nach 14.1 |
 | Deploy-Protokoll | ❌ festlegen, wo (Wiki-Seite, Ticket oder eine Baukasten-App „Releases“) |
 
-**Erster Schritt:** das nächste Release (1.1.0, mit Werks-Apps, Seiten- und Tabellenrechten,
-Fehlerseite und Widgets) nach diesem Ablauf machen und dabei das erste Tag setzen.
+**Nächster Schritt:** das nächste Release (1.1.0) nach diesem Ablauf machen und dabei zum ersten
+Mal ein Deploy-Protokoll führen.
 
 ## 14. Checklisten
 
