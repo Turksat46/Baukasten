@@ -61,6 +61,7 @@ class DataSourceTests(DataSourceBase):
         data = self.client.get(reverse("designer_query_columns", args=["inventar", broken.slug])).json()
         self.assertFalse(data["ok"])
         self.assertIn("error", data)
+        self.assertNotIn("gibtsnicht", data["error"])  # keine Datenbank-Meldung nach außen
         self.assertEqual(self.client.get(reverse("designer_query_columns", args=["inventar", "fehlt"])).status_code, 404)
 
     def test_live_block_and_refresh(self):
