@@ -596,6 +596,29 @@ def page_preview(request, app, pk):
 
 
 @designer_required
+def query_columns(request, app, slug):
+    """Spalten einer gespeicherten Abfrage für den Diagramm-Assistenten, mit erkanntem Typ.
+
+    Nutzt dasselbe Ergebnis wie die Bausteine (Cache), schickt die Abfrage also nicht extra los,
+    wenn sie gerade lief. Läuft sie noch, meldet die Antwort „busy“, und der Designer fragt nach."""
+    app = get_object_or_404(App, slug=app)
+    dq = get_object_or_404(app.queries, slug=slug)
+    try:
+        res = datasources.run_saved(dq, {}, wait=0)
+    except datasources.QueryBusy as exc:
+        return JsonResponse({"ok": False, "busy": True, "error": str(exc)})
+    except datasources.QueryError as exc:
+        return JsonResponse({"ok": False, "error": str(exc)})
+    names = list(res["columns"])
+    rows = [r if isinstance(r, dict) else dict(zip(names, r)) for r in res["rows"][:200]]
+    columns = []
+    for name in names:
+        kind = datasources._field_type([row.get(name) for row in rows])
+        columns.append({"key": name, "label": name, "type": kind})
+    return JsonResponse({"ok": True, "columns": columns})
+
+
+@designer_required
 @require_POST
 def page_delete(request, app, pk):
     get_object_or_404(Page, pk=pk, app__slug=app).delete()

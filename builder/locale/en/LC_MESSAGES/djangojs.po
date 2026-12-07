@@ -349,3 +349,115 @@ msgstr "Could not be saved. Please try again."
 #: builder/static/builder/home.js
 msgid "Position %(n)s von %(total)s"
 msgstr "Position %(n)s of %(total)s"
+
+#: builder/static/builder/designer.js
+msgid "Anzahl"
+msgstr "Count"
+
+#: builder/static/builder/designer.js
+msgid "Balken"
+msgstr "Bars"
+
+#: builder/static/builder/designer.js
+msgid "Berechnung"
+msgstr "Calculation"
+
+#: builder/static/builder/designer.js
+msgid "Beschreibung von Hand bearbeiten (Vega-Lite)"
+msgstr "Edit the specification by hand (Vega-Lite)"
+
+#: builder/static/builder/designer.js
+msgid "Diagramm-Assistent"
+msgstr "Chart assistant"
+
+#: builder/static/builder/designer.js
+msgid "Diagrammart"
+msgstr "Chart type"
+
+#: builder/static/builder/designer.js
+msgid "Die Beschreibung unten ist kein gültiges JSON. Eine Auswahl hier setzt sie neu auf."
+msgstr "The specification below is not valid JSON. Choosing an option here sets it up again."
+
+#: builder/static/builder/designer.js
+msgid "Die Spalten der Abfrage lassen sich nicht laden."
+msgstr "The query's columns could not be loaded."
+
+#: builder/static/builder/designer.js
+msgid "Durchschnitt"
+msgstr "Average"
+
+#: builder/static/builder/designer.js
+msgid "Fläche"
+msgstr "Area"
+
+#: builder/static/builder/designer.js
+msgid "Größter Wert zuerst"
+msgstr "Largest value first"
+
+#: builder/static/builder/designer.js
+msgid "Höchstens 24 Gruppen. Mit „Größter Wert zuerst“ sind das die 24 größten."
+msgstr "At most 24 groups. With “Largest value first” these are the 24 largest."
+
+#: builder/static/builder/designer.js
+msgid "Keine Zahlenspalte erkannt; es werden alle Spalten angeboten."
+msgstr "No numeric column detected; all columns are offered."
+
+#: builder/static/builder/designer.js
+msgid "Kleinster Wert zuerst"
+msgstr "Smallest value first"
+
+#: builder/static/builder/designer.js
+msgid "Linie"
+msgstr "Line"
+
+#: builder/static/builder/designer.js
+msgid "Maximum"
+msgstr "Maximum"
+
+#: builder/static/builder/designer.js
+msgid "Median"
+msgstr "Median"
+
+#: builder/static/builder/designer.js
+msgid "Minimum"
+msgstr "Minimum"
+
+#: builder/static/builder/designer.js
+msgid "Nach X absteigend"
+msgstr "By X, descending"
+
+#: builder/static/builder/designer.js
+msgid "Nach X aufsteigend"
+msgstr "By X, ascending"
+
+#: builder/static/builder/designer.js
+msgid "Punkte"
+msgstr "Points"
+
+#: builder/static/builder/designer.js
+msgid "Reihenfolge"
+msgstr "Order"
+
+#: builder/static/builder/designer.js
+msgid "Spalten der Abfrage werden geladen …"
+msgstr "Loading the query's columns …"
+
+#: builder/static/builder/designer.js
+msgid "Summe"
+msgstr "Sum"
+
+#: builder/static/builder/designer.js
+msgid "Wert (Y-Achse)"
+msgstr "Value (Y axis)"
+
+#: builder/static/builder/designer.js
+msgid "Wie in den Daten"
+msgstr "As in the data"
+
+#: builder/static/builder/designer.js
+msgid "Wähle oben eine Tabelle oder eine Datenbank-Abfrage."
+msgstr "Choose a table or a database query above."
+
+#: builder/static/builder/designer.js
+msgid "X-Achse (Gruppen)"
+msgstr "X axis (groups)"

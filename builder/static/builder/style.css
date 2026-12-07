@@ -538,6 +538,7 @@ html.sheet-open { overflow: hidden; }
 .chart-filter-link:hover { color: var(--accent-strong); border-bottom-color: var(--accent); }
 .line-band { fill: var(--accent-soft); opacity: .55; }
 .line-threshold { stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.spec-dot { fill: none; stroke: var(--accent); stroke-width: 9px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .line-anomaly { fill: none; stroke: var(--danger); stroke-width: 9px; stroke-linecap: round;
                 vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px var(--surface)); }
 .scatter-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; margin-bottom: .4rem; }
@@ -1308,3 +1309,16 @@ button.stepper-btn:hover { border-color: var(--accent); }
   @keyframes bk-splash-block { from { opacity: 0; transform: translateY(-10px) scale(.4); } }
   @keyframes bk-splash-text { from { opacity: 0; transform: translateY(6px); } }
 }
+
+/* Diagramm-Assistent im Designer (Spec-Chart) */
+.chart-assistant { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem .4rem; margin: .5rem 0 .75rem; }
+.chart-assistant legend { font-weight: 600; padding: 0 .3rem; }
+.chart-marks { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; margin-bottom: .6rem; }
+.chart-mark { display: grid; justify-items: center; gap: .15rem; padding: .4rem .2rem; border: 1px solid var(--line);
+              border-radius: 6px; background: var(--surface); color: inherit; font: inherit; font-size: .78rem; cursor: pointer; }
+.chart-mark .bicon { width: 22px; height: 22px; }
+.chart-mark:hover { border-color: var(--accent); }
+.chart-mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.chart-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart-manual { margin-bottom: .75rem; }
+.chart-manual summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
