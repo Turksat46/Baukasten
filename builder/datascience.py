@@ -518,6 +518,28 @@ SPEC_AGGREGATES = {
 }
 
 
+SPEC_MAX_GROUPS = 24
+# Sortierung wie bei Vega-Lite (encoding.x.sort); ohne Angabe aufsteigend nach X.
+SPEC_SORTS = ("ascending", "descending", "-y", "y", None)
+
+
+def _spec_sort(series, raw_x, how):
+    """series: [(Beschriftung, Wert)]. Zahlen und Daten nach ihrem Wert, sonst nach Text."""
+    if how not in SPEC_SORTS:
+        how = "ascending"
+    if how is None:  # wie in den Daten
+        return series
+    if how in ("-y", "y"):
+        return sorted(series, key=lambda kv: kv[1], reverse=how == "-y")
+
+    def x_key(kv):
+        raw = raw_x.get(kv[0])
+        number = _to_float(raw)
+        return (0, number, "") if number is not None else (1, 0.0, str(raw if raw is not None else kv[0]).lower())
+
+    return sorted(series, key=x_key, reverse=how == "descending")
+
+
 def prep_spec_chart(request, app, block):
     props = block["props"]
     try:
@@ -568,7 +590,8 @@ def prep_spec_chart(request, app, block):
         buckets.setdefault(xv, []).append(yv)
         raw_x.setdefault(xv, row.get(x_key))
 
-    series = [(k, SPEC_AGGREGATES[agg](vals)) for k, vals in list(buckets.items())[:24]]
+    series = [(k, SPEC_AGGREGATES[agg](vals)) for k, vals in buckets.items()]
+    series = _spec_sort(series, raw_x, x_enc.get("sort", "ascending"))[:SPEC_MAX_GROUPS]
     # Aus einer Tabelle: Werte wie in Listen zeigen (Ja/Nein statt True/False, Name statt Nummer).
     x_field = entity.fields.filter(key=x_key).first() if entity is not None else None
     if x_field is not None:
@@ -590,7 +613,8 @@ def prep_spec_chart(request, app, block):
     area = f"{pts[0][0]},{height} {line} {pts[-1][0]},{height}" if pts else ""
     items = [
         {
-            "label": k, "value": _format_number(round(v, 2) if isinstance(v, float) else v),
+            # Ganze Summen und Anzahlen ohne „,00“ zeigen, Mittelwerte mit zwei Stellen.
+            "label": k, "value": _format_number(int(v) if float(v).is_integer() else round(v, 2)),
             "percent": round(max(0.0, v) / top * 100),
             "cx": f"{pts[i][0]}", "cy": f"{pts[i][1]}",
         }

@@ -1,6 +1,7 @@
 """Designer: Apps, Tabellen, Felder, Seiten, eigene Bausteine und API-Zugänge bearbeiten."""
 import csv
 import json
+import logging
 from functools import wraps
 
 from django.contrib import messages
@@ -33,6 +34,8 @@ from .scripting import python as python_scripts
 from .scripting import schedule, worker
 from .scripting.triggers import execute
 
+
+logger = logging.getLogger(__name__)
 
 def designer_required(view):
     """Designer-Recht; bei Adressen einer App zusätzlich Bearbeitungsrecht für genau diese App."""
@@ -593,6 +596,32 @@ def page_preview(request, app, pk):
         return JsonResponse({"ok": False}, status=400)
     blocks = render_layout(request, app, page, layout, unknown=True)
     return JsonResponse({"ok": True, "blocks": {b["id"]: b["html"] for b in blocks}})
+
+
+@designer_required
+def query_columns(request, app, slug):
+    """Spalten einer gespeicherten Abfrage für den Diagramm-Assistenten, mit erkanntem Typ.
+
+    Nutzt dasselbe Ergebnis wie die Bausteine (Cache), schickt die Abfrage also nicht extra los,
+    wenn sie gerade lief. Läuft sie noch, meldet die Antwort „busy“, und der Designer fragt nach."""
+    app = get_object_or_404(App, slug=app)
+    dq = get_object_or_404(app.queries, slug=slug)
+    try:
+        res = datasources.run_saved(dq, {}, wait=0)
+    except datasources.QueryBusy:
+        return JsonResponse({"ok": False, "busy": True})
+    except datasources.QueryError:
+        # Feste Meldung statt Ausnahmetext: Einzelheiten stehen im Log und beim Testen der Abfrage.
+        logger.warning("Spalten der Abfrage %s/%s nicht lesbar", app.slug, dq.slug, exc_info=True)
+        return JsonResponse({"ok": False, "error": _(
+            "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht.")})
+    names = list(res["columns"])
+    rows = [r if isinstance(r, dict) else dict(zip(names, r)) for r in res["rows"][:200]]
+    columns = []
+    for name in names:
+        kind = datasources._field_type([row.get(name) for row in rows])
+        columns.append({"key": name, "label": name, "type": kind})
+    return JsonResponse({"ok": True, "columns": columns})
 
 
 @designer_required

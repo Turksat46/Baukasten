@@ -21,7 +21,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ## Unveröffentlicht
 
-**Kurz gesagt:** Fehlerbehebungen nach 1.0.0
+**Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
 - **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
@@ -29,10 +29,26 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
 
 ### Für Nutzer
+- **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
+  (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
+  Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
+  Datenbank-Abfrage, die Vorschau aktualisiert sich sofort. Die Beschreibung von Hand bleibt unter
+  „Beschreibung von Hand bearbeiten“ erreichbar.
 - **Liniendiagramm mit Konfidenzband:** Rot markiert sind jetzt nur echte Ausreißer, also Tage, die
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+
+### Neu
+- **Diagramm-Assistent im Designer:** Schreibt `props.spec` (Vega-Lite-Teilmenge) aus Feldern statt
+  von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
+  Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
+  `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+
+### Geändert
+- **Spec-Chart sortiert standardmäßig aufsteigend nach X** (Zahlen nach Wert, sonst Text), wie
+  Vega-Lite. Bisher galt die Reihenfolge der Daten; wer die behalten will, setzt `"sort": null`.
+  Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
 - **Anomalien im Liniendiagramm:** Mit „Konfidenzband“ markiert der Baustein Werte außerhalb von

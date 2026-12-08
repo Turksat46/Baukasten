@@ -44,6 +44,26 @@ class DataSourceTests(DataSourceBase):
         script = python.run('rows = db.query("lager", "SELECT name FROM teile WHERE nr = :nr", {"nr": "B7"})\nprint(rows[0]["name"])', self.app)
         self.assertEqual(script.log, ["Welle"])
 
+    def test_designer_gets_query_columns_with_types(self):
+        """Diagramm-Assistent: Spalten einer Abfrage mit erkanntem Typ, nur für Designer der App."""
+        from ..models import DataQuery
+        query = DataQuery.objects.create(app=self.app, name="Teile", source="lager",
+                                         sql="SELECT nr, bestand, preis, datum FROM teile ORDER BY nr")
+        url = reverse("designer_query_columns", args=["inventar", query.slug])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.designer)
+        data = self.client.get(url).json()
+        self.assertTrue(data["ok"])
+        self.assertEqual([(c["key"], c["type"]) for c in data["columns"]],
+                         [("nr", "text"), ("bestand", "number"), ("preis", "decimal"), ("datum", "date")])
+        broken = DataQuery.objects.create(app=self.app, name="Kaputt", source="lager", sql="SELECT * FROM gibtsnicht")
+        data = self.client.get(reverse("designer_query_columns", args=["inventar", broken.slug])).json()
+        self.assertFalse(data["ok"])
+        self.assertIn("error", data)
+        self.assertNotIn("gibtsnicht", data["error"])  # keine Datenbank-Meldung nach außen
+        self.assertEqual(self.client.get(reverse("designer_query_columns", args=["inventar", "fehlt"])).status_code, 404)
+
     def test_live_block_and_refresh(self):
         from ..models import DataQuery
         query = DataQuery.objects.create(app=self.app, name="Teile", source="lager", sql="SELECT nr, name FROM teile ORDER BY nr")

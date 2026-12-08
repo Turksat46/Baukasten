@@ -3,7 +3,7 @@
 {% block title %}{{ page.title }} – {% translate "Designer" %}{% endblock %}
 {% block main_class %}designer{% endblock %}
 {% block content %}
-<div id="designer" data-csrf="{{ csrf_token }}" data-preview-url="{% url 'designer_page_preview' app.slug page.pk %}" data-preset-url="{% url 'designer_preset_save' %}">
+<div id="designer" data-csrf="{{ csrf_token }}" data-preview-url="{% url 'designer_page_preview' app.slug page.pk %}" data-preset-url="{% url 'designer_preset_save' %}" data-query-columns-url="{% url 'designer_query_columns' app.slug '__slug__' %}">
   <div class="designer-bar">
     <a href="{% url 'designer_app' app.slug %}">{% blocktranslate with name=app.name %}Zurück zu {{ name }}{% endblocktranslate %}</a>
     <input id="page-title" type="text" value="{{ page.title }}" maxlength="80" aria-label="{% translate 'Seitentitel' %}">
