@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Turksat46/Baukasten/actions/workflows/tests.yml"><img src="https://github.com/Turksat46/Baukasten/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Version-1.0.0-006c7a" alt="Version 1.0.0">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-006c7a?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-006c7a?logo=python&logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/Django-5.2%2B-006c7a?logo=django&logoColor=white" alt="Django 5.2+">
   <img src="https://img.shields.io/badge/Kubernetes-bereit-006c7a?logo=kubernetes&logoColor=white" alt="Kubernetes">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-d98a1f" alt="MIT-Lizenz"></a>
@@ -43,7 +43,7 @@
   <tr>
     <td width="33%" valign="top">
       <h3>🧱 Bauen statt programmieren</h3>
-      Tabellen festlegen, Seite aus 45 Bausteinen zusammenschieben, veröffentlichen.
+      Tabellen festlegen, Seite aus <!-- auto:anzahl-bausteine -->46<!-- /auto:anzahl-bausteine --> Bausteinen zusammenschieben, veröffentlichen.
       Aus jeder Tabelle wird per Klick eine fertige Seite mit Liste, Suche und Formular.
     </td>
     <td width="33%" valign="top">
@@ -141,7 +141,7 @@ Kennzahlen, Diagramme und Listen; ein Klick auf einen Balken filtert die Seite.
 > Nach ein bis zwei Minuten öffnet sich Baukasten mit allen Beispiel-Apps im Browser.
 > Anmeldung: `demo` / `demo`.
 
-Voraussetzung: Python 3.10 oder neuer.
+Voraussetzung: Python 3.11 oder neuer.
 
 ```
 python -m venv .venv
@@ -204,7 +204,7 @@ mit SQLite, die ebenfalls nach jedem grünen Push selbst aktualisiert: [pi-zero/
 
 - **Daten → fertige App:** Tabellen und Felder festlegen (inklusive **berechneter Formelspalten** wie `preis * menge`), daraus entsteht per
   Klick eine Seite mit Liste, Suche, Anlegen, Bearbeiten und Löschen.
-- **Seiten-Designer:** 45 Bausteine per Drag-and-drop, Tastatursteuerung und Überschreib-Schutz (`409 Conflict`), mit Vorschau auf echten
+- **Seiten-Designer:** <!-- auto:anzahl-bausteine -->46<!-- /auto:anzahl-bausteine --> Bausteine per Drag-and-drop, Tastatursteuerung und Überschreib-Schutz (`409 Conflict`), mit Vorschau auf echten
   Daten: Listen, Karten, Formulare, Kennzahlen, Diagramme, Verlauf, Export, Eingabefelder mit Schiebereglern, Filterleiste,
   Cross-Filtering per Klick, Kalender, Checkliste, Einsatzplanung per Drag-and-drop, Wochenübersicht, Kanban …
 - **Startseite mit persönlichen Widgets:** Kennzahlen, Diagramme, Abfragen und eigene Bausteine aus beliebigen Apps auf der eigenen Startseite anpinnen („Meine Widgets“).
@@ -294,13 +294,14 @@ mit SQLite, die ebenfalls nach jedem grünen Push selbst aktualisiert: [pi-zero/
 | Kubernetes-Manifeste | `k8s/` |
 | Aufbau, Abläufe, Diagramme | [`docs/TECHNISCHE_DOKUMENTATION.md`](docs/TECHNISCHE_DOKUMENTATION.md) |
 | Betrieb: Zuständigkeiten, Updates, Sicherung, Störfälle, Alarme | [`docs/BETRIEB.md`](docs/BETRIEB.md) |
+| Release-Prozess: Wochenrhythmus, Freigabe, Rollback | [`docs/RELEASES.md`](docs/RELEASES.md) |
 | Warum etwas so gebaut ist | [`docs/adr/`](docs/adr/) |
 | Was sich geändert hat | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## Stand
 
-Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). 325 automatische Tests laufen bei jeder Änderung
-in GitHub Actions gegen SQLite und PostgreSQL, dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
+Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). Alle automatischen Tests laufen bei jeder Änderung
+in GitHub Actions gegen SQLite und PostgreSQL (Zahl und Testabdeckung dort), dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
 Desktop mit PostgreSQL 16. Nicht getestet: ein echter Produktions-Cluster (Ingress,
 TLS), der vollständige Login gegen einen echten Keycloak und Verbindungen zu
 echten Datenbanken außer SQLite und PostgreSQL, auch nicht zu Databricks. Alle

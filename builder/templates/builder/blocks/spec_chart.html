@@ -21,10 +21,9 @@
           <line x1="0" y1="{{ height }}" x2="{{ width }}" y2="{{ height }}" class="line-grid"/>
           {% if mark == "area" and area %}<polygon points="{{ area }}" class="line-area"/>{% endif %}
           {% if mark != "point" and line %}<polyline points="{{ line }}" class="line-path"/>{% endif %}
+          {# Punkte als Striche der Länge 0: bleiben im gestreckten SVG rund (wie im Liniendiagramm) #}
           {% for item in items %}
-            <circle cx="{{ item.cx }}" cy="{{ item.cy }}" r="4.5" class="scatter-dot seg-1">
-              <title>{{ item.label }}: {{ item.value }}</title>
-            </circle>
+            <path d="M{{ item.cx }} {{ item.cy }}h0" class="spec-dot"><title>{{ item.label }}: {{ item.value }}</title></path>
           {% endfor %}
         </svg>
       </div>

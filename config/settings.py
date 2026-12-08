@@ -57,6 +57,7 @@ MIDDLEWARE = [
     "builder.audit.AuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "builder.security.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -65,7 +66,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # Bausteine in eigenen Ordnern bringen ihr Template mit: builder/bausteine/<name>/baustein.html
+        "DIRS": [BASE_DIR / "builder" / "bausteine"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -123,6 +125,33 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
+# Sitzungen: Standard zwei Wochen. Mit SESSION_SLIDING verlängert jede Anfrage die Sitzung, sie endet
+# also erst nach SESSION_HOURS ohne Aktivität (Leerlauf-Abmeldung, z. B. 10 Stunden für eine Schicht).
+SESSION_COOKIE_AGE = int(float(os.environ.get("SESSION_HOURS", "336")) * 3600)
+SESSION_SAVE_EVERY_REQUEST = env_bool("SESSION_SLIDING", False)
+
+# Anmeldung: nach LOGIN_MAX_FAILURES Fehlversuchen je Konto (je Adresse das Fünffache) ist sie
+# LOGIN_LOCK_MINUTES gesperrt. 0 = keine Sperre. Zählt über den gemeinsamen Cache, also über alle Pods.
+BAUKASTEN_LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
+BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
+# So viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2). Dann zählt für
+# Anmeldesperre und PUBLIC_RATE die Adresse aus X-Forwarded-For statt der des Ingress. 0 = REMOTE_ADDR.
+BAUKASTEN_PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "0"))
+# Content-Security-Policy: on | report-only | off (builder/security.py)
+BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
+# API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze
+BAUKASTEN_API_RATE = int(os.environ.get("API_RATE", "600"))
+
+# E-Mail (Alarmierung über ALERT_CHANNEL=email): SMTP-Relay des Unternehmens
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "baukasten@localhost")
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "login"
@@ -169,6 +198,8 @@ OIDC_ONLY = OIDC_ENABLED and env_bool("OIDC_ONLY", False)  # lokale Anmeldung au
 OIDC_GROUPS_CLAIM = os.environ.get("OIDC_GROUPS_CLAIM", "groups")
 OIDC_GROUP_PREFIX = os.environ.get("OIDC_GROUP_PREFIX", "")
 OIDC_DESIGNER_ROLE = os.environ.get("OIDC_DESIGNER_ROLE", "baukasten-designer")
+# Entra ID liefert Gruppen als Objekt-IDs: „<id>=Controlling,<id2>=Lager“ macht daraus Namen
+OIDC_GROUP_MAP = os.environ.get("OIDC_GROUP_MAP", "")
 OIDC_VERIFY_SSL = _oidc_verify_ssl()
 if OIDC_ENABLED:
     INSTALLED_APPS.append("mozilla_django_oidc")
@@ -176,16 +207,23 @@ if OIDC_ENABLED:
         "builder.auth.KeycloakBackend",
         "django.contrib.auth.backends.ModelBackend",
     ]
-    _oidc = f"{OIDC_ISSUER}/protocol/openid-connect"
+    from .oidc import endpoints as _oidc_endpoints
+
+    # Vorlage keycloak (Standard), entra oder generic; einzelne Endpunkte per OIDC_*_ENDPOINT (config/oidc.py)
+    OIDC_PROVIDER = os.environ.get("OIDC_PROVIDER", "keycloak")
+    try:
+        _oidc = _oidc_endpoints(OIDC_PROVIDER, OIDC_ISSUER, os.environ)
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from exc
     OIDC_RP_CLIENT_ID = os.environ["OIDC_CLIENT_ID"]
     OIDC_RP_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "")
     if not OIDC_RP_CLIENT_SECRET and not DEBUG:
         raise ImproperlyConfigured("OIDC_CLIENT_SECRET fehlt bei eingeschaltetem OIDC.")
-    OIDC_OP_AUTHORIZATION_ENDPOINT = f"{_oidc}/auth"
-    OIDC_OP_TOKEN_ENDPOINT = f"{_oidc}/token"
-    OIDC_OP_USER_ENDPOINT = f"{_oidc}/userinfo"
-    OIDC_OP_JWKS_ENDPOINT = f"{_oidc}/certs"
-    OIDC_OP_LOGOUT_ENDPOINT = f"{_oidc}/logout"
+    OIDC_OP_AUTHORIZATION_ENDPOINT = _oidc["authorization"]
+    OIDC_OP_TOKEN_ENDPOINT = _oidc["token"]
+    OIDC_OP_USER_ENDPOINT = _oidc["user"]
+    OIDC_OP_JWKS_ENDPOINT = _oidc["jwks"]
+    OIDC_OP_LOGOUT_ENDPOINT = _oidc["logout"]
     OIDC_RP_SIGN_ALGO = "RS256"
     OIDC_RP_SCOPES = os.environ.get("OIDC_SCOPES", "openid email profile")
     OIDC_STORE_ID_TOKEN = True
@@ -239,6 +277,8 @@ BAUKASTEN_QUERY_WAIT = float(os.environ.get("QUERY_WAIT", "2"))
 BAUKASTEN_LAZY_QUERIES = env_bool("LAZY_QUERIES", True)
 
 # Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/datasources.py
+# Verbindungen unter /admin/ (builder/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
+BAUKASTEN_CONNECTION_CHECK_MINUTES = int(os.environ.get("CONNECTION_CHECK_MINUTES", "10"))
 BAUKASTEN_DATASOURCES = {
     key[len("DATASOURCE_"):].lower(): value
     for key, value in os.environ.items()
@@ -251,6 +291,9 @@ if DEBUG and DEMO_DATASOURCE_FILE.exists():
 
 # Web-Requests aus Bausteinen und Erweiterungen dürfen nur diese Hosts erreichen.
 BAUKASTEN_HTTP_ALLOWED_HOSTS = env_list("HTTP_ALLOWED_HOSTS")
+
+# Baustein „Einbettung“: Webseiten und Dashboards (Power BI, Grafana …) nur von diesen https-Hosts
+BAUKASTEN_EMBED_HOSTS = env_list("EMBED_HOSTS")
 
 # Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/tableau.py und Handbuch „Tableau“)
 BAUKASTEN_TABLEAU_HOSTS = env_list("TABLEAU_HOSTS")

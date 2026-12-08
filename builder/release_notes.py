@@ -196,9 +196,13 @@ def sync(running_version, path=CHANGELOG):
                     setattr(note, key, value)
                 note.save()
                 changed += 1
-        if any(r.unreleased for r in releases):
-            ReleaseNote.objects.filter(published=False, title=OLD_SEED_TITLE).exclude(
-                version__in=[r.version for r in releases]).delete()
+        # Der alte Entwurf ist im CHANGELOG aufgegangen, auch wenn es gerade keinen Abschnitt
+        # „Unveröffentlicht“ gibt (direkt nach einem Release).
+        ReleaseNote.objects.filter(published=False, title=OLD_SEED_TITLE).exclude(
+            version__in=[r.version for r in releases]).delete()
+        # Beim Release wird „Unveröffentlicht“ zur Version; der Entwurf dazu ist dann überholt.
+        if not any(r.unreleased for r in releases):
+            ReleaseNote.objects.filter(version=UNRELEASED).delete()
     return created, changed
 
 

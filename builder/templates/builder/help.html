@@ -30,7 +30,7 @@
   <p class="muted">{% translate "Das Handbuch wurde nicht gefunden (docs/HANDBUCH.md)." %}</p>
   {% endif %}
 </div>
-<script>
+<script nonce="{{ request.csp_nonce }}">
   // Auf dem Handy ist das Inhaltsverzeichnis eingeklappt und klappt nach einem Klick wieder zu.
   (function () {
     var box = document.querySelector(".help-toc details");

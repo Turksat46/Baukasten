@@ -17,11 +17,14 @@ class BuilderConfig(AppConfig):
         from django.contrib.auth.signals import user_logged_in
         from django.db.models.signals import post_save
 
-        from . import accounts, audit
+        from . import accounts, audit, security  # noqa: F401  (security: Zählen fehlgeschlagener Anmeldungen)
 
         post_save.connect(accounts.on_user_saved, sender=get_user_model(), dispatch_uid="baukasten-standardgruppen")
         user_logged_in.connect(accounts.on_login, dispatch_uid="baukasten-standardgruppen-login")
         audit.connect()  # Änderungsprotokoll
+        from . import events
+
+        events.connect()  # ausgehende Ereignisse (Outbox, Webhooks, EventSinks)
 
         from . import platform
         from .models import PlatformSettings
@@ -43,6 +46,11 @@ class BuilderConfig(AppConfig):
         # Release Notes aus CHANGELOG.md: läuft beim Ausrollen im Migrations-Job mit.
         post_migrate.connect(release_notes.on_post_migrate, sender=self, dispatch_uid="baukasten-release-notes-sync")
         _register_checks()
+        _compile_translations()
+
+        from . import plugins
+
+        plugins.load()
 
         try:
             import extensions
@@ -53,6 +61,19 @@ class BuilderConfig(AppConfig):
                 importlib.import_module(f"extensions.{module.name}")
             except Exception:  # eine kaputte Erweiterung darf den Start nicht verhindern
                 log.exception("Erweiterung %s konnte nicht geladen werden", module.name)
+
+
+def _compile_translations():
+    """Fehlende oder veraltete .mo-Dateien erzeugen (sie sind Build-Ausgabe, nicht im Repository)."""
+    from .management.commands.uebersetzungen import compile_outdated
+
+    try:
+        compiled = compile_outdated()
+    except OSError as exc:  # z. B. schreibgeschütztes Dateisystem: das Image bringt sie mit
+        log.warning("Übersetzungen konnten nicht kompiliert werden: %s", exc)
+        return
+    if compiled:
+        log.info("Übersetzungen kompiliert: %s", ", ".join(compiled))
 
 
 def _register_checks():

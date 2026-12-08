@@ -13,3 +13,15 @@ builder/static/builder/brand/logo-hell.svg
 
 # Datenbankkopie der Werks-Apps (lokal, nicht ins Repo)
 beispiele/werk/datenbank/
+
+# Build-Ausgaben von Plugin-Paketen
+plugins/*/build/
+plugins/*/*.egg-info/
+# Übersetzungen: .mo ist Build-Ausgabe (python manage.py uebersetzungen kompilieren, passiert beim Start)
+builder/locale/*/LC_MESSAGES/*.mo
+# Testabdeckung (coverage)
+.coverage
+.coverage.*
+abdeckung/
+# Firmen-Zertifikate für das Image (siehe docker/ca/LIESMICH.txt)
+docker/ca/*.crt

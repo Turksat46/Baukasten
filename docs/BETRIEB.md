@@ -41,28 +41,36 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 | täglich, automatisch | Sicherung der Datenbank | Abschnitt 4; prüfen, dass sie wirklich entsteht |
 | monatlich | Image neu bauen, auch ohne Codeänderung | holt Sicherheitsupdates des Basis-Images `python:3.13-slim` |
 | vierteljährlich | Wiederherstellung üben | Abschnitt 4.3, Ergebnis kurz notieren |
+| monatlich | Rotation | Dependabot, Releases und Rechte-Review wechseln zwischen den beiden Zuständigen ([EINARBEITUNG.md](EINARBEITUNG.md)) |
+| halbjährlich | Urlaubstest | die Vertretung macht ein Release und eine Wiederherstellung allein; Lücken in EINARBEITUNG.md nachtragen |
 | vierteljährlich | Rechte prüfen | Wer ist Superuser, Designer, Automatisierer? `/admin/` → Gruppen; alte KI-Zugänge und API-Schlüssel löschen |
 | alle zwei Jahre | Django-Hauptversion | Django-LTS-Plan beachten (5.2 bis April 2028); Versionshinweise lesen, Tests, einspielen |
 
 ## 3. Neue Version einspielen
 
+Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier nur die Technik.
+
 1. Tests auf `main` sind grün (GitHub Actions).
 2. In `CHANGELOG.md` aus „## Unveröffentlicht“ die Version machen (`## 1.1.0 – JJJJ-MM-TT`,
    mit „**Kurz gesagt:** …“ und „### Für Nutzer“), darüber ein neues leeres „## Unveröffentlicht“
-   anlegen und `BAUKASTEN_VERSION` in `config/settings.py` gleich setzen. Ein Test prüft, dass
-   beides zusammenpasst (`python manage.py release_notes pruefen`). Tag setzen:
-   `git tag v1.1.0 && git push --tags`. Der Workflow „Release“ legt daraus das GitHub-Release
-   an. Die Release Notes unter `/ueber/` entstehen beim Migrieren (Schritt 4) von selbst und sind
+   anlegen und `BAUKASTEN_VERSION` in `config/settings.py` sowie die Image-Tags in `k8s/*.yaml`
+   gleich setzen. Ein Test prüft, dass CHANGELOG und Version zusammenpassen
+   (`python manage.py release_notes pruefen`). Tag setzen: `git tag v1.1.0 && git push origin v1.1.0`.
+   Die Release Notes unter `/ueber/` entstehen beim Migrieren (Schritt 4) von selbst und sind
    veröffentlicht, sobald die neue Version läuft; nichts mehr unter `/admin/` von Hand pflegen.
-3. Image bauen und hochladen: `docker build -t registry.example.com/baukasten:1.1.0 .`
-   und `docker push …`.
+3. Der Workflow „Release“ prüft Tag, Version, CHANGELOG und Image-Tags, baut das Image, legt es als
+   `ghcr.io/turksat46/baukasten:1.1.0` ab und erzeugt das GitHub-Release mit dem Image-Digest und
+   der Stückliste. Gebaut wird nur dort; Test und Produktion bekommen dasselbe Image. Mit eigener
+   Registry: das Image von dort spiegeln (`docker pull` / `docker tag` / `docker push`) und den
+   Namen in `k8s/*.yaml` ersetzen. Ist das Paket auf GitHub privat, braucht der Cluster einen
+   `imagePullSecret`.
 4. **Erst migrieren, dann ausrollen:**
    ```
    kubectl -n baukasten delete job baukasten-migrate --ignore-not-found
    kubectl -n baukasten apply -f k8s/migrate-job.yaml     (Image-Tag vorher anpassen)
    kubectl -n baukasten wait --for=condition=complete job/baukasten-migrate --timeout=300s
-   kubectl -n baukasten set image deploy/baukasten web=registry.example.com/baukasten:1.1.0
-   kubectl -n baukasten set image deploy/baukasten-worker worker=registry.example.com/baukasten:1.1.0
+   kubectl -n baukasten set image deploy/baukasten web=ghcr.io/turksat46/baukasten:1.1.0
+   kubectl -n baukasten set image deploy/baukasten-worker worker=ghcr.io/turksat46/baukasten:1.1.0
    kubectl -n baukasten rollout status deploy/baukasten
    ```
 5. Prüfen: Startseite lädt, `/metrics` zeigt die neue Version und `baukasten_worker_up 1`.
@@ -182,6 +190,7 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | `baukasten_automation_waiting_requests` | angeforderte Starts, die seit über 60 s warten |
 | `baukasten_automation_continuous_failing` | Dauerläufer, die nach Fehlern auf den Neustart warten |
 | `baukasten_script_runs_failed_24h{kind}` | fehlgeschlagene Skriptläufe der letzten 24 Stunden |
+| `baukasten_connection_up{name}` | Verbindung unter /admin/ zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1) |
 | `baukasten_datasource_sync_failed` | Abfragen, deren letzter Abgleich fehlschlug |
 | `baukasten_apps{kind}`, `baukasten_records` | Umfang |
 

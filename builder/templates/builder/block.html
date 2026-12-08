@@ -11,6 +11,9 @@
 {% elif error %}
   <div class="block-error">{{ error }}</div>
 
+{% elif block_template %}
+  {% include block_template %}
+
 {% elif type == "heading" %}
   <div class="heading-block heading-{{ p.level }}">
     {% if p.level == "1" %}<h1 data-slot="text">{{ p.text }}</h1>{% elif p.level == "3" %}<h3 data-slot="text">{{ p.text }}</h3>{% else %}<h2 data-slot="text">{{ p.text }}</h2>{% endif %}
@@ -236,7 +239,9 @@
           {% if lower_y is not None %}<line x1="0" y1="{{ lower_y }}" x2="{{ width }}" y2="{{ lower_y }}" class="line-threshold"/>{% endif %}
           {% if area %}<polygon points="{{ area }}" class="line-area"/>{% endif %}
           {% if line %}<polyline points="{{ line }}" class="line-path"/>{% endif %}
-          {% for a in anomalies %}<circle cx="{{ a.cx }}" cy="{{ a.cy }}" r="4.5" class="line-anomaly"><title>{% translate "Anomalie" %}: {{ a.value }}</title></circle>{% endfor %}
+          {# Punkte als Linie der Länge 0 mit runden Enden: Die Strichbreite skaliert nicht mit (non-scaling-stroke),
+             so bleiben sie rund, obwohl das Diagramm in die Breite gestreckt wird (preserveAspectRatio="none"). #}
+          {% for a in anomalies %}<path d="M{{ a.cx }} {{ a.cy }}h0" class="line-anomaly"><title>{% translate "Anomalie" %}: {{ a.value }}</title></path>{% endfor %}
         </svg>
         <div class="line-hits">{% for e in entries %}<span title="{{ e.title }}"></span>{% endfor %}</div>
         {% if empty %}<p class="line-empty muted small">{% translate "Im gewählten Zeitraum gibt es noch keine Werte." %}</p>{% endif %}
@@ -358,12 +363,6 @@
     {% endif %}
   </section>
 
-{% elif type == "details" %}
-  <details class="card details-block"{% if p.open %} open{% endif %}>
-    <summary data-slot="title">{{ p.title }}</summary>
-    <p class="text-block" data-slot="text">{{ p.text|linebreaksbr }}</p>
-  </details>
-
 {% elif type == "filter" %}
   {% include "builder/blocks/filter.html" %}
 
@@ -420,6 +419,17 @@
 
 {% elif type == "spec_chart" %}
   {% include "builder/blocks/spec_chart.html" %}
+
+{% elif type == "embed" %}
+  <section class="card embed-card">
+    {% if p.title %}<h3 data-slot="title">{{ p.title }}</h3>{% endif %}
+    {% if embed_html %}{{ embed_html }}{% else %}
+      <iframe src="{{ embed_src }}" title="{{ p.title|default:p.url }}" class="embed-frame" style="height: {{ height }}px"
+              loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="muted small"><a href="{{ embed_src }}" target="_blank" rel="noopener">{% translate "In neuem Fenster öffnen" %}</a></p>
+    {% endif %}
+  </section>
 
 {% elif type == "csv_import" %}
   <section class="card">

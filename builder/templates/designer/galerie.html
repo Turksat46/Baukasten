@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load i18n baukasten %}
+{% block title %}{% translate "Baustein-Galerie" %} – {% translate "Designer" %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / <a href="{% url 'designer_blocks' %}">{% translate "Eigene Bausteine" %}</a> / {% translate "Galerie" %}</p>
+<div class="page-head">
+  <div>
+    <h1>{% translate "Baustein-Galerie" %}</h1>
+    <p class="subtitle">{% translate "Jeder Baustein mit Beispieldaten. Die Daten sind nur für diese Ansicht erzeugt und werden nicht gespeichert." %}</p>
+  </div>
+</div>
+<nav class="tabs" aria-label="{% translate 'Gruppen' %}">
+  {% for group in groups %}<a href="#gruppe-{{ group.key|slugify }}">{{ group.label }} ({{ group.blocks|length }})</a> {% endfor %}
+</nav>
+{% for group in groups %}
+  <h2 id="gruppe-{{ group.key|slugify }}">{{ group.label }}</h2>
+  <div class="grid">
+    {% for b in group.blocks %}
+      <div class="col col-6" data-block="galerie-{{ b.key }}">
+        <p class="muted small"><span aria-hidden="true">{{ b.icon }}</span> <strong>{{ b.label }}</strong> · <code>{{ b.key }}</code>{% if b.folder %} · {% translate "eigener Ordner" %}{% endif %}<br>
+          {{ b.hint }}{% if b.settings %}<br>{% translate "Einstellungen" %}: {% for s in b.settings %}<code>{{ s }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+        {% if b.error %}
+          <div class="notice notice-danger" role="alert">{{ b.error }}</div>
+        {% else %}
+          {{ b.html }}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script src="{% asset 'builder/inputs.js' %}" defer></script>
+<script src="{% asset 'builder/dnd.js' %}" defer></script>
+<script src="{% asset 'builder/planning.js' %}" defer></script>
+<script src="{% asset 'builder/widgets.js' %}" defer></script>
+{% endblock %}

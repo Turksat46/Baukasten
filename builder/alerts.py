@@ -1,7 +1,8 @@
-"""Alarmierung bei Fehlern im Hintergrunddienst (Teams, E-Mail oder API-Call).
+"""Alarmierung bei Fehlern im Hintergrunddienst (Teams, E-Mail, API-Call oder ein Plugin-Kanal).
 
+Die Kanäle selbst sind Plugins (builder/sdk/builtin.py, weitere über builder.sdk.NotificationChannel).
 Konfigurierbar ohne Neustart über PlatformSettings (/admin/) oder über die Umgebung:
-  ALERT_CHANNEL=off | teams | email | api
+  ALERT_CHANNEL=off | teams | email | api | <Kanal eines Plugins>
   ALERT_TARGET=<Teams-Webhook-URL, E-Mail-Adresse oder API-Endpunkt>
   ALERT_AUTH_HEADER=<optionaler Authorization-Header für API-Call>
   ALERT_REPEAT_MINUTES=<derselbe Fehler höchstens einmal in dieser Zeit, Standard 60, 0 = immer>
@@ -9,12 +10,9 @@ Konfigurierbar ohne Neustart über PlatformSettings (/admin/) oder über die Umg
 import hashlib
 import logging
 
-import requests
 from django.conf import settings
 from django.core.cache import cache
-from django.core.mail import send_mail
 from django.utils import timezone
-from django.utils.translation import gettext as _
 
 from . import platform
 
@@ -43,61 +41,18 @@ def notify_failure(source, title, details, app=None):
         digest = hashlib.sha256(f"{source}|{title}|{app_slug}".encode()).hexdigest()[:32]
         if not cache.add(f"baukasten-alarm-{digest}", 1, timeout=repeat * 60):
             return False
-    full_title = f"[{app_name}] {title}" if app_name else title
+    from . import plugins
+    from .sdk import Alert
 
+    handler = plugins.CHANNELS.get(channel)
+    if handler is None:
+        log.warning("Alarmierung: Kanal „%s“ ist unbekannt (Plugin nicht geladen?)", channel)
+        return False
+    alert = Alert(source=source, title=title, details=str(details or ""), app_slug=app_slug, app_name=app_name,
+                  timestamp=timezone.localtime().strftime("%Y-%m-%d %H:%M:%S"))
     try:
-        if channel == "teams":
-            payload = {
-                "@type": "MessageCard",
-                "@context": "http://schema.org/extensions",
-                "themeColor": "D9480F",
-                "summary": full_title,
-                "title": _("Baukasten-Alarm: %(title)s") % {"title": full_title},
-                "sections": [
-                    {
-                        "facts": [
-                            {"name": _("Quelle"), "value": source},
-                            *([{"name": _("App"), "value": f"{app_name} ({app_slug})"}] if app_slug else []),
-                            {"name": _("Zeitpunkt"), "value": timezone.localtime().strftime("%Y-%m-%d %H:%M:%S")},
-                        ],
-                        "text": str(details or "")[:4000],
-                    }
-                ],
-            }
-            resp = requests.post(target, json=payload, timeout=5)
-            resp.raise_for_status()
-            return True
-
-        if channel == "email":
-            recipients = [addr.strip() for addr in target.replace(";", ",").split(",") if addr.strip()]
-            if not recipients:
-                return False
-            body = (
-                f"{full_title}\n"
-                f"Quelle: {source}\n"
-                f"Zeitpunkt: {timezone.localtime().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-                f"{str(details or '')[:10000]}"
-            )
-            from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "baukasten@localhost")
-            send_mail(f"[Baukasten] {full_title}", body, from_email, recipients, fail_silently=False)
-            return True
-
-        if channel == "api":
-            headers = {"Content-Type": "application/json"}
-            if auth_header:
-                headers["Authorization"] = auth_header
-            payload = {
-                "event": "baukasten.failure",
-                "source": source,
-                "app": app_slug or None,
-                "app_name": app_name or None,
-                "title": title,
-                "details": str(details or "")[:10000],
-                "timestamp": timezone.now().isoformat(),
-            }
-            resp = requests.post(target, json=payload, headers=headers, timeout=5)
-            resp.raise_for_status()
-            return True
+        handler.send(alert, target, auth_header)
+        return True
     except Exception as exc:  # noqa: BLE001
         log.warning("Alarmierung (%s -> %s) fehlgeschlagen: %s", channel, target, exc)
     return False

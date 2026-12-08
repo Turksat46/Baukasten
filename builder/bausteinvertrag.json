@@ -92,6 +92,12 @@
   "label",
   "where"
  ],
+ "embed": [
+  "height",
+  "provider",
+  "title",
+  "url"
+ ],
  "export": [
   "entity",
   "label"

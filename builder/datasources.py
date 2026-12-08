@@ -46,6 +46,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from .sdk import DataSourceDriver
+
 LIVE_LIMIT = 2000
 SYNC_LIMIT = 50000
 STALE_SECONDS = 24 * 3600   # so lange bleibt der letzte Stand als Ersatz bei Fehlern
@@ -113,14 +115,37 @@ def slot(source, hold_seconds, wait=None):
             cache.delete(key)
 
 
-def sources():
-    """Eingerichtete Quellen: Name -> Adresse (ohne Zugangsdaten nach außen geben!)."""
-    return dict(getattr(settings, "BAUKASTEN_DATASOURCES", {}))
+def sources(app=None, all_apps=False):
+    """Eingerichtete Quellen: Name -> Adresse (ohne Zugangsdaten nach außen geben!).
+
+    Aus der Umgebung (DATASOURCE_<NAME>, für alle Apps) und aus Verbindungen unter /admin/
+    (builder/connections.py), dort ggf. nur für ausgewählte Apps. all_apps=True: alle, z. B. für
+    den Betrieb."""
+    result = dict(getattr(settings, "BAUKASTEN_DATASOURCES", {}))
+    from . import connections
+
+    try:
+        for conn in connections.datasource_connections():
+            if conn.name in result or not (all_apps or connections.allowed(conn, app)):
+                continue
+            try:
+                result[conn.name] = connections.url_of(conn)
+            except connections.ConnectionError:
+                result[conn.name] = f"{conn.type}://"  # unvollständig: Abfragen melden den Fehler
+    except Exception:  # noqa: BLE001 - z. B. Tabelle vor der ersten Migration
+        pass
+    return result
 
 
-def describe_sources():
-    return [{"name": name, "kind": KINDS.get(urlparse(url).scheme, urlparse(url).scheme)}
-            for name, url in sorted(sources().items())]
+def describe_sources(app=None, all_apps=False):
+    from . import plugins
+
+    def kind(url):
+        scheme = urlparse(url).scheme
+        driver = plugins.DRIVERS.get(scheme)
+        return str(driver.label) if driver else KINDS.get(scheme, scheme)
+
+    return [{"name": name, "kind": kind(url)} for name, url in sorted(sources(app, all_apps).items())]
 
 
 # ---------- SQL prüfen und Parameter umsetzen ----------
@@ -248,11 +273,25 @@ def convert_params(sql, params, paramstyle):
 # ---------- Verbindungen ----------
 
 def _connect(url, timeout):
-    """Öffnet eine Verbindung mit Zeitlimit timeout (Sekunden). Gibt (Verbindung, paramstyle) zurück."""
-    parsed = urlparse(url)
-    scheme = parsed.scheme
-    query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
-    if scheme == "sqlite":
+    """Öffnet eine Verbindung mit Zeitlimit timeout (Sekunden). Gibt (Verbindung, paramstyle) zurück.
+
+    Welcher Treiber, bestimmt die Art der Adresse (sqlite://, postgresql://, databricks:// …);
+    Treiber sind Plugins (builder.sdk.DataSourceDriver, eingebaute unten)."""
+    from . import plugins
+
+    scheme = urlparse(url).scheme
+    driver = plugins.DRIVERS.get(scheme)
+    if driver is None:
+        raise QueryError(_("Unbekannte Art von Datenquelle: %(kind)s") % {"kind": scheme})
+    return driver.connect(url, timeout), driver.paramstyle
+
+
+class SqliteDriver(DataSourceDriver):
+    schemes = ("sqlite",)
+    label = "SQLite"
+    paramstyle = "qmark"
+
+    def connect(self, url, timeout):
         from pathlib import Path
 
         path = unquote(url.split("sqlite:///", 1)[1]) if "sqlite:///" in url else ""
@@ -266,15 +305,33 @@ def _connect(url, timeout):
         conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
         deadline = time.monotonic() + timeout
         conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10000)
-        return conn, "qmark"
-    if scheme in ("postgresql", "postgres"):
+        return conn
+
+    def hosts(self, url):
+        return []
+
+
+class PostgresDriver(DataSourceDriver):
+    schemes = ("postgresql", "postgres")
+    label = "PostgreSQL"
+    paramstyle = "pyformat"
+
+    def connect(self, url, timeout):
         import psycopg
 
         conn = psycopg.connect(url.replace("postgres://", "postgresql://", 1), connect_timeout=10,
                                options=f"-c statement_timeout={int(timeout * 1000)}")
         conn.read_only = True
-        return conn, "pyformat"
-    if scheme == "mysql":
+        return conn
+
+
+class MysqlDriver(DataSourceDriver):
+    schemes = ("mysql",)
+    label = "MySQL"
+    paramstyle = "pyformat"
+
+    def connect(self, url, timeout):
+        parsed = urlparse(url)
         try:
             import pymysql
         except ImportError as exc:
@@ -284,8 +341,17 @@ def _connect(url, timeout):
                                connect_timeout=10, read_timeout=timeout)
         with conn.cursor() as cur:
             cur.execute("SET SESSION TRANSACTION READ ONLY")
-        return conn, "pyformat"
-    if scheme == "mssql":
+        return conn
+
+
+class MssqlDriver(DataSourceDriver):
+    schemes = ("mssql",)
+    label = "SQL Server"
+    paramstyle = "qmark"
+
+    def connect(self, url, timeout):
+        parsed = urlparse(url)
+        query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
         try:
             import pyodbc
         except ImportError as exc:
@@ -297,13 +363,22 @@ def _connect(url, timeout):
             f"Encrypt={query.get('encrypt', 'yes')};TrustServerCertificate={query.get('trust', 'no')};"
             "ApplicationIntent=ReadOnly", timeout=10)
         conn.timeout = int(timeout)
-        return conn, "qmark"
-    if scheme == "databricks":
+        return conn
+
+
+class DatabricksDriver(DataSourceDriver):
+    schemes = ("databricks",)
+    label = "Databricks"
+    paramstyle = "named"
+
+    def connect(self, url, timeout):
+        parsed = urlparse(url)
+        query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
         try:
             from databricks import sql as databricks_sql
         except ImportError as exc:
             raise QueryError(_("Für Databricks fehlt das Paket „databricks-sql-connector“.")) from exc
-        conn = databricks_sql.connect(
+        return databricks_sql.connect(
             server_hostname=parsed.hostname, http_path=parsed.path,
             access_token=unquote(parsed.password or ""),
             catalog=query.get("catalog") or None, schema=query.get("schema") or None,
@@ -313,8 +388,9 @@ def _connect(url, timeout):
             _socket_timeout=int(min(timeout, float(query.get("timeout", timeout)))),
             _retry_stop_after_attempts_duration=float(min(timeout, float(query.get("timeout", timeout)))),
         )
-        return conn, "named"
-    raise QueryError(_("Unbekannte Art von Datenquelle: %(kind)s") % {"kind": scheme})
+
+
+BUILTIN_DRIVERS = [SqliteDriver(), PostgresDriver(), MysqlDriver(), MssqlDriver(), DatabricksDriver()]
 
 
 def _value(value):
@@ -340,13 +416,15 @@ def _clean_message(exc, url):
     return message
 
 
-def run(source, sql, params=None, limit=LIVE_LIMIT, timeout=None, wait=None):
+def run(source, sql, params=None, limit=LIVE_LIMIT, timeout=None, wait=None, app=None):
     """Führt eine lesende Abfrage aus. Gibt {"columns", "rows", "truncated"} zurück.
+
+    app: Quellen, die nur für bestimmte Apps freigegeben sind, gibt es nur für diese App.
 
     timeout: Sekunden, Standard QUERY_TIMEOUT. Belegt für die Dauer einen Platz der Datenquelle.
     wait: so lange auf einen freien Platz warten (Standard QUERY_WAIT); 0 = sofort QueryBusy.
     """
-    url = sources().get(str(source))
+    url = sources(app, all_apps=app is None).get(str(source))
     if not url:
         raise QueryError(_("Die Datenquelle „%(name)s“ ist nicht eingerichtet.") % {"name": source})
     check_read_only(sql)
@@ -407,6 +485,8 @@ def run_saved(query, params=None, wait=None):
     wait=0 für Aufrufer, die selbst später nachfragen (nachladende Bausteine): dann blockiert
     kein Thread, sondern es kommt sofort QueryBusy.
     """
+    if query.source not in sources(query.app):
+        raise QueryError(_("Die Datenquelle „%(name)s“ ist für diese App nicht eingerichtet.") % {"name": query.source})
     key = query_cache_key(query, params)
     fresh_seconds = int(query.cache_seconds or 0)
     if fresh_seconds:
@@ -433,7 +513,7 @@ def run_saved(query, params=None, wait=None):
         raise QueryBusy(_("Die Abfrage „%(name)s“ wird gerade geladen. Bitte gleich noch einmal versuchen.")
                         % {"name": query.name})
     try:
-        result = run(query.source, query.sql, params, timeout=timeout, wait=wait)
+        result = run(query.source, query.sql, params, timeout=timeout, wait=wait, app=query.app)
     except QueryError:
         if last is not None:
             return dict(last, stale=True)
@@ -477,7 +557,7 @@ def sync(query):
     """Spiegelt das Ergebnis in eine Tabelle der App. Gibt die Anzahl der Zeilen zurück."""
     from .models import Entity, Field
 
-    result = run(query.source, query.sql, limit=SYNC_LIMIT, timeout=sync_timeout())
+    result = run(query.source, query.sql, limit=SYNC_LIMIT, timeout=sync_timeout(), app=query.app)
     if result["truncated"]:
         raise QueryError(_("Die Abfrage liefert mehr als %(limit)s Zeilen. Bitte im SQL eingrenzen.")
                          % {"limit": SYNC_LIMIT})

@@ -181,6 +181,11 @@ def secret(name):
     return _call("secret", name=str(name))
 
 
+def plugin(name, *args, **kwargs):
+    """Funktion eines Plugins (builder.sdk.ScriptFunction), ausgeführt im Baukasten, nicht im Skript."""
+    return _call("plugin.call", name=str(name), args=list(args), kwargs=dict(kwargs))
+
+
 class _Printer:
     def __init__(self, _getattr_=None):
         pass
@@ -227,8 +232,11 @@ def _globals(context):
     builtins = dict(safe_builtins)
     builtins.update(limited_builtins)
     builtins.update(utility_builtins)
+    # RestrictedPython 9 nimmt bytes, sorted, tuple und zip aus safe_builtins, weil sie ihr Argument
+    # an _getiter_ vorbei durchlaufen. Hier ist _getiter_ ohnehin nur ein Durchreichen; die Grenze ist
+    # der eigene Prozess ohne Zugangsdaten (ADR 0002). Deshalb bleiben sie für Skripte verfügbar.
     for name in ("sorted", "min", "max", "sum", "any", "all", "enumerate", "zip", "map", "filter",
-                 "list", "dict", "tuple", "reversed", "round", "abs", "isinstance", "len", "range"):
+                 "list", "dict", "tuple", "bytes", "reversed", "round", "abs", "isinstance", "len", "range"):
         builtins[name] = __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
     builtins["__import__"] = _import
     app = context.get("app") or {}
@@ -247,6 +255,7 @@ def _globals(context):
         "_print_": _Printer,
         "app": App(app.get("name", ""), app.get("slug", ""), app.get("translations")),
         "ui": UI(),
+        "plugin": plugin,
         "http": Http(),
         "db": Db(),
         "message": message,
@@ -324,6 +333,7 @@ def _full_globals(context):
         "message": message,
         "token": token,
         "secret": secret,
+        "plugin": plugin,
         "event": context.get("event") or {},
         "params": context.get("params") or {},
         "ScriptError": ScriptError,
@@ -358,7 +368,7 @@ def main_full(context):
         _finish(ok=False, error=f"SyntaxError: {exc.msg}", line=exc.lineno)
         return
     try:
-        exec(code, glob)
+        exec(code, glob)  # Automatisierung: echtes Python im Worker (ADR 0004)  # nosec B102
     except Stopped:
         sys.stdout.flush()
         _finish(ok=False, stopped=True, error="Gestoppt.")
@@ -402,7 +412,7 @@ def main():
         return
     glob = _globals(context)
     try:
-        exec(code, glob)
+        exec(code, glob)  # mit RestrictedPython übersetzt (ADR 0002)  # nosec B102
     except ScriptError as exc:
         _finish(ok=False, error=str(exc), line=_line_of(exc), record=glob.get("record"))
         return

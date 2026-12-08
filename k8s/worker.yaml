@@ -36,15 +36,23 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: worker
-          image: registry.example.com/baukasten:1.0.0
+          image: ghcr.io/turksat46/baukasten:1.0.0
           command: ["python", "manage.py", "hintergrund", "--dauerhaft"]
           envFrom:
             - configMapRef:
                 name: baukasten-config
             - secretRef:
                 name: baukasten-secret
+            # Geheimnisse für Verbindungen unter /admin/ ({secret:NAME} → CONNECTION_SECRET_NAME)
+            - secretRef:
+                name: baukasten-verbindungen
+                optional: true
             - secretRef:
                 name: baukasten-skript-geheimnisse
                 optional: true
@@ -63,5 +71,14 @@ spec:
               memory: 4Gi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # Schreibbar ist nur /tmp (Skripte, Lebenszeichen des Workers, temporäre Dateien).
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi

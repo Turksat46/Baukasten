@@ -4,13 +4,12 @@ import json
 from pathlib import Path
 
 from django.contrib.auth.models import Group, User
-from django.test import TestCase
 from django.urls import reverse
 
 from .. import hooks
 from ..blocks import clean_layout, make_block
 from ..models import App, Entity, Field, Record
-from .base import BUILDER_DIR, Base
+from .base import BUILDER_DIR, Base, TestCase
 
 
 class DesignerTests(Base):

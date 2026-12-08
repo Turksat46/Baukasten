@@ -22,6 +22,7 @@
 
   // Symbole der Bausteine (Linienzeichnungen, 24er Raster)
   var ICONS = {
+    embed: "M4 5h16v14H4zM4 9h16M8 13l3 3-3 3M13 19h3",
     heading: "M5 6v12M12 6v12M5 12h7M16 11l3-2v9",
     text: "M5 7h14M5 12h14M5 17h9",
     notice: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.4v.2",
@@ -46,7 +47,6 @@
     assign: "M7 8a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM3 13c.8-2 2.3-3 4-3s3.2 1 4 3M13 6h8v14h-8zM13 11h8M13 16h8",
     weekplan: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h2M14 13h2M8 17h2M14 17h2",
     kanban: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z",
-    details: "M4 5h16v5H4zM9 7.5l1.5 1 1.5-1M4 13h16M4 17h11",
     filter: "M4 5h16l-6 7v6l-4 2v-8z",
     calendar: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z",
     checklist: "M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 7h8M12 13h8M12 19h8",
@@ -85,13 +85,17 @@
     return node;
   }
 
+  // Symbole von Bausteinen aus builder/bausteine/<name>/ (register(..., svg=...))
+  var BLOCK_SVGS = {};
+  (cfg.blocks || []).forEach(function (b) { if (b.svg) BLOCK_SVGS[b.key] = b.svg; });
+
   function icon(typeKey) {
     var svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("class", "bicon");
     svg.setAttribute("aria-hidden", "true");
     var path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", ICONS[typeKey] || ICONS.custom);
+    path.setAttribute("d", ICONS[typeKey] || BLOCK_SVGS[typeKey] || ICONS.custom);
     svg.appendChild(path);
     return svg;
   }
@@ -531,6 +535,163 @@
     return row;
   }
 
+  // ---------- Diagramm-Assistent (Spec-Chart) ----------
+  // Klickt die Vega-Lite-Beschreibung zusammen: Diagrammart, X, Berechnung, Y, Sortierung.
+  // Er ändert nur diese Teile der Beschreibung; was jemand von Hand ergänzt hat, bleibt erhalten.
+  var MARKS = [
+    ["bar", gettext("Balken"), "M4 4v16M4 7h12M4 12h8M4 17h14"],
+    ["line", gettext("Linie"), "M4 19h16M5 15l4-5 4 3 6-7"],
+    ["area", gettext("Fläche"), "M4 19h16M5 15l4-5 4 3 6-7v13H5z"],
+    ["point", gettext("Punkte"), "M6 16h.01M10 10h.01M14 13h.01M18 6h.01"],
+  ];
+  var AGGREGATES = [
+    ["count", gettext("Anzahl")], ["sum", gettext("Summe")], ["mean", gettext("Durchschnitt")],
+    ["median", gettext("Median")], ["min", gettext("Minimum")], ["max", gettext("Maximum")],
+  ];
+  var SORTS = [
+    ["ascending", gettext("Nach X aufsteigend")], ["descending", gettext("Nach X absteigend")],
+    ["-y", gettext("Größter Wert zuerst")], ["y", gettext("Kleinster Wert zuerst")],
+    ["none", gettext("Wie in den Daten")],
+  ];
+  var NUMERIC = ["number", "decimal"];
+  var queryColumns = {};  // Abfrage → Spalten (oder "loading"/Fehlertext)
+
+  function parseSpec(text) {
+    try {
+      var spec = JSON.parse(text || "{}");
+      return spec && typeof spec === "object" && !Array.isArray(spec) ? spec : null;
+    } catch (e) { return null; }
+  }
+
+  function chartColumns(block) {
+    if (block.props.query) {
+      var slug = block.props.query;
+      var known = queryColumns[slug];
+      if (known === undefined) {
+        queryColumns[slug] = "loading";
+        var url = root.dataset.queryColumnsUrl.replace("__slug__", encodeURIComponent(slug));
+        fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.ok) queryColumns[slug] = data.columns;
+            else if (data.busy) { delete queryColumns[slug]; window.setTimeout(renderProps, 2000); return; }
+            else queryColumns[slug] = { error: data.error || gettext("Die Spalten der Abfrage lassen sich nicht laden.") };
+            if (find(selectedId) === block) renderProps();
+          })
+          .catch(function () {
+            queryColumns[slug] = { error: gettext("Die Spalten der Abfrage lassen sich nicht laden.") };
+            if (find(selectedId) === block) renderProps();
+          });
+        return "loading";
+      }
+      return known;
+    }
+    var ent = entity(block.props.entity);
+    return ent ? ent.fields : null;
+  }
+
+  function writeSpec(block, change) {
+    var spec = parseSpec(block.props.spec) || {};
+    var enc = spec.encoding && typeof spec.encoding === "object" ? spec.encoding : {};
+    var x = enc.x && typeof enc.x === "object" ? enc.x : {};
+    var y = enc.y && typeof enc.y === "object" ? enc.y : {};
+    if ("mark" in change) {
+      if (spec.mark && typeof spec.mark === "object") spec.mark.type = change.mark; else spec.mark = change.mark;
+    }
+    if ("x" in change) x.field = change.x;
+    if ("sort" in change) {
+      if (change.sort === "ascending") delete x.sort;
+      else x.sort = change.sort === "none" ? null : change.sort;
+    }
+    if ("aggregate" in change) y.aggregate = change.aggregate;
+    if ("y" in change) y.field = change.y;
+    if (y.aggregate === "count") delete y.field;
+    enc.x = x;
+    enc.y = y;
+    spec.encoding = enc;
+    block.props.spec = JSON.stringify(spec, null, 2);
+    var textarea = document.getElementById("prop-spec");
+    if (textarea) textarea.value = block.props.spec;
+    markDirty();
+  }
+
+  function chartAssistant(block) {
+    var box = el("fieldset", { class: "chart-assistant" }, el("legend", { text: gettext("Diagramm-Assistent") }));
+    var spec = parseSpec(block.props.spec);
+    if (!spec) {
+      box.appendChild(el("p", { class: "muted small", text: gettext("Die Beschreibung unten ist kein gültiges JSON. Eine Auswahl hier setzt sie neu auf.") }));
+      spec = {};
+    }
+    var enc = spec.encoding || {};
+    var x = enc.x || {};
+    var y = enc.y || {};
+    var mark = String((spec.mark && spec.mark.type) || spec.mark || "bar");
+    var aggregate = String(y.aggregate || (y.field ? "sum" : "count")).replace("average", "mean").replace("avg", "mean");
+    var sort = x.sort === null ? "none" : String(x.sort || "ascending");
+
+    // Diagrammart als Knopfleiste
+    var marks = el("div", { class: "chart-marks", role: "group", "aria-label": gettext("Diagrammart") });
+    MARKS.forEach(function (m) {
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("class", "bicon");
+      svg.setAttribute("aria-hidden", "true");
+      var path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", m[2]);
+      svg.appendChild(path);
+      var button = el("button", { type: "button", class: "chart-mark", "aria-pressed": String(mark === m[0]), "data-mark": m[0] },
+        svg, el("span", { text: m[1] }));
+      button.addEventListener("click", function () { writeSpec(block, { mark: m[0] }); renderProps(); });
+      marks.appendChild(button);
+    });
+    box.appendChild(marks);
+
+    var columns = chartColumns(block);
+    if (columns === null) {
+      box.appendChild(el("p", { class: "muted small", text: gettext("Wähle oben eine Tabelle oder eine Datenbank-Abfrage.") }));
+      return box;
+    }
+    if (columns === "loading") {
+      box.appendChild(el("p", { class: "muted small", role: "status", text: gettext("Spalten der Abfrage werden geladen …") }));
+      return box;
+    }
+    if (columns.error) {
+      box.appendChild(el("p", { class: "muted small", role: "alert", text: columns.error }));
+      return box;
+    }
+    var all = columns.map(function (c) { return [c.key, c.label]; });
+    var numeric = columns.filter(function (c) { return NUMERIC.indexOf(c.type) >= 0; }).map(function (c) { return [c.key, c.label]; });
+
+    function row(id, label, input) {
+      return el("div", { class: "prop" }, el("label", { for: id, text: label }), input);
+    }
+    function choice(id, options, current, onChange) {
+      var input = selectInput(options, current, id);
+      input.addEventListener("change", function () { onChange(input.value); renderProps(); });
+      return input;
+    }
+
+    box.appendChild(row("chart-x", gettext("X-Achse (Gruppen)"),
+      choice("chart-x", [["", gettext("– wählen –")]].concat(all), x.field || "", function (v) { writeSpec(block, { x: v }); })));
+    box.appendChild(row("chart-agg", gettext("Berechnung"),
+      choice("chart-agg", AGGREGATES, aggregate, function (v) {
+        var change = { aggregate: v };
+        // Für Summe & Co. gleich das erste Zahlenfeld vorschlagen
+        if (v !== "count" && !y.field && numeric.length) change.y = numeric[0][0];
+        writeSpec(block, change);
+      })));
+    if (aggregate !== "count") {
+      var yOptions = numeric.length ? numeric : all;
+      box.appendChild(row("chart-y", gettext("Wert (Y-Achse)"),
+        choice("chart-y", [["", gettext("– wählen –")]].concat(yOptions), y.field || "", function (v) { writeSpec(block, { y: v }); })));
+      if (!numeric.length) box.appendChild(el("p", { class: "muted small", text: gettext("Keine Zahlenspalte erkannt; es werden alle Spalten angeboten.") }));
+    }
+    box.appendChild(row("chart-sort", gettext("Reihenfolge"),
+      choice("chart-sort", SORTS, sort, function (v) { writeSpec(block, { sort: v }); })));
+    box.appendChild(el("p", { class: "muted small", text: gettext("Höchstens 24 Gruppen. Mit „Größter Wert zuerst“ sind das die 24 größten.") }));
+    return box;
+  }
+
   function actionButton(text, handler, extraClass) {
     var button = el("button", { type: "button", class: "btn btn-secondary btn-small" + (extraClass || ""), text: text });
     button.addEventListener("click", handler);
@@ -604,7 +765,18 @@
 
     type.fields.forEach(function (spec) {
       var row = propRow(block, spec);
-      if (row) propsEl.appendChild(row);
+      if (!row) return;
+      if (block.type === "spec_chart" && spec.key === "spec") {
+        propsEl.appendChild(chartAssistant(block));
+        // Die Beschreibung bleibt für Fortgeschrittene erreichbar; nach dem Tippen zeigt der
+        // Assistent den neuen Stand (beim Verlassen des Felds, damit der Cursor nicht springt).
+        var manual = el("details", { class: "chart-manual" }, el("summary", { text: gettext("Beschreibung von Hand bearbeiten (Vega-Lite)") }), row);
+        if (!parseSpec(block.props.spec)) manual.open = true;
+        row.querySelector("textarea").addEventListener("change", renderProps);
+        propsEl.appendChild(manual);
+        return;
+      }
+      propsEl.appendChild(row);
     });
 
     propsEl.appendChild(el("div", { class: "prop-actions" },

@@ -10,7 +10,7 @@ from django.utils.translation import gettext, gettext_lazy as _
 from . import app_i18n, datasources
 from .blocks import (ENTITY, LAZY_WITH_QUERY, _entity, _format_number, decimals_for, display_value, filter_param,
                      filtered, register)
-from .models import DataQuery, Field, record_label, record_labels
+from .models import DataQuery, Field
 from .page_path import page_path
 
 FIELD = {"type": "field"}
@@ -79,11 +79,8 @@ def _load_source_rows(request, app, props, max_rows=1000):
     entity = _entity(app, props.get("entity"))
     if not entity:
         return None, None, {}, None
-    fields = list(entity.fields.all())
-    labels = {f.key: app_i18n.t(f.label) for f in fields}
-    name_key = fields[0].key if fields else None
-    rows = [{"_pk": r.pk, "data": r.data, "label": record_label(r, name_key)}
-            for r in filtered(request, entity).select_related("entity")[:max_rows]]
+    labels = {f.key: app_i18n.t(f.label) for f in entity.fields.all()}
+    rows = [{"_pk": r.pk, "data": r.data, "label": str(r)} for r in filtered(request, entity)[:max_rows]]
     return rows, entity, labels, None
 
 
@@ -317,39 +314,46 @@ def prep_heatmap(request, app, block):
         return {"error": err}
     if rows is None:
         return {"error": gettext("Für diese Heatmap ist keine Tabelle ausgewählt.")}
-    mode = props.get("mode") or "correlation"
+    if (props.get("mode") or "correlation") == "correlation":
+        return _heatmap_correlation(rows, entity, labels)
+    return _heatmap_crosstab(request, props, rows, entity, labels)
 
-    if mode == "correlation":
-        if entity is not None:
-            num_keys = [(f.key, app_i18n.t(f.label)) for f in _num_fields(entity)[:10]]
-        else:
-            num_keys = []
-            for k, lbl in labels.items():
-                if any(_to_float(r["data"].get(k)) is not None for r in rows[:20]):
-                    num_keys.append((k, lbl))
-            num_keys = num_keys[:10]
-        if len(num_keys) < 2:
-            return {"error": gettext("Für eine Korrelationsmatrix braucht die Tabelle mindestens zwei Zahlenfelder.")}
-        col_labels = [lbl for _, lbl in num_keys]
-        matrix_rows = []
-        for k1, l1 in num_keys:
-            cells = []
-            for k2, l2 in num_keys:
-                if k1 == k2:
-                    r_val = 1.0
-                else:
-                    pairs = [(_to_float(r["data"].get(k1)), _to_float(r["data"].get(k2))) for r in rows]
-                    valid = [(x, y) for x, y in pairs if x is not None and y is not None]
-                    r_val = _pearson([x for x, _ in valid], [y for _, y in valid])[0] if len(valid) >= 2 else 0.0
-                    r_val = r_val or 0.0
-                cells.append({
-                    "value": _format_number(round(r_val, 2)),
-                    "css": _heat_class(r_val, negative=r_val < 0),
-                    "title": f"{l1} × {l2}: r = {_format_number(round(r_val, 3))}",
-                })
-            matrix_rows.append({"label": l1, "cells": cells})
-        return {"mode": "correlation", "columns": col_labels, "rows": matrix_rows, "empty": not rows}
 
+def _heatmap_correlation(rows, entity, labels):
+    """Korrelationsmatrix der (bis zu zehn) Zahlenfelder."""
+    if entity is not None:
+        num_keys = [(f.key, app_i18n.t(f.label)) for f in _num_fields(entity)[:10]]
+    else:
+        num_keys = []
+        for k, lbl in labels.items():
+            if any(_to_float(r["data"].get(k)) is not None for r in rows[:20]):
+                num_keys.append((k, lbl))
+        num_keys = num_keys[:10]
+    if len(num_keys) < 2:
+        return {"error": gettext("Für eine Korrelationsmatrix braucht die Tabelle mindestens zwei Zahlenfelder.")}
+    col_labels = [lbl for _, lbl in num_keys]
+    matrix_rows = []
+    for k1, l1 in num_keys:
+        cells = []
+        for k2, l2 in num_keys:
+            if k1 == k2:
+                r_val = 1.0
+            else:
+                pairs = [(_to_float(r["data"].get(k1)), _to_float(r["data"].get(k2))) for r in rows]
+                valid = [(x, y) for x, y in pairs if x is not None and y is not None]
+                r_val = _pearson([x for x, _ in valid], [y for _, y in valid])[0] if len(valid) >= 2 else 0.0
+                r_val = r_val or 0.0
+            cells.append({
+                "value": _format_number(round(r_val, 2)),
+                "css": _heat_class(r_val, negative=r_val < 0),
+                "title": f"{l1} × {l2}: r = {_format_number(round(r_val, 3))}",
+            })
+        matrix_rows.append({"label": l1, "cells": cells})
+    return {"mode": "correlation", "columns": col_labels, "rows": matrix_rows, "empty": not rows}
+
+
+def _heatmap_crosstab(request, props, rows, entity, labels):
+    """Kreuztabelle: Anzahl, Summe oder Durchschnitt je Zeilen- und Spaltenwert."""
     row_key, _ = _resolve_field_key(entity, labels, props.get("row_field"))
     col_key, _ = _resolve_field_key(entity, labels, props.get("col_field"))
     if not row_key or not col_key:
@@ -514,6 +518,28 @@ SPEC_AGGREGATES = {
 }
 
 
+SPEC_MAX_GROUPS = 24
+# Sortierung wie bei Vega-Lite (encoding.x.sort); ohne Angabe aufsteigend nach X.
+SPEC_SORTS = ("ascending", "descending", "-y", "y", None)
+
+
+def _spec_sort(series, raw_x, how):
+    """series: [(Beschriftung, Wert)]. Zahlen und Daten nach ihrem Wert, sonst nach Text."""
+    if how not in SPEC_SORTS:
+        how = "ascending"
+    if how is None:  # wie in den Daten
+        return series
+    if how in ("-y", "y"):
+        return sorted(series, key=lambda kv: kv[1], reverse=how == "-y")
+
+    def x_key(kv):
+        raw = raw_x.get(kv[0])
+        number = _to_float(raw)
+        return (0, number, "") if number is not None else (1, 0.0, str(raw if raw is not None else kv[0]).lower())
+
+    return sorted(series, key=x_key, reverse=how == "descending")
+
+
 def prep_spec_chart(request, app, block):
     props = block["props"]
     try:
@@ -564,14 +590,15 @@ def prep_spec_chart(request, app, block):
         buckets.setdefault(xv, []).append(yv)
         raw_x.setdefault(xv, row.get(x_key))
 
-    series = [(k, SPEC_AGGREGATES[agg](vals)) for k, vals in list(buckets.items())[:24]]
+    series = [(k, SPEC_AGGREGATES[agg](vals)) for k, vals in buckets.items()]
+    series = _spec_sort(series, raw_x, x_enc.get("sort", "ascending"))[:SPEC_MAX_GROUPS]
     # Aus einer Tabelle: Werte wie in Listen zeigen (Ja/Nein statt True/False, Name statt Nummer).
     x_field = entity.fields.filter(key=x_key).first() if entity is not None else None
     if x_field is not None:
         refs = {}
         if x_field.type == Field.REFERENCE and x_field.reference:
-            refs = record_labels(x_field.reference.records.filter(
-                pk__in=[v for v in raw_x.values() if isinstance(v, int)]))
+            refs = {r.pk: str(r) for r in x_field.reference.records.prefetch_related("entity__fields").filter(
+                pk__in=[v for v in raw_x.values() if isinstance(v, int)])}
         series = [(display_value(x_field, raw_x.get(k), refs) or k, v) for k, v in series]
 
     if not series:
@@ -586,7 +613,8 @@ def prep_spec_chart(request, app, block):
     area = f"{pts[0][0]},{height} {line} {pts[-1][0]},{height}" if pts else ""
     items = [
         {
-            "label": k, "value": _format_number(round(v, 2) if isinstance(v, float) else v),
+            # Ganze Summen und Anzahlen ohne „,00“ zeigen, Mittelwerte mit zwei Stellen.
+            "label": k, "value": _format_number(int(v) if float(v).is_integer() else round(v, 2)),
             "percent": round(max(0.0, v) / top * 100),
             "cx": f"{pts[i][0]}", "cy": f"{pts[i][1]}",
         }

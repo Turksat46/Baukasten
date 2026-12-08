@@ -5124,7 +5124,7 @@ msgstr "Row field"
 
 #: builder/widgets.py
 msgid "Zeitstrahl"
-msgstr "Timeline"
+msgstr "Gantt chart"
 
 #: builder/templates/builder/blocks/detail.html builder/templates/builder/blocks/stepper.html
 msgid "Wähle einen Eintrag über ?%(param)s=… aus."
@@ -6415,3 +6415,311 @@ msgstr "No matching entries."
 #: builder/templates/designer/data.html
 msgid "Text oder Nummer (#12) suchen …"
 msgstr "Search text or number (#12) …"
+
+#: builder/sdk/builtin.py
+msgid "Adresse, an die ein JSON-POST geht"
+msgstr "Address that receives a JSON POST"
+
+#: builder/sdk/builtin.py
+msgid "E-Mail-Adressen, durch Komma getrennt"
+msgstr "E-mail addresses, separated by commas"
+
+#: builder/sdk/builtin.py
+msgid "Teams-Webhook-URL"
+msgstr "Teams webhook URL"
+
+#: builder/templates/admin/index.html
+msgid "Plugins und SDK ansehen"
+msgstr "View plugins and SDK"
+
+#: builder/templates/builder/plugins.html
+msgid "Beiträge"
+msgstr "Contributions"
+
+#: builder/templates/builder/plugins.html
+msgid "Geladene Erweiterungen und was sie beisteuern. SDK-Version %(sdk_version)s."
+msgstr "Loaded extensions and what they contribute. SDK version %(sdk_version)s."
+
+#: builder/templates/builder/plugins.html
+msgid "Hosts"
+msgstr "Hosts"
+
+#: builder/templates/builder/plugins.html
+msgid "Plugin"
+msgstr "Plugin"
+
+#: builder/templates/builder/plugins.html
+msgid "Plugins"
+msgstr "Plugins"
+
+#: builder/templates/builder/plugins.html
+msgid "geladen"
+msgstr "loaded"
+
+#: builder/templates/builder/plugins.html
+msgid "nur Hintergrunddienst"
+msgstr "background service only"
+
+#: builder/admin.py
+msgid "Bitte Passwörter als {secret:NAME} eintragen, nicht im Klartext: %(keys)s"
+msgstr "Please enter passwords as {secret:NAME}, not in plain text: %(keys)s"
+
+#: builder/admin.py
+msgid "Jetzt prüfen"
+msgstr "Check now"
+
+#: builder/admin.py
+msgid "Passwörter und Schlüssel nur als {secret:NAME}; der Wert kommt aus der Umgebungsvariable CONNECTION_SECRET_NAME."
+msgstr "Passwords and keys only as {secret:NAME}; the value comes from the environment variable CONNECTION_SECRET_NAME."
+
+#: builder/admin.py
+msgid "Prüfung"
+msgstr "Check"
+
+#: builder/admin.py
+msgid "Treiber aus dem Baukasten oder einem Plugin. Nach dem Wechsel speichern, dann erscheinen die passenden Einstellungen."
+msgstr "Driver from Baukasten or a plugin. Save after changing it; the matching settings then appear."
+
+#: builder/connections.py
+msgid "Für den Typ „%(type)s“ ist kein Treiber geladen."
+msgstr "No driver is loaded for the type “%(type)s”."
+
+#: builder/connections.py
+msgid "Geheimnis „%(name)s“ fehlt (Umgebungsvariable CONNECTION_SECRET_%(name)s)."
+msgstr "Secret “%(name)s” is missing (environment variable CONNECTION_SECRET_%(name)s)."
+
+#: builder/connections.py
+msgid "erreichbar"
+msgstr "reachable"
+
+#: builder/datasources.py
+msgid "Die Datenquelle „%(name)s“ ist für diese App nicht eingerichtet."
+msgstr "The data source “%(name)s” is not set up for this app."
+
+#: builder/models.py
+msgid "Ergebnis der Prüfung"
+msgstr "Result of the check"
+
+#: builder/models.py
+msgid "Erreichbar"
+msgstr "Reachable"
+
+#: builder/models.py
+msgid "Leer lassen: alle Apps dürfen die Verbindung nutzen."
+msgstr "Leave empty: all apps may use the connection."
+
+#: builder/models.py
+msgid "Nur für diese Apps"
+msgstr "Only for these apps"
+
+#: builder/models.py
+msgid "Treiber, z. B. postgresql oder databricks"
+msgstr "Driver, e.g. postgresql or databricks"
+
+#: builder/models.py
+msgid "Unter diesem Namen wählen Designer die Quelle aus."
+msgstr "Designers choose the source under this name."
+
+#: builder/models.py
+msgid "Verbindung"
+msgstr "Connection"
+
+#: builder/models.py
+msgid "Verbindungen"
+msgstr "Connections"
+
+#: builder/models.py
+msgid "Zuletzt geprüft"
+msgstr "Last checked"
+
+#: builder/scripting/worker.py
+msgid "Verbindung „%(name)s“ nicht erreichbar"
+msgstr "Connection “%(name)s” not reachable"
+
+#: builder/designer.py
+msgid "Abonnement angelegt. Geheimnis für die Signatur (nur jetzt sichtbar): %(secret)s"
+msgstr "Subscription created. Secret for the signature (visible only now): %(secret)s"
+
+#: builder/designer.py
+msgid "Abonnement gelöscht."
+msgstr "Subscription deleted."
+
+#: builder/designer.py
+msgid "Bitte eine http(s)-Adresse und mindestens ein Ereignis angeben."
+msgstr "Please enter an http(s) address and at least one event."
+
+#: builder/designer.py
+msgid "Der Host „%(host)s“ ist nicht freigegeben (HTTP_ALLOWED_HOSTS, Betrieb fragen)."
+msgstr "The host “%(host)s” is not allowed (HTTP_ALLOWED_HOSTS, ask operations)."
+
+#: builder/models.py
+msgid "Abonnement"
+msgstr "Subscription"
+
+#: builder/models.py
+msgid "Abonnements"
+msgstr "Subscriptions"
+
+#: builder/models.py builder/templates/designer/_subscriptions.html
+msgid "Adresse"
+msgstr "Address"
+
+#: builder/models.py
+msgid "App veröffentlicht"
+msgstr "App published"
+
+#: builder/models.py
+msgid "Der Host muss in HTTP_ALLOWED_HOSTS freigegeben sein."
+msgstr "The host must be allowed in HTTP_ALLOWED_HOSTS."
+
+#: builder/models.py
+msgid "Eintrag angelegt"
+msgstr "Entry created"
+
+#: builder/models.py
+msgid "Eintrag gelöscht"
+msgstr "Entry deleted"
+
+#: builder/models.py
+msgid "Eintrag geändert"
+msgstr "Entry changed"
+
+#: builder/models.py
+msgid "Ereignis"
+msgstr "Event"
+
+#: builder/models.py builder/templates/designer/_subscriptions.html
+msgid "Ereignisse"
+msgstr "Events"
+
+#: builder/models.py
+msgid "Nur Tabelle"
+msgstr "Only table"
+
+#: builder/models.py
+msgid "Skript fehlgeschlagen"
+msgstr "Script failed"
+
+#: builder/models.py
+msgid "Zustellung"
+msgstr "Delivery"
+
+#: builder/models.py
+msgid "Zustellungen"
+msgstr "Deliveries"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Abonnement anlegen"
+msgstr "Create subscription"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Abonnement löschen? Es werden keine Ereignisse mehr an diese Adresse geschickt."
+msgstr "Delete subscription? No more events will be sent to this address."
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Bei jedem gewählten Ereignis schickt der Hintergrunddienst ein JSON per POST an die Adresse, mit Wiederholung bei Fehlern. Die Kopfzeile <code>X-Baukasten-Signatur</code> enthält eine HMAC-SHA256-Signatur mit dem Geheimnis des Abonnements. Der Host muss in <code>HTTP_ALLOWED_HOSTS</code> stehen."
+msgstr "For every chosen event, the background service sends JSON by POST to the address, retrying on errors. The header <code>X-Baukasten-Signatur</code> contains an HMAC-SHA256 signature with the subscription's secret. The host must be listed in <code>HTTP_ALLOWED_HOSTS</code>."
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Ereignisse an andere Systeme (Webhooks)"
+msgstr "Events to other systems (webhooks)"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "Nur Tabelle (optional)"
+msgstr "Only table (optional)"
+
+#: builder/templates/designer/_subscriptions.html
+msgid "alle Tabellen"
+msgstr "all tables"
+
+#: builder/embeds.py
+msgid "Adresse (https)"
+msgstr "Address (https)"
+
+#: builder/embeds.py
+msgid "Anbieter"
+msgstr "Provider"
+
+#: builder/embeds.py
+msgid "Bitte eine Adresse eintragen."
+msgstr "Please enter an address."
+
+#: builder/embeds.py
+msgid "Dashboard oder Seite eines anderen Systems einbetten (Power BI, Grafana …)"
+msgstr "Embed a dashboard or page from another system (Power BI, Grafana …)"
+
+#: builder/embeds.py
+msgid "Der Anbieter „%(key)s“ ist nicht geladen."
+msgstr "The provider “%(key)s” is not loaded."
+
+#: builder/embeds.py
+msgid "Diese Adresse darf nicht eingebettet werden. Der Betrieb gibt Hosts über EMBED_HOSTS frei (nur https)."
+msgstr "This address may not be embedded. Operations allows hosts via EMBED_HOSTS (https only)."
+
+#: builder/embeds.py
+msgid "Einbettung"
+msgstr "Embed"
+
+#: builder/embeds.py builder/sdk/builtin.py
+msgid "Webseite oder Dashboard (iframe)"
+msgstr "Web page or dashboard (iframe)"
+
+#: builder/embeds.py
+msgid "Überschrift (optional)"
+msgstr "Heading (optional)"
+
+#: builder/templates/builder/block.html
+msgid "In neuem Fenster öffnen"
+msgstr "Open in a new window"
+
+#: builder/scripting/python.py
+msgid "Die Plugin-Funktion lieferte kein JSON-fähiges Ergebnis."
+msgstr "The plugin function did not return a JSON-compatible result."
+
+#: builder/scripting/python.py
+msgid "Die Plugin-Funktion „%(name)s“ gibt es nicht."
+msgstr "The plugin function “%(name)s” does not exist."
+
+#: builder/scripting/python.py
+msgid "„%(name)s“ ist nur in Automatisierungen verfügbar."
+msgstr "“%(name)s” is only available in automations."
+
+#: builder/templates/designer/blocks.html
+msgid "Alle Bausteine ansehen (Galerie)"
+msgstr "See all blocks (gallery)"
+
+#: builder/templates/designer/galerie.html
+msgid "Baustein-Galerie"
+msgstr "Block gallery"
+
+#: builder/templates/designer/galerie.html
+msgid "Galerie"
+msgstr "Gallery"
+
+#: builder/templates/designer/galerie.html
+msgid "Jeder Baustein mit Beispieldaten. Die Daten sind nur für diese Ansicht erzeugt und werden nicht gespeichert."
+msgstr "Every block with sample data. The data is created only for this view and is not saved."
+
+#: builder/templates/designer/galerie.html
+msgid "eigener Ordner"
+msgstr "own folder"
+
+#: builder/api.py
+msgid "Zu viele Anfragen mit diesem Schlüssel. Bitte kurz warten."
+msgstr "Too many requests with this key. Please wait a moment."
+
+#: builder/security.py
+msgid "Zu viele fehlgeschlagene Anmeldungen. Bitte in %(minutes)s Minuten erneut versuchen."
+msgstr "Too many failed sign-ins. Please try again in %(minutes)s minutes."
+
+#: builder/blocks.py
+msgid "Rot markiert werden Werte, die mehr als 1,8 Standardabweichungen vom Mittelwert abweichen, nach oben wie nach unten."
+msgstr "Values that deviate from the mean by more than 1.8 standard deviations, up or down, are marked red."
+
+#: builder/blocks.py
+msgid "Zeichnet eine Linie, z. B. ein Ziel. Allein markiert sie keine Punkte; dafür beide Grenzen setzen (Regelkarte)."
+msgstr "Draws a line, e.g. a target. On its own it marks no points; set both limits for that (control chart)."
+
+#: builder/designer.py
+msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
+msgstr "The query's columns cannot be loaded. Check the query in the app overview."

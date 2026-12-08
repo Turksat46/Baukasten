@@ -63,6 +63,7 @@ At the end you find [Frequently asked questions](#frequently-asked-questions),
 | Inventar (inventory) | tables, forms, metrics, charts, data source, Python and JavaScript scripts | `python manage.py demo` |
 | Aufnahme-Einwilligung (recording consent) | a process across several people: create an event, send a link, agree or decline, evaluation; also for guests without an account | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz (shift planning) | scheduling staff into shifts by drag and drop, lines with priorities, confirmations when overbooking, week overview, Kanban board; a tasks page with filter bar, checklist, sliders and calendar | `python manage.py beispiel_einsatzplanung` |
+| Agenten-Berichte (agent reports) | reports from n8n agents, Teams workflows and Copilot with text, emojis, tables and charts in the report feed, see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) | `python manage.py beispiel_berichte` |
 | 20 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board. Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 The example apps are built in German. With [translations](#translating-an-app)
@@ -328,6 +329,7 @@ entry. The first field serves as the entry's name, for example in references.
 |---|---|---|
 | Text | single line | up to 500 characters |
 | Long text | multiple lines | |
+| Formatted text (HTML) | HTML or Markdown | bold, lists, tables, links, images; sanitised when saved, embedded images are stored by Baukasten itself. Lists show the beginning as text, the detail view and the report feed show it formatted |
 | Whole number | number without decimals | usable for sum and average |
 | Decimal number | number with decimals | usable for sum and average |
 | Date | date picker | usable for timeline and line chart |
@@ -484,17 +486,25 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Cards | the same entries as cards |
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
+| | CSV import | load entries from a CSV file into the table, with preview |
+| | Search box | quick search on a field, optionally jumping to a target page |
+| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
+| | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
-| | Sliders | one slider per entry that changes a number field right away (e.g. progress in %), with range and step |
+| | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
+| | Slider | one slider per entry that changes a number field right away (e.g. progress in %), with range and step |
 | Planning | Shift planning | assign entries (e.g. staff) to targets (e.g. shifts) by drag and drop, per day; with capacity, groups with priority and confirmations, see [Planning with drag and drop](#planning-with-drag-and-drop) |
 | | Week overview | assignments and capacity per target and day of a week, coloured by open, full, overbooked; a click opens the day’s planning |
 | | Kanban board | move entries between the values of a choice field (e.g. status) by drag and drop, optionally with a maximum per column |
 | | Calendar | monthly view by a date field, optionally with an end date (several days) and colour by a choice field; “+” creates an entry for that day |
 | | Checklist | tick a yes/no field, with progress; done items can be hidden |
-| Evaluation | Metric | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
+| | Gantt chart | entries as bars between start and end date over four weeks, optionally grouped and coloured |
+| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
+| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
 | | Progress | value relative to a target |
 | | Bar chart | count, sum or average per value of a field, as a ranking; optionally as Pareto with cumulative share |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
+| | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
 | | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band ($\pm 1\,\sigma$), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
 | | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson $r$ and $R^2$ |
@@ -507,6 +517,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
+| | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
 | Scripts | Output | shows values, text or tables that a script sets |
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
@@ -796,6 +807,94 @@ therefore always up to date.
 The same section also shows the address of the app's [MCP server](#mcp-server-ai-agents-n8n)
 for AI agents. How the API works in detail is described in [Part 3](#api).
 
+### Events to other systems (webhooks)
+
+In the app's Designer under "Interface (API)", section "Events to other systems", a designer
+creates a **subscription**: an address, the events and optionally a table. The background
+service then sends JSON by POST for every event, retrying on errors (after 1, 5, 15, 60 …
+minutes, alert after eight attempts). This lets n8n, Power Automate or an ERP adapter react to
+changes without polling.
+
+| Event | when |
+|---|---|
+| `record.created`, `record.updated`, `record.deleted` | entry created, changed, deleted (through any channel) |
+| `app.published` | the app was published |
+| `script.failed` | a script of the app failed |
+
+```json
+{"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
+ "app": "stoerungen", "table": "meldungen", "record": {"id": 42, "data": {"titel": "Line 3 stopped"}}}
+```
+
+Every message carries `X-Baukasten-Signatur: sha256=<HMAC>` over the body, made with the
+subscription's secret (shown only when it is created). The receiver checks it before trusting
+the content. Target addresses must be listed in `HTTP_ALLOWED_HOSTS`. The event is created in
+the same transaction as the change; anything rolled back is never sent.
+### Reports from n8n, Teams and Copilot
+
+Agents in n8n, Teams workflows (Power Automate) or Copilot often write reports only
+into a Teams channel. Baukasten accepts **the same message** in addition and shows it
+in the **Report feed** block: searchable, filterable by agent and with charts, tables
+and emojis as in Teams.
+
+**Try it quickly:** `python manage.py beispiel_berichte --schluessel` creates the app
+"Agent reports" with sample reports and prints an API key with write permission (only
+this once).
+
+**Set it up yourself:**
+
+1. Create a table, e.g. "Reports", with the fields **Title** (text), **Agent** (text,
+   optional) and **Content** (formatted text (HTML)).
+2. Enable the table under "Interface (API)" and create a key with "May write".
+3. Add the **Report feed** block to a page and choose the field "Agent" as "Source".
+   A quick filter then appears for each agent.
+
+**Inbox:** `POST /api/v1/<app>/<table>/eingang/` with the key in the header
+`Authorization: Bearer bk_…`. The content goes into the first field of type
+"Formatted text", the heading into a field with the short name `titel` or `title`
+(otherwise into the first text field). If the sender sends no heading, the first
+heading of the content becomes the title, otherwise the beginning of the text. You fill
+other fields by their short name, as a JSON key or in the address
+(`…/eingang/?agent=Sales`).
+
+| Sender sends | Example | becomes |
+|---|---|---|
+| HTML (`Content-Type: text/html`) | `<h2>Weekly report 📈</h2><p><b>71</b> orders</p>` | HTML, sanitised |
+| Text or Markdown (`text/plain`) | `**71** orders ✅` | HTML |
+| Teams webhook (JSON) | `{"title": "…", "text": "<b>…</b>"}` | HTML; text without HTML counts as Markdown |
+| Adaptive Card (Teams workflows) | `{"type": "message", "attachments": [{"contentType": "application/vnd.microsoft.card.adaptive", "content": {…}}]}` | text blocks, headings, facts as a table, images, tables, links |
+| MessageCard (old connectors) | `{"@type": "MessageCard", "sections": [{"facts": […]}]}` | sections, facts, images, links |
+| Graph message (Teams channel) | `{"body": {"contentType": "html", "content": "…"}, "hostedContents": […]}` | HTML with the images sent along |
+
+**In n8n:** next to the Teams node, add an "HTTP Request" node: method `POST`, the inbox
+address, under "Headers" `Authorization` with `Bearer bk_…`, as body the same HTML or
+JSON as for Teams. If you already have a webhook call to Teams, copy it and change only
+the address and the header.
+
+**Images and charts:** best sent **embedded**, as
+`<img src="data:image/png;base64,…">` (in n8n e.g. from the binary field of a chart
+node). Baukasten stores such images in the database and shows them under
+`/a/<app>/bild/…` only to people who may use the app (for apps with public pages also
+to guests). PNG, JPEG, GIF and WebP up to 5 MB per image are allowed; SVG is not taken
+over for security reasons. Images with an `https://` address stay links. They must be
+reachable for all viewers; image addresses from Teams itself need a Microsoft sign-in
+and therefore often do not appear. A message may be at most 10 MB.
+
+**Security:** formatted text is sanitised when saved and when shown: scripts, event
+attributes (`onclick` …), embedded third-party content and unsafe addresses are
+removed, as with [custom blocks](#custom-blocks).
+
+**Copilot:**
+
+- **Copilot Studio** can include the app's [MCP server](#mcp-server-ai-agents-n8n) as a
+  tool. The tool `create_<table>` creates a report; HTML or Markdown in the content
+  field is converted as with the inbox. With `list_<table>` Copilot reads existing
+  reports, e.g. for "Summarise this week's reports". A key without write permission
+  only allows reading.
+- **Microsoft 365 Copilot** (declarative agent with API plugin) and custom connectors
+  use the app's OpenAPI description (`/api/v1/<app>/openapi.json`); the inbox appears
+  there as `<table>_bericht_ablegen`.
+
 ### Data from databases and Databricks
 
 Apps can show data from existing databases, for example PostgreSQL, SQL Server,
@@ -1023,7 +1122,7 @@ An exported automation can only be imported by members of "Automatisierer".
 
 ### Running locally
 
-Requirement: Python 3.10 or newer.
+Requirement: Python 3.11 or newer.
 
 ```
 python -m venv .venv
@@ -1146,6 +1245,53 @@ def stocktaking(request, app):
 `http_request(method, url, …)` from `builder.services`. Calls only go to hosts
 listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
 also applies to the block "Web request".
+
+### Plugins
+
+Plugins extend Baukasten without changing the core: Python packages of their own that register
+through an entry point and only use `builder.sdk` (background: ADR 0013). A plugin is worth it
+when users should operate a connection in the Designer. Flows between systems belong in the
+integration platform instead; they use the API, MCP and webhooks.
+
+| Interface | For | Example |
+|---|---|---|
+| `NotificationChannel` | alert channel (`ALERT_CHANNEL`) | Webex, ServiceNow incident, SMS |
+| `DataSourceDriver` | another kind of data source | Snowflake, Oracle, historian |
+| `EventSink` | receive events | Kafka, MQTT, data lake |
+| `EmbedProvider` | provider in the "Embed" block | Power BI with token, Grafana |
+| `ScriptFunction` | `plugin("name", …)` in scripts | read material master data from SAP |
+| `action`, `block`, `on_save`, `api` | actions, blocks, hooks, endpoints | as in the `extensions/` folder |
+
+```python
+# pyproject.toml:  [project.entry-points."baukasten.plugins"]  sap = "baukasten_sap:plugin"
+from builder.sdk import Plugin, ScriptFunction
+
+
+def material(app, number):
+    return {"number": number, "text": "…"}          # e.g. read from SAP
+
+
+plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
+                script_functions=[ScriptFunction("sap_material", material)])
+```
+
+A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
+image** through `requirements-plugins.in` (package from the internal package index, with a
+version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
+administrators see what is loaded, what it contributes and which plugins failed to load.
+
+**Checking:** plugin repositories run the SDK's conformance tests in their CI:
+
+```python
+from builder.sdk.testing import PluginContract
+import baukasten_sap
+
+class SapConformance(PluginContract):
+    plugin = baukasten_sap.plugin
+```
+
+Plugins are trusted code with all permissions of the application: only reviewed packages, and
+only through the lock file with checksums.
 
 ### API
 
@@ -1472,12 +1618,28 @@ server with a certificate from an internal certificate authority:
 
 ### Adding a block to the core
 
-A new standard block consists of three parts:
+A new standard block lives in a folder of its own, `builder/bausteine/<name>/`, and is
+found automatically at start-up. A command creates the folder:
 
-1. `register(...)` in `builder/blocks.py`: name, settings, group and a
-   `prep_…` function that delivers the data for display.
-2. A branch in `builder/templates/builder/block.html`.
-3. Optionally an icon in `ICONS` in `static/builder/designer.js`.
+```
+python manage.py baustein_neu kpi_ampel --label "KPI traffic light" --gruppe Auswertung --einstellungen entity,field,grenze:number
+```
+
+| File | Content |
+|---|---|
+| `__init__.py` | `register(...)`: name, settings, group, `prepare` function for the data, `template=` and `svg=` (icon in the Designer) |
+| `baustein.html` | display; receives `p` (settings) and everything `prepare` returns |
+| `test_<name>.py` | tests with `builder.testing.render_baustein(app, "kpi_ampel", user=…, entity=…)` |
+
+The command adds the block to the block contract and names the next steps (translation,
+tests, handbook). You can then look at it under **Designer → Custom blocks → Gallery**
+(`/designer/bausteine/galerie/`): every block appears there with sample data, without
+anything being saved. An example of the structure is `builder/bausteine/details/`
+(expandable section).
+
+Older blocks are still spread out: `register(...)` in `builder/blocks.py`, a branch in
+`builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
+They move into folders of their own step by step; keys and settings stay the same.
 
 The test `test_every_block_type_renders` automatically checks that every
 registered block renders without errors.
@@ -1514,8 +1676,9 @@ This works without GNU gettext, so also on Windows. The test
 translation or the `.mo` files don’t match the `.po` files. Date formats go
 through translation as well (`gettext("l, j. F Y")` becomes `l, F j, Y` in
 English). With GNU gettext, `django-admin makemessages -l en` and
-`compilemessages` in the folder `builder/` still work. The compiled `.mo` files are in the repository; the
-container does not need gettext. Another language is added via `LANGUAGES` in
+`compilemessages` in the folder `builder/` still work. The compiled `.mo` files are build output and not in
+the repository: startup (local, Codespaces, tests) creates them when they are missing or older than
+the `.po` file, the image does so while building; gettext is not needed for this. Another language is added via `LANGUAGES` in
 `config/settings.py` and a new folder under `locale/`; the language switch in
 `templates/builder/_language.html` then needs another button. The handbook has
 one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); the help page
@@ -1533,6 +1696,8 @@ Everything environment-specific comes from environment variables.
 |---|---|
 | `SECRET_KEY` | long random value; required as soon as `DEBUG` is not set |
 | `DATABASE_URL` | e.g. `postgres://user:pass@host:5432/baukasten`; SQLite if not set |
+| `SQLITE_WAL` | `1`: SQLite for continuous operation with WAL, IMMEDIATE transactions and a timeout (e.g. Raspberry Pi, `pi-zero/`) |
+| `SQLITE_TIMEOUT` | seconds to wait when the SQLite database is locked, default 20 (only with `SQLITE_WAL`) |
 | `ALLOWED_HOSTS` | host names of the application, comma-separated |
 | `CSRF_TRUSTED_ORIGINS` | e.g. `https://baukasten.example.com` |
 | `HTTP_ALLOWED_HOSTS` | hosts that web requests may reach, comma-separated |
@@ -1540,6 +1705,19 @@ Everything environment-specific comes from environment variables.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | sign-in via Keycloak, see below |
 | `OIDC_ONLY` | `1` hides the local sign-in |
 | `OIDC_GROUPS_CLAIM` | name of the claim with the groups, default `groups` |
+| `OIDC_PROVIDER` | `keycloak` (default), `entra` or `generic`, see [Sign-in via Keycloak](#sign-in-via-keycloak) |
+| `OIDC_AUTHORIZATION_ENDPOINT`, `OIDC_TOKEN_ENDPOINT`, `OIDC_USERINFO_ENDPOINT`, `OIDC_JWKS_ENDPOINT`, `OIDC_LOGOUT_ENDPOINT` | the provider's endpoints; required with `generic`, otherwise to override |
+| `OIDC_GROUP_MAP` | translate group IDs into names (Entra ID): `<id>=Name,<id2>=Name2` |
+| `EMBED_HOSTS` | https hosts the "Embed" block may show, comma-separated |
+| `CONNECTION_CHECK_MINUTES` | check connections this often, default 10, 0 = never |
+| `CONNECTION_SECRET_<NAME>` | secret for connections, `{secret:NAME}` in the settings |
+| `OIDC_SCOPES` | requested scopes, default `openid email profile` |
+| `OIDC_GROUP_PREFIX` | only take over groups with this prefix (the prefix is removed), default empty |
+| `OIDC_VERIFY_SSL` | verify the identity provider's certificate: `1` (default), `0` or path to a CA file |
+| `CACHE_BACKEND` | force the cache: `redis`, `database` or `memory`; by default it follows `REDIS_URL` and `DEBUG` |
+| `COOKIE_SECURE` | cookies only over HTTPS, default `true`; `false` only for local installations without TLS |
+| `SECURE_SSL_REDIRECT` | redirect http to https (otherwise the ingress does it), default `false` |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this long; default 0 (off) |
 | `OIDC_DESIGNER_ROLE` | role for the Designer, default `baukasten-designer` |
 | `DATASOURCE_<NAME>` | a data source, see [Setting up data sources](#setting-up-data-sources) |
 | `SCRIPT_TIMEOUT` | timeout for Python scripts in seconds, default 10 |
@@ -1570,8 +1748,66 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
+| `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
+| `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
+| `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
+| `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
+| `SECURE_HSTS_SECONDS` | HSTS duration, default 0, one year in the manifest |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP relay for alerts by e-mail (`EMAIL_TIMEOUT` in seconds, default 10) |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | corporate proxy for outgoing connections, see [Corporate proxy and own certificate authority](#corporate-proxy-and-own-certificate-authority) |
+| `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | certificate store for outgoing TLS connections; set to the system store in the image |
 | `LOG_LEVEL` | default `INFO` |
 | `DEBUG` | `1` only locally |
+
+### Corporate proxy and own certificate authority
+
+In many corporate networks, outgoing connections go through a proxy that breaks up TLS and
+re-signs it with a company CA. Internal services (Keycloak, databases, Tableau) often have
+certificates from that CA as well. Without preparation, building the image already fails
+(`pip install`: `CERTIFICATE_VERIFY_FAILED`), and later every outgoing connection does.
+
+**Building the image:** put the root certificates as `.crt` (PEM) into `docker/ca/` (not into
+the public repository, they are in `.gitignore`; see `docker/ca/LIESMICH.txt`). Proxy and
+package mirror apply only while building and do not end up in the image:
+
+```
+docker build --build-arg HTTPS_PROXY=http://proxy.company:8080 --build-arg NO_PROXY=.company \
+             --build-arg PIP_INDEX_URL=https://artifactory.company/api/pypi/pypi/simple \
+             -t registry.company/baukasten:1.1.0 .
+```
+
+The image sets `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `PIP_CERT` to the system certificate
+store (`/etc/ssl/certs/ca-certificates.crt`). pip, requests, the Keycloak login
+(`OIDC_VERIFY_SSL` may additionally point to a file of its own), the database drivers and the
+alerting therefore trust the company certificates.
+
+**In the cluster:** set `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` in the ConfigMap (template
+in `k8s/app.yaml`). `NO_PROXY` must contain every target in the cluster and in the company
+network that does not go through the proxy, at least `localhost,127.0.0.1,.svc,.cluster.local`
+and the names of the database and Redis. If you do not want to rebuild the image, mount a
+complete CA file (public and company CAs) from a ConfigMap and point `REQUESTS_CA_BUNDLE` and
+`SSL_CERT_FILE` at it (example in `k8s/app.yaml` as well).
+
+**Communication matrix** for firewall and proxy requests:
+
+| From | To | Port | Purpose | Setting |
+|---|---|---|---|---|
+| Ingress | pod `baukasten` | 8000 | user interface, API, MCP | `k8s/app.yaml` |
+| `baukasten`, `baukasten-worker` | PostgreSQL | 5432 | storage | `DATABASE_URL` |
+| `baukasten`, `baukasten-worker` | Redis (optional, in the cluster) | 6379 | cache | `REDIS_URL` |
+| `baukasten` | Keycloak or identity provider | 443 | login | `OIDC_ISSUER` |
+| `baukasten`, `baukasten-worker` | databases, Databricks | per source | read-only queries, mirroring | `DATASOURCE_<NAME>` |
+| `baukasten`, `baukasten-worker` | approved web services | 443 | web request block, scripts, extensions | `HTTP_ALLOWED_HOSTS` |
+| browser | Tableau Server/Cloud | 443 | embedded dashboards | `TABLEAU_HOSTS` |
+| `baukasten` | Tableau | 443 | Connected App (sign-in) | `TABLEAU_CONNECTED_APP_*` |
+| `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten-worker` | **whatever automations need** | – | real Python; restrict tightly with a NetworkPolicy | – |
+| build environment | PyPI or package mirror, container registry | 443 | only while building | `PIP_INDEX_URL`, base image |
+| monitoring | pod `baukasten`, `/metrics` | 8000 | metrics | `METRICS_TOKEN` |
+
+The user interface loads nothing from third-party servers (no CDNs; fonts and scripts are in
+the image); browsers only need Baukasten itself and, if used, Tableau.
 
 ### Local Kubernetes (Docker Desktop)
 
@@ -1620,19 +1856,21 @@ The application is stateless: sessions and data are in the database. Several
 replicas run without sticky sessions.
 
 ```
-docker build -t registry.example.com/baukasten:1.0.0 .
-docker push registry.example.com/baukasten:1.0.0
+Image: ghcr.io/turksat46/baukasten:1.0.0  (built by the "Release" workflow for tag v1.0.0;
+                                          own registry: mirror it and set it in k8s/*.yaml)
 
 kubectl apply -f k8s/secret.yaml          (create from secret.example.yaml)
 kubectl apply -f k8s/migrate-job.yaml     (creates or updates tables)
 kubectl apply -f k8s/app.yaml
 kubectl apply -f k8s/worker.yaml          (background service, see below)
+kubectl apply -f k8s/networkpolicy.yaml   (network rules, adjust address ranges first)
 kubectl exec deploy/baukasten -- python manage.py createsuperuser
 ```
 
 First adjust image, host name and ingress class in the manifests. For every new
 version, roll out the migration job first, then the deployment. `/healthz`
-answers the probes. TLS and the redirect from http to https are handled by the
+shows that the process is alive, `/readyz` also checks the database connection (readiness
+probe). TLS and the redirect from http to https are handled by the
 ingress.
 
 ### Scaling and load
@@ -1731,6 +1969,24 @@ additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 All designers can use all data sources. The results of saved queries can be seen
 by everyone who may use the app.
 
+### Connections
+
+Instead of `DATASOURCE_<NAME>`, data sources can also be set up under `/admin/` →
+**Connections**, without a restart. The type is a driver (built in or from a plugin); the form
+for the settings comes from the driver. **Never credentials in plain text:** the settings
+contain `{secret:LAGER}`, the value comes from `CONNECTION_SECRET_LAGER` (secret
+`baukasten-verbindungen`, template in `k8s/secret.example.yaml`). "Only for these apps" limits a
+connection to individual apps; other apps do not see it and cannot query it through scripts
+either.
+
+The background service checks active connections every `CONNECTION_CHECK_MINUTES` (default 10)
+and alerts on failure; the result appears in the list and under `/metrics` as
+`baukasten_connection_up`. For firewall and proxy requests, a command lists all targets:
+
+```
+python manage.py kommunikationsmatrix
+```
+
 ### Background work
 
 The **background service** `python manage.py hintergrund --dauerhaft` starts,
@@ -1792,6 +2048,16 @@ On the first login the user is created. Name, email, groups and the designer
 role are taken from Keycloak on **every** login; whoever loses the role there
 also loses it here on the next login. A local account with a password is never
 taken over by a Keycloak account of the same name.
+
+**Other providers.** `OIDC_PROVIDER=entra` for Microsoft Entra ID (issuer
+`https://login.microsoftonline.com/<tenant>/v2.0`, groups as object IDs, names through
+`OIDC_GROUP_MAP="<id>=Controlling,<id2>=Lager"`, designers through the app role
+`baukasten-designer` in the `roles` claim). For any other provider `OIDC_PROVIDER=generic`; the
+endpoints come from:
+
+```
+python manage.py oidc_endpunkte https://sso.example.com/realms/firma
+```
 
 ### Permissions
 
@@ -1932,7 +2198,22 @@ the Dockerfile).
 - **Public pages** are limited to `PUBLIC_RATE` requests per address and minute.
 - **Audit log:** who changed what when, per app, see [Audit log](#audit-log). Changes made
   directly in the database are not recorded.
-- **Not included:** a rate limit for the API (set it up at the ingress).
+- **Sign-in throttled:** after `LOGIN_MAX_FAILURES` (default 10) failed attempts per account
+  (five times as many per address), sign-in is locked for `LOGIN_LOCK_MINUTES` (15), even with
+  the right password; this applies to `/admin/` as well. With Keycloak and `OIDC_ONLY`,
+  Keycloak takes care of it. Behind the ingress the address comes from `X-Forwarded-For`
+  (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
+- **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
+- **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
+  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`
+  and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
+- **Sessions:** two weeks by default. `SESSION_HOURS=10` with `SESSION_SLIDING=true` signs
+  people out after ten hours without activity (as in the manifest).
+- **Kubernetes:** the manifests meet the Pod Security Standard "restricted" (no root,
+  read-only file system except `/tmp`, no Linux capabilities, seccomp);
+  `tools/manifeste_pruefen.py` checks this in CI. `k8s/networkpolicy.yaml` locks the namespace
+  down and only opens what is needed; above all, the worker should no longer reach the
+  network freely.
 
 ### Backup
 
@@ -2006,7 +2287,8 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 
 ## Current limitations
 
-- **Tested** with SQLite: 205 automated tests and runs in the browser (Chrome),
+- **Tested** with SQLite and PostgreSQL: all automated tests (number and coverage in CI
+  under "Actions") and runs in the browser (Chrome),
   including Python and JavaScript scripts, live display and mirroring with a
   SQLite data source, and the Python library against a real server. With
   PostgreSQL (for Baukasten and as a data source) and gunicorn as in the
@@ -2024,24 +2306,23 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   JavaScript scripts need a current browser.
 - **Automations:** schedules are accurate to a few seconds. There is one worker
   pod; all scripts share its CPU and memory and one library environment (no
-  packages of their own per script). Secrets apply to all automations. Errors
-  send no e-mail, they are only shown in the Designer. The pod's network is not
+  packages of their own per script). Secrets apply to all automations. The Designer
+  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is not
   restricted. On Windows (development) there is no memory limit, and "Stop" ends
   the process immediately without cleanup.
-- **Data sources:** set up by operations through environment variables, not in
-  the Designer; all designers can use all sources. Mirrored tables do not
+- **Data sources:** set up by operations (environment variables or connections under
+  `/admin/`), not in the Designer; sources from the environment are open to all apps,
+  connections can be limited to apps. Mirrored tables do not
   trigger "after saving" scripts.
-- **Permissions** apply per app and per table, not per page, entry or field
-  (public pages are the exception). Whoever may use an app sees all its pages.
-  In the Designer there is only "may edit the whole app", no permissions per
-  page or script. Custom blocks and presets apply to all designers.
+- **Permissions** apply per app, per table (read and change by group) and per
+  page (visibility by group), not per entry or field. In the Designer there is
+  only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
 - **Concurrent editing:** pages in the page designer check their version on save
   (`409 Conflict`) and warn before overwriting concurrent changes. Scripts still
   save last-write-wins without a warning.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
-- **API:** no rate limit, no sorting other than by `id`, filters only on
-  equality.
+- **API:** no sorting other than by `id`, filters only on equality.
 - **Tour:** whether someone has seen it is remembered by the browser, not by the
   server.
 - **Translation:** interface and handbook in German and English; app contents

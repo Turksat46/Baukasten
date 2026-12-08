@@ -30,7 +30,7 @@ from django.utils.translation import gettext_lazy as _
 
 from . import app_i18n, conditions, hooks, policy
 from .forms import RecordForm
-from .models import CustomBlock, Field, Record, Script, record_labels
+from .models import CustomBlock, Field, Record, Script
 from .page_path import page_url
 from .sanitize import fill_placeholders, sanitize_html, sanitize_html_report
 from .services import HttpNotAllowed, http_json
@@ -61,6 +61,8 @@ class BlockType:
     category: str = "Eigene"
     hint: str = ""
     action: object = None  # fn(app, block, payload, user) für interaktive Bausteine (views.block_action)
+    template: str = ""  # eigenes Template (Bausteine in builder/bausteine/<name>/), sonst Zweig in block.html
+    svg: str = ""  # Symbol im Designer als SVG-Pfad (24er Raster), sonst aus ICONS in designer.js
 
 
 REGISTRY = {}
@@ -71,8 +73,9 @@ CATEGORIES = [
 ]
 
 
-def register(key, label, icon, fields=(), prepare=None, category="Inhalt", hint="", action=None):
-    REGISTRY[key] = BlockType(key, label, icon, list(fields), prepare, category, hint, action)
+def register(key, label, icon, fields=(), prepare=None, category="Inhalt", hint="", action=None,
+             template="", svg=""):
+    REGISTRY[key] = BlockType(key, label, icon, list(fields), prepare, category, hint, action, template, svg)
 
 
 def _call_hook_block(fn, request, app, props):
@@ -128,7 +131,7 @@ def render_custom_report(custom, request, app, props):
         "datum": date_format(timezone.localdate(), "SHORT_DATE_FORMAT"),
     })
     clean, warnings = sanitize_html_report(fill_placeholders(custom.html, values))
-    return mark_safe(clean), warnings
+    return mark_safe(clean), warnings  # bereinigt (sanitize_html_report)  # nosec B308 B703
 
 
 def render_custom(custom, request, app, props):
@@ -162,7 +165,8 @@ def reference_labels(fields, records):
     ids = {i for i in ids if isinstance(i, int)}
     if not ids:
         return {}
-    return record_labels(Record.objects.filter(pk__in=ids).only("pk", "entity_id", "data"))
+    found = Record.objects.filter(pk__in=ids).prefetch_related("entity__fields")
+    return {r.pk: str(r) for r in found}
 
 
 def link_target(f, value):
@@ -201,7 +205,7 @@ def display_value(f, value, refs=None):
 def rich_value(f, value, refs=None):
     """Wie display_value, formatierter Text aber als bereinigtes HTML (Detailansicht, Berichte)."""
     if f.type == Field.HTML and value:
-        return mark_safe(f'<div class="rich-text">{sanitize_html(str(value))}</div>')
+        return mark_safe(f'<div class="rich-text">{sanitize_html(str(value))}</div>')  # bereinigt (sanitize_html)  # nosec B308 B703
     return display_value(f, value, refs)
 
 
@@ -631,6 +635,28 @@ def _line_label(period, start):
     return date_format(start, "M"), date_format(start, "F Y")
 
 
+def _line_values(records, starts, bucket_of, value_field, aggregate):
+    """Werte je Zeitraum aus (Datum, data)-Paaren: Anzahl, Summe oder Durchschnitt (None = keine Werte)."""
+    sums, counts = {}, {}
+    for raw, data in records:
+        try:
+            day = date.fromisoformat(raw[:10]) if isinstance(raw, str) else timezone.localtime(raw).date()
+        except (TypeError, ValueError):
+            continue
+        number = 1
+        if value_field:
+            try:
+                number = float(data.get(value_field.key))
+            except (TypeError, ValueError):
+                continue
+        bucket = bucket_of(day)
+        sums[bucket] = sums.get(bucket, 0) + number
+        counts[bucket] = counts.get(bucket, 0) + 1
+    if aggregate == "avg":
+        return [sums[start] / counts[start] if counts.get(start) else None for start in starts]
+    return [sums.get(start, 0) for start in starts]
+
+
 def prep_line(request, app, block):
     """Liniendiagramm: Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat."""
     props = block["props"]
@@ -655,29 +681,7 @@ def prep_line(request, app, block):
                    .filter(_d__gte=starts[0].isoformat()).values_list("_d", "data"))
     else:
         records = records.filter(created_at__date__gte=starts[0]).values_list("created_at", "data")
-    sums, counts = {}, {}
-    for raw, data in records:
-        try:
-            day = date.fromisoformat(raw[:10]) if isinstance(raw, str) else timezone.localtime(raw).date()
-        except (TypeError, ValueError):
-            continue
-        bucket = bucket_of(day)
-        if value_field:
-            try:
-                number = float(data.get(value_field.key))
-            except (TypeError, ValueError):
-                continue
-        else:
-            number = 1
-        sums[bucket] = sums.get(bucket, 0) + number
-        counts[bucket] = counts.get(bucket, 0) + 1
-
-    values = []
-    for start in starts:
-        if aggregate == "avg":
-            values.append(sums[start] / counts[start] if counts.get(start) else None)
-        else:
-            values.append(sums.get(start, 0))
+    values = _line_values(records, starts, bucket_of, value_field, aggregate)
     known = [v for v in values if v is not None]
     digits = decimals_for((max(known) - min(known)) if len(known) > 1 else 0)
     # Obere und untere Grenze, z. B. OEG/UEG einer Regelkarte („24,03“ mit Komma geht auch)
@@ -721,10 +725,11 @@ def prep_line(request, app, block):
         if points:
             x0, x1 = points[0][0], points[-1][0]
             band_area = f"{x0},{upper_y} {x1},{upper_y} {x1},{lower_y} {x0},{lower_y}"
-        limit_val = threshold_val if threshold_val is not None else (mean + 1.8 * std if std > 0 else None)
-        if limit_val is not None:
+        # Anomalie = statistischer Ausreißer nach oben oder unten. Die Schwellenwert-Linie ist ein Ziel
+        # (bei OEE z. B. 75 %) und entscheidet nicht mit; feste Grenzen setzt die Regelkarte oben.
+        if std > 0:
             for i, v in enumerate(values):
-                if v is not None and v > limit_val:
+                if v is not None and abs(v - mean) > 1.8 * std:
                     mark(i, v)
     if props.get("show_band") and lower_val is not None and len(known) >= 2:
         import math as _math
@@ -1131,8 +1136,12 @@ register("line", _("Liniendiagramm"), "📉", [
      "options": [["day", _("Tage")], ["week", _("Wochen")], ["month", _("Monate")]]},
     {"key": "count", "label": _("Anzahl Zeitabschnitte"), "type": "number", "default": 12},
     {"key": "unit", "label": _("Einheit (optional)"), "type": "text", "default": ""},
-    {"key": "show_band", "label": _("Konfidenzband (±1σ) und Anomalien anzeigen"), "type": "checkbox", "default": False},
-    {"key": "threshold", "label": _("Schwellenwert-Linie (optional)"), "type": "text", "default": ""},
+    {"key": "show_band", "label": _("Konfidenzband (±1σ) und Anomalien anzeigen"), "type": "checkbox", "default": False,
+     "help": _("Rot markiert werden Werte, die mehr als 1,8 Standardabweichungen vom Mittelwert abweichen, "
+               "nach oben wie nach unten.")},
+    {"key": "threshold", "label": _("Schwellenwert-Linie (optional)"), "type": "text", "default": "",
+     "help": _("Zeichnet eine Linie, z. B. ein Ziel. Allein markiert sie keine Punkte; dafür beide Grenzen "
+               "setzen (Regelkarte).")},
     {"key": "threshold_low", "label": _("Untere Grenze (optional)"), "type": "text", "default": "",
      "help": _("Mit beiden Grenzen wird das Diagramm zur Regelkarte: Punkte über der oberen oder unter der "
                "unteren Grenze (z. B. OEG/UEG) werden rot markiert.")},
@@ -1214,7 +1223,9 @@ register("input", _("Eingabefeld"), "⌨️", [
 
 # Planung (Einsatzplanung, Wochenübersicht, Kanban) steht in einer eigenen Datei.
 from . import planning  # noqa: E402,F401  registriert die Planungs-Bausteine
-from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler, Aufklappbereich
+from . import widgets  # noqa: E402,F401  Filter, Kalender, Checkliste, Schieberegler
+from . import bausteine  # noqa: E402,F401  je Baustein ein Ordner (builder/bausteine/<name>/), z. B. Aufklappbereich
+from . import embeds  # noqa: E402,F401  Einbettung über EmbedProvider (Plugins)
 from . import datascience  # noqa: E402,F401  Scatter, Boxplot, Heatmap, Spec-Chart
 from . import reports  # noqa: E402,F401  Berichte-Feed
 
@@ -1271,7 +1282,8 @@ def render_block(request, app, block, types=None, overrides=None):
         return None
     return render_to_string(
         "builder/block.html",
-        {"type": block["type"], "p": props, "bid": block["id"], "app": app, "block_name": block.get("name", ""), **ctx},
+        {"type": block["type"], "p": props, "bid": block["id"], "app": app, "block_name": block.get("name", ""),
+         "block_template": block_type.template, **ctx},
         request=request,
     )
 
@@ -1439,7 +1451,7 @@ def designer_config(app, page):
     return {
         "blocks": [
             {"key": t.key, "label": t.label, "icon": t.icon, "fields": t.fields,
-             "category": t.category, "hint": t.hint}
+             "category": t.category, "hint": t.hint, "svg": t.svg}
             for t in all_types().values()
         ],
         "categories": [{"key": key, "label": label} for key, label in CATEGORIES],

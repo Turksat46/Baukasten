@@ -1,0 +1,4 @@
+<details class="card details-block"{% if p.open %} open{% endif %}>
+  <summary data-slot="title">{{ p.title }}</summary>
+  <p class="text-block" data-slot="text">{{ p.text|linebreaksbr }}</p>
+</details>

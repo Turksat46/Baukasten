@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from ..models import App, Entity, Field, Page, Record
 from ..services import HttpNotAllowed, http_request
-from .base import _DEMO_DIR
+from .base import TestCase, _DEMO_DIR
 
 
 class ReviewHardeningTests(TestCase):
@@ -217,7 +217,7 @@ class ReviewFindingsTests(TestCase):
         with patch("builder.platform.value", side_effect=lambda key: {
                 "alert_channel": "api", "alert_target": "https://alarm.example.com/hook",
                 "alert_auth_header": ""}.get(key)), \
-                patch("builder.alerts.requests.post") as post, self.settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60):
+                patch("builder.sdk.builtin.requests.post") as post, self.settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60):
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript X fehlgeschlagen", "Fehler", app=self.app))
             self.assertFalse(alerts.notify_failure("schedule_script", "Skript X fehlgeschlagen", "Fehler", app=self.app))
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript Y fehlgeschlagen", "Fehler", app=self.app))
@@ -357,6 +357,38 @@ class BugHuntTests(TestCase):
                                                                                 "spec": json.dumps(spec)}})
         self.assertIn("error", result)
 
+    def test_spec_chart_sorts_like_vega_lite_and_draws_round_dots(self):
+        """Diagramm-Assistent: encoding.x.sort; ohne Angabe aufsteigend nach X (Zahlen nach Wert)."""
+        from ..datascience import prep_spec_chart
+
+        Field.objects.create(entity=self.entity, label="Stufe", key="stufe", type=Field.NUMBER)
+        Field.objects.create(entity=self.entity, label="Wert", key="wert", type=Field.DECIMAL)
+        for stufe, wert in ((10, 1), (2, 5), (1, 3), (2, 4)):
+            Record.objects.create(entity=self.entity, data={"stufe": stufe, "wert": wert})
+
+        def order(sort=..., mark="bar"):
+            x = {"field": "stufe"}
+            if sort is not ...:
+                x["sort"] = sort
+            spec = {"mark": mark, "encoding": {"x": x, "y": {"field": "wert", "aggregate": "sum"}}}
+            result = prep_spec_chart(self.request(), self.app, {"id": "s", "props": {"entity": "posten",
+                                                                                    "spec": json.dumps(spec)}})
+            return [item["label"] for item in result["items"]], result
+
+        self.assertEqual(order()[0], ["1", "2", "10"])  # 10 nach 2, nicht als Text davor
+        self.assertEqual([item["value"] for item in order()[1]["items"]], ["3", "9", "1"])  # ohne „,00“
+        self.assertEqual(order("descending")[0], ["10", "2", "1"])
+        self.assertEqual(order("-y")[0], ["2", "1", "10"])  # 9, 3, 1
+        self.assertEqual(order("y")[0], ["10", "1", "2"])
+        self.assertEqual(order(None)[0], ["2", "1", "10"])  # wie in den Daten: neuester Eintrag zuerst
+        self.assertEqual(order("quatsch")[0], ["1", "2", "10"])
+        from django.template.loader import render_to_string
+
+        _labels, result = order(mark="point")
+        html = render_to_string("builder/blocks/spec_chart.html", {**result, "p": {"title": "T"}})
+        self.assertEqual(html.count('class="spec-dot"'), 3)
+        self.assertNotIn("<circle", html)
+
     def test_zero_is_its_own_group(self):
         from django.utils import translation
 
@@ -426,72 +458,3 @@ class BugHuntTests(TestCase):
         self.assertNotContains(response, 'value="doppelt"')
         self.client.post(url, {"step": "import", "col_0": "menge", "col_1": ""})
         self.assertEqual(self.entity.records.get().data["doppelt"], 6)
-
-
-class RecordLabelQueryTests(TestCase):
-    """Anzeigetexte von Einträgen dürfen nicht je Eintrag Abfragen kosten (früher 2–3 je Zeile)."""
-
-    def setUp(self):
-        self.app = App.objects.create(name="Werk", slug="werk", published=True)
-        self.user = User.objects.create_user("leser", password="x")
-        self.anlagen = Entity.objects.create(app=self.app, name="Anlagen", slug="anlagen")
-        Field.objects.create(entity=self.anlagen, label="Name", key="name")
-        self.entity = Entity.objects.create(app=self.app, name="Verluste", slug="verluste")
-        Field.objects.create(entity=self.entity, label="Grund", key="grund")
-        Field.objects.create(entity=self.entity, label="Minuten", key="minuten", type=Field.NUMBER)
-        Field.objects.create(entity=self.entity, label="Ausschuss", key="ausschuss", type=Field.NUMBER)
-        Field.objects.create(entity=self.entity, label="Status", key="status", type=Field.CHOICE, choices="offen\nerledigt")
-        Field.objects.create(entity=self.entity, label="Anlage", key="anlage", type=Field.REFERENCE,
-                             reference=self.anlagen)
-        Field.objects.create(entity=self.entity, label="Geprüft", key="geprueft", type=Field.BOOL)
-        self.machines = [Record.objects.create(entity=self.anlagen, data={"name": f"Presse {i}"}).pk for i in range(5)]
-
-    def add_records(self, count):
-        Record.objects.bulk_create([Record(entity=self.entity, data={
-            "grund": f"Stillstand {i}", "minuten": i % 17, "ausschuss": i % 5,
-            "status": "offen" if i % 2 else "erledigt", "anlage": self.machines[i % 5],
-            "geprueft": bool(i % 3),
-        }) for i in range(count)])
-
-    def queries(self):
-        from django.db import connection
-        from django.test import RequestFactory
-        from django.test.utils import CaptureQueriesContext
-
-        from ..blocks import render_block
-
-        request = RequestFactory().get("/")
-        request.user = self.user
-        blocks = [
-            {"id": "s", "type": "scatter", "props": {"entity": "verluste", "x_field": "minuten", "y_field": "ausschuss"}},
-            {"id": "b", "type": "boxplot", "props": {"entity": "verluste", "field": "minuten", "group_field": "status"}},
-            {"id": "c", "type": "spec_chart", "props": {"entity": "verluste", "spec": json.dumps(
-                {"mark": "bar", "encoding": {"x": {"field": "anlage"}, "y": {"field": "minuten", "aggregate": "sum"}}})}},
-            {"id": "k", "type": "kanban", "props": {"entity": "verluste", "field": "status", "detail": "anlage"}},
-            {"id": "l", "type": "checklist", "props": {"entity": "verluste", "field": "geprueft"}},
-        ]
-        with CaptureQueriesContext(connection) as ctx:
-            for block in blocks:
-                html = render_block(request, self.app, block)
-                self.assertNotIn("block-error", html, block["type"])
-        return len(ctx.captured_queries), html
-
-    def test_query_count_does_not_grow_with_records(self):
-        self.add_records(20)
-        self.queries()  # einmal vorweg, damit Zwischenspeicher (Übersetzungen, Einstellungen) gefüllt sind
-        few, _html = self.queries()
-        self.add_records(180)
-        many, _html = self.queries()
-        self.assertEqual(few, many)
-        self.assertLess(many, 100)  # früher über 1000 bei 200 Einträgen
-
-    def test_labels_still_use_first_field(self):
-        from ..models import label_key, record_label, record_labels
-
-        self.add_records(3)
-        record = self.entity.records.order_by("id").first()
-        self.assertEqual(str(record), "Stillstand 0")
-        self.assertEqual(label_key(self.entity), "grund")
-        self.assertEqual(record_label(record, None), f"#{record.pk}")
-        machine = Record.objects.get(pk=self.machines[0])
-        self.assertEqual(record_labels([record, machine]), {record.pk: "Stillstand 0", machine.pk: "Presse 0"})

@@ -20,7 +20,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .blocks import display_value, reference_labels
 from .models import (ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
-                     Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder)
+                     Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
 admin.site.site_title = "Baukasten"
@@ -402,7 +402,16 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
     def get_form(self, request, obj=None, **kwargs):
         from . import platform
 
+        from django import forms as django_forms
+
+        from . import plugins
+
         form = super().get_form(request, obj, **kwargs)
+        channel = form.base_fields.get("alert_channel")
+        if channel is not None:  # Kanäle aus den geladenen Plugins (Teams, E-Mail, API und weitere)
+            form.base_fields["alert_channel"] = django_forms.ChoiceField(
+                label=channel.label, required=False, help_text=channel.help_text,
+                choices=[("", _("Standard aus der Umgebung")), ("off", _("Aus")), *plugins.channel_choices()])
         for name in platform.FALLBACK:
             field = form.base_fields.get(name)
             if field is not None:
@@ -470,3 +479,85 @@ class CustomBlockAdmin(admin.ModelAdmin):
     list_filter = ["kind"]
     search_fields = ["name", "description"]
     readonly_fields = ["slug"]
+
+
+@admin.register(Connection)
+class ConnectionAdmin(admin.ModelAdmin):
+    """Verbindungen (builder/connections.py). Das Formular für die Einstellungen entsteht aus dem
+    settings_schema des Treibers; Passwörter nur als {secret:NAME}, nie im Klartext."""
+
+    list_display = ["name", "kind", "type", "active", "last_check_ok", "last_check_at"]
+    list_filter = ["kind", "active", "last_check_ok"]
+    readonly_fields = ["last_check_at", "last_check_ok", "last_check_message"]
+    filter_horizontal = ["apps"]
+    actions = ["check_now"]
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    has_change_permission = has_add_permission = has_delete_permission = has_view_permission
+
+    def _schema(self, obj, request):
+        from . import plugins
+
+        kind = (request.POST.get("type") if request.method == "POST" else None) or (obj.type if obj else "")
+        driver = plugins.DRIVERS.get(kind)
+        return getattr(driver, "settings_schema", None) or {}
+
+    def get_form(self, request, obj=None, **kwargs):
+        from django import forms as django_forms
+
+        from . import plugins
+
+        # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
+        kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
+        form = super().get_form(request, obj, **kwargs)
+        form.base_fields["type"] = django_forms.ChoiceField(
+            label=_("Typ"), choices=[(k, f"{k} ({d.label})") for k, d in sorted(plugins.DRIVERS.items())],
+            help_text=_("Treiber aus dem Baukasten oder einem Plugin. Nach dem Wechsel speichern, dann "
+                        "erscheinen die passenden Einstellungen."))
+        current = (obj.settings if obj else {}) or {}
+        for key, spec in self._schema(obj, request).items():
+            field_class = {"integer": django_forms.IntegerField, "boolean": django_forms.BooleanField}.get(
+                spec.get("type"), django_forms.CharField)
+            extra = {"widget": django_forms.TextInput(attrs={"size": 80})} if field_class is django_forms.CharField else {}
+            form.base_fields[f"s_{key}"] = field_class(
+                label=spec.get("title", key), required=bool(spec.get("required")) and field_class is not django_forms.BooleanField,
+                help_text=spec.get("help", ""), initial=current.get(key), **extra)
+        return form
+
+    def get_fieldsets(self, request, obj=None):
+        settings_keys = [f"s_{key}" for key in self._schema(obj, request)]
+        return [
+            (None, {"fields": ["name", "kind", "type", "description", "active"]}),
+            (_("Einstellungen"), {"fields": settings_keys,
+                                  "description": _("Passwörter und Schlüssel nur als {secret:NAME}; der Wert kommt "
+                                                   "aus der Umgebungsvariable CONNECTION_SECRET_NAME.")}),
+            (_("Freigabe"), {"fields": ["apps"]}),
+            (_("Prüfung"), {"fields": ["last_check_at", "last_check_ok", "last_check_message"]}),
+        ]
+
+    def save_model(self, request, obj, form, change):
+        from django.contrib import messages as admin_messages
+
+        values = {key[2:]: value for key, value in form.cleaned_data.items() if key.startswith("s_")}
+        plain = [k for k, v in values.items() if isinstance(v, str) and _looks_secret(k) and v and "{secret:" not in v]
+        if plain:
+            admin_messages.warning(request, _("Bitte Passwörter als {secret:NAME} eintragen, nicht im Klartext: %(keys)s")
+                                   % {"keys": ", ".join(plain)})
+        obj.settings = values
+        super().save_model(request, obj, form, change)
+
+    @admin.action(description=_("Jetzt prüfen"))
+    def check_now(self, request, queryset):
+        from . import connections
+
+        results = [f"{c.name}: {'ok' if connections.check(c) else c.last_check_message}" for c in queryset]
+        self.message_user(request, " · ".join(results))
+
+
+def _looks_secret(key):
+    return any(part in key.lower() for part in ("password", "passwort", "token", "secret", "key"))

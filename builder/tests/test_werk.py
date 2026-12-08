@@ -4,11 +4,11 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
 from django.urls import reverse
 
 from ..blocks import make_block
 from ..models import App, Entity, Field, Page, Record
+from .base import TestCase
 
 
 class WerkBausteinTests(TestCase):
@@ -180,6 +180,25 @@ class WerkBausteinTests(TestCase):
         self.assertEqual(html.count('class="line-threshold"'), 2)
         self.assertEqual(html.count('class="line-anomaly"'), 2)  # 23,990 unter UEG, 24,012 über OEG
         self.assertIn('<span data-slot="value">24,002</span>', html)  # nicht „24,00“
+
+    def test_band_marks_statistical_outliers_not_values_above_target(self):
+        """OEE-Cockpit: Ziel 75 %, alle Tage darüber. Rot sind nur echte Ausreißer, auch nach unten."""
+        from datetime import timedelta
+
+        oee = Entity.objects.create(app=self.app, name="Schichten", slug="schichten")
+        Field.objects.create(entity=oee, label="Datum", key="datum", type=Field.DATE, order=1)
+        Field.objects.create(entity=oee, label="OEE", key="oee", type=Field.DECIMAL, order=2)
+        werte = [83, 84, 82, 83, 85, 84, 83, 82, 84, 83, 76]  # der letzte Tag fällt deutlich ab
+        for tag, wert in enumerate(werte):
+            Record.objects.create(entity=oee, data={
+                "datum": (self.today - timedelta(days=len(werte) - 1 - tag)).isoformat(), "oee": wert})
+        html = self._page(make_block("line", entity="schichten", date_field="datum", aggregate="avg", field="oee",
+                                     period="day", count=11, unit="%", show_band=True, threshold="75")).content.decode()
+        self.assertEqual(html.count('class="line-anomaly"'), 1)
+        self.assertIn("Anomalie: 76", html)
+        self.assertIn('class="line-threshold"', html)  # das Ziel bleibt als Linie
+        # Punkte sind Striche der Länge 0, damit sie im gestreckten Diagramm rund bleiben
+        self.assertNotIn("<circle", html.split('class="line-chart"', 1)[1].split("</svg>", 1)[0])
 
     def test_pivot_uses_german_number_format(self):
         Record.objects.create(entity=self.entity, data={"titel": "F", "status": "Offen", "minuten": 1234.5})

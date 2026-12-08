@@ -285,7 +285,7 @@ class QueryForm(forms.ModelForm):
         from .datasources import describe_sources
 
         super().__init__(*args, **kwargs)
-        choices = [(s["name"], f"{s['name']} ({s['kind']})") for s in describe_sources()]
+        choices = [(s["name"], f"{s['name']} ({s['kind']})") for s in describe_sources(app)]
         current = self.instance.source if self.instance and self.instance.pk else ""
         if current and current not in dict(choices):
             choices.append((current, _("%(name)s (nicht eingerichtet)") % {"name": current}))

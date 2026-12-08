@@ -6,12 +6,12 @@ from pathlib import Path
 
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 
 from ..blocks import make_block
 from ..models import App, Entity, Field, Page, Record
-from .base import Base
+from .base import Base, TestCase
 
 
 class AdminTests(Base):
@@ -365,13 +365,17 @@ class AboutTests(TestCase):
     def test_notes_from_changelog_and_login_required(self):
         """migrate gleicht die Release Notes mit CHANGELOG.md ab (post_migrate)."""
         from ..models import ReleaseNote
-        from ..release_notes import OLD_SEED_TITLE, UNRELEASED
+        from ..release_notes import OLD_SEED_TITLE, UNRELEASED, managed_versions
 
         note = ReleaseNote.objects.get(version="1.0.0")
         self.assertTrue(note.published)
         self.assertEqual(note.title, "Erste Version: Apps bauen, automatisieren und mit KI erweitern")
         self.assertIn("Fachabteilungen bauen ihre internen Apps", note.body)
-        self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        # Direkt nach einem Release gibt es keinen Abschnitt „Unveröffentlicht“; sonst ist er ein Entwurf.
+        if UNRELEASED in managed_versions():
+            self.assertFalse(ReleaseNote.objects.get(version=UNRELEASED).published)  # Entwurf für Verwalter
+        else:
+            self.assertFalse(ReleaseNote.objects.filter(version=UNRELEASED).exists())
         self.assertFalse(ReleaseNote.objects.filter(title=OLD_SEED_TITLE).exists())  # alter Entwurf aufgeräumt
         self.assertEqual(self.client.get(reverse("about")).status_code, 302)
 
@@ -470,6 +474,21 @@ Erste Version.
         sync("1.1.0", path)
         self.assertEqual(ReleaseNote.objects.get(version="1.1.0").title, "Berichte aus n8n und Teams")
         self.assertEqual(sync("1.1.0", self.write("") .parent / "fehlt.md"), (0, 0))  # ohne Datei: nichts tun
+        self.assertTrue(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+
+    def test_sync_removes_draft_after_release(self):
+        """Wird „Unveröffentlicht“ beim Release zur Version, verschwindet der Entwurf unter /ueber/."""
+        from ..models import ReleaseNote
+        from ..release_notes import UNRELEASED, sync
+
+        ReleaseNote.objects.all().delete()
+        sync("1.1.0", self.write(self.CHANGELOG))
+        self.assertTrue(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+        released = self.CHANGELOG.split("## Unveröffentlicht", 1)[0] + "## 1.1.0" + \
+            self.CHANGELOG.split("## 1.1.0", 1)[1]
+        sync("1.1.0", self.write(released))
+        self.assertFalse(ReleaseNote.objects.filter(version=UNRELEASED).exists())
+        self.assertTrue(ReleaseNote.objects.get(version="1.1.0").published)
 
     def test_admin_shows_changelog_notes_read_only(self):
         from ..models import ReleaseNote
@@ -574,7 +593,7 @@ class ComfortAndAlertingTests(TestCase):
         settings_row.alert_target = "https://outlook.office.com/webhook/test"
         settings_row.save()
         platform.forget()
-        with patch("builder.alerts.requests.post") as mock_post:
+        with patch("builder.sdk.builtin.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
             self.assertTrue(alerts.notify_failure("automation", "Job X kaputt", "ZeroDivisionError", app=self.app))
             self.assertEqual(mock_post.call_count, 1)
@@ -599,7 +618,7 @@ class ComfortAndAlertingTests(TestCase):
         settings_row.alert_auth_header = "Bearer geheim-123"
         settings_row.save()
         platform.forget()
-        with patch("builder.alerts.requests.post") as mock_post:
+        with patch("builder.sdk.builtin.requests.post") as mock_post:
             mock_post.return_value = MagicMock(status_code=200)
             self.assertTrue(alerts.notify_failure("schedule_script", "Skript Y", "Fehler in Zeile 3", app=self.app))
             self.assertEqual(mock_post.call_count, 1)

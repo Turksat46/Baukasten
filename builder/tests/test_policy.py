@@ -9,12 +9,12 @@ Neue Zugriffswege: Aktion in builder/policy.py, Zeile in ERWARTET und ein Eintra
 import json
 
 from django.contrib.auth.models import AnonymousUser, Group, User
-from django.test import TestCase
 from django.urls import reverse
 
 from .. import policy
 from ..blocks import make_block
 from ..models import App, Entity, Field, Page, Record, Script
+from .base import TestCase
 
 ROLLEN = ["gast", "fremd", "werker", "controller", "leitung", "designer"]
 

@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils.translation import gettext
 
 from . import audit
-from .models import Field, Record, apply_formulas, label_key, record_label
+from .models import Field, Record, apply_formulas
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 2000
@@ -68,10 +68,9 @@ def _build_ref_lookup(fields):
     for f in fields:
         if f.type == Field.REFERENCE and f.reference_id:
             by_pk, by_label = {}, {}
-            name_key = label_key(f.reference)
-            for r in f.reference.records.order_by("id")[:5000]:
+            for r in f.reference.records.prefetch_related("entity__fields").order_by("id")[:5000]:
                 by_pk[str(r.pk)] = r.pk
-                by_label[record_label(r, name_key).casefold()] = r.pk
+                by_label[str(r).casefold()] = r.pk
             lookups[f.key] = (by_pk, by_label)
     return lookups
 
@@ -94,6 +93,75 @@ def _parse_date_value(text):
     raise ValueError("date")
 
 
+def _number(field, text, refs):
+    try:
+        return int(text)
+    except ValueError as exc:
+        raise CsvImportError(gettext("„%(val)s“ ist keine ganze Zahl.") % {"val": text}) from exc
+
+
+def _decimal(field, text, refs):
+    try:
+        return float(text.replace(",", "."))
+    except ValueError as exc:
+        raise CsvImportError(gettext("„%(val)s“ ist keine Zahl.") % {"val": text}) from exc
+
+
+def _date(field, text, refs):
+    try:
+        return _parse_date_value(text)
+    except ValueError as exc:
+        raise CsvImportError(gettext("„%(val)s“ ist kein gültiges Datum (JJJJ-MM-TT oder TT.MM.JJJJ).") % {"val": text}) from exc
+
+
+def _bool(field, text, refs):
+    low = text.casefold()
+    if low in ("1", "true", "ja", "yes", "x", "wahr"):
+        return True
+    if low in ("0", "false", "nein", "no", "falsch"):
+        return False
+    raise CsvImportError(gettext("„%(val)s“ ist kein Ja/Nein-Wert.") % {"val": text})
+
+
+def _choice(field, text, refs):
+    by_low = {c.casefold(): c for c in field.choice_list()}
+    if text.casefold() in by_low:
+        return by_low[text.casefold()]
+    raise CsvImportError(gettext("„%(val)s“ ist keine gültige Auswahl für „%(field)s“.") % {"val": text, "field": field.label})
+
+
+def _email(field, text, refs):
+    try:
+        validate_email(text)
+    except ValidationError as exc:
+        raise CsvImportError(gettext("„%(val)s“ ist keine gültige E-Mail-Adresse.") % {"val": text}) from exc
+    return text
+
+
+def _url(field, text, refs):
+    candidate = text if "://" in text else f"https://{text}"
+    try:
+        _URL_VALIDATOR(candidate)
+    except ValidationError as exc:
+        raise CsvImportError(gettext("„%(val)s“ ist keine gültige Webadresse.") % {"val": text}) from exc
+    return candidate
+
+
+def _reference(field, text, refs):
+    by_pk, by_label = refs.get(field.key, ({}, {}))
+    if text in by_pk:
+        return by_pk[text]
+    if text.casefold() in by_label:
+        return by_label[text.casefold()]
+    raise CsvImportError(gettext("Verweis „%(val)s“ in „%(field)s“ nicht gefunden.") % {"val": text, "field": field.label})
+
+
+_CONVERTERS = {
+    Field.NUMBER: _number, Field.DECIMAL: _decimal, Field.DATE: _date, Field.BOOL: _bool,
+    Field.CHOICE: _choice, Field.EMAIL: _email, Field.URL: _url, Field.REFERENCE: _reference,
+}
+
+
 def coerce_value(field, raw, ref_lookups):
     """Wandelt einen CSV-Zellwert in den passenden Feldtyp um."""
     text = (raw or "").strip()
@@ -103,65 +171,10 @@ def coerce_value(field, raw, ref_lookups):
         if field.required:
             raise CsvImportError(gettext("Pflichtfeld „%(field)s“ ist leer.") % {"field": field.label})
         return None
-
-    t = field.type
-    if t == Field.NUMBER:
-        try:
-            return int(text)
-        except ValueError as exc:
-            raise CsvImportError(gettext("„%(val)s“ ist keine ganze Zahl.") % {"val": text}) from exc
-
-    if t == Field.DECIMAL:
-        try:
-            return float(text.replace(",", "."))
-        except ValueError as exc:
-            raise CsvImportError(gettext("„%(val)s“ ist keine Zahl.") % {"val": text}) from exc
-
-    if t == Field.DATE:
-        try:
-            return _parse_date_value(text)
-        except ValueError as exc:
-            raise CsvImportError(gettext("„%(val)s“ ist kein gültiges Datum (JJJJ-MM-TT oder TT.MM.JJJJ).") % {"val": text}) from exc
-
-    if t == Field.BOOL:
-        low = text.casefold()
-        if low in ("1", "true", "ja", "yes", "x", "wahr"):
-            return True
-        if low in ("0", "false", "nein", "no", "falsch"):
-            return False
-        raise CsvImportError(gettext("„%(val)s“ ist kein Ja/Nein-Wert.") % {"val": text})
-
-    if t == Field.CHOICE:
-        choices = field.choice_list()
-        by_low = {c.casefold(): c for c in choices}
-        if text.casefold() in by_low:
-            return by_low[text.casefold()]
-        raise CsvImportError(gettext("„%(val)s“ ist keine gültige Auswahl für „%(field)s“.") % {"val": text, "field": field.label})
-
-    if t == Field.EMAIL:
-        try:
-            validate_email(text)
-        except ValidationError as exc:
-            raise CsvImportError(gettext("„%(val)s“ ist keine gültige E-Mail-Adresse.") % {"val": text}) from exc
-        return text
-
-    if t == Field.URL:
-        candidate = text if "://" in text else f"https://{text}"
-        try:
-            _URL_VALIDATOR(candidate)
-        except ValidationError as exc:
-            raise CsvImportError(gettext("„%(val)s“ ist keine gültige Webadresse.") % {"val": text}) from exc
-        return candidate
-
-    if t == Field.REFERENCE:
-        by_pk, by_label = ref_lookups.get(field.key, ({}, {}))
-        if text in by_pk:
-            return by_pk[text]
-        if text.casefold() in by_label:
-            return by_label[text.casefold()]
-        raise CsvImportError(gettext("Verweis „%(val)s“ in „%(field)s“ nicht gefunden.") % {"val": text, "field": field.label})
-
-    return text[:500] if t == Field.TEXT else text
+    convert = _CONVERTERS.get(field.type)
+    if convert:
+        return convert(field, text, ref_lookups)
+    return text[:500] if field.type == Field.TEXT else text
 
 
 def run_import(app, entity, rows, mapping, user, skip_errors=False):

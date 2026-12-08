@@ -1,6 +1,7 @@
 """Designer: Apps, Tabellen, Felder, Seiten, eigene Bausteine und API-Zugänge bearbeiten."""
 import csv
 import json
+import logging
 from functools import wraps
 
 from django.contrib import messages
@@ -27,11 +28,14 @@ from .forms import (ApiKeyForm, AppForm, AutomationForm, AutomationScriptForm, C
                     FieldForm, NewAppForm, NewEntityForm, NewPageForm, QueryForm, ScriptForm)
 from . import versions
 from .models import (ApiKey, App, AppVersion, CustomBlock, DataQuery, Entity, Field, Page, Script, ScriptRun,
+                     Subscription,
                      can_automate, can_design)
 from .scripting import python as python_scripts
 from .scripting import schedule, worker
 from .scripting.triggers import execute
 
+
+logger = logging.getLogger(__name__)
 
 def designer_required(view):
     """Designer-Recht; bei Adressen einer App zusätzlich Bearbeitungsrecht für genau diese App."""
@@ -286,7 +290,9 @@ def app_detail(request, app):
         "versions": version_list,
         "scripts": app.scripts.select_related("page", "entity"),
         "queries": app.queries.select_related("sync_entity"),
-        "sources": datasources.describe_sources(),
+        "sources": datasources.describe_sources(app),
+        "subscriptions": app.subscriptions.select_related("entity"),
+        "event_choices": Subscription.EVENTS,
         "can_manage": policy.darf(request.user, policy.VERWALTEN, app),
         "translation_progress": translation_progress(app),
         "editors": app.editors.order_by("username"),
@@ -376,6 +382,44 @@ def app_delete(request, app):
     app.delete()
     messages.success(request, _("App gelöscht."))
     return redirect("designer_home")
+
+
+@designer_required
+@require_POST
+def subscription_create(request, app):
+    """Abonnement für Ereignisse anlegen (builder/events.py). Das Geheimnis erscheint nur jetzt."""
+    from urllib.parse import urlparse
+
+    from . import events
+
+    app = get_object_or_404(App, slug=app)
+    url = request.POST.get("url", "").strip()
+    chosen = [e for e in request.POST.getlist("events") if e in dict(Subscription.EVENTS)]
+    entity = app.entities.filter(pk=request.POST.get("entity") or 0).first()
+    host = urlparse(url).hostname or ""
+    if urlparse(url).scheme not in ("http", "https") or not host or not chosen:
+        messages.error(request, _("Bitte eine http(s)-Adresse und mindestens ein Ereignis angeben."))
+    elif host not in settings.BAUKASTEN_HTTP_ALLOWED_HOSTS:
+        messages.error(request, _("Der Host „%(host)s“ ist nicht freigegeben (HTTP_ALLOWED_HOSTS, Betrieb fragen).")
+                       % {"host": host})
+    else:
+        sub = Subscription.objects.create(app=app, url=url, events=chosen, entity=entity,
+                                          secret=events.new_secret(), created_by=request.user)
+        audit.log("create", "subscription", app=app, target_id=sub.pk, label=url, note=", ".join(chosen))
+        messages.success(request, _("Abonnement angelegt. Geheimnis für die Signatur (nur jetzt sichtbar): %(secret)s")
+                         % {"secret": sub.secret})
+    return redirect(reverse("designer_app", args=[app.slug]) + "#ereignisse")
+
+
+@designer_required
+@require_POST
+def subscription_delete(request, app, pk):
+    app = get_object_or_404(App, slug=app)
+    sub = get_object_or_404(Subscription, pk=pk, app=app)
+    audit.log("delete", "subscription", app=app, target_id=sub.pk, label=sub.url)
+    sub.delete()
+    messages.success(request, _("Abonnement gelöscht."))
+    return redirect(reverse("designer_app", args=[app.slug]) + "#ereignisse")
 
 
 @designer_required
@@ -555,6 +599,32 @@ def page_preview(request, app, pk):
 
 
 @designer_required
+def query_columns(request, app, slug):
+    """Spalten einer gespeicherten Abfrage für den Diagramm-Assistenten, mit erkanntem Typ.
+
+    Nutzt dasselbe Ergebnis wie die Bausteine (Cache), schickt die Abfrage also nicht extra los,
+    wenn sie gerade lief. Läuft sie noch, meldet die Antwort „busy“, und der Designer fragt nach."""
+    app = get_object_or_404(App, slug=app)
+    dq = get_object_or_404(app.queries, slug=slug)
+    try:
+        res = datasources.run_saved(dq, {}, wait=0)
+    except datasources.QueryBusy:
+        return JsonResponse({"ok": False, "busy": True})
+    except datasources.QueryError:
+        # Feste Meldung statt Ausnahmetext: Einzelheiten stehen im Log und beim Testen der Abfrage.
+        logger.warning("Spalten der Abfrage %s/%s nicht lesbar", app.slug, dq.slug, exc_info=True)
+        return JsonResponse({"ok": False, "error": _(
+            "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht.")})
+    names = list(res["columns"])
+    rows = [r if isinstance(r, dict) else dict(zip(names, r)) for r in res["rows"][:200]]
+    columns = []
+    for name in names:
+        kind = datasources._field_type([row.get(name) for row in rows])
+        columns.append({"key": name, "label": name, "type": kind})
+    return JsonResponse({"ok": True, "columns": columns})
+
+
+@designer_required
 @require_POST
 def page_delete(request, app, pk):
     get_object_or_404(Page, pk=pk, app__slug=app).delete()
@@ -661,6 +731,14 @@ def custom_blocks(request):
         "html_blocks": CustomBlock.objects.filter(kind=CustomBlock.HTML),
         "presets": CustomBlock.objects.filter(kind=CustomBlock.PRESET),
     })
+
+
+@designer_required
+def block_gallery(request):
+    """Alle Bausteine mit Beispieldaten (builder/galerie.py); nichts wird gespeichert."""
+    from .galerie import gallery
+
+    return render(request, "designer/galerie.html", {"groups": gallery(request)})
 
 
 @designer_required
@@ -851,7 +929,7 @@ def query_edit(request, app, pk=None):
         action = request.POST.get("action")
         if action == "test":
             try:
-                preview = datasources.run(query.source, query.sql, limit=20)
+                preview = datasources.run(query.source, query.sql, limit=20, app=app)
             except datasources.QueryError as exc:
                 error = str(exc)
             form = QueryForm(instance=query, app=app)
@@ -864,7 +942,7 @@ def query_edit(request, app, pk=None):
             return redirect("designer_query", app.slug, query.pk)
     return render(request, "designer/query.html", {
         "app": app, "query": query, "form": form, "preview": preview, "error": error,
-        "sources": datasources.describe_sources(),
+        "sources": datasources.describe_sources(app),
     })
 
 

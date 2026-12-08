@@ -120,6 +120,35 @@ def timeout_seconds(script):
     return max(1, min(script.timeout_minutes or 30, limit)) * 60
 
 
+def _process_options(workdir, timeout):
+    """Startoptionen des Kindprozesses: unter Linux Grenzen und eigener Nutzer, unter Windows kein Fenster."""
+    kwargs = {}
+    if os.name == "posix":
+        kwargs["preexec_fn"] = _limits(timeout + 30 if timeout else 0, settings.BAUKASTEN_AUTOMATION_MEMORY_MB)
+        if os.getuid() == 0:
+            os.chown(workdir, NOBODY, NOBODY)
+    elif os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return kwargs
+
+
+def _stop_if_due(proc, control, started, timeout, terminating_since, timed_out):
+    """Stoppt den Lauf bei Stopp-Wunsch oder Zeitlimit: erst freundlich, nach STOP_GRACE hart.
+
+    Gibt (terminating_since, timed_out) zurück."""
+    now = time.monotonic()
+    if terminating_since is None:
+        if control.reason:
+            _signal(proc)
+            return now, timed_out
+        if timeout and now - started > timeout:
+            _signal(proc)
+            return now, True
+    elif now - terminating_since > STOP_GRACE:
+        _signal(proc, kill=True)
+    return terminating_since, timed_out
+
+
 def run(script, event, control, on_log):
     """Führt das Skript aus, bis es fertig ist, gestoppt wird oder das Zeitlimit erreicht. Gibt ein Outcome zurück.
 
@@ -136,13 +165,7 @@ def run(script, event, control, on_log):
     }
     workdir = tempfile.mkdtemp(prefix=f"automation-{app.slug}-")
     errors = tempfile.TemporaryFile()
-    kwargs = {}
-    if os.name == "posix":
-        kwargs["preexec_fn"] = _limits(timeout + 30 if timeout else 0, settings.BAUKASTEN_AUTOMATION_MEMORY_MB)
-        if os.getuid() == 0:
-            os.chown(workdir, NOBODY, NOBODY)
-    elif os.name == "nt":
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    kwargs = _process_options(workdir, timeout)
     try:
         proc = subprocess.Popen(
             [sys.executable, "-I", str(python.CHILD), *_site_dirs()], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -169,17 +192,7 @@ def run(script, event, control, on_log):
         proc.stdin.write((json.dumps(context, default=str) + "\n").encode())
         proc.stdin.flush()
         while outcome is None:
-            now = time.monotonic()
-            if terminating_since is None:
-                if control.reason:
-                    terminating_since = now
-                    _signal(proc)
-                elif timeout and now - started > timeout:
-                    timed_out = True
-                    terminating_since = now
-                    _signal(proc)
-            elif now - terminating_since > STOP_GRACE:
-                _signal(proc, kill=True)
+            terminating_since, timed_out = _stop_if_due(proc, control, started, timeout, terminating_since, timed_out)
             try:
                 raw = lines.get(timeout=0.5)
             except queue.Empty:

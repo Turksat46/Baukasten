@@ -1,0 +1,38 @@
+# Statische Sicherheitsanalyse (CodeQL) für Python und JavaScript.
+# Ergebnisse stehen unter „Security“ → „Code scanning“; neue Funde erscheinen im Pull Request.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"   # montags, findet auch neue Regeln für alten Code
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyse:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # Fremdcode (Swagger UI) und erzeugte Dateien nicht prüfen
+          config: |
+            paths-ignore:
+              - builder/static/builder/swagger
+              - builder/migrations
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
