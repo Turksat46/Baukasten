@@ -765,6 +765,16 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
 Versionen entstehen nicht automatisch bei jeder Änderung. Speichere eine, bevor
 du größere Umbauten beginnst.
 
+### Daten ansehen
+
+Unter **Daten ansehen** (App-Übersicht im Designer, je Tabelle, oder auf der Seite
+einer Tabelle) siehst du alle gespeicherten Einträge jeder Tabelle, ungefiltert:
+Filter und Bedingungen von Seiten gelten hier nicht. Suche nach Text oder nach der
+Nummer eines Eintrags (`#12`); je Seite stehen 50 Einträge. Jede Zeile führt zum
+Bearbeiten und zum Verlauf im Änderungsprotokoll, oben gibt es den CSV-Export.
+Die Ansicht sehen nur Personen, die die App bearbeiten dürfen; sie ist keine Seite
+der App und taucht weder im Menü noch im Export auf.
+
 ### Änderungsprotokoll
 
 Jede App hat ein **Änderungsprotokoll**: wer hat wann was geändert, und auf welchem Weg.

@@ -747,6 +747,15 @@ and translations. The entered data is not part of it.
 Versions are not created automatically with every change. Save one before you
 start larger redesigns.
 
+### View data
+
+**View data** (app overview in the designer, per table, or on a table's page)
+shows all stored entries of every table, unfiltered: page filters and conditions
+do not apply here. Search by text or by an entry's number (`#12`); each page
+shows 50 entries. Every row links to editing and to its history in the audit
+log, and the CSV export is at the top. Only people who may edit the app see this
+view; it is not a page of the app and appears neither in the menu nor in exports.
+
 ### Audit log
 
 Every app has an **audit log**: who changed what, when, and through which channel. It is
