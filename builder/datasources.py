@@ -341,6 +341,12 @@ class MysqlDriver(DataSourceDriver):
                                connect_timeout=10, read_timeout=timeout)
         with conn.cursor() as cur:
             cur.execute("SET SESSION TRANSACTION READ ONLY")
+            # read_timeout beendet nur das Warten im Baukasten; ohne Grenze auf dem Server liefe die
+            # Abfrage dort weiter und belegte die Datenbank. MariaDB: Sekunden, MySQL: Millisekunden.
+            if "mariadb" in conn.get_server_info().lower():
+                cur.execute("SET SESSION max_statement_time = %s", (float(timeout),))
+            else:
+                cur.execute("SET SESSION max_execution_time = %s", (int(timeout * 1000),))
         return conn
 
 

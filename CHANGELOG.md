@@ -27,6 +27,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
   eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
   Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
+  Das Zeitlimit (`QUERY_TIMEOUT`) gilt auch auf dem Datenbank-Server: Eine abgebrochene Abfrage
+  läuft dort nicht weiter.
 
 ### Für Nutzer
 - **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart

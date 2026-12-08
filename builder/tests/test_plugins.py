@@ -129,6 +129,19 @@ class DriverTests(PluginTestCase):
         self.assertIs(plugins.DRIVERS["mariadb"], plugins.DRIVERS["mysql"])
         import pymysql  # noqa: F401
 
+    def test_mysql_driver_limits_query_time_on_server(self):
+        """Zeitlimit auch auf dem Server, sonst läuft eine abgebrochene Abfrage dort weiter."""
+        plugins.load()
+        for server, expected in (("11.4.14-MariaDB-ubu2404", ("SET SESSION max_statement_time = %s", (25.0,))),
+                                 ("8.4.3", ("SET SESSION max_execution_time = %s", (25000,)))):
+            with self.subTest(server=server), mock.patch("pymysql.connect") as connect:
+                conn = connect.return_value
+                conn.get_server_info.return_value = server
+                plugins.DRIVERS["mariadb"].connect("mariadb://leser:x@db:3306/werk", 25)
+                cur = conn.cursor.return_value.__enter__.return_value
+                cur.execute.assert_any_call("SET SESSION TRANSACTION READ ONLY")
+                cur.execute.assert_any_call(*expected)
+
     def test_unknown_scheme_is_a_clear_error(self):
         from .. import datasources
 
