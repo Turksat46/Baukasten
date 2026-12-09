@@ -765,6 +765,40 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
 Versionen entstehen nicht automatisch bei jeder Änderung. Speichere eine, bevor
 du größere Umbauten beginnst.
 
+### Apps als Text (.baukasten)
+
+Neben der JSON-Datei gibt es jede Version auch als **Text**: „als Text“ neben
+„Herunterladen“ liefert eine Datei `.baukasten`. Sie enthält dasselbe, ist aber
+für Menschen geschrieben: eine Zeile je Feld, eine je Einstellung eines
+Bausteins, Skripte als normaler, eingerückter Code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **Wofür:** Apps in Git ablegen und Änderungen im Review lesen, kleine
+  Änderungen von Hand machen (Auswahlwert ergänzen, Bezeichnung ändern), Apps
+  per KI ändern lassen.
+- **Einspielen:** Eine `.baukasten`-Datei lässt sich überall dort wählen, wo
+  auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
+  Version einspielen“. Fehler nennen Zeile und Spalte.
+- **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
+  email, link, verweis. Zeilen mit `#` am Anfang sind Kommentare.
+- **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
+  Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
+
 ### Änderungsprotokoll
 
 Jede App hat ein **Änderungsprotokoll**: wer hat wann was geändert, und auf welchem Weg.

@@ -6703,3 +6703,15 @@ msgstr "Draws a line, e.g. a target. On its own it marks no points; set both lim
 #: builder/designer.py
 msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
 msgstr "The query's columns cannot be loaded. Check the query in the app overview."
+
+#: builder/designer.py
+msgid "… und %(n)s weitere."
+msgstr "… and %(n)s more."
+
+#: builder/templates/designer/_versions.html
+msgid "Als Textform (.baukasten), lesbar und gut für Git"
+msgstr "As text (.baukasten), readable and good for Git"
+
+#: builder/templates/designer/_versions.html
+msgid "als Text"
+msgstr "as text"

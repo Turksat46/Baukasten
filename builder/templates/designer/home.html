@@ -124,7 +124,7 @@
         <p class="muted small">{% translate "Für Apps und Automatisierungen, die in einer anderen Umgebung als Version heruntergeladen wurden. Daten werden nicht übertragen." %}</p>
         <form method="post" action="{% url 'designer_app_import' %}" enctype="multipart/form-data" class="form">
           {% csrf_token %}
-          <div><input type="file" name="file" accept="application/json,.json" required aria-label="{% translate 'App-Datei' %}"></div>
+          <div><input type="file" name="file" accept="application/json,.json,.baukasten,text/plain" required aria-label="{% translate 'App-Datei' %}"></div>
           <button class="btn btn-secondary">{% translate "Importieren" %}</button>
         </form>
       </div>

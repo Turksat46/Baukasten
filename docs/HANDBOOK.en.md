@@ -747,6 +747,40 @@ and translations. The entered data is not part of it.
 Versions are not created automatically with every change. Save one before you
 start larger redesigns.
 
+### Apps as text (.baukasten)
+
+Besides the JSON file, every version is also available as **text**: "als Text"
+next to "Download" delivers a `.baukasten` file. It holds the same content but
+is written for people: one line per field, one per block setting, scripts as
+plain indented code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **What for:** keep apps in Git and read changes in reviews, make small
+  changes by hand (add a choice, rename a label), let an AI change apps.
+- **Loading:** a `.baukasten` file can be chosen wherever a JSON file can:
+  "Create app from file" and "Heruntergeladene Version einspielen". Errors name
+  the line and column.
+- **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
+  auswahl, email, link, verweis (the keywords are German, like the rest of the
+  Designer). Lines starting with `#` are comments.
+- **Block ids** are not in the text; Baukasten assigns new ones when loading.
+  The version diff does not count that as a change.
+
 ### Audit log
 
 Every app has an **audit log**: who changed what, when, and through which channel. It is
