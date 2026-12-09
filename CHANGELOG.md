@@ -23,6 +23,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
+### Neu
+- **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
+  eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
+  Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
+  Das Zeitlimit (`QUERY_TIMEOUT`) gilt auch auf dem Datenbank-Server: Eine abgebrochene Abfrage
+  läuft dort nicht weiter.
+
 ### Für Nutzer
 - **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
   Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von

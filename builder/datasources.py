@@ -7,7 +7,7 @@ nur die Quellen nutzen, die freigegeben sind:
     DATASOURCE_LAGER=postgresql://leser:geheim@db.example.com:5432/lager
     DATASOURCE_DWH=databricks://token:dapi…@adb-123.azuredatabricks.net/sql/1.0/warehouses/abc?catalog=main&schema=werk
     DATASOURCE_ALT=mssql://leser:geheim@sql.example.com:1433/alt?driver=ODBC+Driver+18+for+SQL+Server
-    DATASOURCE_SHOP=mysql://leser:geheim@mysql.example.com:3306/shop
+    DATASOURCE_SHOP=mysql://leser:geheim@mysql.example.com:3306/shop   (MariaDB: mysql:// oder mariadb://)
     DATASOURCE_TEST=sqlite:////pfad/zur/datei.sqlite3
 
 Der Name nach DATASOURCE_ wird in Kleinbuchstaben zum Namen der Quelle
@@ -52,7 +52,7 @@ LIVE_LIMIT = 2000
 SYNC_LIMIT = 50000
 STALE_SECONDS = 24 * 3600   # so lange bleibt der letzte Stand als Ersatz bei Fehlern
 KINDS = {
-    "sqlite": "SQLite", "postgresql": "PostgreSQL", "postgres": "PostgreSQL", "mysql": "MySQL",
+    "sqlite": "SQLite", "postgresql": "PostgreSQL", "postgres": "PostgreSQL", "mysql": "MySQL", "mariadb": "MariaDB",
     "mssql": "SQL Server", "databricks": "Databricks",
 }
 FORBIDDEN = re.compile(
@@ -326,8 +326,8 @@ class PostgresDriver(DataSourceDriver):
 
 
 class MysqlDriver(DataSourceDriver):
-    schemes = ("mysql",)
-    label = "MySQL"
+    schemes = ("mysql", "mariadb")  # MariaDB spricht dasselbe Protokoll
+    label = "MySQL / MariaDB"
     paramstyle = "pyformat"
 
     def connect(self, url, timeout):
@@ -335,12 +335,18 @@ class MysqlDriver(DataSourceDriver):
         try:
             import pymysql
         except ImportError as exc:
-            raise QueryError(_("Für MySQL fehlt das Paket „pymysql“ (pip install pymysql).")) from exc
+            raise QueryError(_("Für MySQL und MariaDB fehlt das Paket „pymysql“ (pip install pymysql).")) from exc
         conn = pymysql.connect(host=parsed.hostname, port=parsed.port or 3306, user=unquote(parsed.username or ""),
                                password=unquote(parsed.password or ""), database=parsed.path.lstrip("/"),
                                connect_timeout=10, read_timeout=timeout)
         with conn.cursor() as cur:
             cur.execute("SET SESSION TRANSACTION READ ONLY")
+            # read_timeout beendet nur das Warten im Baukasten; ohne Grenze auf dem Server liefe die
+            # Abfrage dort weiter und belegte die Datenbank. MariaDB: Sekunden, MySQL: Millisekunden.
+            if "mariadb" in conn.get_server_info().lower():
+                cur.execute("SET SESSION max_statement_time = %s", (float(timeout),))
+            else:
+                cur.execute("SET SESSION max_execution_time = %s", (int(timeout * 1000),))
         return conn
 
 
