@@ -26,7 +26,7 @@ from .sanitize import sanitize_html_report
 from . import datasources
 from .forms import (ApiKeyForm, AppForm, AutomationForm, AutomationScriptForm, CustomBlockForm, EntityForm,
                     FieldForm, NewAppForm, NewEntityForm, NewPageForm, QueryForm, ScriptForm)
-from . import versions
+from . import dsl, versions
 from .models import (ApiKey, App, AppVersion, CustomBlock, DataQuery, Entity, Field, Page, Script, ScriptRun,
                      Subscription,
                      can_automate, can_design)
@@ -181,6 +181,20 @@ def _automation_summary(app):
     return app
 
 
+def _read_app_file(upload):
+    """Hochgeladene App-Datei lesen: JSON oder Textform (.baukasten). Wirft ValueError mit lesbarer Meldung."""
+    content = upload.read().decode("utf-8")
+    if upload.name.lower().endswith(".json"):
+        return json.loads(content)
+    try:
+        return dsl.load(content)
+    except dsl.DslError as exc:
+        shown = exc.messages()[:5]
+        more = len(exc.errors) - len(shown)
+        raise versions.InvalidSnapshot(" ".join(shown) + (" " + _("… und %(n)s weitere.") % {"n": more} if more > 0
+                                                          else "")) from exc
+
+
 @designer_required
 @require_POST
 def app_import(request):
@@ -190,7 +204,7 @@ def app_import(request):
         messages.error(request, _("Bitte eine exportierte App-Datei auswählen (höchstens 5 MB)."))
         return redirect("designer_home")
     try:
-        app = versions.import_app(json.loads(upload.read().decode("utf-8")), request.user)
+        app = versions.import_app(_read_app_file(upload), request.user)
     except versions.AutomationNotAllowed as exc:
         messages.error(request, str(exc))
         return redirect("designer_home")
@@ -329,7 +343,7 @@ def version_upload(request, app):
         messages.error(request, _("Bitte eine heruntergeladene Version auswählen (höchstens 5 MB)."))
         return redirect(reverse("designer_app", args=[app.slug]) + "#versionen")
     try:
-        data = json.loads(upload.read().decode("utf-8"))
+        data = _read_app_file(upload)
         backup, kept, notes = versions.restore_from_file(app, data, request.user, upload.name[:100])
     except versions.InvalidSnapshot as exc:
         messages.error(request, _("Die Datei lässt sich nicht einspielen: %(error)s") % {"error": exc})
@@ -350,6 +364,11 @@ def version_upload(request, app):
 @designer_required
 def version_download(request, app, pk):
     version = get_object_or_404(AppVersion, pk=pk, app__slug=app)
+    if request.GET.get("als") == "text":  # Textform (builder/dsl): lesbar, gut für Git und Reviews
+        data, _notes = versions.upgrade(version.snapshot)
+        response = HttpResponse(dsl.dump(data), content_type="text/plain; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{app}-v{version.number}.baukasten"'
+        return response
     response = HttpResponse(json.dumps(version.snapshot, ensure_ascii=False, indent=2),
                             content_type="application/json; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{app}-v{version.number}.json"'

@@ -27,6 +27,7 @@
                 </td>
                 <td class="row-actions">
                   <a href="{% url 'designer_version_download' app.slug version.pk %}">{% translate "Herunterladen" %}</a>
+                  <a href="{% url 'designer_version_download' app.slug version.pk %}?als=text" title="{% translate 'Als Textform (.baukasten), lesbar und gut für Git' %}">{% translate "als Text" %}</a>
                   <form method="post" action="{% url 'designer_version_restore' app.slug version.pk %}" data-confirm="{% blocktranslate with number=version.number %}Auf Version {{ number }} zurückgehen? Der jetzige Stand wird vorher als neue Version gesichert.{% endblocktranslate %}">
                     {% csrf_token %}<button class="link">{% translate "Wiederherstellen" %}</button>
                   </form>
@@ -44,7 +45,7 @@
         <form method="post" action="{% url 'designer_version_upload' app.slug %}" enctype="multipart/form-data" class="inline-form"
               data-confirm="{% translate 'Diese App auf den Stand der Datei bringen? Der jetzige Stand wird vorher als Version gesichert.' %}">
           {% csrf_token %}
-          <input type="file" name="file" accept="application/json,.json" required aria-label="{% translate 'Versionsdatei' %}">
+          <input type="file" name="file" accept="application/json,.json,.baukasten,text/plain" required aria-label="{% translate 'Versionsdatei' %}">
           <button class="btn btn-secondary btn-small">{% translate "Einspielen" %}</button>
         </form>
       </details>

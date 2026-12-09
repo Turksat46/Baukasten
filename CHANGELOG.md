@@ -24,6 +24,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Für Nutzer
+- **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
+  Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
+  Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
+  nennen Zeile und Spalte.
 - **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
   (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
   Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
@@ -35,6 +39,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
 
 ### Neu
+- Textform für Apps (`builder/dsl/`, ADR 0014): `dsl.parse()` / `dsl.dump()` zwischen Text und
+  Versionsstand `baukasten-app/2`, Roundtrip-Test über alle Werks-Apps. Designer: Download
+  `?als=text`, Import und „Version einspielen“ nehmen `.baukasten` an. MCP-Designer: `text` statt
+  `definition` bei `validate_app`, `create_app`, `update_app`; `get_app` mit `as_text`; `guide`
+  enthält `text_syntax`. Neuer Befehl `manage.py textform export|pruefen|umwandeln|einspielen`.
+- `versions.diff()` vergleicht Seitenlayouts ohne Baustein-IDs (Einspielen aus Text oder Datei
+  zeigt keine Scheinänderungen mehr).
 - **Diagramm-Assistent im Designer:** Schreibt `props.spec` (Vega-Lite-Teilmenge) aus Feldern statt
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
