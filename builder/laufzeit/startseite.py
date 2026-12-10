@@ -13,7 +13,6 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from ..kern.policy import BENUTZEN, LESEN, darf
@@ -117,7 +116,4 @@ def app_favorit(request, app):
     usage.save(update_fields=["favorite"])
     if request.headers.get("Accept", "").startswith("application/json"):
         return JsonResponse({"favorite": usage.favorite})
-    target = request.POST.get("next") or reverse("home")
-    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
-        target = reverse("home")
-    return redirect(target)
+    return redirect("home")  # ohne JavaScript: zurück zur Startseite (kein frei wählbares Ziel)
