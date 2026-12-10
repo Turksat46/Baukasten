@@ -53,6 +53,7 @@
       {% endif %}
     </div>
   </header>
+  {% include "builder/_systemmeldung.html" %}
   {% if messages %}
     <div class="messages" role="status">
       {% for message in messages %}<div class="msg msg-{{ message.tags }}">{{ message }}</div>{% endfor %}

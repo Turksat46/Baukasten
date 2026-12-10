@@ -99,6 +99,21 @@ p { margin: 0 0 .8rem; }
 
 .container { max-width: 1200px; margin: 0 auto; padding: 1.8rem 1.25rem 4rem; }
 .messages { max-width: 1200px; margin: 1rem auto 0; padding: 0 1.25rem; }
+/* Systemmeldung (Modell Announcement): schmales Band unter der Kopfzeile, auf allen Seiten */
+.sysmeldungen { max-width: 1200px; margin: .75rem auto 0; padding: 0 1.25rem; display: grid; gap: .4rem; }
+.sysmeldung { --sm-fg: var(--accent-strong); --sm-bg: var(--accent-soft); display: flex; align-items: center; gap: .6rem;
+  background: var(--sm-bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--sm-fg) 30%, transparent);
+  border-left: 4px solid var(--sm-fg); border-radius: var(--radius); padding: .45rem .5rem .45rem .75rem; font-size: .92rem; line-height: 1.4; }
+.sysmeldung-warnung { --sm-fg: var(--warn); --sm-bg: var(--warn-soft); }
+.sysmeldung-wartung { --sm-fg: var(--danger); --sm-bg: var(--danger-soft); }
+.sysmeldung-icon { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; color: var(--sm-fg); }
+.sysmeldung-icon svg { width: 100%; height: 100%; }
+.sysmeldung-text { flex: 1; margin: 0; min-width: 0; }
+.sysmeldung-text a { color: var(--sm-fg); font-weight: 600; margin-left: .35rem; text-decoration: underline; text-underline-offset: 2px; }
+.sysmeldung-close { flex: none; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; background: transparent; color: var(--sm-fg);
+  font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.sysmeldung-close:hover { background: color-mix(in srgb, var(--sm-fg) 14%, transparent); }
+.login-box .sysmeldungen { margin: 0 0 1.25rem; padding: 0; }
 .msg { background: var(--ok-soft); color: var(--ok); border-left: 4px solid var(--ok); padding: .6rem .9rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: .5rem; }
 .msg-error { background: var(--danger-soft); color: var(--danger); border-left-color: var(--danger); }
 .crumbs { color: var(--muted); margin: 0 0 .6rem; font-size: .92rem; }

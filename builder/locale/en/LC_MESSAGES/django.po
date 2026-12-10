@@ -6938,3 +6938,107 @@ msgstr "Filter blocks"
 #: builder/templates/designer/galerie.html
 msgid "Kein Baustein passt zur Suche."
 msgstr "No block matches the search."
+
+#: builder/admin.py
+msgid "Ausgewählte Meldungen ausschalten"
+msgstr "Switch off selected notices"
+
+#: builder/admin.py
+msgid "Ausgewählte Meldungen einschalten"
+msgstr "Switch on selected notices"
+
+#: builder/admin.py
+msgid "Protokoll"
+msgstr "Log"
+
+#: builder/admin.py
+msgid "Wann und wo"
+msgstr "When and where"
+
+#: builder/admin.py
+msgid "abgelaufen"
+msgstr "expired"
+
+#: builder/admin.py
+msgid "geplant"
+msgstr "scheduled"
+
+#: builder/admin.py
+msgid "sichtbar"
+msgstr "visible"
+
+#: builder/models.py
+msgid "Abhaken, um die Meldung sofort auszublenden."
+msgstr "Untick to hide the notice immediately."
+
+#: builder/models.py
+msgid "Angelegt von"
+msgstr "Created by"
+
+#: builder/models.py
+msgid "Anzeigen ab"
+msgstr "Show from"
+
+#: builder/models.py
+msgid "Anzeigen bis"
+msgstr "Show until"
+
+#: builder/models.py
+msgid "Auch auf der Anmeldeseite"
+msgstr "Also on the login page"
+
+#: builder/models.py
+msgid "Ein, zwei Sätze, z. B. „Update heute 18 Uhr, ca. 10 Minuten nicht erreichbar.“"
+msgstr "One or two sentences, e.g. “Update today at 6 pm, about 10 minutes of downtime.”"
+
+#: builder/models.py
+msgid "Jede Person kann sie für sich ausblenden (gemerkt im Browser). Wird die Meldung geändert, erscheint sie wieder."
+msgstr "Everyone can hide it for themselves (remembered in the browser). If the notice is changed, it shows again."
+
+#: builder/models.py
+msgid "Leer = bis sie jemand ausschaltet."
+msgstr "Empty = until someone switches it off."
+
+#: builder/models.py
+msgid "Leer = sofort."
+msgstr "Empty = immediately."
+
+#: builder/models.py
+msgid "Meldung"
+msgstr "Notice"
+
+#: builder/models.py
+msgid "Optional: mehr dazu, z. B. Release Notes oder Statusseite."
+msgstr "Optional: more details, e.g. release notes or a status page."
+
+#: builder/models.py
+msgid "Systemmeldung"
+msgstr "System notice"
+
+#: builder/models.py
+msgid "Systemmeldungen"
+msgstr "System notices"
+
+#: builder/models.py builder/templates/builder/_systemmeldung.html
+msgid "Wartung"
+msgstr "Maintenance"
+
+#: builder/models.py
+msgid "Wegklickbar"
+msgstr "Dismissible"
+
+#: builder/models.py
+msgid "„Anzeigen bis“ muss nach „Anzeigen ab“ liegen."
+msgstr "“Show until” must be after “Show from”."
+
+#: builder/templates/admin/index.html
+msgid "Systemmeldung für alle Nutzer anlegen"
+msgstr "Create a system notice for all users"
+
+#: builder/templates/admin/index.html
+msgid "z. B. vor einem Update oder einer Wartung"
+msgstr "e.g. before an update or maintenance"
+
+#: builder/templates/builder/_systemmeldung.html
+msgid "Meldung ausblenden"
+msgstr "Hide notice"

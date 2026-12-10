@@ -24,6 +24,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Systemmeldungen:** Unter `/admin/` → Systemmeldungen (Modell `Announcement`, Migration 0029)
+  legen Verwalter eine Meldung für alle an, z. B. „Update heute 18 Uhr, kurze Unterbrechung“: Art
+  Information, Warnung oder Wartung, optional Link und Zeitfenster („Anzeigen ab/bis“). Sie
+  erscheint als schmales Band unter der Kopfzeile auf jeder Seite (Startseite, alle Apps, auf
+  Wunsch auch auf der Anmeldeseite), nicht in `/admin/`, API und MCP. Pro Person wegklickbar,
+  gemerkt im Browser; nach einer Änderung erscheint sie wieder. Die aktiven Meldungen liegen 60 s im
+  Cache, ein Signal leert ihn beim Speichern. Ohne Eintrag ändert sich nichts.
 - **Shopfloor (Welle 1):** Seiten-Darstellung „Shopfloor“ (`Page.display`, Migration 0028) mit
   großer Schrift und Touch-Flächen ab 52 px, auch für Formulare, die man von dort öffnet. Neuer
   Baustein **„Scannen“** (`builder/bausteine/scan/`, Ansicht `/a/<app>/t/<tabelle>/scan/`):
@@ -67,6 +74,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
+  oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
 - **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
   Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
   Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das

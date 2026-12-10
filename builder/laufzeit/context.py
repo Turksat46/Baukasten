@@ -54,6 +54,7 @@ def shell(request):
         "brand_logo": brand_logo(),
         "baukasten_version": settings.BAUKASTEN_VERSION,
         "latest_release": _latest_release(user),
+        "systemmeldungen": _systemmeldungen(request),
         "problem_melden_url": melde_link(seite=request.path) if settings.BAUKASTEN_PROBLEM_MELDEN_URL else "",
     }
 
@@ -64,3 +65,13 @@ def _latest_release(user):
     from .about import latest_release
 
     return latest_release()
+
+
+def _systemmeldungen(request):
+    """Band unter der Kopfzeile. Nicht in Admin, API und MCP; auf der Anmeldeseite nur, wenn so eingestellt."""
+    if request.path.startswith(("/admin/", "/api/", "/mcp/", "/skript-sandbox/", "/healthz", "/metrics")):
+        return []
+    from .meldungen import sichtbare
+
+    user = getattr(request, "user", None)
+    return sichtbare(anmeldeseite=not (user is not None and user.is_authenticated))

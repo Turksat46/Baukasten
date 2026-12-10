@@ -26,6 +26,9 @@
   </table>
 </div>
 {% endif %}
+{% if perms.builder.add_announcement %}
+<p class="baukasten-plugins"><a href="{% url 'admin:builder_announcement_add' %}">{% translate "Systemmeldung für alle Nutzer anlegen" %}</a> ({% translate "z. B. vor einem Update oder einer Wartung" %})</p>
+{% endif %}
 {% if request.user.is_superuser %}
 <p class="baukasten-plugins"><a href="{% url 'plugin_overview' %}">{% translate "Plugins und SDK ansehen" %}</a></p>
 {% endif %}

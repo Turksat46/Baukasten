@@ -2284,6 +2284,19 @@ Release Notes an. Veröffentlicht erscheinen sie für alle auf der Seite **Über
 „Baukasten 1.x · Was ist neu?“ unten auf jeder Seite. Gibt es etwas Neues, das
 jemand noch nicht gesehen hat, leuchtet der Link. Entwürfe sehen nur Superuser.
 
+**Systemmeldungen:** Für kurzfristige Hinweise an alle, etwa „Update heute 18 Uhr,
+ca. 10 Minuten nicht erreichbar“, gibt es `/admin/` → **Systemmeldungen** (auch als
+Link auf der Startseite der Verwaltung). Eine Meldung hat eine Art (Information,
+Warnung, Wartung), optional einen Link und ein Zeitfenster: „Anzeigen ab“ leer heißt
+sofort, „Anzeigen bis“ leer heißt bis jemand sie ausschaltet. Sie erscheint als
+schmales Band unter der Kopfzeile auf jeder Seite, in allen Apps und, wenn angehakt,
+auch auf der Anmeldeseite. Jede Person kann sie mit × für sich ausblenden (gemerkt im
+Browser); änderst du den Text, erscheint sie wieder. Für eine Wartung, die niemand
+übersehen soll, „Wegklickbar“ abhaken. Die Spalte „Status“ zeigt, ob eine Meldung
+gerade sichtbar, geplant, abgelaufen oder aus ist.
+
+![Systemmeldungen auf der Startseite: Wartung (fest) und Information (wegklickbar)](bilder/systemmeldung.png)
+
 ### Firmenlogo und Design
 
 - **Logo:** Die offizielle Logo-Datei als `logo.svg` oder `logo.png` nach

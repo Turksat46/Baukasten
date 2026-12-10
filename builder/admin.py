@@ -19,7 +19,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
-from .models import (ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
+from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
                      Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
@@ -371,6 +371,59 @@ class ReleaseNoteAdmin(admin.ModelAdmin):
 
     def view_on_site(self, obj):
         return "/ueber/#neuigkeiten"
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    """Systemmeldungen: Band unter der Kopfzeile für alle Nutzer, z. B. vor einem Update oder einer Wartung."""
+
+    list_display = ["kurztext", "kind", "status", "starts_at", "ends_at", "dismissible", "updated_at"]
+    list_filter = ["kind", "active"]
+    search_fields = ["text"]
+    readonly_fields = ["created_by", "created_at", "updated_at"]
+    fieldsets = [
+        (None, {"fields": ["text", "kind", "link"]}),
+        (_("Wann und wo"), {"fields": ["active", "starts_at", "ends_at", "dismissible", "on_login"]}),
+        (_("Protokoll"), {"fields": ["created_by", "created_at", "updated_at"], "classes": ["collapse"]}),
+    ]
+    actions = ["einschalten", "ausschalten"]
+
+    @admin.display(description=_("Meldung"), ordering="text")
+    def kurztext(self, obj):
+        return obj.text if len(obj.text) <= 70 else obj.text[:69] + "…"
+
+    @admin.display(description=_("Status"))
+    def status(self, obj):
+        from django.utils import timezone
+
+        now = timezone.now()
+        if not obj.active:
+            return _("aus")
+        if obj.ends_at and obj.ends_at <= now:
+            return _("abgelaufen")
+        if obj.starts_at and obj.starts_at > now:
+            return _("geplant")
+        return _("sichtbar")
+
+    @admin.action(description=_("Ausgewählte Meldungen einschalten"))
+    def einschalten(self, request, queryset):
+        for obj in queryset:  # einzeln speichern: aktualisiert „Geändert“ und leert den Cache
+            obj.active = True
+            obj.save()
+
+    @admin.action(description=_("Ausgewählte Meldungen ausschalten"))
+    def ausschalten(self, request, queryset):
+        for obj in queryset:
+            obj.active = False
+            obj.save()
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def view_on_site(self, obj):
+        return "/"
 
 
 @admin.register(PlatformSettings)
