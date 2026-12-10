@@ -4,7 +4,7 @@ from django.views.i18n import JavaScriptCatalog
 
 from .laufzeit import about, help, profile, pwa, views
 from .schnittstellen import api, mcp, mcp_designer
-from .entwurf import designer
+from .entwurf import designer, personen
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
@@ -70,6 +70,7 @@ urlpatterns = [
     path("designer/bausteine/<int:pk>/loeschen/", designer.custom_block_delete, name="designer_block_delete"),
     # Designer: Apps
     path("designer/<slug:app>/", designer.app_detail, name="designer_app"),
+    path("designer/<slug:app>/personen.json", personen.mitbearbeiter_suche, name="designer_people_search"),
     path("designer/<slug:app>/duplizieren/", designer.app_clone, name="designer_app_clone"),
     path("designer/<slug:app>/loeschen/", designer.app_delete, name="designer_app_delete"),
     path("designer/<slug:app>/uebersetzungen/", designer.translations, name="designer_translations"),
