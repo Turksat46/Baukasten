@@ -3,6 +3,12 @@
 {% block title %}{% if page %}{{ page.title|tr }} – {% endif %}{{ app.name|tr }}{% endblock %}
 {% block nav %}{% include "builder/_appnav.html" %}{% endblock %}
 {% block content %}
+{% if draft_preview %}
+  <div class="notice notice-warning draft-preview-note" role="note">
+    <strong class="notice-title">{% translate "Vorschau aus dem Designer" %}</strong>
+    <span>{% if draft_unsaved %}{% translate "So sieht die Seite mit deinen Änderungen aus. Sie sind noch nicht gespeichert; Nutzer sehen weiterhin den gespeicherten Stand." %}{% else %}{% translate "So sieht die Seite im gespeicherten Stand aus." %}{% endif %} {% translate "Die Vorschau ist nur zum Ansehen: Formulare, Buttons und Seitenskripte sind abgeschaltet, es werden keine Daten geändert." %}</span>
+  </div>
+{% endif %}
 {% for script, error in script_errors %}
   <div class="notice notice-danger script-error" role="alert">
     <strong class="notice-title">{% blocktranslate with name=script.name %}Skript „{{ name }}“ ist fehlgeschlagen{% endblocktranslate %}</strong>
@@ -15,11 +21,11 @@
 {% elif not blocks %}
   <p class="empty">{% translate "Diese Seite ist noch leer." %}</p>
 {% endif %}
-<div class="grid">
+<div class="grid"{% if draft_preview %} inert{% endif %}>
   {% for block in blocks %}<div class="col col-{{ block.width }}" data-block="{{ block.id }}"{% if block.name %} data-name="{{ block.name }}"{% endif %}{% if block.refresh %} data-refresh="{{ block.refresh }}"{% endif %}{% if block.lazy %} data-lazy{% endif %}>{{ block.html }}</div>{% endfor %}
 </div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-{% if can_design and page %}
+{% if can_design and page and not draft_preview %}
   <a class="edit-link" href="{% url 'designer_page' app.slug page.pk %}">{% translate "Seite im Designer bearbeiten" %}</a>
 {% endif %}
 {% endblock %}

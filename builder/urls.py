@@ -101,6 +101,7 @@ urlpatterns = [
     path("designer/<slug:app>/abfrage/<int:pk>/loeschen/", designer.query_delete, name="designer_query_delete"),
     path("designer/<slug:app>/seite/<int:pk>/", designer.page_designer, name="designer_page"),
     path("designer/<slug:app>/seite/<int:pk>/vorschau/", designer.page_preview, name="designer_page_preview"),
+    path("designer/<slug:app>/seite/<int:pk>/entwurf/", designer.page_draft_preview, name="designer_page_draft"),
     path("designer/<slug:app>/abfrage/<slug:slug>/spalten/", designer.query_columns, name="designer_query_columns"),
     path("designer/<slug:app>/seite/<int:pk>/loeschen/", designer.page_delete, name="designer_page_delete"),
 ]
