@@ -525,6 +525,11 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
 | Custom blocks | see below | |
 
+**Reading values:** Point at a bar, pie segment, point or cell of a chart with the mouse and a
+box shows the label and exact value (with unit, if set). On tablets and phones, tap; tap elsewhere
+to close it. With the keyboard, Tab moves to the chart, the arrow keys step through the values,
+Esc closes.
+
 ### Filtering
 
 The **Filter bar** shows an input for up to four fields of a table: choice and
