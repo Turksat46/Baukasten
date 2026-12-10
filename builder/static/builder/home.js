@@ -14,6 +14,11 @@
     var hits = [], active = -1;
 
     function norm(text) { return (text || "").toLowerCase(); }
+    // Nur Pfade dieser Anwendung als Ziel (nie javascript: o. Ä.); der Index kommt vom Server
+    function safeUrl(url) {
+      url = String(url || "");
+      return /^\/(?![\/\\])/.test(url) ? new URL(url, window.location.origin).pathname : "/";
+    }
     function words() { return norm(input.value).trim().split(/\s+/).filter(Boolean); }
 
     function filterTiles(ws) {
@@ -70,7 +75,7 @@
       hits.forEach(function (item, n) {
         var li = document.createElement("li");
         li.id = "home-hit-" + n; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
-        var a = document.createElement("a"); a.href = item.u; a.tabIndex = -1;
+        var a = document.createElement("a"); a.href = safeUrl(item.u); a.tabIndex = -1;
         var icon = document.createElement("span"); icon.className = "hit-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = item.i || "";
         var text = document.createElement("span"); text.className = "hit-text";
         var title = document.createElement("strong"); markText(title, item.t, ws); text.appendChild(title);
@@ -89,7 +94,7 @@
     input.addEventListener("keydown", function (ev) {
       if (ev.key === "ArrowDown" && hits.length) { ev.preventDefault(); highlight((active + 1) % hits.length); }
       else if (ev.key === "ArrowUp" && hits.length) { ev.preventDefault(); highlight((active - 1 + hits.length) % hits.length); }
-      else if (ev.key === "Enter" && active >= 0 && hits[active]) { ev.preventDefault(); window.location.href = hits[active].u; }
+      else if (ev.key === "Enter" && active >= 0 && hits[active]) { ev.preventDefault(); window.location.assign(safeUrl(hits[active].u)); }
       else if (ev.key === "Escape") { if (!list.hidden) { ev.preventDefault(); close(); } else { input.value = ""; filterTiles([]); } }
     });
     document.addEventListener("click", function (ev) { if (!ev.target.closest("[data-home-search]")) close(); });
