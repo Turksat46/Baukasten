@@ -103,6 +103,7 @@
       <div class="record-cards">
         {% for card in cards %}
           <article class="record-card">
+            {% if card.photo %}<img class="record-card-photo" src="{{ card.photo }}" alt="" loading="lazy">{% endif %}
             <h4 class="record-title">
               {% if entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.record.pk %}?next={{ next|urlencode }}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}
             </h4>
@@ -121,7 +122,7 @@
 {% elif type == "form" %}
   <section class="card">
     <h3>{{ entity.name|tr }}: {% translate "neuer Eintrag" %}</h3>
-    <form method="post" action="{{ action_url }}" class="form" data-form-prefix="{{ bid }}">
+    <form method="post" action="{{ action_url }}" class="form" data-form-prefix="{{ bid }}"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
       <input type="hidden" name="form_prefix" value="{{ bid }}">

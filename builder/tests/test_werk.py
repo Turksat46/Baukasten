@@ -221,6 +221,13 @@ class WerkAppsTests(TestCase):
         self.assertGreaterEqual(apps.count(), 20)
         self.assertFalse(Record.objects.filter(entity__app__in=apps, data__has_key="datum",
                                                data__datum__startswith="@").exists())  # „@-3“ aufgelöst
+        # Shopfloor-Apps: Beispielfotos gespeichert, Seiten in großer Darstellung, Verweise als Zahl
+        fotos = Record.objects.filter(entity__app__slug="gmd-fehlerteile", data__has_key="foto")
+        self.assertTrue(fotos.exists())
+        self.assertTrue(all(r.data["foto"].startswith("/a/gmd-fehlerteile/bild/") for r in fotos))
+        self.assertTrue(App.objects.get(slug="gmd-stundentafel").pages.filter(display="shopfloor").exists())
+        check = Record.objects.filter(entity__app__slug="gmd-fahrzeugcheck", entity__slug="checks").first()
+        self.assertIsInstance(check.data["fahrzeug"], int)
         self.client.force_login(User.objects.create_user("pruefer", password="x"))
         empty = mock.Mock(ok=True, ui={}, messages=[], log=[], error="", record=None)
         for app in apps:

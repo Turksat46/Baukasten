@@ -31,6 +31,80 @@ class HtmlFormField(forms.CharField):
         return html
 
 
+REMOVE_PHOTO = "__entfernen__"
+
+
+class PhotoInput(forms.FileInput):
+    """Foto aufnehmen oder auswählen. Am Handy öffnet sich direkt die Kamera; photo.js verkleinert das
+    Bild vor dem Hochladen. Zeigt das bisherige Foto und bietet „Foto entfernen“ an."""
+
+    needs_multipart_form = True
+
+    def __init__(self, attrs=None):
+        super().__init__({"accept": "image/*", "capture": "environment", "data-photo": "", **(attrs or {})})
+        self.current = None
+
+    def value_from_datadict(self, data, files, name):
+        upload = files.get(name) if files else None
+        if upload:
+            return upload
+        if data.get(f"{name}-entfernen"):
+            return REMOVE_PHOTO
+        return data.get(name)  # API und Skripte schicken Text (Adresse oder data:image/…)
+
+    def render(self, name, value, attrs=None, renderer=None):
+        from django.utils.html import format_html
+
+        from .rich import is_photo_url
+
+        field = super().render(name, None, attrs, renderer)
+        current = self.current if is_photo_url(self.current) else None
+        if not current:
+            return format_html('<div class="photo-input">{}</div>', field)
+        return format_html(
+            '<div class="photo-input"><img class="photo-thumb" src="{}" alt="{}">{}'
+            '<label class="check"><input type="checkbox" name="{}-entfernen"> {}</label></div>',
+            current, _("Bisheriges Foto"), field, name, _("Foto entfernen"))
+
+
+class PhotoFormField(forms.Field):
+    """Feldtyp Foto. Gespeichert wird das Bild wie Bilder aus formatiertem Text (Modell Attachment),
+    im Eintrag steht seine Adresse. Pflicht prüft RecordForm, weil dort das bisherige Foto bekannt ist."""
+
+    widget = PhotoInput
+
+    def __init__(self, app=None, **kwargs):
+        self.app = app
+        self.photo_required = kwargs.pop("required", False)
+        kwargs.setdefault("help_text", _("Am Handy öffnet sich die Kamera. Bilder bis 5 MB, große Fotos werden verkleinert."))
+        super().__init__(required=False, **kwargs)
+
+    def clean(self, value):
+        from .rich import MAX_IMAGE_BYTES, is_photo_url, store_data_images, store_image
+
+        if value in (None, "") or value is False:
+            return None
+        if value == REMOVE_PHOTO:
+            return REMOVE_PHOTO
+        if hasattr(value, "read"):  # hochgeladene Datei
+            if value.size and value.size > MAX_IMAGE_BYTES:
+                raise forms.ValidationError(_("Das Foto ist zu groß (höchstens 5 MB)."))
+            url = store_image(self.app, value.read(MAX_IMAGE_BYTES + 1)) if self.app else None
+            if not url:
+                raise forms.ValidationError(_("Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP)."))
+            return url
+        value = str(value).strip()
+        if value.startswith("data:image/"):
+            stored = store_data_images(f'src="{value}"', self.app)
+            url = stored[5:-1] if stored.startswith('src="') else ""
+            if url:
+                return url
+            raise forms.ValidationError(_("Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP bis 5 MB)."))
+        if self.app is not None and is_photo_url(value, self.app):
+            return value
+        raise forms.ValidationError(_("Ein Foto lässt sich hochladen oder als data:image/…;base64 übergeben."))
+
+
 def _form_field(field):
     # Beschriftungen in der Sprache der Person; die Werte (z. B. Auswahlwerte) bleiben in der Quellsprache.
     kw = {"label": app_i18n.t(field.label), "required": field.required}
@@ -39,6 +113,8 @@ def _form_field(field):
         return forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), **kw)
     if t == Field.HTML:
         return HtmlFormField(app=field.entity.app, **kw)
+    if t == Field.PHOTO:
+        return PhotoFormField(app=field.entity.app, **kw)
     if t == Field.NUMBER:
         return forms.IntegerField(**kw)
     if t == Field.DECIMAL:
@@ -72,6 +148,19 @@ class RecordForm(forms.Form):
         super().__init__(*args, **kwargs)
         for f in self.entity_fields:
             self.fields[f.key] = _form_field(f)
+            if f.type == Field.PHOTO:
+                self.fields[f.key].widget.current = (record.data or {}).get(f.key) if record is not None else None
+
+    def clean(self):
+        cleaned = super().clean()
+        for f in self.entity_fields:
+            if f.type != Field.PHOTO or not self.fields[f.key].photo_required or f.key in self.errors:
+                continue
+            value = cleaned.get(f.key)
+            existing = (self.record.data or {}).get(f.key) if self.record is not None else None
+            if value == REMOVE_PHOTO or (value is None and not existing):
+                self.add_error(f.key, forms.ValidationError(self.fields[f.key].error_messages["required"], code="required"))
+        return cleaned
 
     def _initial(self, record):
         initial = dict(record.data)
@@ -88,6 +177,12 @@ class RecordForm(forms.Form):
         data = {}
         for f in self.entity_fields:
             value = self.cleaned_data.get(f.key)
+            if f.type == Field.PHOTO:
+                if value == REMOVE_PHOTO:
+                    data[f.key] = None
+                elif value or self.record is None:
+                    data[f.key] = value or None
+                continue  # nichts hochgeladen: bisheriges Foto bleibt
             if isinstance(value, date):
                 value = value.isoformat()
             elif isinstance(value, Record):

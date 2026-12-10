@@ -3,7 +3,8 @@
 Die Dateien erzeugt beispiele/werk/erzeugen.py. Jede Datei ist eine Definition im Format des
 KI-Designers (ai_designer.normalize) plus Beispieldaten:
 - „@-3“ in einem Datumsfeld heißt „heute minus 3 Tage“,
-- „#4“ in einem Verweisfeld zeigt auf den 4. Beispieleintrag der Zieltabelle.
+- „#4“ in einem Verweisfeld zeigt auf den 4. Beispieleintrag der Zieltabelle,
+- „bild:datei.jpg“ in einem Foto-Feld ist ein Bild aus beispiele/werk/bilder/.
 Nach dem Anlegen eines Eintrags laufen die Skripte „Nach dem Speichern“ wie beim Speichern im Formular.
 """
 import json
@@ -18,12 +19,14 @@ from django.utils import timezone
 
 from builder.appformat import ai_designer, versions
 from builder.kern import audit
+from builder.kern.rich import store_image
 from builder.models import App, Field, Record, Script
 from builder.scripting import triggers
 
 ORDNER = Path(settings.BASE_DIR) / "beispiele" / "werk"
 DATUM = re.compile(r"^@([+-]?\d+)$")
 VERWEIS = re.compile(r"^#(\d+)$")
+BILD = re.compile(r"^bild:([a-z0-9-]+\.jpg)$")
 
 
 class Command(BaseCommand):
@@ -40,6 +43,7 @@ class Command(BaseCommand):
             raise CommandError(f"Keine App-Dateien in {options['ordner']} – zuerst beispiele/werk/erzeugen.py ausführen.")
         nur = {s.strip() for s in options["nur"].split(",") if s.strip()}
         self.verbosity = options["verbosity"]
+        self.ordner = Path(options["ordner"])
         owner = get_user_model().objects.filter(is_superuser=True).order_by("id").first()
         with audit.quiet():
             for path in files:
@@ -100,7 +104,10 @@ class Command(BaseCommand):
                     elif f.type == Field.REFERENCE and isinstance(value, str) and VERWEIS.match(value):
                         target = created.get(f.reference.slug if f.reference else "", [])
                         index = int(VERWEIS.match(value).group(1)) - 1
-                        value = str(target[index]) if 0 <= index < len(target) else ""
+                        value = target[index] if 0 <= index < len(target) else None  # wie das Formular: Zahl
+                    elif f.type == Field.PHOTO and isinstance(value, str) and BILD.match(value):
+                        datei = self.ordner / "bilder" / BILD.match(value).group(1)
+                        value = store_image(app, datei.read_bytes()) if datei.exists() else None
                     values[key] = value
                 record = Record.objects.create(entity=entity, data=values)
                 if run_scripts:

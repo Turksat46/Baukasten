@@ -28,7 +28,7 @@ from ..kern import platform
 from ..kern import app_i18n
 from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
 from ..kern.forms import RecordForm
-from ..models import App, HomeWidget, Page, Record, Script
+from ..models import App, Field, HomeWidget, Page, Record, Script
 from ..kern.page_path import set_page_path
 from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf, pruefe, sichtbare_seiten)
 from ..scripting import python as python_scripts
@@ -470,9 +470,12 @@ def _record_form(request, app, entity, record=None, guest=False):
     initial = None
     if record is None and request.method == "GET":
         # Vorbelegung über die Adresse, z. B. …/neu/?datum=2026-11-19 aus dem Kalender
-        keys = {f.key for f in entity.fields.all() if f.show_in_form}
-        initial = {k: v[:500] for k, v in request.GET.items() if k in keys} or None
-    form = RecordForm(entity, request.POST or None, record=record, prefix=prefix,
+        fields = {f.key: f for f in entity.fields.all() if f.show_in_form}
+        initial = {k: v[:500] for k, v in request.GET.items() if k in fields} or None
+        for key, value in (initial or {}).items():
+            if fields[key].type == Field.DATE and value.strip().lower() == "heute":
+                initial[key] = timezone.localdate().isoformat()  # z. B. vom Baustein „Scannen“
+    form = RecordForm(entity, request.POST or None, request.FILES or None, record=record, prefix=prefix,
                       **({"initial": initial} if initial else {}))
     if request.method == "POST" and form.is_valid():
         form.save(request.user)
@@ -489,7 +492,25 @@ def _record_form(request, app, entity, record=None, guest=False):
         "app": app, "entity": entity, "form": form, "record": record, "history": history,
         "nav_pages": nav_pages(app, guest, request.user),
         "next": safe_next(request, home_url), "form_prefix": prefix or "",
+        "shopfloor": _shopfloor_target(app, safe_next(request, home_url)),
     })
+
+
+def _shopfloor_target(app, url):
+    """Kommt die Person von einer Shopfloor-Seite dieser App (Adresse in „next“)? Dann zeigt auch das
+    Formular große Schrift und große Schaltflächen."""
+    from urllib.parse import urlsplit
+
+    from django.urls import Resolver404, resolve
+
+    try:
+        match = resolve(urlsplit(url).path)
+    except Resolver404:
+        return False
+    if match.url_name != "page" or match.kwargs.get("app") != app.slug:
+        return False
+    pages = app.pages.filter(slug=match.kwargs["page"]) if match.kwargs.get("page") else app.pages.order_by("order", "id")[:1]
+    return any(p.display == Page.SHOPFLOOR for p in pages)
 
 
 def record_create(request, app, entity):
@@ -513,6 +534,96 @@ def record_edit(request, app, entity, pk):
     entity = get_object_or_404(app.entities, slug=entity)
     pruefe(request.user, AENDERN, entity)
     return _record_form(request, app, entity, get_object_or_404(Record, pk=pk, entity=entity))
+
+
+SCAN_JUNK = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _scan_value(field, code):
+    """Gescannter Code als gespeicherter Wert des Feldes; None, wenn er nicht passt.
+    Bei einem Verweis: Nummer des Eintrags der Zieltabelle, dessen Name (erstes Feld) der Code ist."""
+    from django.db.models.fields.json import KeyTextTransform
+    from django.db.models.functions import Lower
+
+    from ..models import Field
+
+    if field.type == Field.NUMBER:
+        try:
+            return int(code)
+        except ValueError:
+            return None
+    if field.type == Field.REFERENCE:
+        target = field.reference
+        first = target.fields.first() if target else None
+        if first is None:
+            return None
+        found = (target.records.annotate(_code=Lower(KeyTextTransform(first.key, "data")))
+                 .filter(_code=code.lower()).values_list("pk", flat=True)[:2])
+        return found[0] if len(found) == 1 else None
+    return code
+
+
+@login_required
+def scan(request, app, entity):
+    """Baustein „Scannen“: Code suchen und den Eintrag öffnen, oder ein neues Formular mit dem Code.
+
+    Der Code kommt vom Handscanner (Tastatur-Emulation) oder der Kamera. Steuerzeichen (z. B. das
+    Gruppentrennzeichen in GS1-DataMatrix) werden entfernt. Rechte prüfen danach Formular und Seite."""
+    from urllib.parse import urlencode
+
+    from django.db.models import Q
+    from django.db.models.fields.json import KeyTextTransform
+    from django.db.models.functions import Lower
+
+    from ..bausteine.blocks import filter_param, filter_value
+    from ..bausteine.scan import CODE_TYPES, NEW
+
+    app = get_app(request, app)
+    entity = get_object_or_404(app.entities, slug=entity)
+    pruefe(request.user, LESEN, entity)
+    back = safe_next(request, reverse("page", args=[app.slug]))
+    code = SCAN_JUNK.sub("", request.GET.get("code") or "").strip()[:200]
+    field = entity.fields.filter(key=request.GET.get("feld") or "", type__in=CODE_TYPES).first()
+    if not code or field is None:
+        messages.error(request, _("Kein Code gescannt."))
+        return redirect(back)
+    value = _scan_value(field, code)
+    if value is None:
+        messages.error(request, _("„%(code)s“ passt nicht zum Feld „%(field)s“.") % {"code": code, "field": app_i18n.t(field.label)})
+        return redirect(back)
+    prefill = {}
+    for part in re.split(r"[;\n]", request.GET.get("vorbelegung") or "")[:10]:
+        key, _sep, raw = part.partition("=")
+        if key.strip() and raw.strip():
+            prefill[key.strip()[:40]] = raw.strip()[:200]
+    create_url = (reverse("record_create", args=[app.slug, entity.slug]) + "?"
+                  + urlencode({**prefill, field.key: value, "next": back}))
+    if request.GET.get("modus") == NEW:
+        return redirect(create_url)
+    if isinstance(value, str):
+        matches = (entity.records.annotate(_code=Lower(KeyTextTransform(field.key, "data")))
+                   .filter(_code=value.lower()))
+    else:  # Zahl oder Verweis; Verweise stehen je nach Herkunft als Zahl oder als Text im Eintrag
+        matches = entity.records.filter(Q(**{f"data__{field.key}": value}) | Q(**{f"data__{field.key}": str(value)}))
+    found = list(matches.order_by("-pk")[:2])
+    if not found:
+        if request.GET.get("neu") and darf(request.user, ANLEGEN, entity):
+            messages.info(request, _("„%(code)s“ ist neu. Bitte die übrigen Angaben ergänzen.") % {"code": code})
+            return redirect(create_url)
+        messages.error(request, _("„%(code)s“ wurde nicht gefunden.") % {"code": code})
+        return redirect(back)
+    if len(found) > 1:
+        messages.warning(request, _("Mehrere Einträge mit „%(code)s“. Die Liste ist danach gefiltert.") % {"code": code})
+        joiner = "&" if "?" in back else "?"
+        return redirect(back + joiner + urlencode({filter_param(entity, field): filter_value(field, value)}))
+    record = found[0]
+    target = app.pages.filter(slug=request.GET.get("seite") or "").first()
+    if target is not None:
+        return redirect(reverse("page", args=[app.slug, target.slug]) + f"?id={record.pk}")
+    if darf(request.user, AENDERN, entity):
+        return redirect(reverse("record_edit", args=[app.slug, entity.slug, record.pk]) + "?" + urlencode({"next": back}))
+    messages.error(request, _("Gefunden (#%(pk)s), aber du darfst den Eintrag nicht ändern.") % {"pk": record.pk})
+    return redirect(back)
 
 
 @login_required

@@ -337,6 +337,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Choice | fixed values | one value per line under "Choices" |
 | Email, Link | validated input | |
 | Reference to table | an entry of another table | choose the target table under "References" |
+| Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
 
 Every field has a technical short name (for example `anschaffung`). It is
 derived from the label, stays fixed afterwards and is used in the API and in
@@ -383,6 +384,36 @@ configure the selected block.
 - **Preview:** the canvas shows every block with real data before you save.
 - **Save:** changes only apply after "Save". "Preview" opens the page the way
   users see it.
+- **Display:** "Shopfloor" in the bar at the top shows the page large, for line
+  PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
+
+### Shop floor: scanning, photos, large display
+
+For apps used right at the production line: line PCs, terminals with a hand
+scanner, or phones.
+
+- **"Shopfloor" display** (page designer, top): large text, buttons and input
+  fields at least 52 pixels high, large checkboxes, nothing depends on mouse
+  hover. Usable with gloves. Forms opened from such a page are large as well.
+- **"Scannen" (scan) block:** the input has focus right away. Hand scanners act
+  like a keyboard: scan, the scanner presses Enter, done. On a phone (Chrome,
+  over HTTPS) a "Camera" button appears as well. Settings:
+  - *Field with the code:* text, number, choice or reference. For a reference
+    the code is looked up in the name (first field) of the linked table, e.g.
+    the vehicle number "STP-01". Case does not matter; control characters from
+    DataMatrix codes are removed.
+  - *After scanning:* "open entry" (the entry's form, or a target page with
+    `?id=…`; several matches filter the list) or "create a new entry with the
+    code filled in".
+  - *Further defaults:* e.g. `datum=heute; status=Offen`. `heute` fills date
+    fields with today's date.
+  - Permissions as usual: whoever may not read the table cannot scan; the
+    forms check creating and editing.
+- **"Photo" field type:** see the field table above. Photos are stored in the
+  database like images in formatted text; whoever may use the app can see them.
+  API and scripts can send a photo as `data:image/jpeg;base64,…`.
+- **Examples:** the plant apps "Fehlerteile & Sperrung", "Stunden-Tafel" and
+  "Fahrzeug-Tagescheck" (`python manage.py beispiel_werk`).
 
 ### Who sees a page
 
@@ -487,6 +518,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
 | | CSV import | load entries from a CSV file into the table, with preview |
+| | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
 | | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
@@ -785,7 +817,7 @@ seite start "Übersicht"
   "Create app from file" and "Heruntergeladene Version einspielen". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis (the keywords are German, like the rest of the
+  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor` (the keywords are German, like the rest of the
   Designer). Lines starting with `#` are comments.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.

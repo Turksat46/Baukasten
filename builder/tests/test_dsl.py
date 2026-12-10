@@ -124,7 +124,7 @@ class RoundtripTests(TestCase):
                     {"key": "b", "label": "B", "type": "text", "required": True, "choices": "Rest",
                      "reference": None, "show_in_list": True, "show_in_form": True, "formula": "", "order": 2},
                 ]}],
-            "pages": [{"slug": "p", "title": "P", "show_in_nav": False, "public": True, "order": 3, "groups": ["G"],
+            "pages": [{"slug": "p", "title": "P", "show_in_nav": False, "public": True, "display": "standard", "order": 3, "groups": ["G"],
                        "layout": [
                            {"id": "b1", "type": "x-plugin", "width": 6, "name": "n", "refresh": 30,
                             "props": {"zahl": 3, "komma": 2.5, "leer": "", "nichts": None, "liste": [1, "a"],

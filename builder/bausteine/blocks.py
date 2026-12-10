@@ -181,6 +181,10 @@ def reference_labels(fields, records):
 
 def link_target(f, value):
     """Ziel für Felder vom Typ Link: nur http(s) oder Pfade dieser Anwendung, nie javascript: o. Ä."""
+    if f.type == Field.PHOTO:
+        from ..kern.rich import is_photo_url
+
+        return value if is_photo_url(value) else ""
     if f.type != Field.URL or not isinstance(value, str):
         return ""
     value = value.strip()
@@ -209,6 +213,8 @@ def display_value(f, value, refs=None):
         from ..kern.rich import html_to_text
 
         return html_to_text(value, 160)  # Listen und Karten zeigen nur den Anfang als Text
+    if f.type == Field.PHOTO:
+        return gettext("📷 Foto")  # Listen verlinken das Foto (link_target)
     return str(value)
 
 
@@ -216,6 +222,14 @@ def rich_value(f, value, refs=None):
     """Wie display_value, formatierter Text aber als bereinigtes HTML (Detailansicht, Berichte)."""
     if f.type == Field.HTML and value:
         return mark_safe(f'<div class="rich-text">{sanitize_html(str(value))}</div>')  # bereinigt (sanitize_html)  # nosec B308 B703
+    if f.type == Field.PHOTO and value:
+        from django.utils.html import format_html
+
+        from ..kern.rich import is_photo_url
+
+        if is_photo_url(value):
+            return format_html('<a href="{0}" target="_blank" rel="noopener"><img class="photo-view" src="{0}" alt="{1}"></a>',
+                               value, app_i18n.t(f.label))
     return display_value(f, value, refs)
 
 
@@ -828,14 +842,17 @@ def prep_cards(request, app, block):
     fields = list(entity.fields.all())
     if not fields:
         return {"error": gettext("Die Tabelle hat noch keine Felder.")}
-    title_field, detail_fields = fields[0], [f for f in fields[1:] if f.show_in_list][:4]
+    title_field = fields[0]
+    photo_field = next((f for f in fields if f.type == Field.PHOTO and f.show_in_list), None)
+    detail_fields = [f for f in fields[1:] if f.show_in_list and f is not photo_field][:4]
     size = min(max(int(props.get("page_size") or 6), 1), 60)
     page_obj = Paginator(filtered(request, entity), size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(fields, page_obj.object_list)
     cards = [
         {"record": r,
          "title": display_value(title_field, r.data.get(title_field.key), refs) or f"#{r.pk}",
-         "details": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs)) for f in detail_fields]}
+         "details": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs)) for f in detail_fields],
+         "photo": link_target(photo_field, r.data.get(photo_field.key)) if photo_field else ""}
         for r in page_obj.object_list
     ]
     return {"entity": entity, "cards": cards, "page_obj": page_obj, "next": page_url(request)}

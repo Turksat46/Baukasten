@@ -2,6 +2,7 @@
 {% load static i18n baukasten %}
 {% block title %}{% if page %}{{ page.title|tr }} – {% endif %}{{ app.name|tr }}{% endblock %}
 {% block nav %}{% include "builder/_appnav.html" %}{% endblock %}
+{% block main_class %}container{% if page.display == "shopfloor" %} shopfloor{% endif %}{% endblock %}
 {% block content %}
 {% for script, error in script_errors %}
   <div class="notice notice-danger script-error" role="alert">

@@ -573,6 +573,8 @@ def page_designer(request, app, pk):
                 page.title = title
             page.show_in_nav = bool(payload.get("show_in_nav", True))
             page.public = bool(payload.get("public", page.public))
+            if payload.get("display") in {key for key, _label in Page.DISPLAYS}:
+                page.display = payload["display"]
             page.save()
             if isinstance(payload.get("groups"), list):
                 _save_page_groups(app, page, payload["groups"])

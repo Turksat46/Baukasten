@@ -22,6 +22,12 @@ FORMAT = f"{FORMAT_PREFIX}{FORMAT_VERSION}"
 #   2  app.kind (App oder Automatisierung) ist Pflicht; Skripte mit Zeitplan-Angaben;
 #      „baukasten_version“ nennt die Baukasten-Version, aus der die Datei stammt
 FIELD_TYPES = {key for key, label in Field.TYPES}
+PAGE_DISPLAYS = {key for key, _label in Page.DISPLAYS}
+
+
+def _display(value):
+    """Darstellung einer Seite; Unbekanntes (ältere oder neuere Stände) wird „standard“."""
+    return value if value in PAGE_DISPLAYS else Page.STANDARD
 
 
 def snapshot(app):
@@ -50,7 +56,7 @@ def snapshot(app):
         ],
         "pages": [
             {"slug": p.slug, "title": p.title, "show_in_nav": p.show_in_nav, "public": p.public,
-             "order": p.order, "layout": p.layout,
+             "display": p.display, "order": p.order, "layout": p.layout,
              "groups": sorted(g.name for g in p.groups.all())}
             for p in app.pages.prefetch_related("groups")
         ],
@@ -227,6 +233,7 @@ def _apply_snapshot(app, data):
             page = Page.objects.create(
                 app=app, slug=_text(item["slug"], 50), title=_text(item.get("title"), 80) or "Seite",
                 show_in_nav=bool(item.get("show_in_nav", True)), public=bool(item.get("public", False)),
+                display=_display(item.get("display")),
                 order=int(item.get("order") or position),
                 layout=clean_layout(item.get("layout") or [], keep_unknown=True),
             )

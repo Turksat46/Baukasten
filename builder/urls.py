@@ -33,6 +33,7 @@ urlpatterns = [
     path("a/<slug:app>/", views.page, name="page"),
     path("a/<slug:app>/p/<slug:page>/", views.page, name="page"),
     path("a/<slug:app>/t/<slug:entity>/neu/", views.record_create, name="record_create"),
+    path("a/<slug:app>/t/<slug:entity>/scan/", views.scan, name="scan"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/", views.record_edit, name="record_edit"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/loeschen/", views.record_delete, name="record_delete"),
     path("a/<slug:app>/aktion/<str:name>/", views.run_action, name="run_action"),
