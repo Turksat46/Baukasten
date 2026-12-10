@@ -376,7 +376,23 @@ body:has(#coach.collapsed) main { padding-bottom: 6rem; }
 .line-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .line-hits { position: absolute; inset: 0; display: flex; }
 .line-hits span { flex: 1; }
-.line-hits span:hover { background: linear-gradient(to right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)); }
+.line-hits span:hover, .line-hits span.is-tip-active { background: linear-gradient(to right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)); }
+
+/* Diagramm-Tooltips (chart_tips.js): umgekehrte Farben, damit sie in Hell und Dunkel abheben */
+.chart-tip { position: fixed; left: 0; top: 0; z-index: 1100; pointer-events: none; display: grid; gap: .05rem;
+  max-width: min(18rem, calc(100vw - 16px)); padding: .4rem .65rem; border-radius: var(--radius);
+  background: var(--ink); color: var(--surface); border: 1px solid transparent; /* sichtbar im Kontrastmodus */
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.chart-tip[hidden] { display: none; }
+.chart-tip-value { font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chart-tip-note { opacity: .8; font-variant-numeric: tabular-nums; }
+[data-tip-group]:focus-visible, .boxplot-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.bar-row[data-tip].is-tip-active .bar-fill, .column.is-tip-active .column-bar { filter: brightness(1.12) saturate(1.1); }
+.donut-segment[data-tip] { transition: stroke-width .12s; }
+.donut text { pointer-events: none; }
+.donut-segment.is-tip-active { stroke-width: 7; }
+.boxplot-track.is-tip-active, .gantt-bar.is-tip-active { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .donut-segment[data-tip] { transition: none; } }
 .line-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
 .line-labels { display: flex; font-size: .76rem; color: var(--muted); }
 .line-labels span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; }

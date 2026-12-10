@@ -236,3 +236,49 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         self.anmelden(self.designer)
         self.page.goto(self.url("/ueber/"))
         expect(self.page.get_by_text(settings.BAUKASTEN_VERSION).first).to_be_visible()
+
+    def test_diagramme_zeigen_tooltips(self):
+        slug = self.entity.slug
+        seite = Page.objects.create(app=self.app, title="Diagramme", slug="diagramme", order=98, layout=[
+            make_block("chart", width=6, label="Balken", entity=slug, field="kategorie"),
+            make_block("donut", width=6, label="Kreis", entity=slug, field="kategorie"),
+            make_block("line", label="Linie", entity=slug, aggregate="sum", field="preis", unit="€"),
+        ])
+        self.anmelden(self.designer)
+        self.page.goto(self.url(f"/a/inventar/p/{seite.slug}/"))
+        tip = self.page.locator("#chart-tip")
+
+        # Maus: Überfahren zeigt Beschriftung und Wert, das native title weicht
+        self.page.locator(".bar-row").first.hover()
+        expect(tip).to_be_visible()
+        expect(tip.locator(".chart-tip-label")).to_have_text("IT")
+        expect(tip.locator(".chart-tip-value")).to_have_text("3")
+        self.page.locator(".line-hits span").last.hover()
+        expect(tip.locator(".chart-tip-value")).to_contain_text("€")
+        self.assertIsNone(self.page.locator(".line-hits span").last.get_attribute("title"))
+        self.page.mouse.move(1, 1)
+        expect(tip).to_be_hidden()
+
+        # Tastatur: Fokus auf dem Diagramm, Pfeiltasten wandern, Esc schließt
+        hits = self.page.locator(".line-hits")
+        hits.focus()
+        expect(tip).to_be_visible()
+        expect(hits).to_have_attribute("aria-describedby", "chart-tip")
+        erster = tip.locator(".chart-tip-label").text_content()
+        self.page.keyboard.press("End")
+        self.assertNotEqual(tip.locator(".chart-tip-label").text_content(), erster)
+        self.page.keyboard.press("Escape")
+        expect(tip).to_be_hidden()
+
+        # Touch: Tippen zeigt den Wert, Tippen daneben schließt
+        touch = self.browser.new_context(locale="de-DE", has_touch=True, is_mobile=True,
+                                         viewport={"width": 390, "height": 800})
+        touch.add_cookies(self.context.cookies())
+        handy = touch.new_page()
+        handy.goto(self.url(f"/a/inventar/p/{seite.slug}/"))
+        box = handy.locator("svg.donut").bounding_box()  # rechte Hälfte des Rings: erstes Segment (50 %)
+        handy.touchscreen.tap(box["x"] + box["width"] * 36.9 / 42, box["y"] + box["height"] / 2)
+        expect(handy.locator("#chart-tip .chart-tip-value")).to_have_text("3")
+        handy.locator("h3").first.tap()
+        expect(handy.locator("#chart-tip")).to_be_hidden()
+        touch.close()
