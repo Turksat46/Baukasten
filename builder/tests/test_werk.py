@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, Entity, Field, Page, Record
 from .base import TestCase
 
@@ -54,13 +54,13 @@ class WerkBausteinTests(TestCase):
         return self.client.get(reverse("page", args=["werk", "tafel"]))
 
     def _titles(self, text):
-        from ..conditions import matches, parse
+        from ..bausteine.conditions import matches, parse
 
         conditions = parse(text, self.entity)
         return sorted(r.data["titel"] for r in self.entity.records.all() if matches(conditions, r.data, self.today))
 
     def test_conditions(self):
-        from ..conditions import ConditionError, parse
+        from ..bausteine.conditions import ConditionError, parse
 
         self.assertEqual(self._titles("Status != Behoben"), ["A", "B", "D"])
         self.assertEqual(self._titles("status = Offen, In Arbeit"), ["A", "B", "D"])
@@ -97,7 +97,7 @@ class WerkBausteinTests(TestCase):
         self.assertContains(response, "Ein Feld „Farbe“ gibt es in „Störungen“ nicht.")
 
     def test_stat_traffic_light(self):
-        from ..blocks import stat_tone
+        from ..bausteine.blocks import stat_tone
 
         self.assertEqual(stat_tone(5, {}), "")
         self.assertEqual(stat_tone(5, {"warn_at": "3", "alarm_at": "8"}), "warning")
@@ -130,7 +130,7 @@ class WerkBausteinTests(TestCase):
         self.assertContains(missing, "Summe und Durchschnitt brauchen ein Zahlenfeld.")
 
     def test_small_ranges_keep_their_decimals(self):
-        from ..blocks import decimals_for
+        from ..bausteine.blocks import decimals_for
 
         self.assertEqual(decimals_for(0), 2)
         self.assertEqual(decimals_for(250), 2)
@@ -242,7 +242,7 @@ class DatumsFormelTests(TestCase):
     """Formeln rechnen mit Datumsfeldern: Tage zwischen zwei Daten, Datum plus Tage oder Monate."""
 
     def test_date_formulas(self):
-        from ..forms import FieldForm
+        from ..kern.forms import FieldForm
         from ..models import apply_formulas
 
         app = App.objects.create(name="Prüfmittel", slug="pm")
@@ -282,7 +282,7 @@ class AchsenBeschriftungTests(TestCase):
     def test_gantt_month_start_replaces_neighbouring_week_label(self):
         from datetime import date, timedelta
 
-        from ..widgets import _gantt_labelled
+        from ..bausteine.widgets import _gantt_labelled
 
         start = date(2026, 11, 23)  # Montag
         shown = [(start + timedelta(days=i)).strftime("%d.%m.") for i in range(28)

@@ -16,7 +16,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from builder import ai_designer, versions
+from builder.appformat import ai_designer, versions
 from builder.models import App, Record
 
 SLUG = "personaleinsatz"
@@ -134,7 +134,7 @@ class Command(BaseCommand):
                                                       "Struktur füllen (z. B. über den MCP-Server angelegt)")
 
     def handle(self, *args, **options):
-        from builder import audit
+        from builder.kern import audit
 
         with audit.quiet():  # Beispieldaten gehören nicht ins Änderungsprotokoll
             if options["app"]:

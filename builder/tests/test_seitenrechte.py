@@ -5,8 +5,8 @@ import json
 from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
-from .. import versions
-from ..blocks import make_block
+from ..appformat import versions
+from ..bausteine.blocks import make_block
 from ..models import App, AuditEntry, Entity, Field, HomeWidget, Page, Record
 from .base import TestCase
 

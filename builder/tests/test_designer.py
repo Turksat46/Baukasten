@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
 from .. import hooks
-from ..blocks import clean_layout, make_block
+from ..bausteine.blocks import clean_layout, make_block
 from ..models import App, Entity, Field, Record
 from .base import BUILDER_DIR, Base, TestCase
 
@@ -375,14 +375,15 @@ class CollaborationTests(Base):
 
 
 class TutorialTests(Base):
-    """Einführung „Deine erste App“ (builder/tutorial.py): einmal komplett durchspielen."""
+    """Einführung „Deine erste App“ (builder/entwurf/tutorial.py): einmal komplett durchspielen."""
 
     def coach(self):
         return self.client.get(reverse("designer_home")).context["coach"]
 
     def test_walkthrough_from_start_to_finish(self):
         from ..models import Script
-        from .. import tutorial, versions
+        from ..entwurf import tutorial
+        from ..appformat import versions
         self.client.force_login(self.designer)
         self.assertIsNone(self.coach())
         self.assertContains(self.client.get(reverse("designer_home")), "Einführung starten")
@@ -478,7 +479,7 @@ class FormatUpgradeTests(Base):
     }
 
     def test_old_format_is_upgraded_with_notes(self):
-        from .. import versions
+        from ..appformat import versions
         data, notes = versions.upgrade(self.OLD_FILE)
         self.assertEqual(data["format"], versions.FORMAT)
         self.assertEqual(data["app"]["kind"], "app")
@@ -497,7 +498,7 @@ class FormatUpgradeTests(Base):
         self.assertIn("baukasten_version", snapshot)
 
     def test_newer_or_foreign_files_are_rejected_clearly(self):
-        from .. import versions
+        from ..appformat import versions
         with self.assertRaisesMessage(versions.InvalidSnapshot, "neueren Version des Baukastens"):
             versions.upgrade({**self.OLD_FILE, "format": "baukasten-app/99"})
         with self.assertRaisesMessage(versions.InvalidSnapshot, "keine exportierte App"):
@@ -567,7 +568,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertEqual(cb_json.setting_specs(), [{"key": "limit", "label": "Limit", "default": "10", "type": "number"}])
 
     def test_sanitize_report_and_live_preview(self):
-        from ..sanitize import sanitize_html_report
+        from ..kern.sanitize import sanitize_html_report
 
         clean, warnings = sanitize_html_report('<div onclick="x()">Hi</div><script>alert(1)</script>')
         self.assertEqual(clean, "<div>Hi</div>")
@@ -593,7 +594,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertTrue(data["warnings"])
 
     def test_hook_block_with_fields_and_props(self):
-        from ..blocks import all_types
+        from ..bausteine.blocks import all_types
 
         @hooks.block("test_props_block", label="Props-Test", fields=[{"key": "titel", "label": "Titel", "type": "text"}])
         def _test_block(request, app, props):
@@ -696,7 +697,7 @@ class BackwardCompatibilityTests(Base):
         self.assertNotContains(live, "block-unknown")
 
     def test_app_file_keeps_unknown_blocks_with_limits(self):
-        from ..versions import import_app, snapshot
+        from ..appformat.versions import import_app, snapshot
 
         page = self.stored_page()
         data = snapshot(self.app)
@@ -712,7 +713,7 @@ class BackwardCompatibilityTests(Base):
     def test_shipped_blocks_and_props_stay_registered(self):
         """Gespeicherte Seiten verweisen auf diese Namen. Neu: python manage.py bausteinvertrag.
         Entfernen oder Umbenennen nur mit Datenmigration für die Seiten und bewusst in der Datei."""
-        from ..blocks import CONTRACT_FILE, block_contract
+        from ..bausteine.blocks import CONTRACT_FILE, block_contract
 
         shipped = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
         current = block_contract()

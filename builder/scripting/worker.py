@@ -74,7 +74,7 @@ def alive():
 
 def _check_connections():
     """Aktive Verbindungen testen (connections.check); Ausfälle alarmieren (mit Wiederholungssperre)."""
-    from .. import alerts, connections
+    from ..anbindung import alerts, connections
     from ..models import Connection
 
     for conn in Connection.objects.filter(active=True):
@@ -86,13 +86,13 @@ def _check_connections():
 
 def background_once(out=None):
     """Bisherige Hintergrundarbeiten einmal: fällige Skripte normaler Apps und Abgleiche."""
-    from ..datasources import sync_and_record
+    from ..anbindung.datasources import sync_and_record
     from ..models import DataQuery
     from .triggers import run_due
 
     from django.core.cache import cache
 
-    from .. import audit
+    from ..kern import audit
 
     now = timezone.now()
     if cache.add("baukasten-audit-cleanup", 1, 3600):  # höchstens einmal pro Stunde
@@ -100,7 +100,7 @@ def background_once(out=None):
         if removed:
             log.info("Änderungsprotokoll: %s alte Einträge gelöscht", removed)
     scripts = run_due(now)
-    from .. import events
+    from ..anbindung import events
 
     delivered, undelivered = events.deliver_pending()
     if delivered or undelivered:
@@ -118,7 +118,7 @@ def background_once(out=None):
         if not sync_and_record(query):
             failed += 1
             log.warning("Abgleich %s/%s: %s", query.app.slug, query.slug, query.last_sync_message)
-            from .. import alerts
+            from ..anbindung import alerts
 
             alerts.notify_failure(
                 source="datasource_sync",
@@ -165,7 +165,7 @@ def execute(script, trigger, event, control):
     live = LiveLog(run)
     outcome = None
     try:
-        from .. import audit
+        from ..kern import audit
 
         with audit.context(via="automation", actor=f"Automatisierung {script.name}", user=None, quiet=False):
             outcome = automation.run(script, event, control, live.add)
@@ -186,7 +186,7 @@ def execute(script, trigger, event, control):
         ScriptRun.objects.filter(pk__in=old).delete()
     if not outcome.ok and outcome.status != ScriptRun.STOPPED:
         log.warning("Automatisierung %s/%s: %s %s", script.app.slug, script.slug, outcome.status, error)
-        from .. import alerts
+        from ..anbindung import alerts
 
         alerts.notify_failure(
             source="automation",

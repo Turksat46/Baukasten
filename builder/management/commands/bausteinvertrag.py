@@ -1,4 +1,4 @@
-"""Hält fest, welche Bausteine und Einstellungen ausgeliefert wurden (builder/bausteinvertrag.json).
+"""Hält fest, welche Bausteine und Einstellungen ausgeliefert wurden (builder/bausteine/bausteinvertrag.json).
 
 Gespeicherte Seiten verweisen auf diese Namen. Ein Test schlägt fehl, wenn einer davon
 verschwindet. Dieses Kommando trägt nur Neues nach und entfernt nie etwas: Wer einen Baustein
@@ -11,11 +11,11 @@ import json
 
 from django.core.management.base import BaseCommand
 
-from builder.blocks import CONTRACT_FILE, block_contract
+from builder.bausteine.blocks import CONTRACT_FILE, block_contract
 
 
 class Command(BaseCommand):
-    help = "Trägt neue Bausteine und Einstellungen in builder/bausteinvertrag.json ein (entfernt nie etwas)."
+    help = "Trägt neue Bausteine und Einstellungen in builder/bausteine/bausteinvertrag.json ein (entfernt nie etwas)."
 
     def handle(self, *args, **options):
         try:

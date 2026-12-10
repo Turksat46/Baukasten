@@ -8,9 +8,9 @@ from django.test import override_settings
 from django.test import RequestFactory
 from django.urls import path, reverse
 
-from ..alerts import melde_link
+from ..anbindung.alerts import melde_link
 from ..models import App, Page
-from ..views import permission_denied
+from ..laufzeit.views import permission_denied
 from .base import TestCase
 
 
@@ -54,7 +54,7 @@ def _kaputt(request):
 
 
 urlpatterns = [path("kaputt/", _kaputt)]
-handler500 = "builder.alerts.server_error"
+handler500 = "builder.anbindung.alerts.server_error"
 
 
 @override_settings(ROOT_URLCONF=__name__, BAUKASTEN_PROBLEM_MELDEN_URL="https://github.com/o/r/issues/new?template=fehler.yml")
@@ -63,7 +63,7 @@ class Fehler500Tests(TestCase):
 
     def test_page_shows_id_and_alarm_carries_it(self):
         self.client.raise_request_exception = False
-        with patch("builder.alerts.notify_failure") as alarm, self.assertLogs("builder.alerts", "ERROR") as logs:
+        with patch("builder.anbindung.alerts.notify_failure") as alarm, self.assertLogs("builder.anbindung.alerts", "ERROR") as logs:
             response = self.client.get("/kaputt/")
         self.assertEqual(response.status_code, 500)
         html = response.content.decode()

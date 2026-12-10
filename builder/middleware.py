@@ -1,6 +1,6 @@
 from django.http import HttpResponse
 
-from . import app_i18n
+from .kern import app_i18n
 
 
 class AppTranslationMiddleware:

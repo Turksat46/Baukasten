@@ -5,7 +5,7 @@ import json
 from django.contrib.auth.models import User
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, HomeWidget, Page
 from .base import TestCase
 

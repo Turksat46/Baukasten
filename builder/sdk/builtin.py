@@ -93,7 +93,7 @@ class IframeEmbed(EmbedProvider):
 
 
 def _drivers():
-    from ..datasources import BUILTIN_DRIVERS
+    from ..anbindung.datasources import BUILTIN_DRIVERS
 
     return list(BUILTIN_DRIVERS)
 

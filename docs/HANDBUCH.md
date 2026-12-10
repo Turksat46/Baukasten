@@ -1289,7 +1289,7 @@ starten (in Kubernetes: neues Image ausrollen).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Dekorator | Wirkung | Signatur der Funktion |
@@ -1317,7 +1317,7 @@ def inventur(request, app):
 ```
 
 **Web-Requests** an andere Systeme laufen über `http_json(url)` oder
-`http_request(method, url, …)` aus `builder.services`. Aufrufe gehen nur an
+`http_request(method, url, …)` aus `builder.anbindung.services`. Aufrufe gehen nur an
 Hosts, die in der Einstellung `HTTP_ALLOWED_HOSTS` stehen; alles andere wird
 abgelehnt. Das gilt auch für den Baustein „Web-Request“.
 
@@ -1716,7 +1716,7 @@ Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder B
 Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
 `builder/bausteine/details/` (Aufklappbereich).
 
-Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/blocks.py`, ein Zweig in
+Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/bausteine/blocks.py`, ein Zweig in
 `builder/templates/builder/block.html`, ein Symbol in `ICONS` in `static/builder/designer.js`.
 Sie ziehen nach und nach in eigene Ordner um; Schlüssel und Einstellungen bleiben dabei gleich.
 

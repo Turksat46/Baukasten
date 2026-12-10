@@ -167,7 +167,7 @@ hat eine eigene `livenessProbe` über eine Lebenszeichen-Datei.
 
 **Direkte Fehler-Alarmierung (Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst
 (`baukasten-worker`) eine Automatisierung, ein zeitgesteuertes Skript oder ein
-Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/alerts.py`).
+Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/anbindung/alerts.py`).
 Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgebungsvariablen:
 
 | Einstellung / Variable | Werte |

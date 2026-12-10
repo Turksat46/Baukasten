@@ -25,6 +25,7 @@ ruff check .                               # Codeprüfung (Regeln in pyproject.t
 bandit -q -c pyproject.toml -r builder config extensions clients --severity-level medium   # Sicherheit
 python manage.py test builder --parallel   # alle Tests, ein Prozess je Kern (pip install tblib)
 python manage.py makemigrations --check --dry-run
+python tools/architektur_pruefen.py         # Modulkarte vollständig, Importe nur nach unten
 ```
 
 Die CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) prüft dasselbe, zusätzlich
@@ -34,6 +35,8 @@ senken), Stückliste und Schwachstellen-Scan des Images (Trivy) und CodeQL
 ([codeql.yml](.github/workflows/codeql.yml)). Eine bandit-Meldung, die geprüft und harmlos ist,
 bekommt am Zeilenende `# Begründung  # nosec Bxxx`.
 
+- **Wohin mit neuem Code:** [docs/MODULKARTE.md](docs/MODULKARTE.md). Neues Modul = eine Zeile dort;
+  importiert wird über die neuen Pfade (`builder.bausteine.blocks`, nicht `builder.blocks`).
 - **Tests** liegen in [builder/tests/](builder/tests/), eine Datei je Bereich (Laufzeit, Designer,
   API, Skripte, …). Gemeinsame Testdaten: `Base` in [builder/tests/base.py](builder/tests/base.py).
   Neue Testklassen erben von `Base` oder `TestCase` aus `base.py`, nicht von `django.test.TestCase`:
