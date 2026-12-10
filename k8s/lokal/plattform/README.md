@@ -35,6 +35,21 @@ entsprechen `builder/static/builder/theme.css`. Nach Änderungen:
 powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\plattform.ps1 -ThemeNeu
 ```
 
+## Neuen Stand von main ausrollen
+
+Argo CD holt die Manifeste aus Git, das Image baut aber dieser PC (es gibt keine Registry). Argo CD rollt nur
+aus, wenn sich ein Manifest ändert; mit einem festen Image-Tag bleiben die Pods deshalb beim alten Stand,
+auch nach einem Sync. Nach einem Merge auf main:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\ausrollen.ps1
+```
+
+Das Skript baut `baukasten:<commit>` aus einem sauberen Abzug von main, trägt den Tag in die Argo-CD-Application
+ein (`kustomize.images`) und wartet, bis Migration und neue Pods durch sind. Ist das Image schon gebaut, geht es
+in Sekunden. Es hebt die zwei vorigen Images für ein Zurückrollen auf und löscht ältere.
+`plattform.ps1` setzt die Application zurück auf `baukasten:lokal`; danach einmal `ausrollen.ps1` laufen lassen.
+
 ## So hängt es zusammen
 
 - `*.localhost` zeigt im Browser auf diesen PC, dort nimmt ingress-nginx auf Port 80/443 an.

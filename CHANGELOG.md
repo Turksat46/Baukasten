@@ -24,6 +24,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- Eigene 404-Seite im Baukasten-Design statt der nackten Standardseite; `/verwaltung/` führt zur Verwaltung unter `/admin/`.
 - **Redis darf ausfallen:** Ist der Cache nicht erreichbar, gilt jeder Zugriff als Fehltreffer
   statt als Fehler (`builder/kern/cache.py`). Bisher konnte sich dann niemand anmelden, und
   `migrate` brach beim Ausrollen ab. Nach einem Fehler fragt jeder Prozess Redis 10 Sekunden lang

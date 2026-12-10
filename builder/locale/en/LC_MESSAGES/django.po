@@ -6746,9 +6746,17 @@ msgid "Der Fehler liegt bei uns, nicht bei dir. Versuch es gleich noch einmal."
 msgstr "The error is on our side, not yours. Please try again in a moment."
 
 #, python-format
-msgid ""
-"Wenn es wieder passiert, nenne bei deiner Meldung die Fehlerkennung "
-"<strong>%(kennung)s</strong> (%(zeit)s)."
-msgstr ""
-"If it happens again, please quote the error ID <strong>%(kennung)s</strong> "
-"(%(zeit)s) in your report."
+msgid "Wenn es wieder passiert, nenne bei deiner Meldung die Fehlerkennung <strong>%(kennung)s</strong> (%(zeit)s)."
+msgstr "If it happens again, please quote the error ID <strong>%(kennung)s</strong> (%(zeit)s) in your report."
+
+#: builder/templates/404.html
+msgid "Diese Seite gibt es nicht"
+msgstr "This page doesn't exist"
+
+#: builder/templates/404.html
+msgid "Seite nicht gefunden"
+msgstr "Page not found"
+
+#: builder/templates/404.html
+msgid "Vielleicht ist der Link veraltet oder die Adresse vertippt."
+msgstr "The link may be out of date or the address mistyped."

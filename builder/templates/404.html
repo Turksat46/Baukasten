@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Seite nicht gefunden" %} – Baukasten{% endblock %}
+{% block content %}
+{# Djangos Standard-404 ist eine nackte Seite ohne Baukasten-Design; diese Vorlage ersetzt sie. #}
+<section class="error-page" aria-labelledby="error-title">
+  <p class="error-code" aria-hidden="true">404</p>
+  <h1 id="error-title">{% translate "Diese Seite gibt es nicht" %}</h1>
+  <p class="muted">{% translate "Vielleicht ist der Link veraltet oder die Adresse vertippt." %}</p>
+  <p class="error-actions">
+    <a class="btn" href="{% url 'home' %}">{% translate "Zur Startseite" %}</a>
+  </p>
+</section>
+{% endblock %}

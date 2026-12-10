@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
 from .laufzeit import about, help, profile, pwa, views
@@ -10,6 +11,8 @@ urlpatterns = [
     path("profil/", profile.profile, name="profile"),
     path("hilfe/", help.help_page, name="help"),
     path("ueber/", about.about, name="about"),
+    # „Verwaltung“ heißt im Baukasten /admin/; die naheliegende Adresse führt dorthin statt ins Leere.
+    path("verwaltung/", RedirectView.as_view(pattern_name="admin:index"), name="verwaltung"),
     path("verwaltung/plugins/", about.plugin_overview, name="plugin_overview"),
     path("manifest.webmanifest", pwa.manifest, name="pwa_manifest"),
     path("sw.js", pwa.service_worker, name="pwa_service_worker"),
