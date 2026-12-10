@@ -114,9 +114,26 @@ spec:
             limits: {memory: 900Mi}
           volumeMounts:
             - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+            # Anmeldeseite im Baukasten-Stil (keycloak-theme/baukasten, ConfigMap keycloak-theme)
+            - {name: theme, mountPath: /opt/keycloak/themes/baukasten, readOnly: true}
       volumes:
         - name: realm
           configMap: {name: keycloak-realm}
+        - name: theme
+          configMap:
+            name: keycloak-theme
+            # Schlüssel einer ConfigMap kennen keine Ordner: "__" steht für "/".
+            items:
+              - {key: login__messages__messages_de.properties, path: login/messages/messages_de.properties}
+              - {key: login__messages__messages_en.properties, path: login/messages/messages_en.properties}
+              - {key: login__resources__css__baukasten.css, path: login/resources/css/baukasten.css}
+              - {key: login__resources__fonts__LICENSE.txt, path: login/resources/fonts/LICENSE.txt}
+              - {key: login__resources__fonts__ibm-plex-sans-latin-ext-wght-normal.woff2, path: login/resources/fonts/ibm-plex-sans-latin-ext-wght-normal.woff2}
+              - {key: login__resources__fonts__ibm-plex-sans-latin-wght-normal.woff2, path: login/resources/fonts/ibm-plex-sans-latin-wght-normal.woff2}
+              - {key: login__resources__img__logo.svg, path: login/resources/img/logo.svg}
+              - {key: login__resources__js__theme.js, path: login/resources/js/theme.js}
+              - {key: login__template.ftl, path: login/template.ftl}
+              - {key: login__theme.properties, path: login/theme.properties}
 ---
 apiVersion: v1
 kind: Service

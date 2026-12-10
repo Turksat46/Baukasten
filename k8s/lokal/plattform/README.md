@@ -24,6 +24,17 @@ powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\plattform.ps1
 
 `plattform.ps1 -Zweig <name>` lässt Argo CD einem anderen Git-Zweig folgen (Standard `main`).
 
+## Anmeldeseite im Baukasten-Stil
+
+`keycloak-theme/baukasten/login` ist ein Keycloak-Theme (Basis `base`) mit der Aufteilung,
+den Farben, der Schrift (IBM Plex Sans) und dem Hell/Dunkel-Schalter der Baukasten-Anmeldung.
+Es ist im Realm `baukasten` aktiv. Die Farben stehen oben in `resources/css/baukasten.css` und
+entsprechen `builder/static/builder/theme.css`. Nach Änderungen:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\plattform.ps1 -ThemeNeu
+```
+
 ## So hängt es zusammen
 
 - `*.localhost` zeigt im Browser auf diesen PC, dort nimmt ingress-nginx auf Port 80/443 an.
