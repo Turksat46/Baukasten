@@ -1,4 +1,5 @@
 """Designer: Apps, Tabellen, Felder, Seiten, eigene Bausteine und API-Zugänge bearbeiten."""
+import copy
 import csv
 import json
 import logging
@@ -10,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -22,6 +23,7 @@ from django.views.decorators.http import require_POST
 from ..kern import app_i18n, audit, platform, policy
 from .. import hooks
 from ..bausteine.blocks import (BUILTIN_PLACEHOLDERS, all_types, clean_layout, designer_config, make_block, render_custom_report, render_layout)
+from ..kern.page_path import set_page_path
 from ..kern.sanitize import sanitize_html_report
 from ..anbindung import datasources
 from ..kern.forms import (ApiKeyForm, AppForm, AutomationForm, AutomationScriptForm, CustomBlockForm, EntityForm, FieldForm, NewAppForm, NewEntityForm, NewPageForm, QueryForm, ScriptForm)
@@ -612,6 +614,47 @@ def page_preview(request, app, pk):
         return JsonResponse({"ok": False}, status=400)
     blocks = render_layout(request, app, page, layout, unknown=True)
     return JsonResponse({"ok": True, "blocks": {b["id"]: b["html"] for b in blocks}})
+
+
+@designer_required
+def page_draft_preview(request, app, pk):
+    """Ganze Seite im Entwurfsstand des Designers, in einem neuen Tab (Knopf „Vorschau“).
+
+    Der Designer schickt Layout und Titel, wie sie gerade auf der Arbeitsfläche stehen, auch wenn
+    sie noch nicht gespeichert sind. Gespeichert oder veröffentlicht wird nichts: Die Seite wird
+    nur im Speicher geändert, Seitenskripte laufen nicht, und die Bausteine sind nicht bedienbar
+    (Formulare, Buttons und Aktionen würden sonst echte Daten ändern). Ohne mitgeschicktes Layout
+    (Aufruf per GET, kein JavaScript) zeigt sie den gespeicherten Stand, ebenfalls als Vorschau."""
+    from ..laufzeit.views import nav_pages
+
+    app = get_object_or_404(App, slug=app)
+    page = get_object_or_404(Page, pk=pk, app=app)
+    draft = copy.copy(page)
+    raw = request.POST.get("layout") if request.method == "POST" else None
+    if raw:
+        try:
+            draft.layout = clean_layout(json.loads(raw), previous=page.layout)
+        except (ValueError, AttributeError):
+            return HttpResponseBadRequest(_("Der Entwurf ließ sich nicht lesen."))
+        draft.title = str(request.POST.get("title") or "").strip()[:80] or page.title
+    # Links in den Bausteinen (Filter, Sortierung) sollen auf die echte Seite zeigen.
+    set_page_path(request, reverse("page", args=[app.slug, page.slug]))
+    blocks = render_layout(request, app, draft)
+    response = render(request, "builder/page.html", {
+        "app": app,
+        "page": draft,
+        "nav_pages": nav_pages(app, False, request.user),
+        "blocks": blocks,
+        "draft_preview": True,
+        "draft_unsaved": bool(raw),
+        "script_notes": [],
+        "script_errors": [],
+        "runtime": None,
+        "interactive": False,
+    })
+    response["Cache-Control"] = "no-store"
+    response["X-Robots-Tag"] = "noindex"
+    return response
 
 
 @designer_required

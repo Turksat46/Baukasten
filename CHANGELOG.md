@@ -56,6 +56,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Vorschau zeigt deine Änderungen:** Der Knopf „Vorschau“ im Seiten-Designer öffnet die Seite
+  jetzt so, wie sie mit deinen noch nicht gespeicherten Änderungen aussieht, statt der gespeicherten
+  Seite. Ein Hinweis oben kennzeichnet die Vorschau; sie ist nur zum Ansehen und ändert keine Daten.
 - **Werte in Diagrammen ablesen:** Zeige mit der Maus auf einen Balken, ein Kreissegment oder
   einen Punkt der Linie, und ein Kästchen zeigt Beschriftung und genauen Wert. Auf Tablet und
   Handy genügt Tippen, mit der Tastatur Tab und die Pfeiltasten.
@@ -118,6 +121,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Designer-Vorschau zeigte die Live-Seite:** „Vorschau“ war ein Link auf die gespeicherte Seite.
+  Jetzt schickt der Designer Layout und Titel per POST an `designer/<app>/seite/<pk>/entwurf/`
+  (`designer_page_draft`, Bearbeitungsrecht nötig). Die Seite wird nur im Speicher geändert und mit
+  `inert`-Raster, ohne Seitenskripte und ohne Laufzeit-Skripte gerendert (`Cache-Control: no-store`).
 - **Verweise bleiben in ihrer Tabelle:** Namen verknüpfter Einträge (Listen, Karten, Pivot,
   Gruppen, Einsatzplanung) werden nur noch in der Zieltabelle des Verweisfelds gesucht. Ein Verweis
   auf die Nummer eines Eintrags aus einer anderen App zeigt dessen Namen nicht mehr an.
