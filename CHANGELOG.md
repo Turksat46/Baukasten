@@ -96,6 +96,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Versionen oder Menü der App.
 
 ### Geändert
+- **Baustein-Galerie luftiger:** `/designer/bausteine/galerie/` zeigt jeden Baustein als eigene
+  Karte (Kopf mit Name und Schlüssel, Vorschaufläche, aufklappbare Einstellungen) in einem
+  Raster, das die Bildschirmbreite nutzt; Tabellen und Planungsansichten bekommen die ganze
+  Zeile. Gruppen als feste Leiste oben, dazu ein Suchfeld.
 - **`builder/` nach Bereichen geordnet:** Die 53 Module lagen flach in einem Ordner, jetzt in acht
   Bereichen (`kern/`, `anbindung/`, `scripting/`, `bausteine/`, `appformat/`, `laufzeit/`,
   `entwurf/`, `schnittstellen/`). `docs/MODULKARTE.md` sagt je Modul, wofür es da ist und wohin

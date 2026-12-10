@@ -6778,3 +6778,11 @@ msgstr "This is how the page looks in its saved version."
 
 msgid "Die Vorschau ist nur zum Ansehen: Formulare, Buttons und Seitenskripte sind abgeschaltet, es werden keine Daten geändert."
 msgstr "The preview is view-only: forms, buttons and page scripts are switched off, and no data is changed."
+
+#: builder/templates/designer/galerie.html
+msgid "Bausteine filtern"
+msgstr "Filter blocks"
+
+#: builder/templates/designer/galerie.html
+msgid "Kein Baustein passt zur Suche."
+msgstr "No block matches the search."
