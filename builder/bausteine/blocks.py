@@ -215,6 +215,10 @@ def display_value(f, value, refs=None):
         return html_to_text(value, 160)  # Listen und Karten zeigen nur den Anfang als Text
     if f.type == Field.PHOTO:
         return gettext("📷 Foto")  # Listen verlinken das Foto (link_target)
+    if f.type == Field.PERSON:
+        from ..kern.personen import anzeigename
+
+        return anzeigename(str(value))  # gespeichert ist der Benutzername
     return str(value)
 
 
@@ -278,7 +282,7 @@ def filtered(request, entity, records=None):
         if f.type == Field.BOOL:
             records = (records.filter(**{f"data__{f.key}": True}) if value.strip().lower() in ("1", "true", "ja", "yes")
                        else records.exclude(**{f"data__{f.key}": True}))
-        elif f.type in (Field.TEXT, Field.LONGTEXT, Field.HTML, Field.EMAIL, Field.URL):
+        elif f.type in (Field.TEXT, Field.LONGTEXT, Field.HTML, Field.EMAIL, Field.URL, Field.PERSON):
             records = (records.annotate(**{f"_f_{f.key}": KeyTextTransform(f.key, "data")})
                        .filter(**{f"_f_{f.key}__icontains": value[:200]}))
         elif f.type in (Field.NUMBER, Field.REFERENCE, Field.DECIMAL):

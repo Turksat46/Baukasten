@@ -67,6 +67,46 @@ class PhotoInput(forms.FileInput):
             current, _("Bisheriges Foto"), field, name, _("Foto entfernen"))
 
 
+class PersonInput(forms.TextInput):
+    """Textfeld mit Auswahlliste (personenwahl.js); zeigt den vollen Namen der gewählten Person."""
+
+    def __init__(self, search_url="", attrs=None):
+        super().__init__({"autocomplete": "off", "spellcheck": "false", **(attrs or {})})
+        self.search_url = search_url
+
+    def render(self, name, value, attrs=None, renderer=None):
+        from django.templatetags.static import static
+        from django.utils.html import format_html
+
+        from .personen import anzeigename
+
+        field = super().render(name, value, attrs, renderer)
+        shown = anzeigename(value) if value else ""
+        hint = format_html('<span class="person-current muted small">{}</span>', shown) if shown and shown != value else ""
+        return format_html('<div class="person-field"><div class="person-picker" data-person-search="{}" data-person-input="input">{}</div>{}</div>'
+                           '<script src="{}" defer></script>', self.search_url, field, hint, static("builder/personenwahl.js"))
+
+
+class PersonFormField(forms.CharField):
+    """Feldtyp Person: gespeichert wird der Benutzername eines aktiven Kontos."""
+
+    def __init__(self, *args, search_url="", **kwargs):
+        kwargs.setdefault("max_length", 150)
+        super().__init__(*args, widget=PersonInput(search_url=search_url), **kwargs)
+
+    def clean(self, value):
+        value = super().clean(value)
+        if not value:
+            return value
+        from .personen import finde
+
+        user = finde(value)
+        if user is None:
+            raise forms.ValidationError(_("Diese Person kennt der Baukasten nicht. Wähle sie aus der Liste."),
+                                        code="unknown_person")
+        return user.get_username()
+
+
 class PhotoFormField(forms.Field):
     """Feldtyp Foto. Gespeichert wird das Bild wie Bilder aus formatiertem Text (Modell Attachment),
     im Eintrag steht seine Adresse. Pflicht prüft RecordForm, weil dort das bisherige Foto bekannt ist."""
@@ -115,6 +155,14 @@ def _form_field(field):
         return HtmlFormField(app=field.entity.app, **kw)
     if t == Field.PHOTO:
         return PhotoFormField(app=field.entity.app, **kw)
+    if t == Field.PERSON:
+        from django.urls import NoReverseMatch, reverse
+
+        try:
+            url = reverse("app_people_search", args=[field.entity.app.slug])
+        except NoReverseMatch:
+            url = ""
+        return PersonFormField(search_url=url, **kw)
     if t == Field.NUMBER:
         return forms.IntegerField(**kw)
     if t == Field.DECIMAL:

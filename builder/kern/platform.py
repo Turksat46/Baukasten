@@ -24,6 +24,8 @@ FALLBACK = {
     "alert_channel": "BAUKASTEN_ALERT_CHANNEL",
     "alert_target": "BAUKASTEN_ALERT_TARGET",
     "alert_auth_header": "BAUKASTEN_ALERT_AUTH_HEADER",
+    "read_only": "BAUKASTEN_READ_ONLY",
+    "read_only_text": "BAUKASTEN_READ_ONLY_TEXT",
 }
 
 
@@ -53,3 +55,13 @@ def default(name):
 
 def forget(**kwargs):
     cache.delete(CACHE_KEY)
+
+
+def read_only():
+    """Nur-lesen-Modus (Wartung) an? Bei Fehlern beim Lesen der Einstellung: aus."""
+    from django.db import DatabaseError
+
+    try:
+        return bool(value("read_only"))
+    except DatabaseError:  # Datenbank nicht erreichbar oder Spalte noch nicht migriert: lieber weiterarbeiten
+        return bool(getattr(settings, "BAUKASTEN_READ_ONLY", False))

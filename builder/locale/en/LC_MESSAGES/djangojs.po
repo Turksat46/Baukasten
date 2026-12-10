@@ -465,3 +465,23 @@ msgstr "X axis (groups)"
 #: builder/static/builder/personenwahl.js
 msgid "Niemand gefunden. Du kannst den Benutzernamen auch direkt eintippen."
 msgstr "Nobody found. You can also type the username directly."
+
+#: builder/static/builder/home.js
+msgid "App"
+msgstr "App"
+
+#: builder/static/builder/home.js
+msgid "Aus den Favoriten nehmen"
+msgstr "Remove from favourites"
+
+#: builder/static/builder/home.js
+msgid "Nichts gefunden."
+msgstr "Nothing found."
+
+#: builder/static/builder/home.js
+msgid "Seite"
+msgstr "Page"
+
+#: builder/static/builder/home.js
+msgid "Zu den Favoriten"
+msgstr "Add to favourites"

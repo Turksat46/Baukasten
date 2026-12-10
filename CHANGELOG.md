@@ -31,6 +31,20 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Wunsch auch auf der Anmeldeseite), nicht in `/admin/`, API und MCP. Pro Person wegklickbar,
   gemerkt im Browser; nach einer Änderung erscheint sie wieder. Die aktiven Meldungen liegen 60 s im
   Cache, ein Signal leert ihn beim Speichern. Ohne Eintrag ändert sich nichts.
+- **Startseite:** Suche über Apps und Seiten mit Trefferliste (Pfeiltasten, Enter), **Strg+K**
+  von jeder Seite (`menu.js` → `/?suche`). **Favoriten** per Stern auf der Kachel und **Zuletzt
+  geöffnet** (Modell `AppUsage`, höchstens ein Schreibzugriff je Minute und Seite). **Für mich zu
+  tun:** offene Einträge, in denen die Person in einem Feld vom Typ „Person“ steht
+  (`builder/laufzeit/startseite.py`). Migration 0030.
+- **Feldtyp „Person“** (`person`, Textform `person`): Auswahl mit Suche (`personenwahl.js`, neue
+  Route `/a/<app>/personen.json`, nur mit Zugriff auf die App, ohne E-Mail-Adressen); gespeichert
+  wird der Benutzername, Listen zeigen den vollen Namen. Eingabe von Benutzername oder E-Mail wird
+  auf den Benutzernamen gebracht, unbekannte Personen werden abgelehnt.
+- **Nur lesen (Wartung):** Schalter unter `/admin/` → Einstellungen oder `READ_ONLY=1`
+  (`builder/kern/nur_lesen.py`). Ändernde Anfragen bekommen 503 mit `Retry-After` (API/MCP als
+  JSON), Hintergrund und Automatisierungen starten nichts Neues, alle sehen ein festes
+  Wartungs-Band. Superuser, An-/Abmelden und Sprache bleiben frei. Nur für Major-Updates,
+  Datenbank-Umzug, Rücksicherung; normale Updates brauchen ihn nicht.
 - **Shopfloor (Welle 1):** Seiten-Darstellung „Shopfloor“ (`Page.display`, Migration 0028) mit
   großer Schrift und Touch-Flächen ab 52 px, auch für Formulare, die man von dort öffnet. Neuer
   Baustein **„Scannen“** (`builder/bausteine/scan/`, Ansicht `/a/<app>/t/<tabelle>/scan/`):
@@ -76,6 +90,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 ### Für Nutzer
 - **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
   oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
+- **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
+  „Zuletzt geöffnet“ und „Für mich zu tun“ mit den Einträgen, für die du eingetragen bist.
+- **Neues Feld „Person“:** Personen aus einer Liste mit Suche auswählen statt Namen abzutippen.
 - **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
   Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
   Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das

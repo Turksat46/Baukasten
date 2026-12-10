@@ -69,7 +69,9 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/security.py` | Anmelde-Drosselung, Content-Security-Policy, API-Begrenzung |
 | `builder/kern/sanitize.py` | HTML-Bereinigung eigener Bausteine |
 | `builder/kern/audit.py` | Änderungsprotokoll (ADR 0010) |
+| `builder/kern/nur_lesen.py` | Nur-lesen-Modus (Wartung): ändernde Anfragen abweisen |
 | `builder/kern/platform.py` | fachliche Einstellungen: Datenbank vor Umgebung |
+| `builder/kern/personen.py` | Feldtyp „Person“: Konto finden, Anzeigename, Suche |
 | `builder/kern/auth.py` | Anmeldung über OpenID Connect |
 | `builder/kern/accounts.py` | Standardgruppen |
 | `builder/kern/forms.py` | Formulare, auch dynamisch aus den Feldern einer Tabelle |
@@ -141,6 +143,8 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/about.py` | „Über den Baukasten“ |
 | `builder/laufzeit/context.py` | Template-Kontext |
 | `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |
+| `builder/laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
+| `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |

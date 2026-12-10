@@ -7042,3 +7042,93 @@ msgstr "e.g. before an update or maintenance"
 #: builder/templates/builder/_systemmeldung.html
 msgid "Meldung ausblenden"
 msgstr "Hide notice"
+
+#: builder/kern/forms.py
+msgid "Diese Person kennt der Baukasten nicht. Wähle sie aus der Liste."
+msgstr "Baukasten does not know this person. Pick them from the list."
+
+#: builder/kern/nur_lesen.py
+msgid "Der Baukasten wird gerade gewartet: Ansehen geht, Speichern nicht."
+msgstr "Baukasten is under maintenance: viewing works, saving does not."
+
+#: builder/laufzeit/meldungen.py
+msgid "Wartung: Du kannst alles ansehen, aber gerade nichts speichern."
+msgstr "Maintenance: you can view everything, but cannot save right now."
+
+#: builder/models.py
+msgid "Für große Updates, Datenbank-Umzug oder Rücksicherung: Alle können ansehen, aber nichts speichern; geplante Skripte und Automatisierungen starten nicht. Superuser dürfen weiter ändern. Alle sehen dazu ein Wartungs-Band."
+msgstr "For major updates, database moves or restores: everyone can view but nobody can save; scheduled scripts and automations do not start. Superusers can still make changes. Everyone sees a maintenance band."
+
+#: builder/models.py
+msgid "Nur lesen (Wartung)"
+msgstr "Read-only (maintenance)"
+
+#: builder/models.py
+msgid "Optional, z. B. „Großes Update bis ca. 19 Uhr.“"
+msgstr "Optional, e.g. “Major update until about 7 pm.”"
+
+#: builder/models.py
+msgid "Person"
+msgstr "Person"
+
+#: builder/models.py
+msgid "Text im Nur-lesen-Modus"
+msgstr "Text in read-only mode"
+
+#: builder/templates/builder/home.html
+msgid "%(n)s offener Eintrag"
+msgid_plural "%(n)s offene Einträge"
+msgstr[0] "%(n)s open entry"
+msgstr[1] "%(n)s open entries"
+
+#: builder/templates/builder/home.html
+msgid "Apps und Seiten suchen"
+msgstr "Search apps and pages"
+
+#: builder/templates/builder/home.html
+msgid "Aus den Favoriten nehmen"
+msgstr "Remove from favourites"
+
+#: builder/templates/builder/home.html
+msgid "Favoriten zuerst"
+msgstr "Favourites first"
+
+#: builder/templates/builder/home.html
+msgid "Für mich zu tun"
+msgstr "For me to do"
+
+#: builder/templates/builder/home.html
+msgid "Treffer"
+msgstr "Results"
+
+#: builder/templates/builder/home.html
+msgid "Zu den Favoriten"
+msgstr "Add to favourites"
+
+#: builder/templates/builder/home.html
+msgid "Zuletzt geöffnet"
+msgstr "Recently opened"
+
+#: builder/templates/builder/home.html
+msgid "geändert vor %(when)s"
+msgstr "changed %(when)s ago"
+
+#: builder/templates/builder/home.html
+msgid "vor %(when)s"
+msgstr "%(when)s ago"
+
+#: builder/templates/builder/home.html
+msgid "„%(name)s“ als Favorit"
+msgstr "“%(name)s” as favourite"
+
+#: builder/templates/nur_lesen.html
+msgid "Der Baukasten wird gewartet. Deine Änderung wurde nicht gespeichert."
+msgstr "Baukasten is under maintenance. Your change was not saved."
+
+#: builder/templates/nur_lesen.html
+msgid "Geh mit „Zurück“ im Browser zum Formular: Deine Eingaben sind dort meist noch da. Speichere nach der Wartung noch einmal."
+msgstr "Use “Back” in your browser to return to the form: your input is usually still there. Save again after the maintenance."
+
+#: builder/templates/nur_lesen.html
+msgid "Gerade nur ansehen, nicht speichern"
+msgstr "Viewing only right now, no saving"

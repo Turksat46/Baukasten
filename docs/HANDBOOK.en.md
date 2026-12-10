@@ -177,8 +177,19 @@ width: ⅓, ½, ⅔ or full. "Done" saves the arrangement, "Cancel" discards it;
 phone all widgets are stacked) and your apps as tiles, each with its own color, the number of pages
 and important notices (`notice` blocks) from its pages. You only see apps that
 are published and shared with you; designers also see their drafts and an error
-badge when scripts or data syncs failed. With more than six apps, a search field
-above the tiles filters them as you type. Below the
+badge when scripts or data syncs failed.
+
+- **Search:** the search field at the top finds apps and their pages; arrow keys select, Enter
+  opens. **Ctrl+K** (Mac: ⌘K) jumps here from any page, on the start page "/" works too.
+- **Favourites:** the star at the top right of a tile marks the app as a favourite; favourites
+  come first.
+- **Recently opened:** the last five apps you used, each with the page you opened last.
+- **For me to do:** entries where you are in a field of type **Person** that are still open. An
+  entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
+  "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
+  only see tables you may read.
+
+Below the
 tiles, **Quick access** leads to the handbook, your profile, the API
 documentation and, for designers, custom blocks. A click on a tile opens the
 app; the logo in the top left always takes you back.
@@ -338,6 +349,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Email, Link | validated input | |
 | Reference to table | an entry of another table | choose the target table under "References" |
 | Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
+| Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
 
 Every field has a technical short name (for example `anschaffung`). It is
 derived from the label, stays fixed afterwards and is used in the API and in
@@ -1836,6 +1848,8 @@ Everything environment-specific comes from environment variables.
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
 | `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
+| `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
+| `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
@@ -2225,6 +2239,14 @@ page, in all apps and, if ticked, on the login page. Everyone can hide it for th
 with × (remembered in the browser); if you change the text, it shows again. For
 maintenance nobody should miss, untick "dismissible". The "status" column shows whether
 a notice is visible now, scheduled, expired or off.
+
+**Read-only (maintenance):** normal updates run without interruption and need nothing. For the
+rare cases where that is not possible (major update with a large data migration, database move,
+restore) there is the switch **"Read-only (maintenance)"** under `/admin/` → **Settings** (or
+`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now",
+API and MCP answer 503 with `Retry-After`. Scheduled scripts, syncs and automations do not start,
+running ones finish normally. Everyone sees a fixed maintenance band. Superusers can still make
+changes so they can switch it off again.
 
 Apps, tables, fields and pages are better built in the Designer: input is
 checked there and pages stay consistent. The administration is meant for the

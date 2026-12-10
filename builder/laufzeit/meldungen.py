@@ -30,8 +30,17 @@ def _alle_aktiven():
 
 def sichtbare(anmeldeseite=False, now=None):
     """Meldungen, die jetzt angezeigt werden, die wichtigste zuerst."""
+    from django.utils.translation import gettext as _
+
+    from ..kern import platform
+
     now = now or timezone.now()
-    rows = [r for r in _alle_aktiven()
+    wartung = []
+    if platform.read_only():  # Nur-lesen-Modus: festes Band, nicht wegklickbar
+        text = platform.value("read_only_text") or _("Wartung: Du kannst alles ansehen, aber gerade nichts speichern.")
+        wartung = [{"id": 0, "text": text, "kind": "wartung", "link": "", "dismissible": False, "on_login": True,
+                    "starts_at": None, "ends_at": None, "key": "nur-lesen"}]
+    rows = wartung + [r for r in _alle_aktiven()
             if (r["starts_at"] is None or r["starts_at"] <= now) and (r["ends_at"] is None or now < r["ends_at"])
             and (r["on_login"] or not anmeldeseite)]
     return sorted(rows, key=lambda r: _RANG.get(r["kind"], 9))

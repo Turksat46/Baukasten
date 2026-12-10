@@ -12,6 +12,16 @@
         {% if can_design and drafts %}<span class="stat-chip"><strong>{{ drafts }}</strong> {% blocktranslate count n=drafts %}Entwurf{% plural %}Entwürfe{% endblocktranslate %}</span>{% endif %}
       </p>
     {% endif %}
+    {% if show_search %}
+      <div class="home-search" role="search" data-home-search>
+        <svg class="home-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="app-search" placeholder="{% translate 'Apps und Seiten suchen' %}" aria-label="{% translate 'Apps und Seiten suchen' %}"
+               autocomplete="off" role="combobox" aria-expanded="false" aria-controls="home-search-results" aria-autocomplete="list">
+        <kbd class="home-search-kbd" aria-hidden="true">Strg K</kbd>
+        <ul class="home-search-results" id="home-search-results" role="listbox" aria-label="{% translate 'Treffer' %}" hidden></ul>
+      </div>
+      {{ search_index|json_script:"home-search-index" }}
+    {% endif %}
     {% if can_design %}
       <div class="home-actions">
         <a class="btn" href="{% url 'designer_home' %}?neu=app#neu-anlegen" data-tour="new-app">{% translate "Neue App bauen" %}</a>
@@ -28,6 +38,41 @@
     <rect x="162" y="86" width="48" height="64" rx="14" class="art-d"/>
   </svg>
 </section>
+
+{% if recent %}
+  <div class="section-head"><h2>{% translate "Zuletzt geöffnet" %}</h2></div>
+  <div class="recent-list">
+    {% for r in recent %}
+      <a class="recent" href="{{ r.url }}" title="{% blocktranslate with when=r.when|timesince %}vor {{ when }}{% endblocktranslate %}">
+        <span class="recent-icon" aria-hidden="true">{{ r.app.icon }}</span>
+        <span><strong>{{ r.app.name|tr:r.app }}</strong>{% if r.page %}<span class="muted small">{{ r.page.title|tr:r.app }}</span>{% endif %}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if tasks %}
+  <section class="home-tasks" aria-labelledby="home-tasks-title">
+    <div class="section-head">
+      <h2 id="home-tasks-title">{% translate "Für mich zu tun" %}</h2>
+      <span class="muted small">{% blocktranslate count n=tasks|length %}{{ n }} offener Eintrag{% plural %}{{ n }} offene Einträge{% endblocktranslate %}</span>
+    </div>
+    <ul class="task-list">
+      {% for t in tasks %}
+        <li>
+          <a class="task" href="{{ t.url }}">
+            <span class="tile-icon tone-{{ t.app.tone }}" aria-hidden="true">{{ t.app.icon }}</span>
+            <span class="task-body">
+              <strong class="task-label">{{ t.label }}</strong>
+              <span class="muted small">{{ t.app.name|tr:t.app }} · {{ t.entity.name|tr:t.app }}</span>
+            </span>
+            {% if t.status %}<span class="badge">{{ t.status }}</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
 
 {% if widgets or widget_groups %}
   <div class="section-head">
@@ -115,16 +160,24 @@
   {% endif %}
 {% endif %}
 
+
 {% if apps %}
   <div class="section-head">
     <h2>{% translate "Deine Apps" %}</h2>
-    {% if show_search %}
-      <input type="search" id="app-search" placeholder="{% translate 'Apps durchsuchen' %}" aria-label="{% translate 'Apps durchsuchen' %}" autocomplete="off">
-    {% endif %}
+    {% if favorites %}<span class="muted small">{% translate "Favoriten zuerst" %}</span>{% endif %}
   </div>
   <div class="tiles" data-tour="apps">
     {% for app in apps %}
-      <a class="tile" href="{% url 'page' app.slug %}" data-search="{{ app.name|tr:app|lower }} {{ app.description|tr:app|lower }}">
+      <div class="tile-wrap" data-search="{{ app.name|tr:app|lower }} {{ app.description|tr:app|lower }}">
+      <form method="post" action="{% url 'app_favorite' app.slug %}" class="tile-fav-form">
+        {% csrf_token %}
+        <button class="tile-fav{% if app.favorite %} is-fav{% endif %}" data-fav aria-pressed="{% if app.favorite %}true{% else %}false{% endif %}"
+                aria-label="{% blocktranslate with name=app.name|tr:app %}„{{ name }}“ als Favorit{% endblocktranslate %}"
+                title="{% if app.favorite %}{% translate 'Aus den Favoriten nehmen' %}{% else %}{% translate 'Zu den Favoriten' %}{% endif %}">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+        </button>
+      </form>
+      <a class="tile" href="{% url 'page' app.slug %}">
         <span class="tile-icon tone-{{ app.tone }}" aria-hidden="true">{{ app.icon }}</span>
         <span class="tile-body">
           <span class="tile-name">
@@ -144,6 +197,7 @@
         </span>
         <span class="tile-arrow" aria-hidden="true">→</span>
       </a>
+      </div>
     {% endfor %}
   </div>
   {% if show_search %}<p class="empty" id="app-search-empty" hidden>{% translate "Keine App passt zur Suche." %}</p>{% endif %}
@@ -191,4 +245,4 @@
 </div>
 {% endblock %}
 {% block tour %}{% tour "start" %}{% endblock %}
-{% block scripts %}{% if show_search or widgets or widget_groups %}<script src="{% asset 'builder/home.js' %}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if show_search or widgets or widget_groups or apps %}<script src="{% asset 'builder/home.js' %}" defer></script>{% endif %}{% endblock %}
