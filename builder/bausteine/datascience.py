@@ -193,6 +193,9 @@ def prep_scatter(request, app, block):
         points.append({
             "cx": f"{sx(p['x'])}", "cy": f"{sy(p['y'])}", "r": f"{r}", "tone": p["tone"],
             "title": tooltip, "group": p["group"],
+            # Für den Diagramm-Tooltip getrennt: Name (Gruppe) und die beiden Werte
+            "tip": f"{p['label']} ({p['group']})" if p["group"] else p["label"],
+            "tip_value": f"{x_label} = {_format_number(round(p['x'], 2))} · {y_label} = {_format_number(round(p['y'], 2))}",
             "href": _filter_href(request, color_param, p["group"]) if color_param else (f"{page_path(request)}?id={p['pk']}" if entity else "#"),
         })
 
