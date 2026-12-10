@@ -21,7 +21,8 @@
     {% endif %}
     <div class="histogram-bars">
       {% for b in bins %}
-        <div class="bar-row histogram-row" title="{{ b.range }}: {{ b.count }}{% if compare %} ({{ group_a }}: {{ b.count_a }}, {{ group_b }}: {{ b.count_b }}){% endif %}">
+        <div class="bar-row histogram-row" title="{{ b.range }}: {{ b.count }}{% if compare %} ({{ group_a }}: {{ b.count_a }}, {{ group_b }}: {{ b.count_b }}){% endif %}"
+             data-tip="{{ b.range }}" data-tip-value="{{ b.count }} ({{ b.share }} %)"{% if compare %} data-tip-note="{{ group_a }}: {{ b.count_a }} · {{ group_b }}: {{ b.count_b }}"{% endif %}>
           <span class="bar-label muted small">{{ b.range }}</span>
           <span class="bar-track histogram-track">
             {% if compare %}

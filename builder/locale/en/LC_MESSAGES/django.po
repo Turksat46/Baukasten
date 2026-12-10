@@ -6776,3 +6776,11 @@ msgstr "Type at least two letters and pick the person from the list. Only people
 #: builder/templates/designer/_share.html
 msgid "Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung."
 msgstr "People who have never signed in to Baukasten appear only after their first sign-in."
+
+#: builder/templates/designer/galerie.html
+msgid "Bausteine filtern"
+msgstr "Filter blocks"
+
+#: builder/templates/designer/galerie.html
+msgid "Kein Baustein passt zur Suche."
+msgstr "No block matches the search."

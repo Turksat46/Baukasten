@@ -24,6 +24,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Tooltips in Diagrammen:** Balken-, Kreis-, Linien-, Verlaufs-, Streu-, Boxplot-, Heatmap-,
+  Histogramm- und Spezifikationsdiagramme sowie der Gantt-Plan zeigen Beschriftung, Wert (mit
+  Einheit) und ggf. Anteil beim Überfahren, beim Tippen (Touch) und per Tastatur (Fokus,
+  Pfeiltasten, Esc). Neues Skript `builder/static/builder/chart_tips.js`, Markup über
+  `data-tip`, `data-tip-value`, `data-tip-note`, `data-tip-group`. Das native `title` bleibt als
+  Rückfall ohne JavaScript.
 - Eigene 404-Seite im Baukasten-Design statt der nackten Standardseite; `/verwaltung/` führt zur Verwaltung unter `/admin/`.
 - **Redis darf ausfallen:** Ist der Cache nicht erreichbar, gilt jeder Zugriff als Fehltreffer
   statt als Fehler (`builder/kern/cache.py`). Bisher konnte sich dann niemand anmelden, und
@@ -50,6 +56,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Werte in Diagrammen ablesen:** Zeige mit der Maus auf einen Balken, ein Kreissegment oder
+  einen Punkt der Linie, und ein Kästchen zeigt Beschriftung und genauen Wert. Auf Tablet und
+  Handy genügt Tippen, mit der Tastatur Tab und die Pfeiltasten.
 - **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
   sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
   unten auf jeder Seite den Link „Problem melden“.
@@ -101,6 +110,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Versionen oder Menü der App.
 
 ### Geändert
+- **Baustein-Galerie luftiger:** `/designer/bausteine/galerie/` zeigt jeden Baustein als eigene
+  Karte (Kopf mit Name und Schlüssel, Vorschaufläche, aufklappbare Einstellungen) in einem
+  Raster, das die Bildschirmbreite nutzt; Tabellen und Planungsansichten bekommen die ganze
+  Zeile. Gruppen als feste Leiste oben, dazu ein Suchfeld.
 - **`builder/` nach Bereichen geordnet:** Die 53 Module lagen flach in einem Ordner, jetzt in acht
   Bereichen (`kern/`, `anbindung/`, `scripting/`, `bausteine/`, `appformat/`, `laufzeit/`,
   `entwurf/`, `schnittstellen/`). `docs/MODULKARTE.md` sagt je Modul, wofür es da ist und wohin

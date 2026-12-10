@@ -533,6 +533,11 @@ prüfen.
 | | Eingabefeld | Text, E-Mail, Zahl, langer Text, Schieberegler, Datum, Auswahl oder Ja/Nein, den ein Skript-Button mitschickt (`params["…"]`; Ja/Nein als `"1"` oder leer) |
 | Eigene Bausteine | siehe unten | |
 
+**Werte ablesen:** Zeigst du mit der Maus auf einen Balken, ein Kreissegment, einen Punkt oder
+eine Zelle eines Diagramms, erscheint ein Kästchen mit Beschriftung und genauem Wert (mit Einheit,
+falls eingestellt). Auf Tablet und Handy genügt Tippen, Tippen daneben schließt es. Mit der
+Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, Esc schließt.
+
 ### Filtern
 
 Die **Filterleiste** zeigt für bis zu vier Felder einer Tabelle je ein

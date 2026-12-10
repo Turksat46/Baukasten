@@ -29,6 +29,12 @@ FIELD_HINTS = [
 ]
 
 
+# Bausteine, die in der Galerie die ganze Zeile bekommen: Tabellen, Planungs- und Matrixansichten
+# brauchen Breite, sonst wirkt die Vorschau gequetscht.
+WIDE = {"table", "cards", "assign", "weekplan", "kanban", "calendar", "gantt", "pivot", "heatmap",
+        "tableau", "embed", "report_feed"}
+
+
 class _Rollback(Exception):
     pass
 
@@ -79,7 +85,7 @@ def gallery(request):
                 block = make_block(key, **_demo_props(block_type, entity))
                 entry = {"key": key, "label": block_type.label, "hint": block_type.hint,
                          "icon": block_type.icon, "settings": [s["key"] for s in block_type.fields],
-                         "folder": bool(block_type.template), "html": "", "error": ""}
+                         "folder": bool(block_type.template), "wide": key in WIDE, "html": "", "error": ""}
                 try:
                     entry["html"] = render_block(request, app, block) or ""
                 except Exception as exc:  # die Galerie zeigt Fehler, statt abzubrechen
