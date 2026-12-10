@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.contrib.staticfiles import finders
 
+from .alerts import melde_link
 from .models import can_design
 
 BRAND_LOGO_CANDIDATES = ["builder/brand/logo.svg", "builder/brand/logo.png"]
@@ -53,6 +54,7 @@ def shell(request):
         "brand_logo": brand_logo(),
         "baukasten_version": settings.BAUKASTEN_VERSION,
         "latest_release": _latest_release(user),
+        "problem_melden_url": melde_link(seite=request.path) if settings.BAUKASTEN_PROBLEM_MELDEN_URL else "",
     }
 
 

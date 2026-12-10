@@ -6715,3 +6715,20 @@ msgstr "As text (.baukasten), readable and good for Git"
 #: builder/templates/designer/_versions.html
 msgid "als Text"
 msgstr "as text"
+
+msgid "Problem melden"
+msgstr "Report a problem"
+
+msgid "Hier ist etwas schiefgegangen"
+msgstr "Something went wrong here"
+
+msgid "Der Fehler liegt bei uns, nicht bei dir. Versuch es gleich noch einmal."
+msgstr "The error is on our side, not yours. Please try again in a moment."
+
+#, python-format
+msgid ""
+"Wenn es wieder passiert, nenne bei deiner Meldung die Fehlerkennung "
+"<strong>%(kennung)s</strong> (%(zeit)s)."
+msgstr ""
+"If it happens again, please quote the error ID <strong>%(kennung)s</strong> "
+"(%(zeit)s) in your report."
