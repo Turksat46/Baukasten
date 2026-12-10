@@ -83,3 +83,15 @@ class Fehler500Tests(TestCase):
         self.assertIn("kennung%3A%20abc", link)
         with override_settings(BAUKASTEN_PROBLEM_MELDEN_URL=""):
             self.assertEqual(melde_link(seite="/x/"), "")
+
+
+class NichtGefundenTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_404_im_baukasten_design(self):
+        r = self.client.get("/gibt-es-nicht/")
+        self.assertEqual(r.status_code, 404)
+        self.assertContains(r, "error-code", status_code=404)
+        self.assertContains(r, "theme.css", status_code=404)
+
+    def test_verwaltung_fuehrt_zur_verwaltung(self):
+        self.assertRedirects(self.client.get("/verwaltung/"), "/admin/", fetch_redirect_response=False)
