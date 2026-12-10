@@ -927,6 +927,7 @@ html:not([data-theme="light"]):not([data-theme="dark"]) .theme-toggle .i-auto { 
 
 /* ---------- Als App installieren ---------- */
 .site-footer .install-app { margin-left: .8rem; font-size: inherit; color: var(--muted); }
+.site-footer .problem-melden { margin-left: .8rem; }
 .site-footer .install-app:hover { color: var(--accent); }
 .install-help { max-width: 26rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); padding: 1.1rem 1.25rem; }
 .install-help::backdrop { background: rgba(0, 0, 0, .45); }
