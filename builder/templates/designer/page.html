@@ -25,7 +25,7 @@
     </details>
     <span id="status" class="muted" role="status"></span>
     <span data-tour="save-area" class="designer-actions">
-      <a class="btn btn-secondary" href="{% url 'page' app.slug page.slug %}" target="_blank" rel="noopener">{% translate "Vorschau" %}</a>
+      <form id="draft-preview" style="display: contents" method="post" action="{% url 'designer_page_draft' app.slug page.pk %}" target="_blank">{% csrf_token %}<input type="hidden" name="layout"><input type="hidden" name="title"><button type="submit" class="btn btn-secondary" title="{% translate 'Zeigt die Seite mit deinen noch nicht gespeicherten Änderungen in einem neuen Tab. Gespeichert wird dabei nichts.' %}">{% translate "Vorschau" %}</button></form>
       <a class="btn btn-secondary only-narrow" href="#palette-panel">{% translate "+ Baustein" %}</a>
       <button id="save" class="btn" title="{% translate 'Speichern (Strg+S)' %}" aria-keyshortcuts="Control+S Meta+S">{% translate "Speichern" %}</button>
     </span>

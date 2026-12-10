@@ -388,7 +388,10 @@ den gewählten Baustein ein.
 - **Vorschau:** Die Arbeitsfläche zeigt jeden Baustein mit echten Daten, noch
   bevor gespeichert ist.
 - **Speichern:** Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die
-  Seite so, wie Nutzer sie sehen.
+  ganze Seite in einem neuen Tab, mit deinen noch nicht gespeicherten Änderungen.
+  Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
+  wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
+  Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
 - **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
   Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
 
@@ -566,6 +569,11 @@ prüfen.
 | Skripte | Ausgabe | zeigt Werte, Text oder Tabellen, die ein Skript setzt |
 | | Eingabefeld | Text, E-Mail, Zahl, langer Text, Schieberegler, Datum, Auswahl oder Ja/Nein, den ein Skript-Button mitschickt (`params["…"]`; Ja/Nein als `"1"` oder leer) |
 | Eigene Bausteine | siehe unten | |
+
+**Werte ablesen:** Zeigst du mit der Maus auf einen Balken, ein Kreissegment, einen Punkt oder
+eine Zelle eines Diagramms, erscheint ein Kästchen mit Beschriftung und genauem Wert (mit Einheit,
+falls eingestellt). Auf Tablet und Handy genügt Tippen, Tippen daneben schließt es. Mit der
+Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, Esc schließt.
 
 ### Filtern
 

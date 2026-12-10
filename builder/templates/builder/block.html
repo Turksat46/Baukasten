@@ -157,7 +157,7 @@
   <section class="card">
     <h3 data-slot="label">{{ p.label }}</h3>
     {% for bar in bars %}
-      <div class="bar-row">
+      <div class="bar-row" data-tip="{{ bar.label }}" data-tip-value="{{ bar.count }}{% if p.unit %} {{ p.unit }}{% endif %}" data-tip-note="{% if pareto %}Σ {{ bar.cumulative }} % {% translate 'kumuliert' %}{% elif bar.share is not None %}{{ bar.share }} %{% endif %}">
         <span class="bar-label">{% if bar.href %}<a href="{{ bar.href }}" class="chart-filter-link">{{ bar.label }}</a>{% else %}{{ bar.label }}{% endif %}</span>
         <span class="bar-track"><span class="bar-fill" style="width: {{ bar.percent }}%"></span></span>
         <span class="bar-count">{{ bar.count }}</span>
@@ -173,10 +173,10 @@
     <h3 data-slot="label">{{ p.label }}</h3>
     {% if segments %}
       <div class="donut-wrap">
-        <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{ p.label }}">
+        <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{ p.label }}" tabindex="0" data-tip-group>
           <circle class="donut-ring" cx="21" cy="21" r="15.9155"></circle>
           {% for segment in segments %}
-            <circle class="donut-segment seg-{{ segment.index }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ segment.dash }}" stroke-dashoffset="{{ segment.offset }}"></circle>
+            <circle class="donut-segment seg-{{ segment.index }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ segment.dash }}" stroke-dashoffset="{{ segment.offset }}" data-tip="{{ segment.label }}" data-tip-value="{{ segment.count }}" data-tip-note="{{ segment.share }} %"></circle>
           {% endfor %}
           <text x="21" y="20.5" class="donut-total">{{ total }}</text>
           <text x="21" y="25.5" class="donut-caption">{% translate "gesamt" %}</text>
@@ -200,9 +200,9 @@
 {% elif type == "timeline" %}
   <section class="card">
     <div class="card-head"><h3 data-slot="label">{{ p.label }}</h3><span class="muted small">{% blocktranslate %}nach {{ basis }}{% endblocktranslate %}</span></div>
-    <div class="columns" role="img" aria-label="{{ p.label }}">
+    <div class="columns" role="img" aria-label="{{ p.label }}" tabindex="0" data-tip-group>
       {% for column in columns %}
-        <div class="column{% if column.new_year %} new-year{% endif %}" title="{{ column.title }}: {{ column.count }}">
+        <div class="column{% if column.new_year %} new-year{% endif %}" title="{{ column.title }}: {{ column.count }}" data-tip="{{ column.title }}" data-tip-value="{{ column.count }}">
           <span class="column-area" style="--h: {{ column.percent }}%">
             <span class="column-count">{% if column.count %}{{ column.count }}{% endif %}</span>
             <span class="column-bar"></span>
@@ -244,7 +244,7 @@
              so bleiben sie rund, obwohl das Diagramm in die Breite gestreckt wird (preserveAspectRatio="none"). #}
           {% for a in anomalies %}<path d="M{{ a.cx }} {{ a.cy }}h0" class="line-anomaly"><title>{% translate "Anomalie" %}: {{ a.value }}</title></path>{% endfor %}
         </svg>
-        <div class="line-hits">{% for e in entries %}<span title="{{ e.title }}"></span>{% endfor %}</div>
+        <div class="line-hits" tabindex="0" role="group" aria-label="{{ p.label }}" data-tip-group>{% for e in entries %}<span title="{{ e.title }}" data-tip="{{ e.full }}" data-tip-value="{{ e.value }}{% if p.unit and e.value != '–' %} {{ p.unit }}{% endif %}"{% if e.anomaly %} data-tip-note="{% translate 'Anomalie' %}"{% endif %}></span>{% endfor %}</div>
         {% if empty %}<p class="line-empty muted small">{% translate "Im gewählten Zeitraum gibt es noch keine Werte." %}</p>{% endif %}
       </div>
       {% if min %}<div class="line-top muted small">{{ min }}{% if p.unit %} {{ p.unit }}{% endif %}</div>{% endif %}

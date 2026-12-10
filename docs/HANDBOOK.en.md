@@ -382,8 +382,10 @@ configure the selected block.
 - **Width:** a page has twelve columns. Blocks take a quarter, a third, half,
   two thirds or the full width. On narrow screens they are stacked.
 - **Preview:** the canvas shows every block with real data before you save.
-- **Save:** changes only apply after "Save". "Preview" opens the page the way
-  users see it.
+- **Save:** changes only apply after "Save". "Preview" opens the whole page in a
+  new tab, with your unsaved changes. A notice at the top marks it as a preview.
+  Nothing is saved or published, and the preview is view-only: forms, buttons and
+  page scripts are switched off. To see what users see right now, open the page itself.
 - **Display:** "Shopfloor" in the bar at the top shows the page large, for line
   PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
 
@@ -554,6 +556,11 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | Scripts | Output | shows values, text or tables that a script sets |
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
 | Custom blocks | see below | |
+
+**Reading values:** Point at a bar, pie segment, point or cell of a chart with the mouse and a
+box shows the label and exact value (with unit, if set). On tablets and phones, tap; tap elsewhere
+to close it. With the keyboard, Tab moves to the chart, the arrow keys step through the values,
+Esc closes.
 
 ### Filtering
 

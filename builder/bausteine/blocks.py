@@ -729,8 +729,10 @@ def prep_line(request, app, block):
 
     band_area = ""
     anomalies = []
+    anomaly_at = set()  # Index der markierten Punkte, damit der Tooltip „Anomalie“ zeigen kann
 
     def mark(i, v):
+        anomaly_at.add(i)
         anomalies.append({"cx": f"{round((i + .5) * step, 1)}", "cy": f"{y_of(v)}",
                           "value": _format_number(v, digits) if isinstance(v, float) else _format_number(v)})
 
@@ -779,7 +781,7 @@ def prep_line(request, app, block):
         labelled = i == last or (i % every == 0 and last - i > every // 2)
         entries.append({"label": short if labelled else "",
                         "title": f"{full}: {shown}{(' ' + unit) if unit and value is not None else ''}",
-                        "value": shown, "full": full})
+                        "value": shown, "full": full, "anomaly": i in anomaly_at})
     return {
         "line": line, "area": area, "width": width, "height": height, "entries": entries,
         "band_area": band_area, "threshold_y": threshold_y, "lower_y": lower_y, "anomalies": anomalies,

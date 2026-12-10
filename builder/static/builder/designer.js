@@ -880,6 +880,15 @@
   }
 
   document.getElementById("save").addEventListener("click", save);
+
+  // „Vorschau“: ganze Seite mit dem Stand der Arbeitsfläche in einem neuen Tab, ohne zu speichern.
+  var draftForm = document.getElementById("draft-preview");
+  if (draftForm) {
+    draftForm.addEventListener("submit", function () {
+      draftForm.elements.layout.value = JSON.stringify(layout);
+      draftForm.elements.title.value = titleEl.value;
+    });
+  }
   if (conflictReload) {
     conflictReload.addEventListener("click", function () {
       dirty = false;

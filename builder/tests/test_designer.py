@@ -161,6 +161,52 @@ class DesignerTests(Base):
         self.client.force_login(self.user)
         self.assertEqual(self.client.post(url, "{}", content_type="application/json").status_code, 403)
 
+    def test_preview_button_shows_unsaved_draft_without_saving(self):
+        """Knopf „Vorschau“: ganze Seite im Entwurfsstand, nicht die gespeicherte Live-Seite."""
+        self.client.force_login(self.designer)
+        page = self.app.pages.get(slug="gerate")
+        saved_layout, saved_title, saved_version = page.layout, page.title, page.version
+        designer_html = self.client.get(reverse("designer_page", args=["inventar", page.pk])).content.decode()
+        url = reverse("designer_page_draft", args=["inventar", page.pk])
+        self.assertIn(f'action="{url}"', designer_html)
+        self.assertIn('target="_blank"', designer_html)
+        js = (BUILDER_DIR / "static" / "builder" / "designer.js").read_text(encoding="utf-8")
+        self.assertIn('draftForm.elements.layout.value = JSON.stringify(layout)', js)
+
+        layout = [{"id": "neu1", "type": "notice", "width": 12, "props": {"text": "Nur im Entwurf", "tone": "info"}},
+                  {"id": "neu2", "type": "form", "width": 6, "props": {"entity": self.entity.slug}}]
+        records = Record.objects.count()
+        response = self.client.post(url, {"layout": json.dumps(layout), "title": "Neuer Titel"})
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn("Nur im Entwurf", html)
+        self.assertIn("Neuer Titel", html)
+        self.assertIn("Vorschau aus dem Designer", html)
+        self.assertIn("noch nicht gespeichert", html)
+        self.assertIn('class="grid" inert', html)       # Formulare und Buttons nicht bedienbar
+        self.assertNotIn("bk-runtime", html)             # keine Seitenskripte, keine Aktionen
+        self.assertNotIn("Seite im Designer bearbeiten", html)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        page.refresh_from_db()
+        self.assertEqual((page.layout, page.title, page.version), (saved_layout, saved_title, saved_version))
+        self.assertEqual(Record.objects.count(), records)
+        live = self.client.get(reverse("page", args=["inventar", page.slug])).content.decode()
+        self.assertNotIn("Nur im Entwurf", live)         # Live-Seite unverändert
+
+        # Ohne Entwurf (GET, kein JavaScript): gespeicherter Stand, ebenfalls als Vorschau.
+        saved = self.client.get(url)
+        self.assertContains(saved, "im gespeicherten Stand")
+        self.assertNotContains(saved, "Nur im Entwurf")
+        self.assertEqual(self.client.post(url, {"layout": "kein json"}).status_code, 400)
+
+    def test_preview_button_needs_edit_rights(self):
+        page = self.app.pages.get(slug="gerate")
+        url = reverse("designer_page_draft", args=["inventar", page.pk])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(url, {"layout": "[]"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {"layout": "[]"}).status_code, 302)
+
     def test_clean_layout_rejects_non_list(self):
         with self.assertRaises(ValueError):
             clean_layout({"a": 1})
