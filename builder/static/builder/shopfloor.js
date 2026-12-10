@@ -31,18 +31,21 @@
     img.src = url;
   }
 
+  // Vorschau als Canvas: Das Bild wird aus der Datei gezeichnet, keine URL aus Nutzerdaten landet im DOM.
   function preview(input) {
     var box = input.closest(".photo-input");
     var file = input.files && input.files[0];
-    if (!box || !file) return;
-    var img = box.querySelector("img.photo-thumb");
-    if (!img) {
-      img = document.createElement("img");
-      img.className = "photo-thumb";
-      img.alt = "";
-      box.insertBefore(img, box.firstChild);
-    }
-    img.src = URL.createObjectURL(file);
+    if (!box || !file || typeof createImageBitmap !== "function") return;
+    createImageBitmap(file).then(function (bitmap) {
+      var scale = Math.min(1, 180 / bitmap.width, 140 / bitmap.height);
+      var canvas = document.createElement("canvas");
+      canvas.className = "photo-thumb";
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      var old = box.querySelector(".photo-thumb");
+      if (old) old.replaceWith(canvas); else box.insertBefore(canvas, box.firstChild);
+    }).catch(function () { /* kein Bild: Server lehnt die Datei ohnehin ab */ });
   }
 
   document.addEventListener("change", function (event) {
