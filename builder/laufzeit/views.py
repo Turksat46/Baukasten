@@ -848,6 +848,7 @@ def api_docs(request, app):
         "base": request.build_absolute_uri(reverse("api_describe", args=[app.slug])),
         "spec_url": reverse("api_docs_spec", args=[app.slug]),
         "public_spec_url": request.build_absolute_uri(reverse("api_openapi", args=[app.slug])),
+        "import_url": request.build_absolute_uri(reverse("api_docs_import", args=[app.slug, openapi.import_token(request.user, app)])),
         "nav_pages": nav_pages(app, False, request.user),
     })
 
@@ -856,6 +857,26 @@ def api_docs(request, app):
 def api_docs_spec(request, app):
     app = get_app(request, app)
     return JsonResponse(openapi.build(request, app), json_dumps_params={"ensure_ascii": False})
+
+
+def api_docs_import(request, app, token):
+    """OpenAPI-Beschreibung über den Import-Link: für Bruno, Postman oder Insomnia, die beim Import per Adresse
+    weder Anmeldung noch Schlüssel mitschicken. Der Link gilt 24 Stunden, nur für diese App, und nur solange die
+    Person, die ihn erzeugt hat, die App noch benutzen darf. Er zeigt den Aufbau, keine Einträge."""
+    from django.contrib.auth import get_user_model
+    from django.utils import translation
+    app = get_object_or_404(App, slug=app, kind=App.APP)
+    found = openapi.read_import_token(token, app)
+    user = get_user_model().objects.filter(pk=found[0], is_active=True).first() if found else None
+    if user is None or not darf(user, BENUTZEN, app):
+        return JsonResponse({"error": _("Der Import-Link ist ungültig oder abgelaufen. Auf der API-Seite der App gibt es einen neuen.")},
+                            status=404)
+    with translation.override(found[1] or translation.get_language()):
+        app_i18n.activate(app)
+        spec = openapi.build(request, app)
+    response = JsonResponse(spec, json_dumps_params={"ensure_ascii": False})
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @login_required
