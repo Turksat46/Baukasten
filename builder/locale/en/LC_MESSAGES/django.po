@@ -6939,6 +6939,22 @@ msgstr "Filter blocks"
 msgid "Kein Baustein passt zur Suche."
 msgstr "No block matches the search."
 
+#: builder/laufzeit/views.py
+msgid "Der Import-Link ist ungültig oder abgelaufen. Auf der API-Seite der App gibt es einen neuen."
+msgstr "The import link is invalid or has expired. The app's API page has a new one."
+
+#: builder/templates/builder/api_docs.html
+msgid "Danach den API-Schlüssel eintragen. Bruno legt dafür in der Sammlung unter Auth die Variable token an: im Environment token = bk_… setzen."
+msgstr "Then enter the API key. Bruno sets up the variable token for it under the collection's Auth: set token = bk_… in the environment."
+
+#: builder/templates/builder/api_docs.html
+msgid "Diesen Link beim Import als Adresse einfügen (in Bruno: Sammlung importieren, OpenAPI, URL). Er gilt 24 Stunden und zeigt nur den Aufbau, keine Einträge."
+msgstr "Paste this link as the address when importing (in Bruno: Import collection, OpenAPI, URL). It is valid for 24 hours and shows only the structure, no entries."
+
+#: builder/templates/builder/api_docs.html
+msgid "In Bruno, Postman oder Insomnia importieren"
+msgstr "Import into Bruno, Postman or Insomnia"
+
 #: builder/admin.py
 msgid "Ausgewählte Meldungen ausschalten"
 msgstr "Switch off selected notices"

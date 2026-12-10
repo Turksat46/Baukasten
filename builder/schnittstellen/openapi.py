@@ -3,7 +3,9 @@
 Die Beschreibung entsteht bei jedem Aufruf aus den freigeschalteten Tabellen und
 ihren Feldern. Ändert jemand im Designer ein Feld, ist die Doku sofort aktuell.
 """
+from django.core import signing
 from django.urls import reverse
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 from .. import hooks
@@ -24,15 +26,48 @@ TYPE_SCHEMAS = {
 }
 
 
+# Diese Adress-Parameter hat jede Liste schon; ein Feld mit gleichem Kurznamen bekommt keinen zweiten.
+LIST_PARAMS = {"page", "page_size", "q"}
+
+# Import-Link: Bruno, Postman und Insomnia laden eine Adresse ohne Anmeldung und ohne eigenen Kopf.
+IMPORT_SALT = "baukasten.openapi-import"
+IMPORT_MAX_AGE = 24 * 3600
+
+
+def import_token(user, app):
+    """Zeitlich begrenzter Schlüssel für den Import-Link; gilt nur für diese Person und diese App."""
+    return signing.dumps({"a": app.pk, "u": user.pk, "l": get_language()}, salt=IMPORT_SALT)
+
+
+def read_import_token(token, app):
+    """(Personen-Nummer, Sprache) aus dem Import-Link, oder None, wenn er falsch, fremd oder abgelaufen ist."""
+    try:
+        data = signing.loads(token, salt=IMPORT_SALT, max_age=IMPORT_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    if not isinstance(data, dict) or data.get("a") != app.pk:
+        return None
+    return data.get("u"), data.get("l")
+
+
 def _schema_name(entity):
     return "".join(part.capitalize() for part in entity.slug.replace("_", "-").split("-")) or "Tabelle"
+
+
+def _unique_name(name, taken):
+    """Zwei Tabellen wie „mess-wert“ und „mess_wert“ ergäben denselben Schemanamen."""
+    candidate, n = name, 2
+    while {candidate, f"{candidate}Eingabe", f"{candidate}Liste"} & taken:
+        candidate, n = f"{name}{n}", n + 1
+    taken.update({candidate, f"{candidate}Eingabe", f"{candidate}Liste"})
+    return candidate
 
 
 def _field_schema(field):
     schema = dict(TYPE_SCHEMAS.get(field.type, {"type": "string"}))
     description = field.label
-    if field.type == Field.CHOICE:
-        schema["enum"] = field.choice_list()
+    if field.type == Field.CHOICE and field.choice_list():
+        schema["enum"] = field.choice_list()  # eine leere Liste ist in OpenAPI ungültig
     if field.type == Field.REFERENCE and field.reference:
         description += " – " + _("Nummer (id) eines Eintrags aus „%(table)s“") % {"table": field.reference.name}
     schema["description"] = description
@@ -49,7 +84,10 @@ def _params(entity, fields):
         {"name": "q", "in": "query", "schema": {"type": "string"}, "description": _("Volltextsuche in allen Feldern")},
     ]
     for f in fields:
-        schema = {k: v for k, v in _field_schema(f).items() if k not in ("nullable", "description")}
+        if f.key in LIST_PARAMS:
+            continue
+        # Ohne Beispielwert: Bruno und Postman setzen ihn sonst als aktiven Filter, und die Liste bleibt leer.
+        schema = {k: v for k, v in _field_schema(f).items() if k not in ("nullable", "description", "example")}
         params.append({"name": f.key, "in": "query", "schema": schema,
                        "description": _("Filter: nur Einträge, bei denen „%(label)s“ genau diesen Wert hat") % {"label": f.label}})
     return params
@@ -77,6 +115,7 @@ def build(request, app):
     base = reverse("api_describe", args=[app.slug])  # /api/v1/<app>/
     entities = list(app.entities.filter(api_enabled=True).prefetch_related("fields", "fields__reference"))
     paths, schemas, tags = {}, {}, []
+    taken = {"Error", "ValidationError"}
 
     schemas["Error"] = {"type": "object", "properties": {"error": {"type": "string"}}, "required": ["error"]}
     schemas["ValidationError"] = {
@@ -98,13 +137,15 @@ def build(request, app):
 
     for entity in entities:
         fields = list(entity.fields.all())
-        name = _schema_name(entity)
+        name = _unique_name(_schema_name(entity), taken)
         properties = {f.key: _field_schema(f) for f in fields}
         schemas[f"{name}Eingabe"] = {
             "type": "object", "properties": properties,
-            "required": [f.key for f in fields if f.required and f.type != Field.BOOL],
             "description": _("Felder zum Anlegen oder Ändern eines Eintrags in „%(table)s“") % {"table": entity.name},
         }
+        required = [f.key for f in fields if f.required and f.type != Field.BOOL]
+        if required:  # OpenAPI 3.0 verlangt hier mindestens einen Eintrag
+            schemas[f"{name}Eingabe"]["required"] = required
         schemas[name] = {"allOf": [
             {"type": "object", "properties": {
                 "id": {"type": "integer", "description": _("Nummer des Eintrags")},
@@ -198,10 +239,11 @@ def build(request, app):
         tags.append({"name": _("Eigene Endpunkte"), "description": _("Aus Python-Erweiterungen im Ordner extensions.")})
     for endpoint, spec in sorted(hooks.API_ENDPOINTS.items()):
         operations = {}
+        summary = (spec["fn"].__doc__ or endpoint).strip().splitlines()[0]
         for method in spec["methods"]:
             operation = {
                 "tags": [_("Eigene Endpunkte")], "operationId": f"x_{endpoint}_{method.lower()}",
-                "summary": (spec["fn"].__doc__ or endpoint).strip().splitlines()[0],
+                "summary": summary if len(spec["methods"]) == 1 else f"{summary} ({method})",
                 "responses": {"200": {"description": _("Antwort des Endpunkts"),
                                       "content": {"application/json": {"schema": {}}}},
                               **_error_responses("401", "403")},
