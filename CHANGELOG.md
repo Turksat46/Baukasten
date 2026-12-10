@@ -31,6 +31,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   jetzt auch formal gültig: kein leeres `required`, keine leere `enum`, keine doppelten
   Parameter (Feld „q“, „page“, „page_size“), eindeutige Schemanamen, keine Beispielwerte an
   Filtern (Bruno setzte sie als aktiven Filter, die Liste blieb leer).
+- **Systemmeldungen:** Unter `/admin/` → Systemmeldungen (Modell `Announcement`, Migration 0029)
+  legen Verwalter eine Meldung für alle an, z. B. „Update heute 18 Uhr, kurze Unterbrechung“: Art
+  Information, Warnung oder Wartung, optional Link und Zeitfenster („Anzeigen ab/bis“). Sie
+  erscheint als schmales Band unter der Kopfzeile auf jeder Seite (Startseite, alle Apps, auf
+  Wunsch auch auf der Anmeldeseite), nicht in `/admin/`, API und MCP. Pro Person wegklickbar,
+  gemerkt im Browser; nach einer Änderung erscheint sie wieder. Die aktiven Meldungen liegen 60 s im
+  Cache, ein Signal leert ihn beim Speichern. Ohne Eintrag ändert sich nichts.
 - **Shopfloor (Welle 1):** Seiten-Darstellung „Shopfloor“ (`Page.display`, Migration 0028) mit
   großer Schrift und Touch-Flächen ab 52 px, auch für Formulare, die man von dort öffnet. Neuer
   Baustein **„Scannen“** (`builder/bausteine/scan/`, Ansicht `/a/<app>/t/<tabelle>/scan/`):
@@ -74,6 +81,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
+  oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
 - **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
   Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
   Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das
@@ -101,6 +110,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Mitbearbeiter aus einer Liste wählen:** Beim Einladen musst du den Benutzernamen nicht mehr
+  kennen. Tippe zwei Buchstaben von Name, Benutzername oder E-Mail und wähle die Person aus der
+  Liste. Angeboten werden nur Personen mit Designer-Recht.
 - **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
   ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
   zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
@@ -123,6 +135,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+- **Personensuche beim Einladen:** `designer/<app>/personen.json?q=…` (`designer_people_search`,
+  `builder/entwurf/personen.py`) liefert bis zu 10 einladbare Konten (aktiv, Designer-Recht, bei
+  Automatisierungen Automatisierer, noch nicht dabei); jedes Wort muss auf Benutzername, Vor-,
+  Nachname oder E-Mail passen, ab 2 Zeichen. Nur für Eigentümerin und Admins der App (`VERWALTEN`),
+  sonst 403. Das Feld `username` bleibt, Freitext geht weiter (auch ohne JavaScript).
 - **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
   mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
   Versionen oder Menü der App.

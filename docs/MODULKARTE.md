@@ -140,10 +140,12 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/help.py` | Handbuch in der Oberfläche |
 | `builder/laufzeit/about.py` | „Über den Baukasten“ |
 | `builder/laufzeit/context.py` | Template-Kontext |
+| `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |
+| `builder/entwurf/personen.py` | Personensuche beim Einladen von Mitbearbeitern |
 | `builder/schnittstellen/api.py` | REST-API je App |
 | `builder/schnittstellen/openapi.py` | OpenAPI-Beschreibung |
 | `builder/schnittstellen/mcp.py` | MCP-Server je App |

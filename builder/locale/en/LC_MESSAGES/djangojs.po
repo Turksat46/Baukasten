@@ -461,3 +461,7 @@ msgstr "Choose a table or a database query above."
 #: builder/static/builder/designer.js
 msgid "X-Achse (Gruppen)"
 msgstr "X axis (groups)"
+
+#: builder/static/builder/personenwahl.js
+msgid "Niemand gefunden. Du kannst den Benutzernamen auch direkt eintippen."
+msgstr "Nobody found. You can also type the username directly."

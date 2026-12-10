@@ -1016,6 +1016,56 @@ class ReleaseNote(models.Model):
         return f"{self.version}: {self.title}"
 
 
+class Announcement(models.Model):
+    """Systemmeldung für alle Nutzer, z. B. „Update heute 18 Uhr, kurze Unterbrechung“.
+
+    Gepflegt unter /admin/. Erscheint als schmales Band unter der Kopfzeile auf jeder Seite
+    (Startseite, alle Apps, Anmeldung), solange sie aktiv ist und im Zeitfenster liegt.
+    Ohne Eintrag erscheint nichts.
+    """
+
+    INFO = "info"
+    WARNING = "warnung"
+    MAINTENANCE = "wartung"
+    KINDS = [(INFO, _("Information")), (WARNING, _("Warnung")), (MAINTENANCE, _("Wartung"))]
+
+    text = models.CharField(_("Meldung"), max_length=300,
+                            help_text=_("Ein, zwei Sätze, z. B. „Update heute 18 Uhr, ca. 10 Minuten nicht erreichbar.“"))
+    kind = models.CharField(_("Art"), max_length=10, choices=KINDS, default=INFO)
+    link = models.URLField(_("Link"), blank=True, help_text=_("Optional: mehr dazu, z. B. Release Notes oder Statusseite."))
+    active = models.BooleanField(_("Aktiv"), default=True, help_text=_("Abhaken, um die Meldung sofort auszublenden."))
+    starts_at = models.DateTimeField(_("Anzeigen ab"), null=True, blank=True, help_text=_("Leer = sofort."))
+    ends_at = models.DateTimeField(_("Anzeigen bis"), null=True, blank=True,
+                                   help_text=_("Leer = bis sie jemand ausschaltet."))
+    dismissible = models.BooleanField(_("Wegklickbar"), default=True,
+                                      help_text=_("Jede Person kann sie für sich ausblenden (gemerkt im Browser). "
+                                                  "Wird die Meldung geändert, erscheint sie wieder."))
+    on_login = models.BooleanField(_("Auch auf der Anmeldeseite"), default=True)
+    created_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+", verbose_name=_("Angelegt von"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(_("Geändert"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Systemmeldung")
+        verbose_name_plural = _("Systemmeldungen")
+        ordering = ["-updated_at", "-id"]
+
+    def __str__(self):
+        return self.text[:60]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": _("„Anzeigen bis“ muss nach „Anzeigen ab“ liegen.")})
+
+    def is_visible(self, now=None):
+        now = now or timezone.now()
+        return (self.active and (self.starts_at is None or self.starts_at <= now)
+                and (self.ends_at is None or now < self.ends_at))
+
+
 class HomeWidget(models.Model):
     """Persönliches Widget auf der Startseite: verweist auf einen Baustein einer App-Seite."""
 

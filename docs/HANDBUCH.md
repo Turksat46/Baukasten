@@ -723,8 +723,14 @@ In den Einstellungen der App:
 Wer eine App anlegt, ist ihre **Eigentümerin** bzw. ihr **Eigentümer**. Im Designer der
 App, Abschnitt „Mitbearbeiter“:
 
-- Die Eigentümerin lädt Designer über den Benutzernamen ein oder fügt eine ganze Gruppe
-  hinzu. Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
+- Die Eigentümerin lädt Designer ein oder fügt eine ganze Gruppe hinzu. Zum Einladen ins
+  Feld zwei Buchstaben von Name, Benutzername oder E-Mail tippen und die Person aus der
+  Liste wählen; den Benutzernamen direkt eintippen geht weiterhin. Die Liste zeigt nur
+  Personen, die sich einladen lassen (Designer-Recht, bei Automatisierungen zusätzlich
+  Automatisierer), und nur Eigentümerin und Verwalter bekommen sie zu sehen. Mit
+  Keycloak-Anmeldung gibt es ein Konto erst nach der ersten Anmeldung im Baukasten: Wer sich
+  noch nie angemeldet hat, steht nicht in der Liste und muss sich zuerst einmal anmelden.
+  Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
   können die App nicht bearbeiten.
 - Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
   sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
@@ -2286,6 +2292,19 @@ gibt es hier bewusst nicht; sie bleiben in den Umgebungsvariablen (siehe
 Release Notes an. Veröffentlicht erscheinen sie für alle auf der Seite **Über den Baukasten** (`/ueber/`), erreichbar über
 „Baukasten 1.x · Was ist neu?“ unten auf jeder Seite. Gibt es etwas Neues, das
 jemand noch nicht gesehen hat, leuchtet der Link. Entwürfe sehen nur Superuser.
+
+**Systemmeldungen:** Für kurzfristige Hinweise an alle, etwa „Update heute 18 Uhr,
+ca. 10 Minuten nicht erreichbar“, gibt es `/admin/` → **Systemmeldungen** (auch als
+Link auf der Startseite der Verwaltung). Eine Meldung hat eine Art (Information,
+Warnung, Wartung), optional einen Link und ein Zeitfenster: „Anzeigen ab“ leer heißt
+sofort, „Anzeigen bis“ leer heißt bis jemand sie ausschaltet. Sie erscheint als
+schmales Band unter der Kopfzeile auf jeder Seite, in allen Apps und, wenn angehakt,
+auch auf der Anmeldeseite. Jede Person kann sie mit × für sich ausblenden (gemerkt im
+Browser); änderst du den Text, erscheint sie wieder. Für eine Wartung, die niemand
+übersehen soll, „Wegklickbar“ abhaken. Die Spalte „Status“ zeigt, ob eine Meldung
+gerade sichtbar, geplant, abgelaufen oder aus ist.
+
+![Systemmeldungen auf der Startseite: Wartung (fest) und Information (wegklickbar)](bilder/systemmeldung.png)
 
 ### Firmenlogo und Design
 

@@ -708,7 +708,13 @@ In the app's settings:
 Whoever creates an app is its **owner**. In the app's Designer, section
 "Co-editors":
 
-- The owner invites designers by user name or adds a whole group. Invited
+- The owner invites designers or adds a whole group. To invite someone, type
+  two letters of their name, user name or email and pick the person from the
+  list; typing the user name directly still works. The list only shows people
+  who can be invited (designer permission, plus automator for automations), and
+  only the owner and administrators get to see it. With Keycloak sign-in an
+  account exists only after the first sign-in to Baukasten: people who have
+  never signed in are not in the list and need to sign in once first. Invited
   people need the designer permission; group members without it cannot edit the
   app.
 - Co-editors may change everything in the app except the list of co-editors,
@@ -2209,6 +2215,16 @@ published, they appear for everyone on the page **About
 Baukasten** (`/ueber/`), reachable via "Baukasten 1.x · What’s new?" at the
 bottom of every page. If there is news someone has not seen yet, the link lights
 up. Drafts are visible to superusers only.
+
+**System notices:** for short-term notices to everyone, e.g. "Update today at 6 pm,
+about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
+admin start page). A notice has a type (information, warning, maintenance), an optional
+link and an optional time window: empty "show from" means now, empty "show until" means
+until someone switches it off. It appears as a narrow band below the header on every
+page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
+with × (remembered in the browser); if you change the text, it shows again. For
+maintenance nobody should miss, untick "dismissible". The "status" column shows whether
+a notice is visible now, scheduled, expired or off.
 
 Apps, tables, fields and pages are better built in the Designer: input is
 checked there and pages stay consistent. The administration is meant for the
