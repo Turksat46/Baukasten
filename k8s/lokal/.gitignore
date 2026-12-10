@@ -3,3 +3,6 @@ letzter-lauf.log
 skript-geheim.env
 sicherungen/
 testkonten.env
+plattform/zugaenge.env
+plattform/lokal-ca.crt
+plattform/coredns-original.Corefile

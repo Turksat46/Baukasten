@@ -1,0 +1,13 @@
+# ingress-nginx für die lokale Plattform (Docker Desktop leitet LoadBalancer 80/443 auf localhost).
+controller:
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+  config:
+    hide-headers: "Server"
+    use-forwarded-headers: "false"
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {memory: 256Mi}
+  admissionWebhooks:
+    enabled: true

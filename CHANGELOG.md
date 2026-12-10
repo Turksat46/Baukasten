@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Lokale Produktiv-Umgebung:** `k8s/lokal/plattform/plattform.ps1` richtet auf Docker Desktop
+  ingress-nginx, cert-manager mit eigener CA, Keycloak (Realm `baukasten`, Anmeldeseite im
+  Baukasten-Stil), Argo CD und Rancher ein, alle mit Anmeldung über Keycloak. Argo CD rollt den
+  Baukasten per GitOps aus `k8s/gitops-lokal` aus (https://baukasten.localhost). Nur für die
+  lokale Erprobung, ändert nichts am Produktivbetrieb.
 - **Fehler erkennen und melden:** Fehler 500 im Web-Teil gehen jetzt auch an den Alarmkanal
   (`ALERT_CHANNEL`). Eine eigene Fehlerseite zeigt eine Fehlerkennung, die auch im Log und im
   Alarm steht. Mit `PROBLEM_MELDEN_URL` (GitHub-Issue oder `mailto:`) gibt es in der Fußzeile

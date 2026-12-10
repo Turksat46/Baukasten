@@ -1,0 +1,28 @@
+# Anmeldung bei Rancher über Keycloak (Realm baukasten). Das Client-Secret liegt im Secret
+# cattle-global-data/keycloakoidcconfig-clientsecret (legt plattform.ps1 an).
+apiVersion: management.cattle.io/v3
+kind: AuthConfig
+metadata:
+  name: keycloakoidc
+type: keyCloakOIDCConfig
+enabled: true
+accessMode: unrestricted
+clientId: rancher
+clientSecret: cattle-global-data:keycloakoidcconfig-clientsecret
+issuer: https://keycloak.localhost/realms/baukasten
+authEndpoint: https://keycloak.localhost/realms/baukasten/protocol/openid-connect/auth
+tokenEndpoint: https://keycloak.localhost/realms/baukasten/protocol/openid-connect/token
+userInfoEndpoint: https://keycloak.localhost/realms/baukasten/protocol/openid-connect/userinfo
+jwksUrl: https://keycloak.localhost/realms/baukasten/protocol/openid-connect/certs
+rancherUrl: https://rancher.localhost/verify-auth
+scope: openid profile email
+groupsClaim: groups
+groupSearchEnabled: false
+---
+# Gruppe plattform-admins aus Keycloak ist Rancher-Admin.
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata:
+  name: keycloak-plattform-admins
+globalRoleName: admin
+groupPrincipalName: keycloakoidc_group://plattform-admins
