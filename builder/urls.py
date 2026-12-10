@@ -20,6 +20,7 @@ urlpatterns = [
     path("api-doku/", views.api_index, name="api_index"),
     path("a/<slug:app>/api-doku/", views.api_docs, name="api_docs"),
     path("a/<slug:app>/api-doku/openapi.json", views.api_docs_spec, name="api_docs_spec"),
+    path("a/<slug:app>/api-doku/import/<str:token>/openapi.json", views.api_docs_import, name="api_docs_import"),
     path("a/<slug:app>/api-doku/swagger/", views.api_docs_ui, name="api_docs_ui"),
     path("profil/schluessel/<int:pk>/loeschen/", profile.delete_key, name="profile_key_delete"),
     path("profil/ki-zugang/", profile.create_designer_token, name="profile_ai_token_create"),

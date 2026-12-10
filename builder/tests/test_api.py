@@ -205,6 +205,56 @@ class ApiDocsTests(Base):
         self.assertEqual(self.client.get(url).status_code, 401)
         self.assertEqual(self.client.get(url, HTTP_AUTHORIZATION=f"Bearer {key}").json()["info"]["version"], "v1")
 
+    def test_spec_is_valid_openapi_for_import_tools(self):
+        """Bruno, Postman und Insomnia lehnen formal ungültige Beschreibungen ab."""
+        from ..models import Entity, Field
+        Field.objects.create(entity=self.entity, label="q", type=Field.TEXT)        # Name wie der Suchparameter
+        Field.objects.create(entity=self.entity, label="Leer", type=Field.CHOICE)  # Auswahl ohne Werte
+        other = Entity.objects.create(app=self.app, name="Geräte alt", slug="gerate-", api_enabled=True)  # gleicher Schemaname
+        Field.objects.create(entity=other, label="Notiz", type=Field.TEXT)         # keine Pflichtfelder
+        self.client.force_login(self.user)
+        spec = self.client.get(reverse("api_docs_spec", args=["inventar"])).json()
+        try:
+            from openapi_spec_validator import validate
+        except ImportError:
+            validate = None
+        if validate:
+            validate(spec)
+        schemas = spec["components"]["schemas"]
+        self.assertNotIn("required", schemas["Gerate2Eingabe"])
+        self.assertNotIn("enum", schemas["GerateEingabe"]["properties"]["leer"])
+        base = reverse("api_describe", args=["inventar"])
+        params = spec["paths"][f"{base}{self.entity.slug}/"]["get"]["parameters"]
+        names = [p["name"] for p in params]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertFalse(any("example" in p["schema"] for p in params))  # sonst filtert Bruno ab Werk nach dem Beispiel
+
+    def test_import_link_without_login(self):
+        from django.test import Client
+        self.client.force_login(self.user)
+        page = self.client.get(reverse("api_docs", args=["inventar"]))
+        url = page.context["import_url"]
+        self.assertContains(page, url)
+        anonymous = Client()
+        response = anonymous.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["openapi"], "3.0.3")
+        self.assertEqual(response["Cache-Control"], "no-store")
+        token = url.rstrip("/").split("/")[-2]
+        self.assertEqual(anonymous.get(url.replace(token, token[:-2] + "xx")).status_code, 404)
+        self.assertEqual(anonymous.get(reverse("api_docs_import", args=["andere", token])).status_code, 404)
+        self.app.published = False  # Person verliert das Recht: Link gilt nicht mehr
+        self.app.save()
+        self.assertEqual(anonymous.get(url).status_code, 404)
+
+    def test_import_link_expires(self):
+        from unittest import mock
+        from ..schnittstellen import openapi
+        token = openapi.import_token(self.user, self.app)
+        self.assertEqual(openapi.read_import_token(token, self.app)[0], self.user.pk)
+        with mock.patch("django.core.signing.time.time", return_value=__import__("time").time() + openapi.IMPORT_MAX_AGE + 5):
+            self.assertIsNone(openapi.read_import_token(token, self.app))
+
     def test_english_spec(self):
         self.client.force_login(self.user)
         spec = self.client.get(reverse("api_docs_spec", args=["inventar"]), HTTP_ACCEPT_LANGUAGE="en").json()

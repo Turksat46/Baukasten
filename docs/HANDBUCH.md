@@ -1382,6 +1382,15 @@ Oberfläche unter `/a/<app>/api-doku/` (Swagger). Für Werkzeuge wie Postman,
 Insomnia oder Code-Generatoren gibt es sie als OpenAPI-Datei unter
 `/api/v1/<app>/openapi.json`, abrufbar mit einem Schlüssel der App.
 
+**Bruno, Postman, Insomnia:** Diese Werkzeuge schicken beim Import per Adresse
+weder Anmeldung noch Schlüssel mit. Die API-Seite der App zeigt dafür einen
+Import-Link, der 24 Stunden gilt und nur den Aufbau zeigt, keine Einträge. In
+Bruno: *Import Collection → OpenAPI → URL*, Link einfügen; danach im Environment
+die Variable `token` auf den Schlüssel (`bk_…`) setzen. Bei einer eigenen CA
+(z. B. lokales Cluster) in Bruno unter *Preferences → General* „Use custom CA
+Certificate“ mit der CA-Datei einschalten. Alternativ die Datei über „OpenAPI-Datei
+herunterladen“ speichern und als Datei importieren.
+
 Jede Anfrage braucht einen Schlüssel der App:
 
 ```

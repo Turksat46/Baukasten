@@ -24,6 +24,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **API in Bruno importieren:** Die API-Seite einer App zeigt einen Import-Link
+  (`/a/<app>/api-doku/import/<token>/openapi.json`, 24 h gültig, signiert, gebunden an Person
+  und App, prüft die Rechte bei jedem Abruf). Bruno, Postman und Insomnia können die
+  Beschreibung so per Adresse importieren, ohne Schlüssel im Kopf. Die OpenAPI-Beschreibung ist
+  jetzt auch formal gültig: kein leeres `required`, keine leere `enum`, keine doppelten
+  Parameter (Feld „q“, „page“, „page_size“), eindeutige Schemanamen, keine Beispielwerte an
+  Filtern (Bruno setzte sie als aktiven Filter, die Liste blieb leer).
 - **Tooltips in Diagrammen:** Balken-, Kreis-, Linien-, Verlaufs-, Streu-, Boxplot-, Heatmap-,
   Histogramm- und Spezifikationsdiagramme sowie der Gantt-Plan zeigen Beschriftung, Wert (mit
   Einheit) und ggf. Anteil beim Überfahren, beim Tippen (Touch) und per Tastatur (Fokus,
