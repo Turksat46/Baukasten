@@ -83,7 +83,7 @@ class EntityInline(admin.TabularInline):
 class PageInline(admin.TabularInline):
     model = Page
     extra = 0
-    fields = ["title", "slug", "show_in_nav", "order"]
+    fields = ["title", "slug", "show_in_nav", "display", "order"]
     readonly_fields = ["slug"]
 
 

@@ -1,0 +1,1336 @@
+{
+ "slug": "gmd-fehlerteile",
+ "name": "Fehlerteile & Sperrung",
+ "icon": "⛔",
+ "description": "Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto",
+ "rolle": "Werker · Q-Prüfer · Meister",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Fehlerarten",
+   "slug": "fehlerarten",
+   "fields": [
+    {
+     "label": "Fehlerart",
+     "key": "name",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Kategorie",
+     "key": "kategorie",
+     "type": "choice",
+     "choices": [
+      "Maß",
+      "Oberfläche",
+      "Funktion",
+      "Montage",
+      "Material"
+     ]
+    },
+    {
+     "label": "Verletzte Anforderung",
+     "key": "anforderung",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Typischer Fehlerort",
+     "key": "ort",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Fehlerteile",
+   "slug": "fehlerteile",
+   "fields": [
+    {
+     "label": "Teile-ID (DMC)",
+     "key": "dmc",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Teil",
+     "key": "teil",
+     "type": "choice",
+     "choices": [
+      "Zahnstange",
+      "Ritzel",
+      "Lenkgetriebe",
+      "Servoeinheit",
+      "Spurstange"
+     ],
+     "required": true
+    },
+    {
+     "label": "Linie",
+     "key": "linie",
+     "type": "choice",
+     "choices": [
+      "ZS-1 Zahnstange",
+      "LG-2 Lenkgetriebe",
+      "EPS-3 Servoeinheit",
+      "PR-4 Endprüfung",
+      "HT-5 Härterei",
+      "VM-6 Ventilmontage"
+     ],
+     "required": true
+    },
+    {
+     "label": "Station",
+     "key": "station",
+     "type": "text"
+    },
+    {
+     "label": "Fehlerart",
+     "key": "fehlerart",
+     "type": "reference",
+     "reference": "fehlerarten",
+     "required": true
+    },
+    {
+     "label": "Fehlerort",
+     "key": "fehlerort",
+     "type": "choice",
+     "choices": [
+      "Verzahnung",
+      "Lagersitz",
+      "Gewinde",
+      "Gehäuse",
+      "Dichtfläche",
+      "Stecker"
+     ]
+    },
+    {
+     "label": "Menge",
+     "key": "menge",
+     "type": "number"
+    },
+    {
+     "label": "Foto",
+     "key": "foto",
+     "type": "photo"
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ]
+    },
+    {
+     "label": "Gefunden am",
+     "key": "gefunden",
+     "type": "date",
+     "required": true
+    },
+    {
+     "label": "Status",
+     "key": "status",
+     "type": "choice",
+     "choices": [
+      "Offen",
+      "Gesperrt",
+      "Nacharbeit",
+      "Verschrottet",
+      "Sonderfreigabe",
+      "Freigegeben"
+     ]
+    },
+    {
+     "label": "Entscheid durch",
+     "key": "entscheid",
+     "type": "text"
+    },
+    {
+     "label": "Bemerkung",
+     "key": "bemerkung",
+     "type": "longtext",
+     "show_in_list": false
+    }
+   ]
+  },
+  {
+   "name": "Sperrungen",
+   "slug": "sperrungen",
+   "fields": [
+    {
+     "label": "Sperr-Nr.",
+     "key": "nummer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Teil",
+     "key": "teil",
+     "type": "choice",
+     "choices": [
+      "Zahnstange",
+      "Ritzel",
+      "Lenkgetriebe",
+      "Servoeinheit",
+      "Spurstange"
+     ]
+    },
+    {
+     "label": "Los / Charge",
+     "key": "los",
+     "type": "text"
+    },
+    {
+     "label": "Menge",
+     "key": "menge",
+     "type": "number"
+    },
+    {
+     "label": "Lagerort",
+     "key": "lagerort",
+     "type": "choice",
+     "choices": [
+      "Sperrlager Halle 2",
+      "An der Linie",
+      "Zwischenlager",
+      "Warenausgang"
+     ]
+    },
+    {
+     "label": "Grund",
+     "key": "grund",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Gesperrt am",
+     "key": "gesperrt_am",
+     "type": "date"
+    },
+    {
+     "label": "Status",
+     "key": "status",
+     "type": "choice",
+     "choices": [
+      "Gesperrt",
+      "In Klärung",
+      "Freigegeben",
+      "Verschrottet"
+     ]
+    },
+    {
+     "label": "Verantwortlich",
+     "key": "verantwortlich",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "title": "Melden",
+   "slug": "melden",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Fehlerteil melden",
+      "subtitle": "Teil scannen, Fehler wählen, Foto machen",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 8,
+     "props": {
+      "title": "Teil scannen",
+      "entity": "fehlerteile",
+      "field": "dmc",
+      "mode": "new",
+      "prefill": "gefunden=heute; status=Offen",
+      "placeholder": "DMC scannen"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Heute gemeldet",
+      "entity": "fehlerteile",
+      "where": "Gefunden am = heute",
+      "warn_at": "5",
+      "alarm_at": "10"
+     }
+    },
+    {
+     "type": "cards",
+     "width": 12,
+     "props": {
+      "title": "Heute gemeldet",
+      "entity": "fehlerteile",
+      "where": "Gefunden am = heute",
+      "page_size": 8
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Entscheiden",
+   "slug": "entscheiden",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Fehlerteile entscheiden",
+      "subtitle": "Qualität: Nacharbeit, Verschrottung oder Sonderfreigabe",
+      "level": "2"
+     }
+    },
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "fehlerteile",
+      "field": "linie",
+      "field2": "teil",
+      "field3": "gefunden"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Offen",
+      "entity": "fehlerteile",
+      "where": "Status = Offen",
+      "warn_at": "3",
+      "alarm_at": "8"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrt",
+      "entity": "fehlerteile",
+      "where": "Status = Gesperrt",
+      "warn_at": "5",
+      "alarm_at": "10"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Älter als 2 Tage und offen",
+      "entity": "fehlerteile",
+      "where": "Status = Offen, Gesperrt\nGefunden am < heute-2",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "kanban",
+     "width": 12,
+     "props": {
+      "title": "Nach Status",
+      "entity": "fehlerteile",
+      "field": "status",
+      "detail": "fehlerart",
+      "limit": 10
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "entity": "fehlerteile",
+      "title": "Alle Fehlerteile",
+      "searchable": true,
+      "page_size": 15
+     }
+    }
+   ]
+  },
+  {
+   "title": "Sperrlager",
+   "slug": "sperrlager",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Sperrlager",
+      "level": "2"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrte Lose",
+      "entity": "sperrungen",
+      "where": "Status = Gesperrt, In Klärung"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrte Teile",
+      "entity": "sperrungen",
+      "aggregate": "sum",
+      "field": "menge",
+      "where": "Status = Gesperrt, In Klärung",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Älteste Sperrung (Tage)",
+      "entity": "sperrungen",
+      "aggregate": "days_since",
+      "field": "gesperrt_am",
+      "where": "Status = Gesperrt, In Klärung",
+      "warn_at": "7",
+      "alarm_at": "14"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Offene Sperrungen",
+      "entity": "sperrungen",
+      "where": "Status = Gesperrt, In Klärung"
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "sperrungen",
+      "submit_label": "Sperrung anlegen"
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Abgeschlossen",
+      "entity": "sperrungen",
+      "where": "Status = Freigegeben, Verschrottet",
+      "page_size": 8
+     }
+    }
+   ]
+  },
+  {
+   "title": "Auswertung",
+   "slug": "auswertung",
+   "layout": [
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "fehlerteile",
+      "field": "linie",
+      "field2": "gefunden"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Pareto: Fehlerteile nach Fehlerart (Stück)",
+      "entity": "fehlerteile",
+      "field": "fehlerart",
+      "agg": "sum",
+      "value_field": "menge",
+      "pareto": true
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Nach Linie (Stück)",
+      "entity": "fehlerteile",
+      "field": "linie",
+      "agg": "sum",
+      "value_field": "menge"
+     }
+    },
+    {
+     "type": "line",
+     "width": 12,
+     "props": {
+      "label": "Fehlerteile je Tag",
+      "entity": "fehlerteile",
+      "date_field": "gefunden",
+      "period": "day",
+      "count": 14
+     }
+    },
+    {
+     "type": "pivot",
+     "width": 12,
+     "props": {
+      "title": "Fehlerort × Teil",
+      "entity": "fehlerteile",
+      "row_field": "fehlerort",
+      "col_field": "teil"
+     }
+    },
+    {
+     "type": "cards",
+     "width": 12,
+     "props": {
+      "title": "Mit Foto",
+      "entity": "fehlerteile",
+      "where": "Foto ist nicht leer",
+      "page_size": 6
+     }
+    }
+   ]
+  },
+  {
+   "title": "Fehlerarten",
+   "slug": "fehlerarten",
+   "layout": [
+    {
+     "type": "text",
+     "width": 12,
+     "props": {
+      "text": "Jede Fehlerart nennt die Anforderung, gegen die sie verstößt (Zeichnung, Prüfplan, Merkmal). Ein Fehlerteil ohne belegte Anforderung lässt sich nicht sauber entscheiden."
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "entity": "fehlerarten"
+     }
+    },
+    {
+     "type": "form",
+     "width": 12,
+     "props": {
+      "entity": "fehlerarten"
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [],
+ "beispieldaten": {
+  "fehlerarten": [
+   {
+    "name": "Riss Verzahnung",
+    "kategorie": "Oberfläche",
+    "anforderung": "Zeichnung Zahnstange, Merkmal 14: rissfrei (Rissprüfung)",
+    "ort": "Verzahnung"
+   },
+   {
+    "name": "Durchmesser außer Toleranz",
+    "kategorie": "Maß",
+    "anforderung": "Zeichnung Zahnstange, Merkmal 3: Ø 24,00 ±0,01",
+    "ort": "Lagersitz"
+   },
+   {
+    "name": "Schlagstelle",
+    "kategorie": "Oberfläche",
+    "anforderung": "Sichtprüfanweisung Ritzel: keine Schlagstellen an Flanken",
+    "ort": "Verzahnung"
+   },
+   {
+    "name": "Lunker Gehäuse",
+    "kategorie": "Material",
+    "anforderung": "Zeichnung Gehäuse, Merkmal 22: Dichtfläche porenfrei",
+    "ort": "Dichtfläche"
+   },
+   {
+    "name": "Gewinde beschädigt",
+    "kategorie": "Montage",
+    "anforderung": "Prüfplan Lenkgetriebe, Merkmal 8: Gewinde lehrenhaltig",
+    "ort": "Gewinde"
+   },
+   {
+    "name": "Steckerpin verbogen",
+    "kategorie": "Montage",
+    "anforderung": "Prüfplan Servoeinheit, Merkmal 31: Pins gerade, Abstand 2,5 ±0,1",
+    "ort": "Stecker"
+   },
+   {
+    "name": "Endprüfung Lenkmoment NOK",
+    "kategorie": "Funktion",
+    "anforderung": "Prüfplan Endprüfung, Merkmal 5: Lenkmoment 1,2–1,8 Nm",
+    "ort": "Gehäuse"
+   },
+   {
+    "name": "Drehmoment Verschraubung NOK",
+    "kategorie": "Montage",
+    "anforderung": "Prüfplan Lenkgetriebe, Merkmal 11: 25 ±2 Nm",
+    "ort": "Gewinde"
+   }
+  ],
+  "fehlerteile": [
+   {
+    "dmc": "LE26244240",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 50",
+    "fehlerart": "#5",
+    "fehlerort": "Gewinde",
+    "menge": 5,
+    "schicht": "Spät",
+    "gefunden": "@-12",
+    "status": "Verschrottet",
+    "entscheid": "Ayşe Rapp"
+   },
+   {
+    "dmc": "SP26560754",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 40",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@+0",
+    "status": "Offen"
+   },
+   {
+    "dmc": "LE26587734",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 20",
+    "fehlerart": "#4",
+    "fehlerort": "Dichtfläche",
+    "menge": 12,
+    "schicht": "Nacht",
+    "gefunden": "@-13",
+    "status": "Nacharbeit",
+    "entscheid": "Ayşe Traub"
+   },
+   {
+    "dmc": "ZA26686616",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-4",
+    "status": "Gesperrt",
+    "foto": "bild:zahnstange-riss.jpg"
+   },
+   {
+    "dmc": "RI26542195",
+    "teil": "Ritzel",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#3",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-4",
+    "status": "Nacharbeit",
+    "entscheid": "Jana Bauer",
+    "foto": "bild:ritzel-schlag.jpg"
+   },
+   {
+    "dmc": "SP26794161",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 10",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 2,
+    "schicht": "Nacht",
+    "gefunden": "@-3",
+    "status": "Nacharbeit",
+    "entscheid": "Kemal Lutz"
+   },
+   {
+    "dmc": "ZA26252060",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 40",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-8",
+    "status": "Sonderfreigabe",
+    "entscheid": "Rüdiger Nowak"
+   },
+   {
+    "dmc": "SP26355878",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 40",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-4",
+    "status": "Freigegeben",
+    "entscheid": "Dragan Kaya"
+   },
+   {
+    "dmc": "ZA26680154",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 30",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-11",
+    "status": "Freigegeben",
+    "entscheid": "Wolfgang Fuchs"
+   },
+   {
+    "dmc": "ZA26874215",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-3",
+    "status": "Verschrottet",
+    "entscheid": "Yusuf Rapp"
+   },
+   {
+    "dmc": "SP26757351",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 30",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-4",
+    "status": "Verschrottet",
+    "entscheid": "Elif Wolf"
+   },
+   {
+    "dmc": "LE26218306",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 20",
+    "fehlerart": "#7",
+    "fehlerort": "Gehäuse",
+    "menge": 2,
+    "schicht": "Spät",
+    "gefunden": "@-5",
+    "status": "Freigegeben",
+    "entscheid": "Chiara Fuchs"
+   },
+   {
+    "dmc": "LE26634359",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 40",
+    "fehlerart": "#7",
+    "fehlerort": "Gehäuse",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-2",
+    "status": "Gesperrt"
+   },
+   {
+    "dmc": "LE26139664",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 10",
+    "fehlerart": "#4",
+    "fehlerort": "Dichtfläche",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-4",
+    "status": "Nacharbeit",
+    "entscheid": "Chiara Rapp",
+    "foto": "bild:gehaeuse-lunker.jpg"
+   },
+   {
+    "dmc": "ZA26863291",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-6",
+    "status": "Freigegeben",
+    "entscheid": "Zoe Schäfer"
+   },
+   {
+    "dmc": "SE26810503",
+    "teil": "Servoeinheit",
+    "linie": "EPS-3 Servoeinheit",
+    "station": "Station 40",
+    "fehlerart": "#6",
+    "fehlerort": "Stecker",
+    "menge": 2,
+    "schicht": "Früh",
+    "gefunden": "@+0",
+    "status": "Gesperrt",
+    "foto": "bild:stecker-pin.jpg"
+   },
+   {
+    "dmc": "RI26463540",
+    "teil": "Ritzel",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#3",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-12",
+    "status": "Freigegeben",
+    "entscheid": "Dragan Gruber"
+   },
+   {
+    "dmc": "ZA26216202",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-8",
+    "status": "Freigegeben",
+    "entscheid": "Wolfgang Maier"
+   },
+   {
+    "dmc": "SP26276533",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 20",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-1",
+    "status": "Gesperrt"
+   },
+   {
+    "dmc": "SP26732757",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 20",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 12,
+    "schicht": "Nacht",
+    "gefunden": "@-10",
+    "status": "Verschrottet",
+    "entscheid": "Vesna Jäger"
+   },
+   {
+    "dmc": "SP26846145",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 30",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-9",
+    "status": "Verschrottet",
+    "entscheid": "Elif Ulrich"
+   },
+   {
+    "dmc": "LE26634784",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 10",
+    "fehlerart": "#5",
+    "fehlerort": "Gewinde",
+    "menge": 2,
+    "schicht": "Spät",
+    "gefunden": "@-11",
+    "status": "Freigegeben",
+    "entscheid": "Gül Rapp"
+   },
+   {
+    "dmc": "ZA26741351",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 30",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@+0",
+    "status": "Offen",
+    "foto": "bild:zahnstange-riss.jpg"
+   },
+   {
+    "dmc": "SE26538605",
+    "teil": "Servoeinheit",
+    "linie": "EPS-3 Servoeinheit",
+    "station": "Station 40",
+    "fehlerart": "#6",
+    "fehlerort": "Stecker",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-10",
+    "status": "Nacharbeit",
+    "entscheid": "Elif Pfeiffer",
+    "foto": "bild:stecker-pin.jpg"
+   },
+   {
+    "dmc": "LE26983639",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 20",
+    "fehlerart": "#7",
+    "fehlerort": "Gehäuse",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-7",
+    "status": "Sonderfreigabe",
+    "entscheid": "Frank Lutz"
+   },
+   {
+    "dmc": "ZA26430652",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-12",
+    "status": "Nacharbeit",
+    "entscheid": "Thomas Hahn"
+   },
+   {
+    "dmc": "SE26432261",
+    "teil": "Servoeinheit",
+    "linie": "EPS-3 Servoeinheit",
+    "station": "Station 30",
+    "fehlerart": "#6",
+    "fehlerort": "Stecker",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-10",
+    "status": "Nacharbeit",
+    "entscheid": "Kemal Schäfer"
+   },
+   {
+    "dmc": "ZA26139457",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 30",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@+0",
+    "status": "Gesperrt"
+   },
+   {
+    "dmc": "ZA26547553",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 40",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-5",
+    "status": "Freigegeben",
+    "entscheid": "Rüdiger Pfeiffer"
+   },
+   {
+    "dmc": "LE26393399",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 60",
+    "fehlerart": "#4",
+    "fehlerort": "Dichtfläche",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-7",
+    "status": "Verschrottet",
+    "entscheid": "Nadine Nowak"
+   },
+   {
+    "dmc": "ZA26443149",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 60",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 2,
+    "schicht": "Spät",
+    "gefunden": "@-11",
+    "status": "Nacharbeit",
+    "entscheid": "Kemal Abele"
+   },
+   {
+    "dmc": "RI26746115",
+    "teil": "Ritzel",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 30",
+    "fehlerart": "#3",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-5",
+    "status": "Freigegeben",
+    "entscheid": "Uwe Dietrich",
+    "foto": "bild:ritzel-schlag.jpg"
+   },
+   {
+    "dmc": "SP26104528",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 30",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-2",
+    "status": "Gesperrt"
+   },
+   {
+    "dmc": "ZA26630576",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-7",
+    "status": "Freigegeben",
+    "entscheid": "Ivan Pfeiffer"
+   },
+   {
+    "dmc": "ZA26365623",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-3",
+    "status": "Freigegeben",
+    "entscheid": "Vesna Lutz",
+    "foto": "bild:zahnstange-riss.jpg"
+   },
+   {
+    "dmc": "LE26957910",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 20",
+    "fehlerart": "#7",
+    "fehlerort": "Gehäuse",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-6",
+    "status": "Freigegeben",
+    "entscheid": "Nadine Kaya"
+   },
+   {
+    "dmc": "LE26217742",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 30",
+    "fehlerart": "#7",
+    "fehlerort": "Gehäuse",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-8",
+    "status": "Verschrottet",
+    "entscheid": "Rüdiger Hahn"
+   },
+   {
+    "dmc": "RI26939818",
+    "teil": "Ritzel",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#3",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-7",
+    "status": "Nacharbeit",
+    "entscheid": "Marco Dietrich",
+    "foto": "bild:ritzel-schlag.jpg"
+   },
+   {
+    "dmc": "ZA26685274",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 50",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-2",
+    "status": "Verschrottet",
+    "entscheid": "Kemal Wolf",
+    "foto": "bild:zahnstange-riss.jpg"
+   },
+   {
+    "dmc": "ZA26719605",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-5",
+    "status": "Freigegeben",
+    "entscheid": "Jana Jäger"
+   },
+   {
+    "dmc": "ZA26447181",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 30",
+    "fehlerart": "#1",
+    "fehlerort": "Verzahnung",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-7",
+    "status": "Sonderfreigabe",
+    "entscheid": "Ayşe Abele"
+   },
+   {
+    "dmc": "LE26224912",
+    "teil": "Lenkgetriebe",
+    "linie": "LG-2 Lenkgetriebe",
+    "station": "Station 20",
+    "fehlerart": "#4",
+    "fehlerort": "Dichtfläche",
+    "menge": 1,
+    "schicht": "Früh",
+    "gefunden": "@-9",
+    "status": "Verschrottet",
+    "entscheid": "Jana Jäger",
+    "foto": "bild:gehaeuse-lunker.jpg"
+   },
+   {
+    "dmc": "SP26528322",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 60",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-6",
+    "status": "Freigegeben",
+    "entscheid": "Wolfgang Jäger"
+   },
+   {
+    "dmc": "SP26261802",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 30",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-7",
+    "status": "Freigegeben",
+    "entscheid": "Zoe Schäfer"
+   },
+   {
+    "dmc": "SP26435562",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 50",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-1",
+    "status": "Offen"
+   },
+   {
+    "dmc": "ZA26316948",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 10",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Spät",
+    "gefunden": "@-1",
+    "status": "Offen"
+   },
+   {
+    "dmc": "SP26315784",
+    "teil": "Spurstange",
+    "linie": "VM-6 Ventilmontage",
+    "station": "Station 50",
+    "fehlerart": "#8",
+    "fehlerort": "Gewinde",
+    "menge": 12,
+    "schicht": "Nacht",
+    "gefunden": "@-9",
+    "status": "Freigegeben",
+    "entscheid": "Dragan Ott"
+   },
+   {
+    "dmc": "ZA26531213",
+    "teil": "Zahnstange",
+    "linie": "ZS-1 Zahnstange",
+    "station": "Station 20",
+    "fehlerart": "#2",
+    "fehlerort": "Lagersitz",
+    "menge": 1,
+    "schicht": "Nacht",
+    "gefunden": "@-9",
+    "status": "Offen"
+   }
+  ],
+  "sperrungen": [
+   {
+    "nummer": "SP-2612-001",
+    "teil": "Ritzel",
+    "los": "L2649-2",
+    "menge": 120,
+    "lagerort": "Sperrlager Halle 2",
+    "grund": "Endprüfung Fehlercode 217 gehäuft",
+    "gesperrt_am": "@-8",
+    "status": "Gesperrt",
+    "verantwortlich": "Nadine Fuchs"
+   },
+   {
+    "nummer": "SP-2612-002",
+    "teil": "Servoeinheit",
+    "los": "L2602-4",
+    "menge": 120,
+    "lagerort": "Sperrlager Halle 2",
+    "grund": "Verdacht Riss nach Härterei",
+    "gesperrt_am": "@-1",
+    "status": "Freigegeben",
+    "verantwortlich": "Chiara Bauer"
+   },
+   {
+    "nummer": "SP-2612-003",
+    "teil": "Spurstange",
+    "los": "L2638-5",
+    "menge": 120,
+    "lagerort": "Zwischenlager",
+    "grund": "Durchmesser grenzwertig, SPC-Verletzung",
+    "gesperrt_am": "@-12",
+    "status": "Freigegeben",
+    "verantwortlich": "Zoe Dietrich"
+   },
+   {
+    "nummer": "SP-2612-004",
+    "teil": "Zahnstange",
+    "los": "L2631-9",
+    "menge": 120,
+    "lagerort": "Sperrlager Halle 2",
+    "grund": "Durchmesser grenzwertig, SPC-Verletzung",
+    "gesperrt_am": "@-14",
+    "status": "Gesperrt",
+    "verantwortlich": "Gül Traub"
+   },
+   {
+    "nummer": "SP-2612-005",
+    "teil": "Spurstange",
+    "los": "L2643-6",
+    "menge": 48,
+    "lagerort": "Zwischenlager",
+    "grund": "Durchmesser grenzwertig, SPC-Verletzung",
+    "gesperrt_am": "@-8",
+    "status": "Freigegeben",
+    "verantwortlich": "Bernd Engel"
+   },
+   {
+    "nummer": "SP-2612-006",
+    "teil": "Spurstange",
+    "los": "L2607-2",
+    "menge": 240,
+    "lagerort": "Zwischenlager",
+    "grund": "Verdacht Riss nach Härterei",
+    "gesperrt_am": "@-11",
+    "status": "In Klärung",
+    "verantwortlich": "Petra Bauer"
+   },
+   {
+    "nummer": "SP-2612-007",
+    "teil": "Servoeinheit",
+    "los": "L2602-3",
+    "menge": 120,
+    "lagerort": "Sperrlager Halle 2",
+    "grund": "Endprüfung Fehlercode 217 gehäuft",
+    "gesperrt_am": "@+0",
+    "status": "In Klärung",
+    "verantwortlich": "Selin Ott"
+   },
+   {
+    "nummer": "SP-2612-008",
+    "teil": "Spurstange",
+    "los": "L2615-9",
+    "menge": 480,
+    "lagerort": "Sperrlager Halle 2",
+    "grund": "Lieferant meldet Materialfehler",
+    "gesperrt_am": "@-4",
+    "status": "In Klärung",
+    "verantwortlich": "Dragan Hahn"
+   },
+   {
+    "nummer": "SP-2612-009",
+    "teil": "Zahnstange",
+    "los": "L2632-6",
+    "menge": 24,
+    "lagerort": "An der Linie",
+    "grund": "Endprüfung Fehlercode 217 gehäuft",
+    "gesperrt_am": "@-5",
+    "status": "Gesperrt",
+    "verantwortlich": "Selin Gruber"
+   }
+  ]
+ },
+ "nachbauten": [
+  {
+   "baustein": "scannen",
+   "ersatz": "Teile-ID von Hand abtippen; mit dem Handscanner landete der Code in irgendeinem Feld.",
+   "geloest": true,
+   "jetzt": "Baustein „Scannen“ im Modus „Neu anlegen“: DMC scannen öffnet das Formular mit Teile-ID, Datum und Status vorbelegt."
+  },
+  {
+   "baustein": "foto",
+   "ersatz": "Foto des Fehlers nur per E-Mail an die Qualität oder als Bild im formatierten Text.",
+   "geloest": true,
+   "jetzt": "Feldtyp „Foto“: Am Handy öffnet sich die Kamera, große Fotos werden vor dem Hochladen verkleinert, Karten zeigen das Foto."
+  },
+  {
+   "baustein": "shopfloor_darstellung",
+   "ersatz": "Formulare in Büro-Größe, an Linien-PCs mit Handschuhen kaum zu bedienen.",
+   "geloest": true,
+   "jetzt": "Seiten-Darstellung „Shopfloor“: große Schrift, Touch-Flächen ab 52 px, auch im Formular dahinter."
+  },
+  {
+   "baustein": "freigabe_rolle",
+   "ersatz": "Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt (Plan: P7).",
+   "geloest": false
+  }
+ ]
+}

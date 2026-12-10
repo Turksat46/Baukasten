@@ -1,0 +1,2544 @@
+{
+ "slug": "gmd-stundentafel",
+ "name": "Stunden-Tafel (Soll/Ist)",
+ "icon": "🕐",
+ "description": "Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm",
+ "rolle": "Linienführer · Meister",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Stundenwerte",
+   "slug": "stundenwerte",
+   "fields": [
+    {
+     "label": "Linie",
+     "key": "linie",
+     "type": "choice",
+     "choices": [
+      "ZS-1 Zahnstange",
+      "LG-2 Lenkgetriebe",
+      "PR-4 Endprüfung"
+     ],
+     "required": true
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date",
+     "required": true
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ],
+     "required": true
+    },
+    {
+     "label": "Stunde",
+     "key": "stunde",
+     "type": "choice",
+     "choices": [
+      "06:00",
+      "07:00",
+      "08:00",
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00",
+      "14:00",
+      "15:00",
+      "16:00",
+      "17:00",
+      "18:00",
+      "19:00",
+      "20:00",
+      "21:00",
+      "22:00",
+      "23:00",
+      "00:00",
+      "01:00",
+      "02:00",
+      "03:00",
+      "04:00",
+      "05:00"
+     ],
+     "required": true
+    },
+    {
+     "label": "Soll (Stück)",
+     "key": "soll",
+     "type": "number",
+     "required": true
+    },
+    {
+     "label": "Ist (Stück)",
+     "key": "ist",
+     "type": "number",
+     "required": true
+    },
+    {
+     "label": "Differenz",
+     "key": "differenz",
+     "type": "number",
+     "formula": "ist - soll",
+     "show_in_form": false
+    },
+    {
+     "label": "Erfüllung (%)",
+     "key": "erfuellung",
+     "type": "decimal",
+     "formula": "round(ist / soll * 100, 1)",
+     "show_in_form": false
+    },
+    {
+     "label": "Grund bei Abweichung",
+     "key": "grund",
+     "type": "choice",
+     "choices": [
+      "Störung",
+      "Material fehlt",
+      "Qualität",
+      "Rüsten",
+      "Personal",
+      "Sonstiges"
+     ]
+    },
+    {
+     "label": "Bemerkung",
+     "key": "bemerkung",
+     "type": "text",
+     "show_in_list": false
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "title": "Eintragen",
+   "slug": "eintragen",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Stunde eintragen",
+      "subtitle": "Nach jeder Stunde: Ist-Stück und bei Abweichung den Grund",
+      "level": "1"
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "stundenwerte",
+      "submit_label": "Stunde speichern"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 3,
+     "props": {
+      "label": "Ist heute",
+      "entity": "stundenwerte",
+      "aggregate": "sum",
+      "field": "ist",
+      "where": "Datum = heute",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 3,
+     "props": {
+      "label": "Erfüllung heute",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "where": "Datum = heute",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Heute",
+      "entity": "stundenwerte",
+      "where": "Datum = heute",
+      "page_size": 10
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Tafel",
+   "slug": "tafel",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Stunden-Tafel",
+      "subtitle": "Heute je Linie · aktualisiert jede Minute",
+      "level": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "ZS-1 Zahnstange",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = ZS-1 Zahnstange\nDatum = heute",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "LG-2 Lenkgetriebe",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = LG-2 Lenkgetriebe\nDatum = heute",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "PR-4 Endprüfung",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = PR-4 Endprüfung\nDatum = heute",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "table",
+     "width": 8,
+     "props": {
+      "title": "Stunden unter Soll (heute)",
+      "entity": "stundenwerte",
+      "where": "Datum = heute\nDifferenz < 0",
+      "page_size": 12
+     },
+     "refresh": 60
+    },
+    {
+     "type": "chart",
+     "width": 4,
+     "props": {
+      "label": "Fehlmenge heute nach Grund (Stück)",
+      "entity": "stundenwerte",
+      "field": "grund",
+      "agg": "sum",
+      "value_field": "differenz",
+      "where": "Datum = heute\nGrund bei Abweichung ist nicht leer"
+     },
+     "refresh": 60
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Auswertung",
+   "slug": "auswertung",
+   "layout": [
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "stundenwerte",
+      "field": "linie",
+      "field2": "schicht",
+      "field3": "datum"
+     }
+    },
+    {
+     "type": "line",
+     "width": 12,
+     "props": {
+      "label": "Ø Erfüllung je Tag (%)",
+      "entity": "stundenwerte",
+      "date_field": "datum",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "period": "day",
+      "count": 14,
+      "unit": "%",
+      "threshold": "95"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Pareto: Fehlmenge nach Grund (Stück)",
+      "entity": "stundenwerte",
+      "field": "grund",
+      "agg": "sum",
+      "value_field": "differenz",
+      "where": "Grund bei Abweichung ist nicht leer",
+      "pareto": true
+     }
+    },
+    {
+     "type": "pivot",
+     "width": 6,
+     "props": {
+      "title": "Ø Erfüllung (%) Linie × Stunde",
+      "entity": "stundenwerte",
+      "row_field": "stunde",
+      "col_field": "linie",
+      "agg": "avg",
+      "value_field": "erfuellung"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "entity": "stundenwerte",
+      "page_size": 20,
+      "searchable": true
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [],
+ "beispieldaten": {
+  "stundenwerte": [
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 24,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 53,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 60,
+    "ist": 53,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 30,
+    "ist": 30
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 60,
+    "ist": 42,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 8,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 15,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 22,
+    "ist": 22
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 45,
+    "ist": 39,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 74,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 46,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 64,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 90,
+    "ist": 94
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 90,
+    "ist": 25,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 90,
+    "ist": 28,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 90,
+    "ist": 60,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 46,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 31
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 49,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 45,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 30,
+    "ist": 30
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 60,
+    "ist": 17,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 23
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 45,
+    "ist": 20,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 45,
+    "ist": 16,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 22,
+    "ist": 4,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 45,
+    "ist": 29,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 45,
+    "ist": 29,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 38,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 90,
+    "ist": 63,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 90,
+    "ist": 77,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 23,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 29
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 14,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 21,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 60,
+    "ist": 43,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 60,
+    "ist": 43,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 30,
+    "ist": 24,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 60,
+    "ist": 38,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 8,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 45,
+    "ist": 16,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 45,
+    "ist": 27,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 22,
+    "ist": 16,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 45,
+    "ist": 30,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 69,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 67,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 47,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 81,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 90,
+    "ist": 58,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 90,
+    "ist": 41,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 30
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 32,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 37,
+    "grund": "Störung"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 60,
+    "ist": 22,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 30,
+    "ist": 29
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 23
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 39,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 33,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 22,
+    "ist": 21
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 75,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 60,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 90,
+    "ist": 88
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 31
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 38,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 57
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 60,
+    "ist": 53,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 30,
+    "ist": 29
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 60,
+    "ist": 61
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 60,
+    "ist": 12,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 12,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 23
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 12,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 38,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 45,
+    "ist": 18,
+    "grund": "Störung"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 45,
+    "ist": 35,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 22,
+    "ist": 18,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 45,
+    "ist": 33,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 26,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 69,
+    "grund": "Personal"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 90
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "14:00",
+    "soll": 90,
+    "ist": 74,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "15:00",
+    "soll": 90,
+    "ist": 91
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "16:00",
+    "soll": 90,
+    "ist": 35,
+    "grund": "Personal"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "17:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "18:00",
+    "soll": 90,
+    "ist": 89
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "19:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "20:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "stunde": "21:00",
+    "soll": 90,
+    "ist": 70,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 60,
+    "ist": 37,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 60,
+    "ist": 58
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 60,
+    "ist": 62
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 30,
+    "ist": 31
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 60,
+    "ist": 59
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 60,
+    "ist": 52,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 60,
+    "ist": 48,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "ZS-1 Zahnstange",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 60,
+    "ist": 60
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 45,
+    "ist": 27,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 45,
+    "ist": 46
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 45,
+    "ist": 47
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 22,
+    "ist": 21
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 45,
+    "ist": 44
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 45,
+    "ist": 45
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 45,
+    "ist": 30,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "LG-2 Lenkgetriebe",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 45,
+    "ist": 40,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "06:00",
+    "soll": 90,
+    "ist": 79,
+    "grund": "Störung"
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "07:00",
+    "soll": 90,
+    "ist": 93
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "08:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "09:00",
+    "soll": 45,
+    "ist": 43
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "10:00",
+    "soll": 90,
+    "ist": 86
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "11:00",
+    "soll": 90,
+    "ist": 92
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "12:00",
+    "soll": 90,
+    "ist": 87
+   },
+   {
+    "linie": "PR-4 Endprüfung",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "stunde": "13:00",
+    "soll": 90,
+    "ist": 92
+   }
+  ]
+ },
+ "nachbauten": [
+  {
+   "baustein": "shopfloor_darstellung",
+   "ersatz": "Eingabe am Linien-PC in Büro-Größe.",
+   "geloest": true,
+   "jetzt": "Seiten-Darstellung „Shopfloor“ für Eintragen und Tafel."
+  },
+  {
+   "baustein": "schichtkontext",
+   "ersatz": "Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher Linie es steht, und Soll kommt nicht aus der Taktzeit (Plan: P6).",
+   "geloest": false
+  },
+  {
+   "baustein": "tafel_modus",
+   "ersatz": "Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel (Plan: P2).",
+   "geloest": false
+  }
+ ]
+}

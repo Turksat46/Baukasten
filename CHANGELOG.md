@@ -24,6 +24,17 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Shopfloor (Welle 1):** Seiten-Darstellung „Shopfloor“ (`Page.display`, Migration 0028) mit
+  großer Schrift und Touch-Flächen ab 52 px, auch für Formulare, die man von dort öffnet. Neuer
+  Baustein **„Scannen“** (`builder/bausteine/scan/`, Ansicht `/a/<app>/t/<tabelle>/scan/`):
+  Handscanner (Tastatur-Emulation) oder Handy-Kamera (`BarcodeDetector`), Eintrag öffnen oder
+  mit vorbelegtem Code anlegen, Verweise über den Namen. Neuer Feldtyp **„Foto“** (`photo`):
+  Kamera am Handy, Verkleinerung im Browser (`shopfloor.js`), Ablage als `Attachment`, über API
+  und Skripte als `data:image/…`. Format, Textform (`foto`, `darstellung: shopfloor`), KI-Designer
+  und Versionen kennen beides; ältere Stände bleiben „standard“.
+- Drei neue Werks-Apps: `gmd-fehlerteile`, `gmd-stundentafel`, `gmd-fahrzeugcheck`, mit
+  schematischen Beispielfotos (`beispiele/werk/bilder/`). `beispiel_werk` speichert Verweise jetzt
+  als Zahl wie das Formular; Listen und Karten der Werks-Apps zeigen dadurch den Namen statt „#id“.
 - **Tooltips in Diagrammen:** Balken-, Kreis-, Linien-, Verlaufs-, Streu-, Boxplot-, Heatmap-,
   Histogramm- und Spezifikationsdiagramme sowie der Gantt-Plan zeigen Beschriftung, Wert (mit
   Einheit) und ggf. Anteil beim Überfahren, beim Tippen (Touch) und per Tastatur (Fokus,
@@ -56,6 +67,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
+  Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
+  Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das
+  neue Feld „Foto“ öffnet am Handy die Kamera. Zum Ausprobieren: die Werks-Apps „Fehlerteile &
+  Sperrung“, „Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
 - **Vorschau zeigt deine Änderungen:** Der Knopf „Vorschau“ im Seiten-Designer öffnet die Seite
   jetzt so, wie sie mit deinen noch nicht gespeicherten Änderungen aussieht, statt der gespeicherten
   Seite. Ein Hinweis oben kennzeichnet die Vorschau; sie ist nur zum Ansehen und ändert keine Daten.

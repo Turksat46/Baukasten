@@ -185,7 +185,7 @@ def _tracked():
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),
         Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form"], "field",
                 lambda o: f"{o.entity.name}: {o.label}", lambda o: o.entity.app, lambda o: o.entity.slug),
-        Page: (["title", "show_in_nav", "public", "layout"], "page", lambda o: o.title, lambda o: o.app,
+        Page: (["title", "show_in_nav", "public", "display", "layout"], "page", lambda o: o.title, lambda o: o.app,
                lambda o: ""),
         Script: (["name", "language", "trigger", "enabled", "code", "page_id", "entity_id", "interval_minutes",
                   "daily_time", "weekdays_only", "timeout_minutes"], "script", lambda o: o.name, lambda o: o.app,

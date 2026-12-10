@@ -223,7 +223,7 @@ TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
 FIELD_KEYS = ("formel", "reihenfolge")
 FIELD_FLAGS = {"pflicht": ("required", True), "nicht-in-liste": ("show_in_list", False),
                "nicht-im-formular": ("show_in_form", False)}
-PAGE_KEYS = ("navigation", "öffentlich", "gruppen", "reihenfolge")
+PAGE_KEYS = ("navigation", "öffentlich", "darstellung", "gruppen", "reihenfolge")
 BLOCK_KEYS = ("name", "aktualisieren", "id")
 SCRIPT_KEYS = ("sprache", "auslöser", "seite", "tabelle", "intervall", "aktiv", "uhrzeit", "werktags", "zeitlimit",
                "code")
@@ -393,6 +393,7 @@ class _Parser:
         _children(line, attrs, self.errors, lambda child: layout.append(self.block(child)))
         self.pages.append({"slug": slug, "title": title, "show_in_nav": attrs.get("navigation", "bool", True),
                            "public": attrs.get("öffentlich", "bool", False),
+                           "display": attrs.get("darstellung", {"standard": "standard", "shopfloor": "shopfloor"}, "standard"),
                            "order": attrs.get("reihenfolge", "int", len(self.pages) + 1), "layout": layout,
                            "groups": attrs.get("gruppen", "list", [])})
 

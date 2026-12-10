@@ -1340,6 +1340,46 @@ button.stepper-btn:hover { border-color: var(--accent); }
 .chart-manual { margin-bottom: .75rem; }
 .chart-manual summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
 
+/* ---------- Scannen und Fotos (Shopfloor) ---------- */
+.scan-form { display: flex; gap: .6rem; align-items: stretch; flex-wrap: wrap; }
+.scan-field { flex: 1 1 16rem; }
+.scan-field input { font-family: var(--mono, ui-monospace, monospace); font-size: 1.15rem; letter-spacing: .02em; }
+.scan-hint { margin: .5rem 0 0; }
+.scan-dialog { border: 0; border-radius: var(--radius-lg); padding: .8rem; max-width: min(92vw, 640px); background: var(--surface); }
+.scan-dialog video { display: block; width: 100%; border-radius: var(--radius); margin-bottom: .6rem; background: #000; }
+.photo-input { display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+.photo-input input[type=file] { font: inherit; }
+.photo-thumb { max-width: 180px; max-height: 140px; border-radius: var(--radius); border: 1px solid var(--line); object-fit: cover; }
+.photo-view { display: block; max-width: 100%; max-height: 420px; border-radius: var(--radius); border: 1px solid var(--line); }
+.record-card-photo { display: block; width: calc(100% + 2rem); margin: -.9rem -1rem .7rem; aspect-ratio: 4 / 3; object-fit: cover;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+
+/* ---------- Darstellung „Shopfloor“: Linien-PC, Terminal, Handy, auch mit Handschuhen ----------
+   Große Schrift, Touch-Flächen ab 52 px, kräftige Kontraste; nichts hängt an Hover. */
+main.shopfloor { font-size: 1.18rem; max-width: none; }
+main.shopfloor h1 { font-size: 2.1rem; }
+main.shopfloor h3 { font-size: 1.35rem; }
+main.shopfloor .btn, main.shopfloor button.btn { min-height: 52px; padding: .75rem 1.4rem; font-size: 1.15rem; border-radius: calc(var(--radius) + 2px); }
+main.shopfloor input[type=text], main.shopfloor input[type=search], main.shopfloor input[type=number],
+main.shopfloor input[type=email], main.shopfloor input[type=url], main.shopfloor input[type=date], main.shopfloor select, main.shopfloor textarea {
+  min-height: 52px; font-size: 1.2rem; padding: .65rem .8rem; border-width: 2px; }
+main.shopfloor .form label { font-size: 1.05rem; }
+main.shopfloor .form .helptext { font-size: .95rem; }
+main.shopfloor input[type=checkbox] { width: 1.7rem; height: 1.7rem; }
+main.shopfloor .form > div:has(> input[type=checkbox]) { min-height: 52px; }
+main.shopfloor input[type=file] { min-height: 52px; font-size: 1.1rem; }
+main.shopfloor input[type=file]::file-selector-button { min-height: 52px; padding: .6rem 1.2rem; font: inherit; font-weight: 600;
+  border: 2px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); color: var(--ink); margin-right: .8rem; }
+main.shopfloor td, main.shopfloor th { padding-top: .8rem; padding-bottom: .8rem; }
+main.shopfloor td a { display: inline-block; min-height: 44px; line-height: 44px; }
+main.shopfloor .stat-label { font-size: 1.1rem; }
+main.shopfloor .stat-value { font-size: clamp(2rem, 18cqi, 3.4rem); }
+main.shopfloor .scan-field input { font-size: 1.6rem; min-height: 64px; }
+main.shopfloor .scan-form .btn { min-height: 64px; min-width: 8rem; font-size: 1.25rem; }
+main.shopfloor .record-card { padding: 1.1rem 1.2rem; }
+main.shopfloor .record-card-photo { width: calc(100% + 2.4rem); margin: -1.1rem -1.2rem .8rem; }
+main.shopfloor .notice { font-size: 1.1rem; }
+
 /* Baustein-Galerie (/designer/bausteine/galerie/): jeder Baustein als eigene Karte mit Kopf,
    Vorschaufläche und aufklappbaren Einstellungen; das Raster füllt die Breite je nach Bildschirm. */
 .container.gallery-page { max-width: 1560px; }
