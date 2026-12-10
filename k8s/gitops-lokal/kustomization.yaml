@@ -61,6 +61,9 @@ patches:
   - target: {kind: Deployment, name: baukasten-db}
     patch: |-
       - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "-1"}}
+  - target: {kind: PersistentVolumeClaim}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "-2"}}
   - target: {kind: Deployment, name: baukasten-redis}
     patch: |-
       - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "-1"}}
