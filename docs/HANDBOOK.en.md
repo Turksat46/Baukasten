@@ -708,7 +708,13 @@ In the app's settings:
 Whoever creates an app is its **owner**. In the app's Designer, section
 "Co-editors":
 
-- The owner invites designers by user name or adds a whole group. Invited
+- The owner invites designers or adds a whole group. To invite someone, type
+  two letters of their name, user name or email and pick the person from the
+  list; typing the user name directly still works. The list only shows people
+  who can be invited (designer permission, plus automator for automations), and
+  only the owner and administrators get to see it. With Keycloak sign-in an
+  account exists only after the first sign-in to Baukasten: people who have
+  never signed in are not in the list and need to sign in once first. Invited
   people need the designer permission; group members without it cannot edit the
   app.
 - Co-editors may change everything in the app except the list of co-editors,

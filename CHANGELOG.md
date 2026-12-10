@@ -94,6 +94,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Mitbearbeiter aus einer Liste wählen:** Beim Einladen musst du den Benutzernamen nicht mehr
+  kennen. Tippe zwei Buchstaben von Name, Benutzername oder E-Mail und wähle die Person aus der
+  Liste. Angeboten werden nur Personen mit Designer-Recht.
 - **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
   ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
   zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
@@ -116,6 +119,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+- **Personensuche beim Einladen:** `designer/<app>/personen.json?q=…` (`designer_people_search`,
+  `builder/entwurf/personen.py`) liefert bis zu 10 einladbare Konten (aktiv, Designer-Recht, bei
+  Automatisierungen Automatisierer, noch nicht dabei); jedes Wort muss auf Benutzername, Vor-,
+  Nachname oder E-Mail passen, ab 2 Zeichen. Nur für Eigentümerin und Admins der App (`VERWALTEN`),
+  sonst 403. Das Feld `username` bleibt, Freitext geht weiter (auch ohne JavaScript).
 - **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
   mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
   Versionen oder Menü der App.

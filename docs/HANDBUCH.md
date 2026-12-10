@@ -723,8 +723,14 @@ In den Einstellungen der App:
 Wer eine App anlegt, ist ihre **Eigentümerin** bzw. ihr **Eigentümer**. Im Designer der
 App, Abschnitt „Mitbearbeiter“:
 
-- Die Eigentümerin lädt Designer über den Benutzernamen ein oder fügt eine ganze Gruppe
-  hinzu. Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
+- Die Eigentümerin lädt Designer ein oder fügt eine ganze Gruppe hinzu. Zum Einladen ins
+  Feld zwei Buchstaben von Name, Benutzername oder E-Mail tippen und die Person aus der
+  Liste wählen; den Benutzernamen direkt eintippen geht weiterhin. Die Liste zeigt nur
+  Personen, die sich einladen lassen (Designer-Recht, bei Automatisierungen zusätzlich
+  Automatisierer), und nur Eigentümerin und Verwalter bekommen sie zu sehen. Mit
+  Keycloak-Anmeldung gibt es ein Konto erst nach der ersten Anmeldung im Baukasten: Wer sich
+  noch nie angemeldet hat, steht nicht in der Liste und muss sich zuerst einmal anmelden.
+  Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
   können die App nicht bearbeiten.
 - Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
   sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
