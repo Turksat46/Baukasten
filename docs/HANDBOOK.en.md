@@ -1789,6 +1789,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |

@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Fehler erkennen und melden:** Fehler 500 im Web-Teil gehen jetzt auch an den Alarmkanal
+  (`ALERT_CHANNEL`). Eine eigene Fehlerseite zeigt eine Fehlerkennung, die auch im Log und im
+  Alarm steht. Mit `PROBLEM_MELDEN_URL` (GitHub-Issue oder `mailto:`) gibt es in der Fußzeile
+  und auf der Fehlerseite den Link „Problem melden“ mit Version, Seite und Kennung. Dazu
+  Issue-Vorlagen unter `.github/ISSUE_TEMPLATE/` und Log-Zeilen mit Zeitstempel und Stufe.
 - **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
   eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
   Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
@@ -31,6 +36,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
+  sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
+  unten auf jeder Seite den Link „Problem melden“.
 - **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
   Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
   Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
