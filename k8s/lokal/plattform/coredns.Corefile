@@ -1,0 +1,25 @@
+.:53 {
+    errors
+    health {
+       lameduck 5s
+    }
+    ready
+    # Lokale Plattform: *.localhost zeigt im Cluster auf den Ingress (wie im Browser auf localhost).
+    rewrite stop name regex (.+)\.localhost\.?$ ingress-nginx-controller.ingress-nginx.svc.cluster.local answer auto
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 30
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}

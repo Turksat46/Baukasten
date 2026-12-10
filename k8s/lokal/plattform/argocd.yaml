@@ -1,0 +1,60 @@
+# Argo CD für die lokale Plattform: https://argocd.localhost, Anmeldung über Keycloak (Realm baukasten).
+# Gruppe plattform-admins = Admin, alle anderen angemeldeten Personen = nur lesen.
+global:
+  domain: argocd.localhost
+  # *.localhost löst im Pod nicht auf: auf den Ingress-Controller zeigen (ClusterIP, siehe plattform.ps1).
+  hostAliases:
+    - ip: "__INGRESS_IP__"
+      hostnames: [keycloak.localhost, argocd.localhost, rancher.localhost, baukasten.localhost]
+configs:
+  params:
+    server.insecure: true   # TLS endet am Ingress
+  cm:
+    admin.enabled: true
+    exec.enabled: false
+    # k8s/gitops-lokal nutzt die Manifeste im Elternordner.
+    kustomize.buildOptions: --load-restrictor LoadRestrictionsNone
+    oidc.config: |
+      name: Keycloak
+      issuer: https://keycloak.localhost/realms/baukasten
+      clientID: argocd
+      clientSecret: $oidc.keycloak.clientSecret
+      requestedScopes: [openid, profile, email]
+      rootCA: |
+        __LOKAL_CA__
+  rbac:
+    policy.default: role:readonly
+    scopes: "[groups]"
+    policy.csv: |
+      g, plattform-admins, role:admin
+server:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: lokal-ca
+    tls: true
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {memory: 384Mi}
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 768Mi}
+repoServer:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+redis:
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 128Mi}
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 1
+  resources:
+    requests: {cpu: 20m, memory: 48Mi}
+    limits: {memory: 192Mi}

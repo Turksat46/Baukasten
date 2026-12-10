@@ -1,0 +1,84 @@
+# Baukasten wie in der Produktion, aber auf dem lokalen Cluster und ausgerollt von Argo CD
+# (Application "baukasten" in k8s/lokal/plattform/argocd-app.yaml).
+# Erreichbar unter https://baukasten.localhost, Anmeldung über Keycloak (Realm baukasten).
+#
+# Nicht im Repository, sondern von k8s/lokal/plattform/plattform.ps1 angelegt (wie in der
+# Produktion über die Secret-Verwaltung):
+#   Secret baukasten-secret     SECRET_KEY, DATABASE_URL, POSTGRES_PASSWORD, REDIS_*, OIDC_CLIENT_SECRET
+#   ConfigMap lokal-ca          ca.crt der lokalen Zertifizierungsstelle (für die Anmeldung über Keycloak)
+#
+# Die Manifeste liegen im Elternordner; Argo CD baut mit --load-restrictor LoadRestrictionsNone.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: baukasten-gitops
+
+resources:
+  - namespace.yaml
+  - ../lokal/postgres.yaml
+  - ../redis.yaml
+  - ../migrate-job.yaml
+  - ../app.yaml
+  - ../worker.yaml
+
+# Das Image baut k8s/lokal/deploy.ps1 (Docker Desktop teilt die Images mit Kubernetes).
+# Produktiv stünde hier die Registry mit Tag oder Digest.
+images:
+  - name: ghcr.io/turksat46/baukasten
+    newName: baukasten
+    newTag: lokal
+
+patches:
+  - target: {kind: ConfigMap, name: baukasten-config}
+    patch: |-
+      - {op: replace, path: /data/ALLOWED_HOSTS, value: "baukasten.localhost"}
+      - {op: replace, path: /data/CSRF_TRUSTED_ORIGINS, value: "https://baukasten.localhost"}
+      - {op: replace, path: /data/OIDC_ISSUER, value: "https://keycloak.localhost/realms/baukasten"}
+      - {op: replace, path: /data/OIDC_CLIENT_ID, value: "baukasten"}
+      - {op: add, path: /data/OIDC_VERIFY_SSL, value: "/etc/baukasten/lokal-ca/ca.crt"}
+      - {op: add, path: /data/OIDC_SCOPES, value: "openid email profile"}
+      - {op: replace, path: /data/GUNICORN_WORKERS, value: "2"}
+      - {op: replace, path: /data/AUTOMATION_PARALLEL, value: "2"}
+      # Kein HSTS für *.localhost: sonst merkt sich der Browser die Regel für den Namen.
+      - {op: replace, path: /data/SECURE_HSTS_SECONDS, value: "0"}
+  # Ein Pod genügt lokal; Image nicht aus einer Registry ziehen; CA für Keycloak einhängen.
+  - target: {kind: Deployment, name: baukasten}
+    patch: |-
+      - {op: replace, path: /spec/replicas, value: 1}
+      - {op: add, path: /spec/template/spec/containers/0/imagePullPolicy, value: IfNotPresent}
+      - {op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 100m}
+      - {op: replace, path: /spec/template/spec/containers/0/resources/requests/memory, value: 256Mi}
+      - {op: add, path: /spec/template/spec/volumes/-, value: {name: lokal-ca, configMap: {name: lokal-ca, optional: true}}}
+      - {op: add, path: /spec/template/spec/containers/0/volumeMounts/-, value: {name: lokal-ca, mountPath: /etc/baukasten/lokal-ca, readOnly: true}}
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "1"}}
+  - target: {kind: Deployment, name: baukasten-worker}
+    patch: |-
+      - {op: add, path: /spec/template/spec/containers/0/imagePullPolicy, value: IfNotPresent}
+      - {op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 50m}
+      - {op: replace, path: /spec/template/spec/containers/0/resources/requests/memory, value: 256Mi}
+      - {op: replace, path: /spec/template/spec/containers/0/resources/limits/memory, value: 1Gi}
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "1"}}
+  # Datenbank und Redis zuerst (Welle -1), dann die Migration (Sync-Hook, Welle 0), dann die App.
+  - target: {kind: Deployment, name: baukasten-db}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "-1"}}
+  - target: {kind: Deployment, name: baukasten-redis}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/sync-wave: "-1"}}
+  - target: {kind: Job, name: baukasten-migrate}
+    patch: |-
+      - {op: add, path: /metadata/annotations, value: {argocd.argoproj.io/hook: Sync, argocd.argoproj.io/hook-delete-policy: BeforeHookCreation, argocd.argoproj.io/sync-wave: "0"}}
+      - {op: add, path: /spec/template/spec/containers/0/imagePullPolicy, value: IfNotPresent}
+  # Ingress wie produktiv, nur mit lokalem Namen und Zertifikat der lokalen CA.
+  - target: {kind: Ingress, name: baukasten}
+    patch: |-
+      - {op: add, path: /metadata/annotations/cert-manager.io~1cluster-issuer, value: lokal-ca}
+      - {op: replace, path: /spec/tls/0/hosts/0, value: baukasten.localhost}
+      - {op: replace, path: /spec/rules/0/host, value: baukasten.localhost}
+  # Kein Metrics-Server auf Docker Desktop.
+  - target: {kind: HorizontalPodAutoscaler, name: baukasten}
+    patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: baukasten
