@@ -39,6 +39,12 @@ class BuilderConfig(AppConfig):
         post_save.connect(about.forget, sender=ReleaseNote, dispatch_uid="baukasten-release-notes")
         post_delete.connect(about.forget, sender=ReleaseNote, dispatch_uid="baukasten-release-notes-del")
 
+        from .laufzeit import meldungen
+        from .models import Announcement
+
+        post_save.connect(meldungen.forget, sender=Announcement, dispatch_uid="baukasten-systemmeldungen")
+        post_delete.connect(meldungen.forget, sender=Announcement, dispatch_uid="baukasten-systemmeldungen-del")
+
         from django.db.models.signals import post_migrate
 
         from . import release_notes

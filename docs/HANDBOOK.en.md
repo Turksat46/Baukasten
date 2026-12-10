@@ -2210,6 +2210,16 @@ Baukasten** (`/ueber/`), reachable via "Baukasten 1.x · What’s new?" at the
 bottom of every page. If there is news someone has not seen yet, the link lights
 up. Drafts are visible to superusers only.
 
+**System notices:** for short-term notices to everyone, e.g. "Update today at 6 pm,
+about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
+admin start page). A notice has a type (information, warning, maintenance), an optional
+link and an optional time window: empty "show from" means now, empty "show until" means
+until someone switches it off. It appears as a narrow band below the header on every
+page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
+with × (remembered in the browser); if you change the text, it shows again. For
+maintenance nobody should miss, untick "dismissible". The "status" column shows whether
+a notice is visible now, scheduled, expired or off.
+
 Apps, tables, fields and pages are better built in the Designer: input is
 checked there and pages stay consistent. The administration is meant for the
 overview, for corrections, and for users and groups.

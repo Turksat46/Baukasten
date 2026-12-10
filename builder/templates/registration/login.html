@@ -44,6 +44,7 @@
   <main class="login-main" id="inhalt">
     <div class="login-lang">{% include "builder/_theme_toggle.html" %}{% include "builder/_language.html" %}</div>
     <div class="login-box">
+      {% include "builder/_systemmeldung.html" %}
       <h1>{% translate "Anmelden" %}</h1>
       {% if oidc_enabled %}
         <a class="btn btn-block" href="{% url 'oidc_authentication_init' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Mit Firmenkonto anmelden" %}</a>
