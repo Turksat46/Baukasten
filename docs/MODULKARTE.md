@@ -145,6 +145,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |
+| `builder/entwurf/personen.py` | Personensuche beim Einladen von Mitbearbeitern |
 | `builder/schnittstellen/api.py` | REST-API je App |
 | `builder/schnittstellen/openapi.py` | OpenAPI-Beschreibung |
 | `builder/schnittstellen/mcp.py` | MCP-Server je App |

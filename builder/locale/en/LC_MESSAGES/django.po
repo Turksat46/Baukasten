@@ -6761,6 +6761,22 @@ msgstr "Page not found"
 msgid "Vielleicht ist der Link veraltet oder die Adresse vertippt."
 msgstr "The link may be out of date or the address mistyped."
 
+#: builder/templates/designer/_share.html
+msgid "Name, Benutzername oder E-Mail"
+msgstr "Name, username or email"
+
+#: builder/templates/designer/_share.html
+msgid "Person suchen"
+msgstr "Search for a person"
+
+#: builder/templates/designer/_share.html
+msgid "Tippe mindestens zwei Buchstaben und wähle die Person aus der Liste. Vorgeschlagen werden nur Personen mit Designer-Recht."
+msgstr "Type at least two letters and pick the person from the list. Only people with designer rights are suggested."
+
+#: builder/templates/designer/_share.html
+msgid "Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung."
+msgstr "People who have never signed in to Baukasten appear only after their first sign-in."
+
 #: builder/bausteine/blocks.py
 msgid "📷 Foto"
 msgstr "📷 Photo"

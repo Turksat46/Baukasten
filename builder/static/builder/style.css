@@ -193,6 +193,15 @@ legend { font-weight: 600; font-size: .88rem; padding: 0 .3rem; }
 .actions { display: flex; gap: .5rem; }
 .inline-form { display: flex; gap: .5rem; margin-top: .9rem; flex-wrap: wrap; }
 .inline-form input { flex: 1; min-width: 180px; }
+.person-picker { position: relative; flex: 1; min-width: 220px; display: flex; }
+.person-picker input { flex: 1; }
+.person-picker-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: .25rem;
+  list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 8px 24px var(--shadow); max-height: 18rem; overflow-y: auto; }
+.person-picker-list [role=option] { display: flex; flex-direction: column; padding: .45rem .6rem; border-radius: 6px; cursor: pointer; }
+.person-picker-list [role=option].active, .person-picker-list [role=option]:hover { background: var(--accent-soft); }
+.person-picker-mail, .person-picker-empty { color: var(--muted); font-size: .85em; }
+.person-picker-empty { padding: .45rem .6rem; }
 .search { display: flex; gap: .4rem; margin: 0; }
 .search input { width: 210px; }
 
