@@ -129,3 +129,23 @@ html[data-theme="dark"] {
     --shadow: rgba(0, 0, 0, .55);
   }
 }
+
+/* ---------- Wechsel zwischen Hell und Dunkel ----------
+   theme.js setzt die Klassen nur beim aktiven Umschalten, nie beim Laden.
+   .theme-wechsel: View Transition, das neue Bild wächst als Kreis vom Knopf aus. Während des
+   Wechsels gilt die ganze Seite als ein Bild, damit Kopfzeile und Inhalt mitwechseln. */
+html.theme-wechsel * { view-transition-name: none !important; }
+html.theme-wechsel::view-transition-old(root),
+html.theme-wechsel::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-wechsel::view-transition-old(root) { z-index: 1; }
+html.theme-wechsel::view-transition-new(root) { z-index: 2; }
+
+/* .theme-blende: Browser ohne View Transitions blenden nur die Farben über. */
+html.theme-blende,
+html.theme-blende *,
+html.theme-blende *::before,
+html.theme-blende *::after {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease, outline-color .3s ease,
+              fill .3s ease, stroke .3s ease, box-shadow .3s ease !important;
+  transition-delay: 0s !important;
+}

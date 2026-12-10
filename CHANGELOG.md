@@ -44,8 +44,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
+  Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
+  System wechselt es wie bisher sofort.
 
 ### Neu
+- Hell/Dunkel-Übergang (`theme.js`, `theme.css`): beim aktiven Umschalten eine View Transition mit
+  Kreis vom Knopf aus, ohne View Transitions eine kurze Farbüberblendung (`.theme-blende`). Beim
+  Laden, bei Wechseln aus anderen Tabs und bei `prefers-reduced-motion: reduce` keine Animation.
 - Textform für Apps (`builder/dsl/`, ADR 0014): `dsl.parse()` / `dsl.dump()` zwischen Text und
   Versionsstand `baukasten-app/2`, Roundtrip-Test über alle Werks-Apps. Designer: Download
   `?als=text`, Import und „Version einspielen“ nehmen `.baukasten` an. MCP-Designer: `text` statt
