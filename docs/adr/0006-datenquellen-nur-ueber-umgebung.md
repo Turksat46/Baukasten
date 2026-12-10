@@ -19,3 +19,12 @@ Seiten.
 
 - Keine Zugangsdaten im Designer oder in Versionen.
 - Neue Quelle = Secret ändern und neu starten; Designer können sie nicht selbst anlegen.
+
+## Nachtrag (Stand 12/2026)
+
+Der Grundsatz gilt weiter, der Weg ist breiter geworden: Neben `DATASOURCE_<NAME>` richtet der
+Betrieb Quellen auch unter `/admin/` → **Verbindungen** ein, ohne Neustart und optional auf
+einzelne Apps beschränkt. Zugangsdaten stehen dort nie im Klartext, sondern als
+`{secret:NAME}` aus `CONNECTION_SECRET_<NAME>`. Designer können Quellen weiterhin nicht selbst
+anlegen. MySQL und MariaDB sind seit 12/2026 ohne eigenes Image anbindbar (`mariadb://`,
+`mysql://`), das Zeitlimit greift auch auf dem Datenbank-Server.

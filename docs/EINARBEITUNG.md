@@ -47,7 +47,7 @@ Danach bei Bedarf: `entwurf/designer.py` (Designer), `schnittstellen/api.py` und
 ## Nachmittag: selbst machen
 
 1. **Lokal starten** (README, „In fünf Minuten starten“) oder per Klick in Codespaces.
-   Mit `python manage.py beispiel_werk` kommen 20 realistische Werks-Apps dazu.
+   Mit `python manage.py beispiel_werk` kommen 23 realistische Werks-Apps dazu, darunter drei für den Shopfloor (Scannen, Fotos, große Darstellung).
 2. **Alle Tests einmal laufen lassen:** `python manage.py test builder` (einige Minuten).
 3. **Eine kleine Änderung:** einen Text, einen Hinweis im Designer oder eine fehlende
    Einstellung eines Bausteins. Branch von `main`, Test dazu, CHANGELOG-Eintrag, Pull Request.
@@ -55,6 +55,8 @@ Danach bei Bedarf: `entwurf/designer.py` (Designer), `schnittstellen/api.py` und
 4. **Ein Release üben, ohne es zu veröffentlichen:** [BETRIEB.md](BETRIEB.md), Abschnitt
    „Neue Version einspielen“, lokal mit `k8s\lokal\deploy.ps1`.
 5. **Eine Wiederherstellung üben:** BETRIEB.md, Abschnitt „Wiederherstellung üben“.
+6. **Optional ein Plugin anlegen:** `python manage.py plugin_neu <name>` erzeugt ein lauffähiges
+   Gerüst mit Baustein, Aktion und Test; Anleitung in [PLUGINS.md](PLUGINS.md).
 
 ## Danach: gemeinsam betreuen
 

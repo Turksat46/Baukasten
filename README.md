@@ -33,7 +33,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/start-dunkel.png">
-    <img src="docs/bilder/start-hell.png" alt="Startseite mit den eigenen Apps" width="92%">
+    <img src="docs/bilder/start-hell.png" alt="Startseite mit Suche, zuletzt geöffneten Apps und „Für mich zu tun“" width="92%">
   </picture>
 </p>
 
@@ -78,12 +78,13 @@
 
 ## So sieht er aus
 
-Alle Bilder stammen aus den mitgelieferten Beispiel-Apps. Auf GitHub erscheinen sie
-passend zum eingestellten hellen oder dunklen Design.
+Alle Bilder stammen aus den mitgelieferten Beispiel-Apps (Stand Dezember 2026). Auf GitHub
+erscheinen sie passend zum eingestellten hellen oder dunklen Design.
 
 ### Seiten-Designer
 
-Bausteine per Drag-and-drop oder Tastatur anordnen, mit Vorschau auf echten Daten.
+Bausteine per Drag-and-drop oder Tastatur anordnen, mit Vorschau auf echten Daten. „Vorschau“
+zeigt die ganze Seite mit den noch nicht gespeicherten Änderungen.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/designer-dunkel.png">
@@ -92,7 +93,8 @@ Bausteine per Drag-and-drop oder Tastatur anordnen, mit Vorschau auf echten Date
 
 ### Fertige App: Inventar
 
-Kennzahlen, Diagramme und Listen; ein Klick auf einen Balken filtert die Seite.
+Kennzahlen, Diagramme und Listen; ein Klick auf einen Balken filtert die Seite, beim Zeigen auf
+einen Wert erscheint ein Kästchen mit Beschriftung und Wert.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/inventar-dunkel.png">
@@ -134,6 +136,23 @@ Kennzahlen, Diagramme und Listen; ein Klick auf einen Balken filtert die Seite.
   </tr>
 </table>
 
+### Für die Linie: Shopfloor
+
+Seiten in der Darstellung „Shopfloor“: große Schrift und Touch-Flächen, Baustein „Scannen“ für
+Handscanner und Handy-Kamera, Feld „Foto“. Beispiele: die Werks-Apps „Fehlerteile & Sperrung“,
+„Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
+
+<table>
+  <tr>
+    <td width="30%" valign="top">
+      <img src="docs/bilder/shopfloor-handy.png" alt="Fehlerteil am Handy scannen und melden">
+    </td>
+    <td width="70%" valign="top">
+      <img src="docs/bilder/shopfloor-entscheiden.png" alt="Fehlerteile entscheiden: Kennzahlen und Einträge nach Status">
+    </td>
+  </tr>
+</table>
+
 ## In fünf Minuten starten
 
 > [!TIP]
@@ -155,6 +174,7 @@ python manage.py demo             # Beispiel-App „Inventar“; mit --neu wird 
 python manage.py beispiel_einwilligung   # Beispiel-App „Aufnahme-Einwilligung“
 python manage.py beispiel_einsatzplanung # Beispiel-App „Personaleinsatz“ mit Schichtplanung
 python manage.py beispiel_datascience    # Beispiel-App „Qualitäts- & Modell-Cockpit“ (Data Science)
+python manage.py beispiel_werk           # 23 Werks-Apps, darunter drei für den Shopfloor (optional)
 python manage.py runserver
 ```
 
@@ -194,12 +214,21 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 - **Seiten-Designer:** <!-- auto:anzahl-bausteine -->47<!-- /auto:anzahl-bausteine --> Bausteine per Drag-and-drop, Tastatursteuerung und Überschreib-Schutz (`409 Conflict`), mit Vorschau auf echten
   Daten: Listen, Karten, Formulare, Kennzahlen, Diagramme, Verlauf, Export, Eingabefelder mit Schiebereglern, Filterleiste,
   Cross-Filtering per Klick, Kalender, Checkliste, Einsatzplanung per Drag-and-drop, Wochenübersicht, Kanban …
-- **Startseite mit persönlichen Widgets:** Kennzahlen, Diagramme, Abfragen und eigene Bausteine aus beliebigen Apps auf der eigenen Startseite anpinnen („Meine Widgets“).
+- **Startseite:** Suche über alle Apps und Seiten (auch mit **Strg+K** von überall), Favoriten
+  per Stern, „Zuletzt geöffnet“ und **„Für mich zu tun“** mit den offenen Einträgen, in denen
+  man als Person eingetragen ist. Dazu persönliche Widgets: Kennzahlen, Diagramme, Abfragen und
+  eigene Bausteine aus beliebigen Apps anpinnen („Meine Widgets“).
+- **Shopfloor:** Seiten-Darstellung mit großer Schrift und Touch-Flächen ab 52 px, Baustein
+  **„Scannen“** (Handscanner oder Handy-Kamera, Eintrag öffnen oder mit Code anlegen), Feldtypen
+  **„Foto“** (Kamera am Handy) und **„Person“** (Auswahl mit Suche).
+- **Daten ansehen:** im Designer alle Einträge jeder Tabelle ungefiltert, mit Suche und CSV-Export.
 - **Öffentliche Seiten:** einzelne Seiten „ohne Anmeldung erreichbar“ machen, etwa
   für Anmeldeformulare oder Einwilligungen von Externen. Gäste dürfen nur
   Formulare und Skript-Buttons dieser Seite benutzen; mit Anfragebegrenzung.
 - **Eigene Bausteine:** HTML-Bausteine mit eigenen Einstellungen und
   wiederverwendbare Vorlagen, ohne Programmierung.
+- **Apps als Text (`.baukasten`):** jede Version auch als lesbare Textdatei, gut für Git und
+  Reviews, von Hand änderbar und wieder einspielbar.
 - **Versionen & App-Klonen:** Stand einer App speichern, **Unterschiede zum aktuellen Stand (Versions-Diff)** vor dem Wiederherstellen prüfen, als Datei
   exportieren, importieren oder eine bestehende App per Klick als neuen Entwurf **duplizieren**.
 - **Übersetzbare Apps:** alle Texte einer App (Namen, Felder, Auswahlwerte,
@@ -209,8 +238,10 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 ### Data Science
 
 - Liniendiagramme mit $\pm 1\,\sigma$-Band und Anomalien, **Streudiagramm mit Trendlinie & $R^2$**, **Boxplot & Ausreißer**,
-  **Heatmap & Korrelationsmatrix**, **Histogramm & Data-Drift (PSI)** und **Vega-Lite-Spec-Charts**.
-- **Datenbanken und Databricks:** lesende Abfragen live in Tabellen oder direkt in Data-Science-Diagrammen anzeigen (mit
+  **Heatmap & Korrelationsmatrix**, **Histogramm & Data-Drift (PSI)** und **Vega-Lite-Spec-Charts**
+  (mit Diagramm-Assistent statt JSON von Hand). Alle Diagramme zeigen Werte beim Zeigen, Tippen
+  oder per Tastatur.
+- **Datenbanken und Databricks** (PostgreSQL, MySQL/MariaDB, SQL Server, Databricks …): lesende Abfragen live in Tabellen oder direkt in Data-Science-Diagrammen anzeigen (mit
   automatischer Aktualisierung und CSV-Export) oder regelmäßig in eine Tabelle spiegeln.
 - **Tableau (bidirektional):** Dashboards von Tableau Server oder Tableau Cloud einbetten, mit
   Filtern aus der Seite, Rückfilterung aus Tableau-Auswahlen (`selection_map` → Baukasten-Seite/Write-Back) und optionaler Anmeldung über eine Connected App.
@@ -233,7 +264,8 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 ### Schnittstellen & KI
 
 - **API:** JSON-Schnittstelle je Tabelle mit Schlüsseln; eigene Endpunkte in Python.
-  Dokumentation je App mit Swagger zum Ausprobieren und OpenAPI-Datei.
+  Dokumentation je App mit Swagger zum Ausprobieren und gültiger OpenAPI-Datei, dazu ein
+  Import-Link (24 h) für **Bruno, Postman und Insomnia**.
 - **Berichte aus n8n, Teams und Copilot:** Agenten schicken dieselbe Nachricht wie an Teams
   (HTML, Markdown, Adaptive Card, MessageCard, Graph) an `/api/v1/<app>/<tabelle>/eingang/`;
   der **Berichte-Feed** zeigt sie mit Emojis, Tabellen und eingebetteten Diagrammen.
@@ -254,12 +286,18 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 - **Anmeldung:** lokale Konten oder Keycloak (OpenID Connect) mit Gruppen und
   Designer-Rolle; Standardgruppe „Viewer“ für jede Person (einstellbar über `DEFAULT_USER_GROUPS`).
 - **Mitbearbeiter:** Wer eine App anlegt, ist Eigentümer/in und lädt weitere
-  Designer oder Gruppen ein. Andere Designer sehen fremde Apps im Designer nicht.
+  Designer (aus einer Auswahlliste mit Suche) oder Gruppen ein. Andere Designer sehen fremde Apps im Designer nicht.
 - **Änderungsprotokoll:** wer wann was geändert hat, je App und je Eintrag, über alle Wege
   (Oberfläche, API, KI, Skripte, Automatisierungen); mit Suche, CSV-Export und
   Aufbewahrungsfrist.
 - **Verwaltung nach Apps:** in `/admin/` alle Daten je App mit echten Spalten;
   Admins erreichen sie direkt über „Admin“ in der Kopfzeile.
+- **Systemmeldungen und Wartung:** Hinweise an alle als Band auf jeder Seite („Update heute
+  18 Uhr“), für große Umstellungen ein Schalter **„Nur lesen“**.
+- **Fehler erkennen:** Fehler 500 gehen an den Alarmkanal, die Fehlerseite zeigt eine Kennung,
+  optional mit Link „Problem melden“. Fällt Redis aus, läuft der Baukasten ohne Cache weiter.
+- **Plugins:** `python manage.py plugin_neu <name>` legt ein lauffähiges Plugin an
+  ([Anleitung](docs/PLUGINS.md)).
 - **Profilseite** mit eigenen Apps, API-Schlüsseln, Skripten und deren Fehlern.
 - **Zweisprachig** (Deutsch und Englisch, umschaltbar), **Führung für neue Nutzer**,
   Platz für das Firmenlogo, Design über Variablen, helles und dunkles Design.
@@ -278,7 +316,11 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 | Firmenlogo einbinden | `builder/static/builder/brand/LIESMICH.txt` |
 | Farben und Schrift | `builder/static/builder/theme.css` |
 | Beispiele für Erweiterungen | `extensions/beispiel.py` |
-| Kubernetes-Manifeste | `k8s/` |
+| Kubernetes-Manifeste | `k8s/` (lokale Produktiv-Umgebung mit Keycloak und Argo CD: `k8s/lokal/plattform/`) |
+| Plugins schreiben | [`docs/PLUGINS.md`](docs/PLUGINS.md) |
+| Welches Modul wofür | [`docs/MODULKARTE.md`](docs/MODULKARTE.md) |
+| Rechte und Schutzklassen (SC1–SC3) | [`docs/RECHTE_UND_SCHUTZKLASSEN.md`](docs/RECHTE_UND_SCHUTZKLASSEN.md) |
+| Neu im Team | [`docs/EINARBEITUNG.md`](docs/EINARBEITUNG.md) |
 | Aufbau, Abläufe, Diagramme | [`docs/TECHNISCHE_DOKUMENTATION.md`](docs/TECHNISCHE_DOKUMENTATION.md) |
 | Betrieb: Zuständigkeiten, Updates, Sicherung, Störfälle, Alarme | [`docs/BETRIEB.md`](docs/BETRIEB.md) |
 | Release-Prozess: Wochenrhythmus, Freigabe, Rollback | [`docs/RELEASES.md`](docs/RELEASES.md) |
@@ -287,12 +329,15 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 
 ## Stand
 
-Version 1.0.0 (siehe [`CHANGELOG.md`](CHANGELOG.md)). Alle automatischen Tests laufen bei jeder Änderung
-in GitHub Actions gegen SQLite und PostgreSQL (Zahl und Testabdeckung dort), dazu Durchläufe im Browser. Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker
-Desktop mit PostgreSQL 16. Nicht getestet: ein echter Produktions-Cluster (Ingress,
-TLS), der vollständige Login gegen einen echten Keycloak und Verbindungen zu
-echten Datenbanken außer SQLite und PostgreSQL, auch nicht zu Databricks. Alle
-bekannten Grenzen stehen im Handbuch unter „Grenzen des jetzigen Stands“.
+Version 1.0.0, seither viele neue Funktionen unter „Unveröffentlicht“ (siehe
+[`CHANGELOG.md`](CHANGELOG.md)). Alle automatischen Tests laufen bei jeder Änderung in GitHub
+Actions gegen SQLite und PostgreSQL (Zahl und Testabdeckung dort), dazu Durchläufe im Browser.
+Docker-Build und die lokalen Manifeste laufen auf Kubernetes in Docker Desktop mit PostgreSQL 16.
+In der lokalen Produktiv-Umgebung (`k8s/lokal/plattform/`) rollt Argo CD die
+Produktionsmanifeste mit Ingress, TLS und Anmeldung über Keycloak aus. MySQL/MariaDB sind als
+Datenquelle geprüft. Nicht getestet: ein echter Produktions-Cluster mit Keycloak der Firma und
+Verbindungen zu anderen echten Datenbanken, auch nicht zu Databricks. Alle bekannten Grenzen
+stehen im Handbuch unter „Grenzen des jetzigen Stands“.
 
 ## Lizenz
 

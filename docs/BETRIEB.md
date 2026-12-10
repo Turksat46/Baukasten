@@ -50,6 +50,18 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 
 Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier nur die Technik.
 
+**Vorher ankündigen:** Unter `/admin/` → **Systemmeldungen** eine Meldung anlegen (Art
+„Information“ oder „Wartung“, Zeitfenster „Anzeigen ab/bis“). Sie erscheint als Band unter der
+Kopfzeile auf jeder Seite, auf Wunsch auch auf der Anmeldeseite. Normale Updates laufen ohne
+Unterbrechung; die Meldung ist dann nur ein Hinweis.
+
+**Nur bei großen Umstellungen:** Für ein Major-Update mit Datenumstellung, einen Datenbank-Umzug
+oder eine Rücksicherung vorher unter `/admin/` → Einstellungen **„Nur lesen (Wartung)“**
+einschalten (oder `READ_ONLY=1` setzen, Text über `READ_ONLY_TEXT`). Dann kann niemand speichern,
+API und MCP antworten mit 503 und `Retry-After`, der Hintergrunddienst startet nichts Neues,
+laufende Läufe enden normal. Superuser dürfen weiter ändern, damit sie den Schalter danach
+wieder ausschalten können. Für normale Updates nicht nötig.
+
 1. Tests auf `main` sind grün (GitHub Actions).
 2. In `CHANGELOG.md` aus „## Unveröffentlicht“ die Version machen (`## 1.1.0 – JJJJ-MM-TT`,
    mit „**Kurz gesagt:** …“ und „### Für Nutzer“), darüber ein neues leeres „## Unveröffentlicht“
@@ -75,7 +87,9 @@ Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier n
    ```
 5. Prüfen: Startseite lädt, `/metrics` zeigt die neue Version und `baukasten_worker_up 1`.
 
-Lokal erledigt das alles `k8s\lokal\deploy.ps1 -OhneBeispiele`.
+Lokal erledigt das alles `k8s\lokal\deploy.ps1 -OhneBeispiele`. In der lokalen Produktiv-Umgebung
+mit Argo CD (`k8s/lokal/plattform/`) rollt `k8s\lokal\plattform\ausrollen.ps1` den Stand per
+GitOps aus `k8s/gitops-lokal` aus (Einzelheiten: `k8s/lokal/plattform/README.md`).
 
 **Zurück auf die alte Version:** `kubectl -n baukasten rollout undo deploy/baukasten` und
 dasselbe für `deploy/baukasten-worker`. Hat die neue Version Migrationen mitgebracht,
@@ -116,6 +130,8 @@ Das Skript legt die Sicherung unter `k8s\lokal\sicherungen\` ab und macht sofort
 Probe (siehe 4.3).
 
 ### 4.2 Zurückspielen (überschreibt die Datenbank)
+
+Vorher eine Systemmeldung „Wartung“ anlegen (Abschnitt 3), damit alle Bescheid wissen.
 
 1. Alles anhalten, damit niemand schreibt:
    ```

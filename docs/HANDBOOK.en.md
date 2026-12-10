@@ -64,7 +64,7 @@ At the end you find [Frequently asked questions](#frequently-asked-questions),
 | Aufnahme-Einwilligung (recording consent) | a process across several people: create an event, send a link, agree or decline, evaluation; also for guests without an account | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz (shift planning) | scheduling staff into shifts by drag and drop, lines with priorities, confirmations when overbooking, week overview, Kanban board; a tasks page with filter bar, checklist, sliders and calendar | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte (agent reports) | reports from n8n agents, Teams workflows and Copilot with text, emojis, tables and charts in the report feed, see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) | `python manage.py beispiel_berichte` |
-| 20 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board. Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 23 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board and, for the line, defective parts & quarantine, hourly board and daily vehicle check (scanning, photos, shop-floor display). Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 The example apps are built in German. With [translations](#translating-an-app)
 they can also be shown in English.
@@ -105,8 +105,9 @@ they can also be shown in English.
 **Important before real use:** permissions in Baukasten apply per app. Whoever
 may open the participation page can also open the pages "Veranstaltungen" and
 "Antworten" and thus sees who declined. For real consents, restrict the app to
-the organisers or wait for permissions per page (see
-[Current limitations](#current-limitations)). If the app is restricted to the
+the organisers. Pages can now be limited to groups ([Who sees a page](#who-sees-a-page)), but
+that does not protect the data: also restrict read access to the table "Antworten"
+([Who reads and changes a table](#who-reads-and-changes-a-table)). If the app is restricted to the
 organisers, the guest link still works: public pages need no permissions for the
 app, only that it is published.
 
@@ -188,6 +189,8 @@ badge when scripts or data syncs failed.
   entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
   "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
   only see tables you may read.
+
+![Search on the start page with results](bilder/startseite-suche.png)
 
 Below the
 tiles, **Quick access** leads to the handbook, your profile, the API
@@ -401,6 +404,10 @@ configure the selected block.
 - **Display:** "Shopfloor" in the bar at the top shows the page large, for line
   PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
 
+![Page designer: blocks on the left, the page with real data in the middle, settings on the right](bilder/designer-hell.png)
+
+![Preview with unsaved changes, marked as preview](bilder/designer-vorschau-entwurf.png)
+
 ### Shop floor: scanning, photos, large display
 
 For apps used right at the production line: line PCs, terminals with a hand
@@ -428,6 +435,10 @@ scanner, or phones.
   API and scripts can send a photo as `data:image/jpeg;base64,…`.
 - **Examples:** the plant apps "Fehlerteile & Sperrung", "Stunden-Tafel" and
   "Fahrzeug-Tagescheck" (`python manage.py beispiel_werk`).
+
+<img src="bilder/shopfloor-handy.png" alt="Shop-floor page on a phone: scan a part and report it" width="320">
+
+![Deciding on defective parts: key figures and entries by status](bilder/shopfloor-entscheiden.png)
 
 ### Who sees a page
 
@@ -573,6 +584,8 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 box shows the label and exact value (with unit, if set). On tablets and phones, tap; tap elsewhere
 to close it. With the keyboard, Tab moves to the chart, the arrow keys step through the values,
 Esc closes.
+
+![Line chart with a box showing date and value](bilder/tooltip-linie-hell.png)
 
 ### Filtering
 
@@ -740,6 +753,8 @@ Whoever creates an app is its **owner**. In the app's Designer, section
   invitation.
 - Administrators change the owner under `/admin/` → Apps.
 
+![Inviting co-editors: picker with search](bilder/mitbearbeiter-auswahl.png)
+
 ### Translating an app
 
 You build an app in one language, the source language (German). For every other
@@ -812,6 +827,8 @@ do not apply here. Search by text or by an entry's number (`#12`); each page
 shows 50 entries. Every row links to editing and to its history in the audit
 log, and the CSV export is at the top. Only people who may edit the app see this
 view; it is not a page of the app and appears neither in the menu nor in exports.
+
+![View data: all entries of a table with search, edit, history and CSV export](bilder/daten-ansicht.png)
 
 ### Apps as text (.baukasten)
 
@@ -1402,6 +1419,16 @@ always current description of every app is available in the interface under
 generators it is available as an OpenAPI file under
 `/api/v1/<app>/openapi.json`, retrievable with a key of the app.
 
+**Bruno, Postman, Insomnia:** these tools send neither a sign-in nor a key when importing
+from a URL. The app's API page therefore shows an import link that is valid for 24 hours and
+only shows the structure, no entries. In Bruno: *Import Collection → OpenAPI → URL*, paste the
+link; then set the environment variable `token` to the key (`bk_…`). With an own CA (e.g. the
+local cluster) switch on "Use custom CA Certificate" under *Preferences → General* in Bruno
+with the CA file. Alternatively save the file via "Download OpenAPI file" and import it as a
+file.
+
+![API page of an app with all requests at a glance](bilder/api-doku.png)
+
 Every request needs a key of the app:
 
 ```
@@ -1737,6 +1764,8 @@ tests, handbook). You can then look at it under **Designer → Custom blocks →
 (`/designer/bausteine/galerie/`): every block appears there with sample data, without
 anything being saved. An example of the structure is `builder/bausteine/details/`
 (expandable section).
+
+![Block gallery: every block as a card with sample data, groups at the top and search](bilder/bausteine-galerie.png)
 
 Older blocks are still spread out: `register(...)` in `builder/bausteine/blocks.py`, a branch in
 `builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
@@ -2248,6 +2277,10 @@ API and MCP answer 503 with `Retry-After`. Scheduled scripts, syncs and automati
 running ones finish normally. Everyone sees a fixed maintenance band. Superusers can still make
 changes so they can switch it off again.
 
+![Saving in read-only mode](bilder/nur-lesen.png)
+
+![System notices on the start page: maintenance (fixed) and information (dismissible)](bilder/systemmeldung.png)
+
 Apps, tables, fields and pages are better built in the Designer: input is
 checked there and pages stay consistent. The administration is meant for the
 overview, for corrections, and for users and groups.
@@ -2415,10 +2448,14 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   container, the load test from [Scaling](#scaling-and-load) ran, once with the
   cache in PostgreSQL and once with Redis. The Docker build and the local
   manifests run on Kubernetes in Docker Desktop with PostgreSQL 16. Tableau
-  embedding was tested with Tableau Public. **Not tested:** a real production
-  cluster (ingress, TLS), the complete sign-in against a real Keycloak, a
-  Tableau Connected App, and connections to real databases other than SQLite and
-  PostgreSQL. For Databricks only the way the address is passed to the driver
+  embedding was tested with Tableau Public. In the local production-like environment
+  (`k8s/lokal/plattform/`, Docker Desktop) the production manifests run via Argo CD with
+  ingress, TLS from an own certificate authority and sign-in via Keycloak 26 (realm
+  `baukasten`, groups and designer role), walked through in the browser. MariaDB 11.4 and
+  MySQL 8.4 are tested as data sources, and so is running without Redis (the cache fails
+  over, sign-in keeps working). **Not tested:** a real production cluster with the company's
+  ingress and the company's Keycloak (e.g. with groups from oneIdm), a Tableau Connected App,
+  and connections to other real databases (e.g. SQL Server, Oracle). For Databricks only the way the address is passed to the driver
   and the way errors arrive have been checked; a connection to a real warehouse
   is missing.
 - **Scripts:** every Python run starts its own process (about 0.1 to 0.3
@@ -2443,13 +2480,13 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
-- **Tour:** whether someone has seen it is remembered by the browser, not by the
-  server.
+- **Tour:** for signed-in people the server remembers that they have seen the tour (also
+  on other devices); for guests only the browser.
 - **Translation:** interface and handbook in German and English; app contents
   can be translated (see [Translating an app](#translating-an-app)). The
   placeholders `nutzer`, `app`, `datum` in custom blocks are single-language.
-  Some newer interface texts (translations, co-editors, public pages, MCP and
-  Tableau settings in the Designer) are still only in German.
+  The check `python manage.py uebersetzungen pruefen` (runs in CI) reports no missing
+  interface translations; app contents are translated in the Designer.
 - **Accessibility:** keyboard operation and labels are taken into account; a
   check against a standard (e.g. WCAG) has not taken place. In the page designer
   you can navigate blocks with arrow keys, reorder them with `Alt + Arrow`,
