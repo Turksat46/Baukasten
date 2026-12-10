@@ -6760,3 +6760,11 @@ msgstr "Page not found"
 #: builder/templates/404.html
 msgid "Vielleicht ist der Link veraltet oder die Adresse vertippt."
 msgstr "The link may be out of date or the address mistyped."
+
+#: builder/templates/designer/galerie.html
+msgid "Bausteine filtern"
+msgstr "Filter blocks"
+
+#: builder/templates/designer/galerie.html
+msgid "Kein Baustein passt zur Suche."
+msgstr "No block matches the search."
