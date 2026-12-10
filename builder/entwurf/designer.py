@@ -1182,6 +1182,46 @@ def _audit_labels(entry):
 
 
 @designer_required
+def entity_data(request, app):
+    """Alle Einträge jeder Tabelle der App ansehen, ohne Seite und ohne Admin-Bereich.
+
+    Nur für Personen, die die App bearbeiten dürfen (designer_required). Zeigt die Daten ungefiltert:
+    Seiten-Filter und Bedingungen der Bausteine gelten hier nicht."""
+    from django.core.paginator import Paginator
+    from django.db.models import Count, Q, TextField
+    from django.db.models.functions import Cast
+
+    from ..bausteine.blocks import display_value, reference_labels
+
+    app = get_object_or_404(App, slug=app)
+    entities = list(app.entities.annotate(record_count=Count("records")).order_by("name"))
+    entity = next((e for e in entities if e.slug == request.GET.get("tabelle")), entities[0] if entities else None)
+    context = {"app": app, "entities": entities, "entity": entity, "query": "", "params": ""}
+    if entity is None:
+        return render(request, "designer/data.html", context)
+
+    fields = list(entity.fields.all())
+    records = entity.records.order_by("-id")
+    query = request.GET.get("q", "").strip()[:200]
+    if query:
+        match = Q(_text__icontains=query)
+        if query.lstrip("#").isdigit():
+            match |= Q(pk=int(query.lstrip("#")))
+        records = records.annotate(_text=Cast("data", TextField())).filter(match)
+    page = Paginator(records, 50).get_page(request.GET.get("seite"))
+    refs = reference_labels(fields, page.object_list)
+    rows = [{"record": r, "cells": [display_value(f, r.data.get(f.key), refs) for f in fields]}
+            for r in page.object_list]
+    params = request.GET.copy()
+    params.pop("seite", None)
+    context.update({
+        "fields": [app_i18n.t(f.label) for f in fields], "rows": rows, "page_obj": page, "query": query,
+        "params": params.urlencode(), "here": request.get_full_path(),
+    })
+    return render(request, "designer/data.html", context)
+
+
+@designer_required
 def audit_log(request, app):
     """Wer hat wann was geändert – je App, mit Filter und CSV-Export."""
     from django.core.paginator import Paginator

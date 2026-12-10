@@ -8,6 +8,7 @@ from builder.kern.security import ThrottledAdminAuthenticationForm, ThrottledAut
 admin.site.login_form = ThrottledAdminAuthenticationForm
 
 handler403 = "builder.laufzeit.views.permission_denied"
+handler500 = "builder.anbindung.alerts.server_error"
 
 urlpatterns = [
     path("admin/", admin.site.urls),

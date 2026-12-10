@@ -299,12 +299,21 @@ BAUKASTEN_ALERT_CHANNEL = os.environ.get("ALERT_CHANNEL", "off").strip().lower()
 BAUKASTEN_ALERT_TARGET = os.environ.get("ALERT_TARGET", "").strip()
 BAUKASTEN_ALERT_AUTH_HEADER = os.environ.get("ALERT_AUTH_HEADER", "").strip()
 BAUKASTEN_ALERT_REPEAT_MINUTES = int(os.environ.get("ALERT_REPEAT_MINUTES", "60"))
+# Link „Problem melden“ in der Fußzeile und auf der Fehlerseite, z. B.
+# https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml oder mailto:it@firma.de. Leer = kein Link.
+BAUKASTEN_PROBLEM_MELDEN_URL = os.environ.get("PROBLEM_MELDEN_URL", "").strip()
 BAUKASTEN_TABLEAU_USER_ATTRIBUTE = os.environ.get("TABLEAU_USER_ATTRIBUTE", "email")
 BAUKASTEN_HTTP_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "10"))
 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {"zeit": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "zeit"},
+        # Fehler 500 an den Alarmkanal (ALERT_CHANNEL), siehe builder/anbindung/alerts.py
+        "alarm": {"class": "builder.anbindung.alerts.WebFehlerHandler", "level": "ERROR"},
+    },
+    "loggers": {"django.request": {"handlers": ["alarm"], "level": "ERROR"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
