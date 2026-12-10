@@ -141,7 +141,7 @@ class Plan:
         groups = {}
         if self.group and self.group.type == Field.REFERENCE:
             ids = {_int(r.data.get(self.group.key)) for r in records} - {None}
-            for g in Record.objects.filter(pk__in=ids).select_related("entity"):
+            for g in Record.objects.filter(pk__in=ids, entity_id=self.group.reference_id).select_related("entity"):
                 prio = _number(g.data.get(self.priority.key)) if self.priority else None
                 groups[g.pk] = {"key": g.pk, "label": str(g), "priority": prio}
         elif self.group and self.group.type == Field.CHOICE:

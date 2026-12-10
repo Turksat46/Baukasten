@@ -24,6 +24,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Redis darf ausfallen:** Ist der Cache nicht erreichbar, gilt jeder Zugriff als Fehltreffer
+  statt als Fehler (`builder/kern/cache.py`). Bisher konnte sich dann niemand anmelden, und
+  `migrate` brach beim Ausrollen ab. Nach einem Fehler fragt jeder Prozess Redis 10 Sekunden lang
+  nicht; neue Kennzahl `baukasten_cache_up`, Alarmvorschlag und Störfall 6.13 in `docs/BETRIEB.md`.
+  Solange Redis fehlt, zählen Anmeldesperre und API-Begrenzung nicht.
+- **Plugins mit einem Befehl:** `python manage.py plugin_neu <name>` legt unter `plugins/<name>/`
+  ein lauffähiges Plugin an (Entry Point, Baustein, Aktion, Skript-Funktion, Konformitätstest).
+  Anleitung „Ein Plugin in 15 Minuten“: `docs/PLUGINS.md`.
 - **Lokale Produktiv-Umgebung:** `k8s/lokal/plattform/plattform.ps1` richtet auf Docker Desktop
   ingress-nginx, cert-manager mit eigener CA, Keycloak (Realm `baukasten`, Anmeldeseite im
   Baukasten-Stil), Argo CD und Rancher ein, alle mit Anmeldung über Keycloak. Argo CD rollt den
@@ -96,6 +104,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Verweise bleiben in ihrer Tabelle:** Namen verknüpfter Einträge (Listen, Karten, Pivot,
+  Gruppen, Einsatzplanung) werden nur noch in der Zieltabelle des Verweisfelds gesucht. Ein Verweis
+  auf die Nummer eines Eintrags aus einer anderen App zeigt dessen Namen nicht mehr an.
 - **Anomalien im Liniendiagramm:** Mit „Konfidenzband“ markiert der Baustein Werte außerhalb von
   Mittelwert ± 1,8σ auf beiden Seiten. Die Schwellenwert-Linie ist nur noch eine Linie (Ziel);
   feste Grenzen setzt die Regelkarte mit oberer und unterer Grenze. Die Punkte sind Striche der

@@ -198,6 +198,7 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | Kennzahl | Bedeutung |
 |---|---|
 | `baukasten_info{version}` | eingespielte Version |
+| `baukasten_cache_up` | 1, wenn der Cache (Redis) antwortet; bei 0 laufen Seiten ohne Cache weiter |
 | `baukasten_worker_up` | 1, wenn der Hintergrunddienst in den letzten 120 s lebte |
 | `baukasten_worker_heartbeat_age_seconds` | Sekunden seit dem letzten Lebenszeichen, -1 = keins |
 | `baukasten_automation_running` | laufende Skripte von Automatisierungen |
@@ -210,7 +211,7 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | `baukasten_apps{kind}`, `baukasten_records` | Umfang |
 
 `baukasten_worker_up` braucht einen gemeinsamen Cache (Redis oder Datenbank, Standard in
-der Produktion). Mit `CACHE_BACKEND=memory` bleibt der Wert 0.
+der Produktion). Mit `CACHE_BACKEND=memory` bleibt der Wert 0, ebenso während `baukasten_cache_up` 0 ist.
 
 **Empfohlene Alarme** (Prometheus-Regeln, Schwellen nach Erfahrung anpassen):
 
@@ -222,6 +223,10 @@ groups:
         expr: max(baukasten_worker_up) == 0
         for: 5m
         annotations: {summary: "Hintergrunddienst ohne Lebenszeichen – Störfall 6.4"}
+      - alert: BaukastenCacheAusgefallen
+        expr: min(baukasten_cache_up) == 0
+        for: 5m
+        annotations: {summary: "Redis nicht erreichbar – Seiten laufen ohne Cache (langsamer), Anmeldesperre und API-Limit zählen nicht"}
       - alert: BaukastenAutomatisierungenStauen
         expr: max(baukasten_automation_waiting_requests) > 0
         for: 10m
@@ -363,6 +368,16 @@ kubectl -n baukasten exec -it deploy/baukasten -- python manage.py createsuperus
 Meist ist der WSL-VM der Speicher zu knapp oder zu großzügig bemessen. In
 `%USERPROFILE%\.wslconfig` `memory=` so wählen, dass Windows genug übrig bleibt
 (z. B. 6 GB bei 16 GB RAM), danach `wsl --shutdown` und Docker Desktop neu starten.
+
+### 6.13 Redis (Cache) ist ausgefallen
+
+- **Erkennen:** `baukasten_cache_up 0`, im Log „Cache (Redis) nicht erreichbar“, Seiten
+  werden langsamer. Anmelden und Arbeiten gehen weiter: Sitzungen liegen in der Datenbank, der
+  Cache gilt dann als leer (`builder/kern/cache.py`).
+- **Folgen, solange er fehlt:** Anmeldesperre und API-Begrenzung zählen nicht; `baukasten_worker_up`
+  zeigt 0, obwohl der Hintergrunddienst laufen kann.
+- **Hilft:** `kubectl -n baukasten rollout restart deploy/baukasten-redis` bzw. die Redis-Instanz
+  wiederherstellen. Nach der Rückkehr nutzt jeder Pod den Cache nach spätestens 10 Sekunden wieder.
 
 ## 7. Erste Diagnose in fünf Befehlen
 

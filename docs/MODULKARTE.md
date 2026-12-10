@@ -34,7 +34,7 @@ damit Plugins, Erweiterungen und offene Branches nicht brechen. Neuer Code nutzt
 | einen neuen Baustein | eigener Ordner `bausteine/<name>/` (`python manage.py baustein_neu <name>`) |
 | etwas am gespeicherten App-Stand (Version, Export, Import, KI-Definition) | `appformat/` |
 | etwas an Skripten oder dem Hintergrunddienst | `scripting/` |
-| eine Verbindung zu einem anderen System | `anbindung/`, oft besser gleich als Plugin (`builder/sdk`) |
+| eine Verbindung zu einem anderen System | `anbindung/`, oft besser gleich als Plugin: `python manage.py plugin_neu <name>`, [PLUGINS.md](PLUGINS.md) |
 | etwas, das alle Bereiche brauchen (Rechte, Protokoll, Bereinigung) | `kern/` |
 
 Erst fragen: Muss das in den Kern des Baukastens, oder ist es ein Plugin?
@@ -76,6 +76,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/app_i18n.py` | Übersetzung von App-Inhalten |
 | `builder/kern/rich.py` | formatierter Text (Feldtyp HTML) und Berichte |
 | `builder/kern/page_path.py` | Adresse der Seite eines Bausteins |
+| `builder/kern/cache.py` | Redis-Cache, der ausfallen darf: Fehler werden zu Fehltreffern |
 
 ## anbindung/ — andere Systeme
 

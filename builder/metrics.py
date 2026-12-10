@@ -47,6 +47,10 @@ def collect():
         _line(name, value, help_text, labels, out, typed)
 
     gauge("baukasten_info", 1, "Version des Baukastens", {"version": settings.BAUKASTEN_VERSION})
+    from .kern.cache import erreichbar
+
+    gauge("baukasten_cache_up", erreichbar(),
+          "1, wenn der Cache (Redis) antwortet; bei 0 laufen Seiten ohne Cache weiter (kern/cache.py)")
     kinds = dict(App.objects.values_list("kind").annotate(n=Count("id")))
     for kind in (App.APP, App.AUTOMATION):
         gauge("baukasten_apps", kinds.get(kind, 0), "Anzahl Apps je Art", {"kind": kind})

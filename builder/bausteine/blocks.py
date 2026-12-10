@@ -17,7 +17,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, F, FloatField, Max, Min, Sum, TextField
+from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Substr, TruncMonth
 from django.template.loader import render_to_string
@@ -159,15 +159,23 @@ def _entity(app, slug):
 
 
 def reference_labels(fields, records):
-    ids = {
-        r.data.get(f.key)
-        for f in fields if f.type == Field.REFERENCE
-        for r in records
-    }
-    ids = {i for i in ids if isinstance(i, int)}
-    if not ids:
+    """Anzeigenamen der Einträge, auf die Verweisfelder zeigen: {id: Name}.
+
+    Gesucht wird nur in der Zieltabelle des jeweiligen Felds. Ein Verweis auf einen Eintrag einer
+    anderen Tabelle (oder App) bekommt so keinen fremden Namen, sondern bleibt „#id“."""
+    wanted = {}  # Zieltabelle -> IDs
+    for f in fields:
+        if f.type != Field.REFERENCE or not f.reference_id:
+            continue
+        ids = {r.data.get(f.key) for r in records}
+        wanted.setdefault(f.reference_id, set()).update(i for i in ids if isinstance(i, int))
+    query = Q()
+    for entity_id, ids in wanted.items():
+        if ids:
+            query |= Q(entity_id=entity_id, pk__in=ids)
+    if not query:
         return {}
-    found = Record.objects.filter(pk__in=ids).prefetch_related("entity__fields")
+    found = Record.objects.filter(query).prefetch_related("entity__fields")
     return {r.pk: str(r) for r in found}
 
 
@@ -391,7 +399,7 @@ def _group_label(f, raw):
     if f.type == Field.BOOL:
         return gettext("Ja") if str(raw).lower() in ("1", "true") else gettext("Nein")
     if f.type == Field.REFERENCE and str(raw).isdigit():
-        return str(Record.objects.filter(pk=int(raw)).first() or f"#{raw}")
+        return str(Record.objects.filter(pk=int(raw), entity_id=f.reference_id).first() or f"#{raw}")
     if f.type in (Field.NUMBER, Field.DECIMAL) and isinstance(raw, str):
         # PostgreSQL liefert den JSON-Wert hier als Text („1234.5“), SQLite als Zahl.
         try:

@@ -1350,7 +1350,8 @@ plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
                 script_functions=[ScriptFunction("sap_material", material)])
 ```
 
-Ein vollständiges Beispiel mit jeder Schnittstelle liegt in `plugins/beispiel/`. **Ins Image**
+Schnellster Einstieg: `python manage.py plugin_neu <name>` legt ein lauffähiges Plugin samt Test
+an, Anleitung in `docs/PLUGINS.md`. Ein vollständiges Beispiel mit jeder Schnittstelle liegt in `plugins/beispiel/`. **Ins Image**
 kommt ein Plugin über `requirements-plugins.in` (Paket aus der internen Paketablage, mit
 Versionsgrenze), danach Lockdatei neu erzeugen und Image bauen. Unter `/verwaltung/plugins/`
 sehen Verwalter, was geladen ist, was es beisteuert und welche Plugins nicht laden konnten.

@@ -100,7 +100,8 @@ DATABASES = {
 REDIS_URL = os.environ.get("REDIS_URL", "")
 CACHE_BACKEND = os.environ.get("CACHE_BACKEND", "redis" if REDIS_URL else ("memory" if DEBUG else "database"))
 if CACHE_BACKEND == "redis":
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache",
+    # Ausfallsicher: ist Redis weg, gilt jeder Zugriff als Fehltreffer statt als Fehler (builder/kern/cache.py)
+    CACHES = {"default": {"BACKEND": "builder.kern.cache.AusfallsichererRedisCache",
                           "LOCATION": REDIS_URL, "KEY_PREFIX": "baukasten", "TIMEOUT": 300,
                           "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2}}}
 elif CACHE_BACKEND == "database":

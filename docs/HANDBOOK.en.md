@@ -1318,7 +1318,8 @@ plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
                 script_functions=[ScriptFunction("sap_material", material)])
 ```
 
-A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
+Fastest start: `python manage.py plugin_neu <name>` creates a working plugin with tests, guide
+in `docs/PLUGINS.md` (German). A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
 image** through `requirements-plugins.in` (package from the internal package index, with a
 version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
 administrators see what is loaded, what it contributes and which plugins failed to load.
