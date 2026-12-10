@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Wartung" %} – Baukasten{% endblock %}
+{% block content %}
+<section class="error-page" aria-labelledby="error-title">
+  <p class="error-code" aria-hidden="true">🔧</p>
+  <h1 id="error-title">{% translate "Gerade nur ansehen, nicht speichern" %}</h1>
+  <p class="muted">{% translate "Der Baukasten wird gewartet. Deine Änderung wurde nicht gespeichert." %}</p>
+  {% if wartung_text %}<p>{{ wartung_text }}</p>{% endif %}
+  <p>{% translate "Geh mit „Zurück“ im Browser zum Formular: Deine Eingaben sind dort meist noch da. Speichere nach der Wartung noch einmal." %}</p>
+  <p class="error-actions">
+    <a class="btn" href="{% url 'home' %}">{% translate "Zur Startseite" %}</a>
+  </p>
+</section>
+{% endblock %}

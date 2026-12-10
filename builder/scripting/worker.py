@@ -95,6 +95,10 @@ def background_once(out=None):
     from ..kern import audit
 
     now = timezone.now()
+    from ..kern import platform
+
+    if platform.read_only():  # Wartung: nichts Neues starten, nichts schreiben
+        return 0, 0, 0
     if cache.add("baukasten-audit-cleanup", 1, 3600):  # höchstens einmal pro Stunde
         removed = audit.cleanup(now)
         if removed:
@@ -317,8 +321,12 @@ class Worker:
                 if row is None or row["stop_requested"] or (job.continuous and not row["enabled"]):
                     job.control.request(ScriptRun.STOPPED)
         self.recover(now)
-        self.plan(now)
         started = []
+        from ..kern import platform
+
+        if platform.read_only():  # Wartung: laufende Läufe enden normal, neue starten nicht
+            return started
+        self.plan(now)
         for script in self.due(now, exclude=active):
             job = self.claim(script, now)
             if job:

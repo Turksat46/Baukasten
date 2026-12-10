@@ -240,7 +240,7 @@ class Entity(models.Model):
 class Field(models.Model):
     TEXT, LONGTEXT, NUMBER, DECIMAL, DATE = "text", "longtext", "number", "decimal", "date"
     BOOL, CHOICE, EMAIL, URL, REFERENCE = "bool", "choice", "email", "url", "reference"
-    HTML, PHOTO = "html", "photo"
+    HTML, PHOTO, PERSON = "html", "photo", "person"
     TYPES = [
         (TEXT, _("Text")),
         (LONGTEXT, _("Langer Text")),
@@ -254,6 +254,7 @@ class Field(models.Model):
         (URL, _("Link")),
         (REFERENCE, _("Verweis auf Tabelle")),
         (PHOTO, _("Foto")),
+        (PERSON, _("Person")),
     ]
 
     entity = models.ForeignKey(Entity, related_name="fields", on_delete=models.CASCADE)
@@ -975,6 +976,14 @@ class PlatformSettings(models.Model):
         _("Alarm-Authorization-Header (optional, für API-Call)"), max_length=300, blank=True, default="",
         help_text=_("Z. B. Bearer <Token>, wird beim API-Call als Authorization-Header mitgesendet."),
     )
+    read_only = models.BooleanField(
+        _("Nur lesen (Wartung)"), null=True, blank=True,
+        help_text=_("Für große Updates, Datenbank-Umzug oder Rücksicherung: Alle können ansehen, aber nichts "
+                    "speichern; geplante Skripte und Automatisierungen starten nicht. Superuser dürfen weiter "
+                    "ändern. Alle sehen dazu ein Wartungs-Band."))
+    read_only_text = models.CharField(
+        _("Text im Nur-lesen-Modus"), max_length=300, blank=True, default="",
+        help_text=_("Optional, z. B. „Großes Update bis ca. 19 Uhr.“"))
     updated_at = models.DateTimeField(_("Zuletzt geändert"), auto_now=True)
     updated_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name="+", editable=False,
@@ -1083,6 +1092,22 @@ class HomeWidget(models.Model):
 
     def __str__(self):
         return f"{self.user} -> {self.page}:{self.block_id}"
+
+
+class AppUsage(models.Model):
+    """Persönliche Nutzung einer App für die Startseite: Favorit (Stern) und zuletzt geöffnete Seite."""
+
+    user = models.ForeignKey(settings_module.AUTH_USER_MODEL, related_name="app_usage", on_delete=models.CASCADE)
+    app = models.ForeignKey(App, related_name="usage", on_delete=models.CASCADE)
+    favorite = models.BooleanField(default=False)
+    last_page = models.ForeignKey(Page, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    last_opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "app"], name="app_usage_per_user")]
+
+    def __str__(self):
+        return f"{self.user} -> {self.app}"
 
 
 class TourSeen(models.Model):

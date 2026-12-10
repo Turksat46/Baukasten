@@ -178,8 +178,22 @@ alle Widgets untereinander)
 und deine Apps als Kacheln, jede mit eigener Farbe, der Zahl ihrer Seiten sowie
 wichtigen Hinweisen (`notice`-Bausteine) aus ihren Seiten. Du siehst nur Apps, die
 veröffentlicht und für dich freigegeben sind; Designer sehen zusätzlich ihre Entwürfe
-und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge. Bei mehr als sechs
-Apps filtert ein Suchfeld über den Kacheln beim Tippen. Unter den Kacheln führt der
+und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
+
+- **Suche:** Das Suchfeld oben findet Apps und ihre Seiten; Pfeiltasten wählen, Enter öffnet.
+  **Strg+K** (Mac: ⌘K) springt von jeder Seite hierher ins Suchfeld, auf der Startseite auch „/“.
+- **Favoriten:** Der Stern oben rechts auf einer Kachel merkt die App als Favorit; Favoriten
+  stehen vorne.
+- **Zuletzt geöffnet:** die letzten fünf Apps, die du benutzt hast, jeweils mit der zuletzt
+  geöffneten Seite.
+- **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
+  offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
+  „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische
+  Gegenstück) zeigt. Du siehst nur Tabellen, die du lesen darfst.
+
+![Suche auf der Startseite mit Trefferliste](bilder/startseite-suche.png)
+
+Unter den Kacheln führt der
 **Schnellzugriff** zum Handbuch, zum Profil, zur API-Dokumentation und für Designer zu
 den eigenen Bausteinen. Ein Klick auf eine Kachel öffnet die App; über das Logo oben
 links kommst du jederzeit zurück.
@@ -341,6 +355,7 @@ Eintrag. Das erste Feld dient als Name des Eintrags, etwa in Verweisen.
 | E-Mail, Link | geprüfte Eingabe | |
 | Verweis auf Tabelle | Eintrag einer anderen Tabelle | Zieltabelle unter „Verweist auf“ wählen |
 | Foto | Kamera oder Bilddatei | am Handy öffnet sich die Kamera; große Fotos werden vor dem Hochladen verkleinert, bis 5 MB (JPEG, PNG, GIF, WebP). Listen verlinken das Foto, Karten und Detailansicht zeigen es |
+| Person | Auswahl mit Suche | ein Konto im Baukasten; gespeichert wird der Benutzername, angezeigt der Name. Wer in einem solchen Feld steht, sieht den Eintrag auf der Startseite unter „Für mich zu tun“. Mit Keycloak erst nach der ersten Anmeldung der Person auswählbar |
 
 Zu jedem Feld gehört ein technischer Kurzname (zum Beispiel `anschaffung`). Er
 entsteht aus der Bezeichnung, bleibt danach fest und wird in der API und in
@@ -1886,6 +1901,8 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
 | `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
+| `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
+| `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
@@ -2303,6 +2320,18 @@ auch auf der Anmeldeseite. Jede Person kann sie mit × für sich ausblenden (gem
 Browser); änderst du den Text, erscheint sie wieder. Für eine Wartung, die niemand
 übersehen soll, „Wegklickbar“ abhaken. Die Spalte „Status“ zeigt, ob eine Meldung
 gerade sichtbar, geplant, abgelaufen oder aus ist.
+
+**Nur lesen (Wartung):** Normale Updates laufen ohne Unterbrechung, dafür braucht es nichts.
+Für die seltenen Fälle, in denen das nicht geht (Major-Update mit großer Datenumstellung,
+Datenbank-Umzug, Rücksicherung), gibt es unter `/admin/` → **Einstellungen** den Schalter
+**„Nur lesen (Wartung)“** (oder `READ_ONLY=1`). Dann können alle ansehen, aber nichts
+speichern; wer es versucht, bekommt eine Seite „Gerade nur ansehen, nicht speichern“, API und
+MCP antworten mit 503 und `Retry-After`. Geplante Skripte, Abgleiche und Automatisierungen
+starten nicht neu, laufende enden normal. Alle sehen ein festes Wartungs-Band, den Text legst
+du mit „Text im Nur-lesen-Modus“ fest. Superuser dürfen weiter ändern, damit sie den Schalter
+wieder ausschalten können.
+
+![Speichern im Nur-lesen-Modus](bilder/nur-lesen.png)
 
 ![Systemmeldungen auf der Startseite: Wartung (fest) und Information (wegklickbar)](bilder/systemmeldung.png)
 

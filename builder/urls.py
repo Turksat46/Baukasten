@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
-from .laufzeit import about, help, profile, pwa, views
+from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, views
 from .schnittstellen import api, mcp, mcp_designer
 from .entwurf import designer, personen
 
@@ -28,9 +28,11 @@ urlpatterns = [
     path("fuehrung/<slug:tour_id>/gesehen/", profile.tour_seen, name="tour_seen"),
     # Laufzeit
     path("", views.home, name="home"),
+    path("start/apps/<slug:app>/favorit/", startseite.app_favorit, name="app_favorite"),
     path("start/widgets/hinzufuegen/", views.home_widget_add, name="home_widget_add"),
     path("start/widgets/<int:pk>/entfernen/", views.home_widget_remove, name="home_widget_remove"),
     path("start/widgets/anordnen/", views.home_widgets_arrange, name="home_widgets_arrange"),
+    path("a/<slug:app>/personen.json", laufzeit_personen.personen_suche, name="app_people_search"),
     path("a/<slug:app>/", views.page, name="page"),
     path("a/<slug:app>/p/<slug:page>/", views.page, name="page"),
     path("a/<slug:app>/t/<slug:entity>/neu/", views.record_create, name="record_create"),

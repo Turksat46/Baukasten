@@ -322,7 +322,7 @@ class HomePageTests(Base):
         self.assertContains(home, 'class="tile-icon tone-')
         self.assertContains(home, reverse("help"))
         self.assertNotContains(home, reverse("designer_blocks"))  # nur für Designer
-        self.assertNotContains(home, 'id="app-search"')  # Suche erst ab sieben Apps
+        self.assertContains(home, 'id="app-search"')  # Suche über Apps und Seiten, sobald es Apps gibt
         for i in range(7):
             App.objects.create(name=f"App {i}", slug=f"app-{i}", published=True)
         self.assertContains(self.client.get(reverse("home")), 'id="app-search"')

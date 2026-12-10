@@ -234,6 +234,53 @@ legend { font-weight: 600; font-size: .88rem; padding: 0 .3rem; }
 .tile { display: flex; gap: 1rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.1rem 1.2rem; color: var(--ink);
   transition: border-color .15s, box-shadow .15s, transform .15s; }
 .tile[hidden] { display: none; }
+.tile-wrap { position: relative; display: grid; min-width: 0; }
+.tile-wrap > .tile { min-width: 0; }
+.tile-wrap[hidden] { display: none; }
+.tile-wrap > .tile { padding-right: 2.6rem; }
+.tile-fav-form { position: absolute; top: .45rem; right: .45rem; z-index: 1; margin: 0; }
+.tile-fav { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent;
+  color: var(--muted); cursor: pointer; opacity: .55; transition: opacity .15s, color .15s; }
+.tile-fav svg { width: 1.15rem; height: 1.15rem; fill: none; }
+.tile-wrap:hover .tile-fav, .tile-fav:focus-visible { opacity: 1; }
+.tile-fav:hover { color: var(--c2); background: color-mix(in srgb, var(--c2) 14%, transparent); }
+.tile-fav.is-fav { color: var(--c2); opacity: 1; }
+.tile-fav.is-fav svg { fill: currentColor; }
+
+/* Startseite: Suche über Apps und Seiten (Strg+K) */
+.home-search { position: relative; max-width: 520px; margin-top: 1.1rem; }
+.home-search input[type=search] { width: 100%; padding: .65rem 4.2rem .65rem 2.5rem; border-radius: var(--radius-lg); background: var(--surface); }
+.home-search-icon { position: absolute; left: .8rem; top: 50%; width: 1.1rem; height: 1.1rem; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.home-hero:has(.home-search-results:not([hidden])) { overflow: visible; z-index: 5; }
+.home-search-kbd { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); font-family: inherit; font-size: .72rem; font-weight: 600; line-height: 1; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 6px; padding: .25rem .4rem; background: var(--bg, transparent); pointer-events: none; }
+.home-search input:focus ~ .home-search-kbd { display: none; }
+.home-search-results { position: absolute; left: 0; right: 0; top: calc(100% + .35rem); z-index: 30; list-style: none; margin: 0; padding: .3rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 12px 30px -12px var(--shadow); max-height: 22rem; overflow-y: auto; }
+.home-search-results a { display: flex; align-items: center; gap: .7rem; padding: .5rem .6rem; border-radius: var(--radius); color: var(--ink); }
+.home-search-results a:hover, .home-search-results [aria-selected=true] a { background: var(--accent-soft); text-decoration: none; }
+.home-search-results .hit-icon { flex: none; width: 1.6rem; text-align: center; font-size: 1.1rem; }
+.home-search-results .hit-text { display: flex; flex-direction: column; min-width: 0; }
+.home-search-results .hit-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-search-results .hit-kind { margin-left: auto; flex: none; }
+.home-search-results mark { background: none; color: var(--accent-strong); font-weight: 700; }
+.home-search-empty { padding: .6rem; }
+
+/* Startseite: Für mich zu tun, zuletzt geöffnet */
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.task { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; background: var(--surface); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent); border-radius: var(--radius-lg); color: var(--ink); }
+.task:hover { border-color: var(--accent); text-decoration: none; }
+.task .tile-icon { width: 40px; height: 40px; border-radius: 10px; font-size: 1.2rem; }
+.task-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.task-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-list { display: flex; gap: .6rem; flex-wrap: wrap; }
+.recent { display: flex; align-items: center; gap: .6rem; padding: .5rem .9rem .5rem .6rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; color: var(--ink); max-width: 100%; }
+.recent:hover { border-color: var(--accent); text-decoration: none; }
+.recent-icon { font-size: 1.15rem; }
+.recent > span:last-child { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.recent .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
 .tile:hover, .tile:focus-visible { border-color: var(--accent); text-decoration: none; box-shadow: 0 6px 18px -10px var(--shadow); transform: translateY(-2px); }
 .tile-icon { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 12px; background: var(--accent-soft); font-size: 1.6rem; }
 .tile-icon.tone-1 { background: color-mix(in srgb, var(--c1) 18%, var(--surface)); }

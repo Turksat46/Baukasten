@@ -56,6 +56,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "builder.kern.audit.AuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "builder.kern.nur_lesen.NurLesenMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "builder.kern.security.SecurityHeadersMiddleware",
 ]
@@ -303,6 +304,11 @@ BAUKASTEN_ALERT_REPEAT_MINUTES = int(os.environ.get("ALERT_REPEAT_MINUTES", "60"
 # Link „Problem melden“ in der Fußzeile und auf der Fehlerseite, z. B.
 # https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml oder mailto:it@firma.de. Leer = kein Link.
 BAUKASTEN_PROBLEM_MELDEN_URL = os.environ.get("PROBLEM_MELDEN_URL", "").strip()
+# Nur lesen (Wartung): alle sehen alles, speichern geht nicht, Hintergrund startet nichts Neues.
+# Auch unter /admin/ → Einstellungen schaltbar; die Umgebung ist der Standard. Für Major-Updates,
+# Datenbank-Umzug, Rücksicherung. Normale Updates brauchen das nicht (siehe BETRIEB.md).
+BAUKASTEN_READ_ONLY = env_bool("READ_ONLY")
+BAUKASTEN_READ_ONLY_TEXT = os.environ.get("READ_ONLY_TEXT", "").strip()
 BAUKASTEN_TABLEAU_USER_ATTRIBUTE = os.environ.get("TABLEAU_USER_ATTRIBUTE", "email")
 BAUKASTEN_HTTP_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "10"))
 

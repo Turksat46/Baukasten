@@ -22,7 +22,7 @@ FORMAT_LINE = "format"
 FIELD_TYPES = {
     "text": "text", "langtext": "longtext", "html": "html", "zahl": "number", "kommazahl": "decimal",
     "datum": "date", "janein": "bool", "auswahl": "choice", "email": "email", "link": "url",
-    "verweis": "reference", "foto": "photo",
+    "verweis": "reference", "foto": "photo", "person": "person",
 }
 FIELD_TYPE_NAMES = {internal: name for name, internal in FIELD_TYPES.items()}
 

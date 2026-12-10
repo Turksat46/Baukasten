@@ -4,7 +4,8 @@
 // (designer/<app>/personen.json), nur für Eigentümerin und Admins der App.
 (function () {
   function setup(box) {
-    var input = box.querySelector("input[name=username]");
+    // Mitbearbeiter: Feld „username“; Feldtyp „Person“ in Formularen: data-person-input="input"
+    var input = box.querySelector(box.dataset.personInput || "input[name=username]");
     var url = box.dataset.personSearch;
     if (!input || !url || box.dataset.ready) return;
     box.dataset.ready = "1";

@@ -194,11 +194,22 @@ def home(request):
         if items:
             widget_groups.append({"app": app, "items": items})
 
+    from . import startseite
+
+    usage = startseite.nutzung(request.user, apps)
+    for app in apps:
+        app.favorite = bool(usage.get(app.pk) and usage[app.pk].favorite)
+    apps.sort(key=lambda a: not a.favorite)  # Favoriten zuerst, sonst Reihenfolge wie bisher
+
     hour = timezone.localtime().hour
     greeting = _("Guten Morgen") if 5 <= hour < 11 else _("Guten Tag") if hour < 18 else _("Guten Abend")
     return render(request, "builder/home.html", {
         "apps": apps, "greeting": greeting, "today": timezone.localdate(),
-        "drafts": sum(1 for a in apps if not a.published), "show_search": len(apps) > 6,
+        "drafts": sum(1 for a in apps if not a.published), "show_search": bool(apps),
+        "favorites": sum(1 for a in apps if a.favorite),
+        "recent": startseite.zuletzt(apps, usage),
+        "tasks": startseite.fuer_mich(request.user, apps),
+        "search_index": startseite.suchindex(apps),
         "widgets": widgets, "widget_groups": widget_groups,
         "widget_sizes": [(4, "⅓", _("Ein Drittel breit")), (6, "½", _("Halb breit")),
                          (8, "⅔", _("Zwei Drittel breit")), (12, _("Ganz"), _("Ganze Breite"))],
@@ -324,6 +335,10 @@ def page(request, app, page=None):
         return denied
     if guest and not (current and current.public):
         return deny(request)
+    if not guest:
+        from .startseite import merke_besuch
+
+        merke_besuch(request.user, app, current)
     overrides, notes, errors = run_page(request, app, current) if current else ({}, [], [])
     blocks = render_layout(request, app, current, overrides=overrides,
                            lazy=settings.BAUKASTEN_LAZY_QUERIES) if current else []
