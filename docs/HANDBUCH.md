@@ -387,7 +387,10 @@ den gewählten Baustein ein.
 - **Vorschau:** Die Arbeitsfläche zeigt jeden Baustein mit echten Daten, noch
   bevor gespeichert ist.
 - **Speichern:** Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die
-  Seite so, wie Nutzer sie sehen.
+  ganze Seite in einem neuen Tab, mit deinen noch nicht gespeicherten Änderungen.
+  Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
+  wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
+  Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
 
 ### Wer eine Seite sieht
 

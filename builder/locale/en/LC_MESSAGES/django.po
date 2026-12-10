@@ -2853,8 +2853,8 @@ msgid "Speichern und ansehen"
 msgstr "Save and view"
 
 #: tours.py:64
-msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die Seite so, wie Nutzer sie sehen."
-msgstr "Changes only take effect after “Save”. “Preview” opens the page as users see it."
+msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ zeigt die Seite mit deinen noch nicht gespeicherten Änderungen, ohne zu speichern."
+msgstr "Changes only take effect after “Save”. “Preview” shows the page with your unsaved changes, without saving them."
 
 #: tours.py:68
 msgid "Ein Skript ist eigene Logik in Python oder JavaScript. Python läuft auf dem Server und darf alle Tabellen dieser App lesen und schreiben. JavaScript läuft im Browser mit den Rechten der Person, die die Seite öffnet."
@@ -6776,6 +6776,24 @@ msgstr "Type at least two letters and pick the person from the list. Only people
 #: builder/templates/designer/_share.html
 msgid "Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung."
 msgstr "People who have never signed in to Baukasten appear only after their first sign-in."
+
+msgid "Zeigt die Seite mit deinen noch nicht gespeicherten Änderungen in einem neuen Tab. Gespeichert wird dabei nichts."
+msgstr "Shows the page with your unsaved changes in a new tab. Nothing is saved."
+
+msgid "Der Entwurf ließ sich nicht lesen."
+msgstr "The draft could not be read."
+
+msgid "Vorschau aus dem Designer"
+msgstr "Preview from the designer"
+
+msgid "So sieht die Seite mit deinen Änderungen aus. Sie sind noch nicht gespeichert; Nutzer sehen weiterhin den gespeicherten Stand."
+msgstr "This is how the page looks with your changes. They are not saved yet; users still see the saved version."
+
+msgid "So sieht die Seite im gespeicherten Stand aus."
+msgstr "This is how the page looks in its saved version."
+
+msgid "Die Vorschau ist nur zum Ansehen: Formulare, Buttons und Seitenskripte sind abgeschaltet, es werden keine Daten geändert."
+msgstr "The preview is view-only: forms, buttons and page scripts are switched off, and no data is changed."
 
 #: builder/templates/designer/galerie.html
 msgid "Bausteine filtern"

@@ -61,7 +61,7 @@ TOURS = {
         {"target": "#props", "title": _("Einstellungen"),
          "text": _("Für den gewählten Baustein: Breite, Beschriftung, welche Tabelle er zeigt. Hier kannst du ihn auch duplizieren, als Vorlage speichern oder entfernen.")},
         {"target": "[data-tour=save-area]", "title": _("Speichern und ansehen"),
-         "text": _("Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die Seite so, wie Nutzer sie sehen.")},
+         "text": _("Änderungen gelten erst nach „Speichern“. „Vorschau“ zeigt die Seite mit deinen noch nicht gespeicherten Änderungen, ohne zu speichern.")},
     ],
     "skripte": [
         {"title": _("Skripte"),

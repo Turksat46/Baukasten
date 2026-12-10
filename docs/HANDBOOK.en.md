@@ -381,8 +381,10 @@ configure the selected block.
 - **Width:** a page has twelve columns. Blocks take a quarter, a third, half,
   two thirds or the full width. On narrow screens they are stacked.
 - **Preview:** the canvas shows every block with real data before you save.
-- **Save:** changes only apply after "Save". "Preview" opens the page the way
-  users see it.
+- **Save:** changes only apply after "Save". "Preview" opens the whole page in a
+  new tab, with your unsaved changes. A notice at the top marks it as a preview.
+  Nothing is saved or published, and the preview is view-only: forms, buttons and
+  page scripts are switched off. To see what users see right now, open the page itself.
 
 ### Who sees a page
 
