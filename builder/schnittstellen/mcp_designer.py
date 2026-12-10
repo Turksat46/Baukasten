@@ -56,7 +56,7 @@ def guide():
             "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice), "
                       "reference? (slug der Zieltabelle, nur reference), formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
                       "show_in_list?, show_in_form?}]",
-            "pages": "Seiten: [{title, slug?, show_in_nav?, layout: [Bausteine]}]",
+            "pages": "Seiten: [{title, slug?, show_in_nav?, display? (standard|shopfloor: groß für Touch und Linien-PCs), layout: [Bausteine]}]",
             "block": "Baustein: {type, width? (3, 4, 6, 8 oder 12 von 12 Spalten), name? (für Skripte), "
                      "props: {Einstellungen}}",
             "scripts": "optional: [{name, language (python/javascript), trigger, code, page?, entity?, "

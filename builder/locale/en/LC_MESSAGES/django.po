@@ -2853,8 +2853,8 @@ msgid "Speichern und ansehen"
 msgstr "Save and view"
 
 #: tours.py:64
-msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die Seite so, wie Nutzer sie sehen."
-msgstr "Changes only take effect after “Save”. “Preview” opens the page as users see it."
+msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ zeigt die Seite mit deinen noch nicht gespeicherten Änderungen, ohne zu speichern."
+msgstr "Changes only take effect after “Save”. “Preview” shows the page with your unsaved changes, without saving them."
 
 #: tours.py:68
 msgid "Ein Skript ist eigene Logik in Python oder JavaScript. Python läuft auf dem Server und darf alle Tabellen dieser App lesen und schreiben. JavaScript läuft im Browser mit den Rechten der Person, die die Seite öffnet."
@@ -6760,6 +6760,160 @@ msgstr "Page not found"
 #: builder/templates/404.html
 msgid "Vielleicht ist der Link veraltet oder die Adresse vertippt."
 msgstr "The link may be out of date or the address mistyped."
+
+#: builder/bausteine/blocks.py
+msgid "📷 Foto"
+msgstr "📷 Photo"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Code per Handscanner oder Kamera erfassen und den Eintrag öffnen oder anlegen"
+msgstr "Capture a code with a hand scanner or camera and open or create the entry"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Code scannen oder eintippen"
+msgstr "Scan or type a code"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Eintrag öffnen"
+msgstr "Open entry"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Feld mit dem Code"
+msgstr "Field with the code"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Für „Scannen“ ist keine Tabelle ausgewählt."
+msgstr "No table is selected for “Scan”."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=Früh"
+msgstr "key=value, several separated by semicolons, e.g. datum=heute; schicht=Früh"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Nach dem Scannen"
+msgstr "After scanning"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Neuen Eintrag anlegen, Code vorbelegt"
+msgstr "Create a new entry with the code filled in"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Scannen"
+msgstr "Scan"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Text, Zahl, Auswahl oder Verweis. Bei einem Verweis wird der Code mit dem Namen (erstes Feld) der verknüpften Tabelle verglichen, z. B. die Fahrzeugnummer."
+msgstr "Text, number, choice or reference. For a reference the code is compared with the name (first field) of the linked table, e.g. the vehicle number."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Unbekannten Code neu anlegen (nur „Eintrag öffnen“)"
+msgstr "Create unknown codes (only “Open entry”)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Weitere Vorbelegung beim Anlegen (optional)"
+msgstr "Further defaults when creating (optional)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Zielseite mit ?id= (leer: Formular des Eintrags)"
+msgstr "Target page with ?id= (empty: the entry's form)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "„Scannen“ braucht ein Feld für den Code (Text, Zahl, Auswahl oder Verweis)."
+msgstr "“Scan” needs a field for the code (text, number, choice or reference)."
+
+#: builder/kern/forms.py
+msgid "Am Handy öffnet sich die Kamera. Bilder bis 5 MB, große Fotos werden verkleinert."
+msgstr "On a phone the camera opens. Images up to 5 MB; large photos are shrunk."
+
+#: builder/kern/forms.py
+msgid "Bisheriges Foto"
+msgstr "Current photo"
+
+#: builder/kern/forms.py
+msgid "Das Foto ist zu groß (höchstens 5 MB)."
+msgstr "The photo is too large (5 MB at most)."
+
+#: builder/kern/forms.py
+msgid "Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP bis 5 MB)."
+msgstr "This is not a photo (allowed: JPEG, PNG, GIF, WebP up to 5 MB)."
+
+#: builder/kern/forms.py
+msgid "Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP)."
+msgstr "This is not a photo (allowed: JPEG, PNG, GIF, WebP)."
+
+#: builder/kern/forms.py
+msgid "Ein Foto lässt sich hochladen oder als data:image/…;base64 übergeben."
+msgstr "Upload a photo or send it as data:image/…;base64."
+
+#: builder/kern/forms.py
+msgid "Foto entfernen"
+msgstr "Remove photo"
+
+#: builder/laufzeit/views.py
+msgid "Gefunden (#%(pk)s), aber du darfst den Eintrag nicht ändern."
+msgstr "Found (#%(pk)s), but you may not edit this entry."
+
+#: builder/laufzeit/views.py
+msgid "Kein Code gescannt."
+msgstr "No code scanned."
+
+#: builder/laufzeit/views.py
+msgid "Mehrere Einträge mit „%(code)s“. Die Liste ist danach gefiltert."
+msgstr "Several entries with “%(code)s”. The list is filtered by it."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ ist neu. Bitte die übrigen Angaben ergänzen."
+msgstr "“%(code)s” is new. Please fill in the other details."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ passt nicht zum Feld „%(field)s“."
+msgstr "“%(code)s” does not fit the field “%(field)s”."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ wurde nicht gefunden."
+msgstr "“%(code)s” was not found."
+
+#: builder/models.py builder/templates/designer/page.html
+msgid "Darstellung"
+msgstr "Display"
+
+#: builder/models.py
+msgid "Foto"
+msgstr "Photo"
+
+#: builder/models.py
+msgid "Shopfloor (groß, für Touch)"
+msgstr "Shop floor (large, for touch)"
+
+#: builder/templates/designer/page.html
+msgid "Shopfloor: große Schrift und große Schaltflächen für Linien-PCs, Terminals und Handys, auch mit Handschuhen."
+msgstr "Shop floor: large text and large buttons for line PCs, terminals and phones, also with gloves."
+
+#: builder/bausteine/scan/baustein.html
+msgid "Handscanner: einfach scannen, Enter schickt ab. Gesucht wird im Feld „%(field)s“."
+msgstr "Hand scanner: just scan, Enter submits. Looks up the field “%(field)s”."
+
+#: builder/bausteine/scan/baustein.html
+msgid "Kamera"
+msgstr "Camera"
+
+msgid "Zeigt die Seite mit deinen noch nicht gespeicherten Änderungen in einem neuen Tab. Gespeichert wird dabei nichts."
+msgstr "Shows the page with your unsaved changes in a new tab. Nothing is saved."
+
+msgid "Der Entwurf ließ sich nicht lesen."
+msgstr "The draft could not be read."
+
+msgid "Vorschau aus dem Designer"
+msgstr "Preview from the designer"
+
+msgid "So sieht die Seite mit deinen Änderungen aus. Sie sind noch nicht gespeichert; Nutzer sehen weiterhin den gespeicherten Stand."
+msgstr "This is how the page looks with your changes. They are not saved yet; users still see the saved version."
+
+msgid "So sieht die Seite im gespeicherten Stand aus."
+msgstr "This is how the page looks in its saved version."
+
+msgid "Die Vorschau ist nur zum Ansehen: Formulare, Buttons und Seitenskripte sind abgeschaltet, es werden keine Daten geändert."
+msgstr "The preview is view-only: forms, buttons and page scripts are switched off, and no data is changed."
 
 #: builder/templates/designer/galerie.html
 msgid "Bausteine filtern"

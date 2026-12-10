@@ -14,6 +14,7 @@
   var titleEl = document.getElementById("page-title");
   var navEl = document.getElementById("page-nav");
   var publicEl = document.getElementById("page-public");
+  var displayEl = document.getElementById("page-display");
   var publicNote = document.getElementById("public-note");
   var conflictNote = document.getElementById("conflict-note");
   var conflictText = conflictNote ? conflictNote.querySelector("[data-conflict-text]") : null;
@@ -824,6 +825,7 @@
       title: titleEl.value,
       show_in_nav: navEl.checked,
       public: publicEl ? publicEl.checked : false,
+      display: displayEl ? displayEl.value : "standard",
       groups: pageGroups().map(function (el) { return el.value; }),
       layout: layout,
       version: pageVersion,
@@ -878,6 +880,15 @@
   }
 
   document.getElementById("save").addEventListener("click", save);
+
+  // „Vorschau“: ganze Seite mit dem Stand der Arbeitsfläche in einem neuen Tab, ohne zu speichern.
+  var draftForm = document.getElementById("draft-preview");
+  if (draftForm) {
+    draftForm.addEventListener("submit", function () {
+      draftForm.elements.layout.value = JSON.stringify(layout);
+      draftForm.elements.title.value = titleEl.value;
+    });
+  }
   if (conflictReload) {
     conflictReload.addEventListener("click", function () {
       dirty = false;
@@ -921,6 +932,12 @@
       dirty = true;
       statusEl.textContent = gettext("Nicht gespeichert");
       if (publicNote) publicNote.hidden = !publicEl.checked;
+    });
+  }
+  if (displayEl) {
+    displayEl.addEventListener("change", function () {
+      dirty = true;
+      statusEl.textContent = gettext("Nicht gespeichert");
     });
   }
   window.addEventListener("beforeunload", function (e) {

@@ -34,6 +34,7 @@ urlpatterns = [
     path("a/<slug:app>/", views.page, name="page"),
     path("a/<slug:app>/p/<slug:page>/", views.page, name="page"),
     path("a/<slug:app>/t/<slug:entity>/neu/", views.record_create, name="record_create"),
+    path("a/<slug:app>/t/<slug:entity>/scan/", views.scan, name="scan"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/", views.record_edit, name="record_edit"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/loeschen/", views.record_delete, name="record_delete"),
     path("a/<slug:app>/aktion/<str:name>/", views.run_action, name="run_action"),
@@ -102,6 +103,7 @@ urlpatterns = [
     path("designer/<slug:app>/abfrage/<int:pk>/loeschen/", designer.query_delete, name="designer_query_delete"),
     path("designer/<slug:app>/seite/<int:pk>/", designer.page_designer, name="designer_page"),
     path("designer/<slug:app>/seite/<int:pk>/vorschau/", designer.page_preview, name="designer_page_preview"),
+    path("designer/<slug:app>/seite/<int:pk>/entwurf/", designer.page_draft_preview, name="designer_page_draft"),
     path("designer/<slug:app>/abfrage/<slug:slug>/spalten/", designer.query_columns, name="designer_query_columns"),
     path("designer/<slug:app>/seite/<int:pk>/loeschen/", designer.page_delete, name="designer_page_delete"),
 ]

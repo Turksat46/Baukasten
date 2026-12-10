@@ -249,6 +249,16 @@
   "title_field",
   "where"
  ],
+ "scan": [
+  "create_unknown",
+  "entity",
+  "field",
+  "mode",
+  "placeholder",
+  "prefill",
+  "target_page",
+  "title"
+ ],
  "scatter": [
   "color_field",
   "entity",

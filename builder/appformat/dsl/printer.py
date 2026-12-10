@@ -93,6 +93,8 @@ def _page(p, position, out, ids):
         out += format_attribute("navigation", False, 2)
     if p.get("public"):
         out += format_attribute("öffentlich", True, 2)
+    if p.get("display") and p.get("display") != "standard":
+        out += format_attribute("darstellung", p["display"], 2)
     if p.get("groups"):
         out += format_attribute("gruppen", list(p["groups"]), 2)
     if p.get("order") not in (None, position):
