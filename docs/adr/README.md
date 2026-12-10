@@ -19,3 +19,4 @@ nächste Nummer anlegen; überholte nicht löschen, sondern mit „Status: erset
 | 0011 | [Lockdatei mit Prüfsummen für das Image, Versionsgrenzen in .in-Dateien](0011-lockdatei-fuer-das-image.md) | angenommen |
 | 0012 | [Alle Rechte-Entscheidungen in einer Policy](0012-rechte-in-einer-policy.md) | angenommen |
 | 0013 | [Plugins über Entry Points und ein versioniertes SDK](0013-plugins-ueber-entry-points.md) | angenommen |
+| 0014 | [Textform für Apps als zweite Schreibweise des Versionsformats](0014-textform-fuer-apps.md) | angenommen |

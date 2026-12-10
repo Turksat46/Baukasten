@@ -23,7 +23,18 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
+### Neu
+- **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
+  eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
+  Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
+  Das Zeitlimit (`QUERY_TIMEOUT`) gilt auch auf dem Datenbank-Server: Eine abgebrochene Abfrage
+  läuft dort nicht weiter.
+
 ### Für Nutzer
+- **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
+  Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
+  Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
+  nennen Zeile und Spalte.
 - **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
   (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
   Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
@@ -36,8 +47,21 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
   ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
   zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
+- **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
+  Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
+  System wechselt es wie bisher sofort.
 
 ### Neu
+- Hell/Dunkel-Übergang (`theme.js`, `theme.css`): beim aktiven Umschalten eine View Transition mit
+  Kreis vom Knopf aus, ohne View Transitions eine kurze Farbüberblendung (`.theme-blende`). Beim
+  Laden, bei Wechseln aus anderen Tabs und bei `prefers-reduced-motion: reduce` keine Animation.
+- Textform für Apps (`builder/dsl/`, ADR 0014): `dsl.parse()` / `dsl.dump()` zwischen Text und
+  Versionsstand `baukasten-app/2`, Roundtrip-Test über alle Werks-Apps. Designer: Download
+  `?als=text`, Import und „Version einspielen“ nehmen `.baukasten` an. MCP-Designer: `text` statt
+  `definition` bei `validate_app`, `create_app`, `update_app`; `get_app` mit `as_text`; `guide`
+  enthält `text_syntax`. Neuer Befehl `manage.py textform export|pruefen|umwandeln|einspielen`.
+- `versions.diff()` vergleicht Seitenlayouts ohne Baustein-IDs (Einspielen aus Text oder Datei
+  zeigt keine Scheinänderungen mehr).
 - **Diagramm-Assistent im Designer:** Schreibt `props.spec` (Vega-Lite-Teilmenge) aus Feldern statt
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt

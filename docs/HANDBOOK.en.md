@@ -756,6 +756,40 @@ shows 50 entries. Every row links to editing and to its history in the audit
 log, and the CSV export is at the top. Only people who may edit the app see this
 view; it is not a page of the app and appears neither in the menu nor in exports.
 
+### Apps as text (.baukasten)
+
+Besides the JSON file, every version is also available as **text**: "als Text"
+next to "Download" delivers a `.baukasten` file. It holds the same content but
+is written for people: one line per field, one per block setting, scripts as
+plain indented code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **What for:** keep apps in Git and read changes in reviews, make small
+  changes by hand (add a choice, rename a label), let an AI change apps.
+- **Loading:** a `.baukasten` file can be chosen wherever a JSON file can:
+  "Create app from file" and "Heruntergeladene Version einspielen". Errors name
+  the line and column.
+- **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
+  auswahl, email, link, verweis (the keywords are German, like the rest of the
+  Designer). Lines starting with `#` are comments.
+- **Block ids** are not in the text; Baukasten assigns new ones when loading.
+  The version diff does not count that as a change.
+
 ### Audit log
 
 Every app has an **audit log**: who changed what, when, and through which channel. It is
@@ -1963,7 +1997,7 @@ Special characters in passwords or tokens must be URL-encoded (`/` as `%2F`,
 | PostgreSQL | `psycopg`, included | the session is opened read-only |
 | Databricks | `databricks-sql-connector`, included | server host name and HTTP path from the SQL warehouse's connection details; token of a service principal with read permissions; additional timeout limit with `&timeout=seconds` |
 | SQL Server | `pyodbc` plus ODBC driver 18, **not included** | install in the Dockerfile; connection with `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **not included** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, included | `mysql://…` or `mariadb://…`; the session is opened read-only |
 
 **Important:** Baukasten only accepts queries that start with `SELECT` or `WITH`
 and rejects modifying statements. This check is a safeguard, not a replacement

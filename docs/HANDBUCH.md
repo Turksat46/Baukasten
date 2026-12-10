@@ -775,6 +775,40 @@ Bearbeiten und zum Verlauf im Änderungsprotokoll, oben gibt es den CSV-Export.
 Die Ansicht sehen nur Personen, die die App bearbeiten dürfen; sie ist keine Seite
 der App und taucht weder im Menü noch im Export auf.
 
+### Apps als Text (.baukasten)
+
+Neben der JSON-Datei gibt es jede Version auch als **Text**: „als Text“ neben
+„Herunterladen“ liefert eine Datei `.baukasten`. Sie enthält dasselbe, ist aber
+für Menschen geschrieben: eine Zeile je Feld, eine je Einstellung eines
+Bausteins, Skripte als normaler, eingerückter Code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **Wofür:** Apps in Git ablegen und Änderungen im Review lesen, kleine
+  Änderungen von Hand machen (Auswahlwert ergänzen, Bezeichnung ändern), Apps
+  per KI ändern lassen.
+- **Einspielen:** Eine `.baukasten`-Datei lässt sich überall dort wählen, wo
+  auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
+  Version einspielen“. Fehler nennen Zeile und Spalte.
+- **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
+  email, link, verweis. Zeilen mit `#` am Anfang sind Kommentare.
+- **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
+  Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
+
 ### Änderungsprotokoll
 
 Jede App hat ein **Änderungsprotokoll**: wer hat wann was geändert, und auf welchem Weg.
@@ -2004,7 +2038,7 @@ Sonderzeichen in Passwort oder Token müssen URL-kodiert werden (`/` als `%2F`,
 | PostgreSQL | `psycopg`, enthalten | Sitzung wird nur lesend geöffnet |
 | Databricks | `databricks-sql-connector`, enthalten | Server-Hostname und HTTP-Pfad aus den Verbindungsdetails des SQL-Warehouse; Token eines Service Principal mit Leserechten; zusätzliche Grenze für das Zeitlimit mit `&timeout=Sekunden` |
 | SQL Server | `pyodbc` plus ODBC-Treiber 18, **nicht enthalten** | im Dockerfile nachinstallieren; Verbindung mit `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **nicht enthalten** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, enthalten | `mysql://…` oder `mariadb://…`; Sitzung wird nur lesend geöffnet |
 
 **Wichtig:** Der Baukasten lässt nur Abfragen zu, die mit `SELECT` oder `WITH`
 beginnen, und weist verändernde Befehle zurück. Diese Prüfung ist eine
