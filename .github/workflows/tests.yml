@@ -50,6 +50,8 @@ jobs:
         run: python tools/changelog_pruefen.py "origin/${{ github.base_ref }}"
       - name: Dev Container verweist nur auf vorhandene Dateien
         run: python tools/devcontainer_pruefen.py
+      - name: Modulkarte vollständig, Importe nur nach unten (docs/MODULKARTE.md)
+        run: python tools/architektur_pruefen.py
 
   tests:
     # Der Name ohne deps muss so bleiben: Die Regeln für main verlangen genau diese Check-Namen.

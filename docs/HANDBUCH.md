@@ -765,6 +765,16 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
 Versionen entstehen nicht automatisch bei jeder Änderung. Speichere eine, bevor
 du größere Umbauten beginnst.
 
+### Daten ansehen
+
+Unter **Daten ansehen** (App-Übersicht im Designer, je Tabelle, oder auf der Seite
+einer Tabelle) siehst du alle gespeicherten Einträge jeder Tabelle, ungefiltert:
+Filter und Bedingungen von Seiten gelten hier nicht. Suche nach Text oder nach der
+Nummer eines Eintrags (`#12`); je Seite stehen 50 Einträge. Jede Zeile führt zum
+Bearbeiten und zum Verlauf im Änderungsprotokoll, oben gibt es den CSV-Export.
+Die Ansicht sehen nur Personen, die die App bearbeiten dürfen; sie ist keine Seite
+der App und taucht weder im Menü noch im Export auf.
+
 ### Apps als Text (.baukasten)
 
 Neben der JSON-Datei gibt es jede Version auch als **Text**: „als Text“ neben
@@ -1279,7 +1289,7 @@ starten (in Kubernetes: neues Image ausrollen).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Dekorator | Wirkung | Signatur der Funktion |
@@ -1307,7 +1317,7 @@ def inventur(request, app):
 ```
 
 **Web-Requests** an andere Systeme laufen über `http_json(url)` oder
-`http_request(method, url, …)` aus `builder.services`. Aufrufe gehen nur an
+`http_request(method, url, …)` aus `builder.anbindung.services`. Aufrufe gehen nur an
 Hosts, die in der Einstellung `HTTP_ALLOWED_HOSTS` stehen; alles andere wird
 abgelehnt. Das gilt auch für den Baustein „Web-Request“.
 
@@ -1706,7 +1716,7 @@ Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder B
 Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
 `builder/bausteine/details/` (Aufklappbereich).
 
-Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/blocks.py`, ein Zweig in
+Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/bausteine/blocks.py`, ein Zweig in
 `builder/templates/builder/block.html`, ein Symbol in `ICONS` in `static/builder/designer.js`.
 Sie ziehen nach und nach in eigene Ordner um; Schlüssel und Einstellungen bleiben dabei gleich.
 
@@ -1817,6 +1827,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |

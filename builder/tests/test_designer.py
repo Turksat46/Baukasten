@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
 from .. import hooks
-from ..blocks import clean_layout, make_block
+from ..bausteine.blocks import clean_layout, make_block
 from ..models import App, Entity, Field, Record
 from .base import BUILDER_DIR, Base, TestCase
 
@@ -375,14 +375,15 @@ class CollaborationTests(Base):
 
 
 class TutorialTests(Base):
-    """Einführung „Deine erste App“ (builder/tutorial.py): einmal komplett durchspielen."""
+    """Einführung „Deine erste App“ (builder/entwurf/tutorial.py): einmal komplett durchspielen."""
 
     def coach(self):
         return self.client.get(reverse("designer_home")).context["coach"]
 
     def test_walkthrough_from_start_to_finish(self):
         from ..models import Script
-        from .. import tutorial, versions
+        from ..entwurf import tutorial
+        from ..appformat import versions
         self.client.force_login(self.designer)
         self.assertIsNone(self.coach())
         self.assertContains(self.client.get(reverse("designer_home")), "Einführung starten")
@@ -478,7 +479,7 @@ class FormatUpgradeTests(Base):
     }
 
     def test_old_format_is_upgraded_with_notes(self):
-        from .. import versions
+        from ..appformat import versions
         data, notes = versions.upgrade(self.OLD_FILE)
         self.assertEqual(data["format"], versions.FORMAT)
         self.assertEqual(data["app"]["kind"], "app")
@@ -497,7 +498,7 @@ class FormatUpgradeTests(Base):
         self.assertIn("baukasten_version", snapshot)
 
     def test_newer_or_foreign_files_are_rejected_clearly(self):
-        from .. import versions
+        from ..appformat import versions
         with self.assertRaisesMessage(versions.InvalidSnapshot, "neueren Version des Baukastens"):
             versions.upgrade({**self.OLD_FILE, "format": "baukasten-app/99"})
         with self.assertRaisesMessage(versions.InvalidSnapshot, "keine exportierte App"):
@@ -567,7 +568,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertEqual(cb_json.setting_specs(), [{"key": "limit", "label": "Limit", "default": "10", "type": "number"}])
 
     def test_sanitize_report_and_live_preview(self):
-        from ..sanitize import sanitize_html_report
+        from ..kern.sanitize import sanitize_html_report
 
         clean, warnings = sanitize_html_report('<div onclick="x()">Hi</div><script>alert(1)</script>')
         self.assertEqual(clean, "<div>Hi</div>")
@@ -593,7 +594,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertTrue(data["warnings"])
 
     def test_hook_block_with_fields_and_props(self):
-        from ..blocks import all_types
+        from ..bausteine.blocks import all_types
 
         @hooks.block("test_props_block", label="Props-Test", fields=[{"key": "titel", "label": "Titel", "type": "text"}])
         def _test_block(request, app, props):
@@ -696,7 +697,7 @@ class BackwardCompatibilityTests(Base):
         self.assertNotContains(live, "block-unknown")
 
     def test_app_file_keeps_unknown_blocks_with_limits(self):
-        from ..versions import import_app, snapshot
+        from ..appformat.versions import import_app, snapshot
 
         page = self.stored_page()
         data = snapshot(self.app)
@@ -712,7 +713,7 @@ class BackwardCompatibilityTests(Base):
     def test_shipped_blocks_and_props_stay_registered(self):
         """Gespeicherte Seiten verweisen auf diese Namen. Neu: python manage.py bausteinvertrag.
         Entfernen oder Umbenennen nur mit Datenmigration für die Seiten und bewusst in der Datei."""
-        from ..blocks import CONTRACT_FILE, block_contract
+        from ..bausteine.blocks import CONTRACT_FILE, block_contract
 
         shipped = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
         current = block_contract()
@@ -791,3 +792,72 @@ class TourSeenTests(TestCase):
         self.assertIn("X-CSRFToken", source)
         # Ein im Browser gemerkter Wert wird an den Server gemeldet.
         self.assertIn("if (seenInBrowser()) {", source)
+
+
+class DataViewTests(Base):
+    """Daten-Ansicht im Designer: nur für Personen, die die App bearbeiten dürfen."""
+
+    share = CollaborationTests.share  # App „Urlaub“ der Eigentümerin, Kollegin noch nicht eingeladen
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth.models import Permission
+        self.kollegin = User.objects.create_user("kollegin", password="x")
+        self.kollegin.user_permissions.add(Permission.objects.get(codename="design_apps"))
+        self.client.force_login(self.designer)
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.urlaub = App.objects.get(slug="urlaub")
+        self.orte = Entity.objects.create(app=self.urlaub, name="Orte", slug="orte")
+        Field.objects.create(entity=self.orte, label="Ort", key="ort")
+        self.antraege = Entity.objects.create(app=self.urlaub, name="Anträge", slug="antraege")
+        Field.objects.create(entity=self.antraege, label="Grund", key="grund")
+        Field.objects.create(entity=self.antraege, label="Ziel", key="ziel", type=Field.REFERENCE, reference=self.orte)
+        self.ort = Record.objects.create(entity=self.orte, data={"ort": "Lissabon"})
+        self.antrag = Record.objects.create(entity=self.antraege, data={"grund": "Sommerurlaub", "ziel": self.ort.pk})
+        self.url = reverse("designer_data", args=["urlaub"])
+
+    def test_only_app_editors_see_the_data(self):
+        self.client.force_login(self.designer)  # Eigentümerin
+        response = self.client.get(self.url + "?tabelle=antraege")
+        self.assertContains(response, "Sommerurlaub")
+        self.assertContains(response, "Lissabon")  # Verweis zeigt den Namen, nicht die Nummer
+        self.assertContains(response, reverse("record_edit", args=["urlaub", "antraege", self.antrag.pk]))
+        # Designerin ohne Einladung, normale Nutzerin, Gast: kein Zugriff
+        self.client.force_login(self.kollegin)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        # Eingeladene Mitbearbeiterin sieht die Daten.
+        self.share("add_user", username="Kollegin")
+        self.client.force_login(self.kollegin)
+        self.assertContains(self.client.get(self.url + "?tabelle=antraege"), "Sommerurlaub")
+
+    def test_tables_search_and_links(self):
+        self.client.force_login(self.designer)
+        Record.objects.create(entity=self.antraege, data={"grund": "Hochzeit"})
+        overview = self.client.get(reverse("designer_app", args=["urlaub"]))
+        self.assertContains(overview, self.url + "?tabelle=antraege")
+        first = self.client.get(self.url)  # ohne Auswahl: erste Tabelle nach Name
+        self.assertContains(first, "Anträge (2)")
+        found = self.client.get(self.url, {"tabelle": "antraege", "q": "hochzeit"})
+        self.assertContains(found, "Hochzeit")
+        self.assertNotContains(found, "Sommerurlaub")
+        by_id = self.client.get(self.url, {"tabelle": "antraege", "q": f"#{self.antrag.pk}"})
+        self.assertContains(by_id, "Sommerurlaub")
+        self.assertContains(self.client.get(self.url, {"tabelle": "orte"}), "Lissabon")
+
+    def test_query_count_does_not_grow_with_records(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_login(self.designer)
+        self.client.get(self.url + "?tabelle=antraege")
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(self.url + "?tabelle=antraege")
+        Record.objects.bulk_create([Record(entity=self.antraege, data={"grund": f"Antrag {i}", "ziel": self.ort.pk})
+                                    for i in range(48)])
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(self.url + "?tabelle=antraege")
+        self.assertEqual(len(few.captured_queries), len(many.captured_queries))

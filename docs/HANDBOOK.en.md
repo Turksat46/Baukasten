@@ -747,6 +747,15 @@ and translations. The entered data is not part of it.
 Versions are not created automatically with every change. Save one before you
 start larger redesigns.
 
+### View data
+
+**View data** (app overview in the designer, per table, or on a table's page)
+shows all stored entries of every table, unfiltered: page filters and conditions
+do not apply here. Search by text or by an entry's number (`#12`); each page
+shows 50 entries. Every row links to editing and to its history in the audit
+log, and the CSV export is at the top. Only people who may edit the app see this
+view; it is not a page of the app and appears neither in the menu nor in exports.
+
 ### Apps as text (.baukasten)
 
 Besides the JSON file, every version is also available as **text**: "als Text"
@@ -1249,7 +1258,7 @@ Kubernetes: roll out a new image).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Decorator | Effect | Function signature |
@@ -1276,7 +1285,7 @@ def stocktaking(request, app):
 ```
 
 **Web requests** to other systems go through `http_json(url)` or
-`http_request(method, url, …)` from `builder.services`. Calls only go to hosts
+`http_request(method, url, …)` from `builder.anbindung.services`. Calls only go to hosts
 listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
 also applies to the block "Web request".
 
@@ -1671,7 +1680,7 @@ tests, handbook). You can then look at it under **Designer → Custom blocks →
 anything being saved. An example of the structure is `builder/bausteine/details/`
 (expandable section).
 
-Older blocks are still spread out: `register(...)` in `builder/blocks.py`, a branch in
+Older blocks are still spread out: `register(...)` in `builder/bausteine/blocks.py`, a branch in
 `builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
 They move into folders of their own step by step; keys and settings stay the same.
 
@@ -1780,6 +1789,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |

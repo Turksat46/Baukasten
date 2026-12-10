@@ -13,7 +13,7 @@ from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.base import SessionBase
 from django.test import RequestFactory
 
-from .blocks import make_block, render_block
+from .bausteine.blocks import make_block, render_block
 
 
 def request_for(user=None, path="/", params=None):

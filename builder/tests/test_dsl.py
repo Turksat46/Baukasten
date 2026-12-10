@@ -1,4 +1,4 @@
-"""Textform für Apps (builder/dsl): Roundtrip, Fehlermeldungen, Anbindung an Designer, MCP und manage.py."""
+"""Textform für Apps (builder/appformat/dsl): Roundtrip, Fehlermeldungen, Anbindung an Designer, MCP und manage.py."""
 import copy
 import io
 import json
@@ -11,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.urls import reverse
 
-from .. import ai_designer, dsl, versions
+from ..appformat import ai_designer, dsl, versions
 from ..models import App, DesignerToken
 from .base import TestCase
 

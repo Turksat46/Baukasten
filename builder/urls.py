@@ -1,7 +1,9 @@
 from django.urls import path
 from django.views.i18n import JavaScriptCatalog
 
-from . import about, api, designer, help, mcp, mcp_designer, profile, pwa, views
+from .laufzeit import about, help, profile, pwa, views
+from .schnittstellen import api, mcp, mcp_designer
+from .entwurf import designer
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
@@ -69,6 +71,7 @@ urlpatterns = [
     path("designer/<slug:app>/loeschen/", designer.app_delete, name="designer_app_delete"),
     path("designer/<slug:app>/uebersetzungen/", designer.translations, name="designer_translations"),
     path("designer/<slug:app>/protokoll/", designer.audit_log, name="designer_audit"),
+    path("designer/<slug:app>/daten/", designer.entity_data, name="designer_data"),
     path("designer/<slug:app>/uebersetzungen/export.csv", designer.translations_export, name="designer_translations_export"),
     path("designer/<slug:app>/version/<int:pk>/wiederherstellen/", designer.version_restore, name="designer_version_restore"),
     path("designer/<slug:app>/version/aus-datei/", designer.version_upload, name="designer_version_upload"),

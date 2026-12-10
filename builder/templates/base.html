@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Baukasten{% endblock %}</title>
   <link rel="icon" href="{% static 'builder/logo.svg' %}" type="image/svg+xml">
-  <!-- Als App installieren (builder/pwa.py) -->
+  <!-- Als App installieren (builder/laufzeit/pwa.py) -->
   <link rel="manifest" href="{% url 'pwa_manifest' %}">
   <meta name="theme-color" content="#006c7a">
   <link rel="apple-touch-icon" href="{% static 'builder/app/apple-touch-icon.png' %}">
@@ -61,6 +61,7 @@
   {% if user.is_authenticated and request.resolver_match.url_name|slice:":9" != "designer_" %}
     <footer class="site-footer">
       <a href="{% url 'about' %}" data-news="{{ latest_release }}">{% blocktranslate with version=baukasten_version %}Baukasten {{ version }}{% endblocktranslate %} · {% translate "Was ist neu?" %}<span class="news-dot" aria-hidden="true"></span></a>
+      {% if problem_melden_url %}<a class="problem-melden" href="{{ problem_melden_url }}" target="_blank" rel="noopener">{% translate "Problem melden" %}</a>{% endif %}
       <button type="button" class="link install-app" data-install hidden>{% translate "Als App installieren" %}</button>
     </footer>
     <dialog id="install-help" class="install-help">

@@ -10,7 +10,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from .. import hooks
-from ..blocks import REGISTRY, clean_layout, make_block
+from ..bausteine.blocks import REGISTRY, clean_layout, make_block
 from ..management.commands.demo import months_ago
 from ..models import App, Entity, Field, Page, Record
 from .base import BUILDER_DIR, Base, TestCase
@@ -150,7 +150,7 @@ class BlockTests(Base):
                                      url="/static/builder/logo.svg", target=10))
         page = Page.objects.create(app=self.app, title="Alle", layout=clean_layout(layout))
         self.client.force_login(self.user)
-        with self.assertNoLogs("builder.blocks", level="ERROR"):
+        with self.assertNoLogs("builder.bausteine.blocks", level="ERROR"):
             response = self.client.get(reverse("page", args=["inventar", page.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "konnte nicht geladen werden")
@@ -194,7 +194,7 @@ class BlockTests(Base):
 
 class SanitizerTests(TestCase):
     def test_dangerous_markup_is_removed(self):
-        from ..sanitize import fill_placeholders, sanitize_html
+        from ..kern.sanitize import fill_placeholders, sanitize_html
         dirty = ('<div class="card" onclick="x()"><script>alert(1)</script><h3>Titel</h3>'
                  '<a href="javascript:alert(1)">a</a><a href="https://example.com">b</a>'
                  '<img src="//evil.example/x.png" onerror="x()"><iframe src="https://x"></iframe>'
@@ -213,7 +213,7 @@ class SanitizerTests(TestCase):
 
 class BrandTests(TestCase):
     def test_logo_slot(self):
-        from .. import context
+        from ..laufzeit import context
         with mock.patch.object(context, "brand_logo", return_value=""):  # unabhängig von einer echten Logodatei
             self.assertNotContains(self.client.get(reverse("login")), "brand-logo")
         with mock.patch.object(context, "brand_logo", return_value="builder/logo.svg"):
@@ -269,7 +269,7 @@ class LineChartTests(Base):
     """Baustein „Liniendiagramm“."""
 
     def render(self, **props):
-        from ..blocks import prep_line
+        from ..bausteine.blocks import prep_line
         from django.test import RequestFactory
         return prep_line(RequestFactory().get("/"), self.app, make_block("line", entity=self.entity.slug, **props))
 
@@ -383,7 +383,7 @@ class PublicPageTests(Base):
         self.assertEqual(codes, [200, 200, 429])
 
     def test_designer_toggle_and_versions(self):
-        from .. import versions
+        from ..appformat import versions
         self.client.force_login(self.designer)
         url = reverse("designer_page", args=["inventar", self.form_page.pk])
         self.assertContains(self.client.get(url), 'id="page-public" type="checkbox" checked')
@@ -424,7 +424,7 @@ class PublicPageTests(Base):
 
 
 class PwaTests(TestCase):
-    """Als App installieren: Manifest, Service Worker, Offline-Seite (builder/pwa.py)."""
+    """Als App installieren: Manifest, Service Worker, Offline-Seite (builder/laufzeit/pwa.py)."""
 
     def test_manifest_without_login(self):
         response = self.client.get("/manifest.webmanifest")
@@ -468,7 +468,7 @@ class PwaTests(TestCase):
 
 
 class PlanningTests(TestCase):
-    """Planungs-Bausteine: Einsatzplanung, Wochenübersicht, Kanban (builder/planning.py)."""
+    """Planungs-Bausteine: Einsatzplanung, Wochenübersicht, Kanban (builder/bausteine/planning.py)."""
 
     def setUp(self):
         from django.utils import timezone
@@ -606,7 +606,7 @@ class PlanningTests(TestCase):
         self.assertEqual(card.data["status"], "Genehmigt")
 
     def test_ai_designer_checks_fields_of_linked_tables(self):
-        from ..ai_designer import Invalid, normalize
+        from ..appformat.ai_designer import Invalid, normalize
         from ..management.commands.beispiel_einsatzplanung import DEFINITION
 
         normalize(DEFINITION)  # gültig
@@ -622,7 +622,7 @@ class PlanningTests(TestCase):
     def test_preview_in_designer_is_read_only(self):
         from django.test import RequestFactory
 
-        from ..blocks import render_block
+        from ..bausteine.blocks import render_block
 
         request = RequestFactory().get("/designer/x/seite/1/vorschau/")
         request.user = self.user
@@ -645,7 +645,7 @@ class PlanningTests(TestCase):
 
 class WidgetTests(TestCase):
     """Allgemeine Bausteine: Filterleiste, Kalender, Checkliste, Schieberegler, Aufklappbereich,
-    Eingabefeld-Arten (builder/widgets.py)."""
+    Eingabefeld-Arten (builder/bausteine/widgets.py)."""
 
     def setUp(self):
         from django.utils import timezone
@@ -1053,7 +1053,7 @@ class DataScienceBlocksTests(TestCase):
                 "title": "Live-Histogramm", "query": "live-chargen", "field": "temp", "group_field": "plant", "bins": 4,
             }},
         ])
-        with patch("builder.datasources.run_saved", return_value={"columns": ["temp", "scrap", "plant"], "rows": fake_rows}):
+        with patch("builder.anbindung.datasources.run_saved", return_value={"columns": ["temp", "scrap", "plant"], "rows": fake_rows}):
             res_q = self.client.get(reverse("page", args=[app.slug, q_page.slug]))
             self.assertEqual(res_q.status_code, 200)
             self.assertContains(res_q, "Live-Scatter")
@@ -1158,7 +1158,7 @@ class ReportInboxTests(TestCase):
         self.assertEqual(self.last()["titel"], "Teams-Kanal")
 
     def test_rejections(self):
-        from .. import api
+        from ..schnittstellen import api
 
         self.assertEqual(self.post({"text": "x"}, key="falsch").status_code, 401)
         self.assertEqual(self.post({"text": "x"}, key=self.read_key).status_code, 403)
@@ -1198,7 +1198,7 @@ class ReportInboxTests(TestCase):
         self.assertEqual(self.client.get(reverse("attachment", args=[other.slug, url.rsplit("/", 1)[1]])).status_code, 404)
 
     def test_html_field_in_api_form_list_and_detail(self):
-        from ..blocks import display_value
+        from ..bausteine.blocks import display_value
         from ..scripting.ops import OpsError, save_record
 
         record = save_record(self.entity, {"titel": "Per API", "inhalt": "Nur **Markdown** 🙂"})

@@ -1,4 +1,4 @@
-"""Apps in der Textform (.baukasten, builder/dsl) ausgeben, prüfen und einspielen.
+"""Apps in der Textform (.baukasten, builder/appformat/dsl) ausgeben, prüfen und einspielen.
 
     python manage.py textform export <app> [-o datei.baukasten] [--ids]
     python manage.py textform pruefen <datei>                      (JSON oder Text, nichts wird gespeichert)
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from builder import ai_designer, dsl, versions
+from builder.appformat import ai_designer, dsl, versions
 from builder.models import App
 
 

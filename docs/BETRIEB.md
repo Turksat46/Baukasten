@@ -167,7 +167,7 @@ hat eine eigene `livenessProbe` über eine Lebenszeichen-Datei.
 
 **Direkte Fehler-Alarmierung (Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst
 (`baukasten-worker`) eine Automatisierung, ein zeitgesteuertes Skript oder ein
-Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/alerts.py`).
+Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/anbindung/alerts.py`).
 Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgebungsvariablen:
 
 | Einstellung / Variable | Werte |
@@ -176,6 +176,21 @@ Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgeb
 | `ALERT_TARGET` | Teams-Webhook-URL, E-Mail-Adresse(n) oder API-Endpunkt-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer <Token>`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler (Quelle, Titel, App) höchstens einmal in dieser Zeit; Standard `60`, `0` = jedes Mal |
+
+**Fehler 500 im Web-Teil** gehen über denselben Kanal (Quelle `web`, Titel „Fehler 500 auf
+<Pfad>“, derselbe Pfad höchstens einmal je `ALERT_REPEAT_MINUTES`). Die Fehlerseite zeigt eine
+**Fehlerkennung** (8 Zeichen) mit Uhrzeit; dieselbe Kennung steht im Alarm und im Log
+(`Fehlerkennung <Kennung>: GET /pfad`, direkt vor dem Python-Fehler). Nennt jemand die Kennung,
+findet `kubectl -n baukasten logs deploy/baukasten | grep -A40 <Kennung>` den passenden Fehler.
+
+**Problem melden:** Mit `PROBLEM_MELDEN_URL` erscheint in der Fußzeile und auf der Fehlerseite
+ein Link „Problem melden“. Er füllt Version, Seite und ggf. Fehlerkennung schon aus:
+
+| `PROBLEM_MELDEN_URL` | Ergebnis |
+|---|---|
+| `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` | GitHub-Issue mit der Vorlage aus `.github/ISSUE_TEMPLATE/` (braucht ein GitHub-Konto) |
+| `mailto:it@firma.de` | E-Mail mit Betreff und vorausgefülltem Text |
+| leer (Standard) | kein Link |
 
 **Kennzahlen:** `METRICS_TOKEN` im Secret setzen, dann liefert `/metrics` Werte im Format
 von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
@@ -234,6 +249,7 @@ Jeder Störfall: woran man ihn erkennt, wie man die Ursache findet, was hilft.
 
 - **Ursache finden:** `kubectl -n baukasten logs deploy/baukasten --tail=100` zeigt den
   Python-Fehler mit Datei und Zeile.
+  Mit Fehlerkennung von der Fehlerseite: `… logs deploy/baukasten | grep -A40 <Kennung>`.
 - **Häufig:** Migration fehlt nach einem Update (`relation … does not exist`) →
   Migrations-Job laufen lassen (Abschnitt 3). Ein Baustein oder eine Erweiterung wirft einen
   Fehler → betroffene Seite im Designer prüfen bzw. die Erweiterung in `extensions/`.

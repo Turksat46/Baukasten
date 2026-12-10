@@ -119,46 +119,20 @@ Token einer Connected App.
 ```
 baukasten/
 ├── config/                 Django-Projekt (settings, urls, wsgi)
-├── builder/                die eigentliche Anwendung
+├── builder/                die eigentliche Anwendung, nach Bereichen (jedes Modul: docs/MODULKARTE.md)
 │   ├── models.py           Datenmodell
-│   ├── urls.py             alle Routen
-│   ├── views.py            Laufzeit: Seiten, Formulare, Export, Skript-Aufrufe, Startseiten-Widgets
-│   ├── designer.py         Designer-Oberfläche (Apps, Klonen, Tabellen, Seiten, Skripte …)
-│   ├── blocks.py           Registry und Rendering der Seiten-Bausteine
-│   ├── datascience.py      Data-Science-Bausteine (Scatter, Boxplot, Heatmap, Histogramm/PSI, Spec-Chart)
-│   ├── alerts.py           Fehler-Alarmierung für Hintergrundarbeiten (Teams, E-Mail, API-Call)
-│   ├── forms.py            Formulare, auch dynamisch aus Feld-Definitionen
-│   ├── api.py, openapi.py  REST-API und OpenAPI-Spezifikation
-│   ├── mcp.py              MCP-Protokoll und Server je App
-│   ├── mcp_designer.py     MCP-Server für den Designer (KI baut Apps)
-│   ├── ai_designer.py      Prüfen, Schützen und Anwenden von KI-Definitionen
-│   ├── datasources.py      externe Datenbanken, Cache, Parallelitätsgrenzen
-│   ├── versions.py         Snapshots, Export und Import von Apps
-│   ├── dsl/                Textform (.baukasten) für Versionsstände: Parser und Printer
-│   ├── audit.py            Änderungsprotokoll (Signale, Kontext je Eingang, Aufbewahrung)
-│   ├── platform.py         fachliche Einstellungen: Datenbank vor Umgebung, 30 s Cache
-│   ├── about.py            Seite „Über den Baukasten“, Release Notes
-│   ├── release_notes.py    Release Notes aus CHANGELOG.md: Abgleich nach migrate, Prüfung, GitHub-Release
-│   ├── pwa.py              als App installieren: Manifest, Service Worker (/sw.js), Offline-Seite
-│   ├── app_i18n.py         Übersetzung von App-Inhalten
-│   ├── auth.py, accounts.py  Keycloak-Backend, Standardgruppen
-│   ├── profile.py, help.py Profilseite, Handbuch in der Oberfläche
-│   ├── hooks.py            Erweiterungspunkte für extensions/
-│   ├── services.py         HTTP-Zugriffe mit Freigabeliste
-│   ├── sanitize.py         HTML-Bereinigung eigener Bausteine
-│   ├── tableau.py          Tableau-Einbettung (Connected App, JWT)
-│   ├── middleware.py       /healthz, Zurücksetzen der App-Übersetzungen
-│   ├── context.py          Template-Kontext (u. a. Begleiter der Einführung)
-│   ├── tutorial.py, tours.py  Einführung „Deine erste App“ und Führungen
-│   ├── admin.py            Verwaltung unter /admin/
-│   ├── scripting/
-│   │   ├── python.py       Start und Steuerung der Python-Sandbox
-│   │   ├── child.py        Kindprozess (importiert kein Django)
-│   │   ├── ops.py          Tabellenzugriff für Skripte und API
-│   │   ├── triggers.py     Auslöser normaler Apps
-│   │   ├── automation.py   ein Lauf einer Automatisierung
-│   │   ├── worker.py       Hintergrunddienst („Aufseher“)
-│   │   └── schedule.py     Zeitpläne
+│   ├── hooks.py, sdk/      öffentliche Schnittstelle für extensions/ und Plugins
+│   ├── urls.py, apps.py, admin.py, middleware.py   Django-Verdrahtung
+│   ├── metrics.py, release_notes.py, doku.py       Betrieb
+│   ├── alte_pfade.py       alte Importpfade (vor 12/2026) zeigen auf die neuen Module
+│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, csv_import, pwa, profile …)
+│   ├── entwurf/            Designer (designer, galerie, tutorial, tours)
+│   ├── schnittstellen/     REST-API, OpenAPI, MCP je App, MCP für den Designer
+│   ├── appformat/          Versionen, Export/Import, KI-Definitionen, Textform (versions, ai_designer, dsl/)
+│   ├── bausteine/          Register und alle Bausteine; neue je in einem Ordner (<name>/)
+│   ├── scripting/          Python-Sandbox, Auslöser, Automatisierungen, Hintergrunddienst
+│   ├── anbindung/          Datenquellen, Verbindungen, HTTP, Ereignisse, Alarme, Plugins
+│   ├── kern/               Rechte, Schutz, Protokoll, Einstellungen, Anmeldung, Formulare
 │   ├── management/commands/  demo, beispiel_einwilligung, hintergrund, lokal_einrichten
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
@@ -437,7 +411,7 @@ Sandbox.
 
 ## 6. Berechtigungskonzept
 
-Alle Entscheidungen trifft `builder/policy.py` (`darf(user, aktion, objekt)`, ADR 0012).
+Alle Entscheidungen trifft `builder/kern/policy.py` (`darf(user, aktion, objekt)`, ADR 0012).
 Ansichten, Bausteine und Skript-Brücke prüfen nicht selbst; `tests/test_policy.py` hält eine
 Matrix aus Rollen und Zugriffswegen gegen die Policy und die echten Antworten.
 
@@ -479,7 +453,7 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | API-Schlüssel | `ApiKey` je App | lesen, optional schreiben; nur Tabellen mit `api_enabled` |
 | KI-Zugang | `DesignerToken` je Person | MCP-Designer mit den Rechten dieser Person |
 
-Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/auth.py`).
+Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern/auth.py`).
 
 ---
 
@@ -934,10 +908,10 @@ Im Einzelnen:
 | Modul | Aufgabe |
 |---|---|
 | `builder/sdk/` | öffentliche Schnittstelle für Plugins (`SDK_VERSION`), eingebautes Plugin (`builtin.py`), Konformitätstests (`testing.py`) |
-| `builder/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
-| `builder/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
-| `builder/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
-| `builder/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
+| `builder/anbindung/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
+| `builder/anbindung/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
+| `builder/anbindung/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
+| `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
 | `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
 
 ## 15. Entwicklung und Tests
@@ -978,7 +952,7 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
   mit Standardwert oder `null=True`. Entfernen oder Umbenennen frühestens eine Version später,
   wenn kein alter Pod mehr läuft. Die Migration läuft vor dem Ausrollen (Migrations-Job).
 - **Bausteine und Einstellungen nie entfernen oder umbenennen**, ohne die gespeicherten Seiten
-  per Datenmigration umzustellen. `builder/bausteinvertrag.json` hält alle ausgelieferten
+  per Datenmigration umzustellen. `builder/bausteine/bausteinvertrag.json` hält alle ausgelieferten
   Namen fest. Ein Test schlägt fehl, wenn einer fehlt. Neue trägt
   `python manage.py bausteinvertrag` ein.
 - **Neue Einstellungen brauchen einen Standardwert** (`default`): Alte Seiten und alte Tabs
@@ -1001,9 +975,9 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
 
 ## Anhang: Baustein-Referenz
 
-Erzeugt aus `REGISTRY` in `builder/blocks.py` mit `python manage.py doku aktualisieren`; nicht von
+Erzeugt aus `REGISTRY` in `builder/bausteine/blocks.py` mit `python manage.py doku aktualisieren`; nicht von
 Hand ändern. Die Spalte „Einstellungen“ nennt die Schlüssel in `props`, die gespeicherte Seiten
-verwenden (siehe `builder/bausteinvertrag.json`). „Interaktiv“: Der Baustein nimmt Aktionen über
+verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: Der Baustein nimmt Aktionen über
 `/a/<app>/p/<seite>/b/<baustein>/aktion/` an.
 
 <!-- auto:baustein-referenz -->

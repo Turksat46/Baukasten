@@ -27,9 +27,9 @@ from django.db import connection
 from django.test import override_settings
 from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, Page, Record, TourSeen
-from ..tours import TOURS
+from ..entwurf.tours import TOURS
 from .base import _DEMO_DIR
 
 try:

@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
 
 ### Neu
+- **Fehler erkennen und melden:** Fehler 500 im Web-Teil gehen jetzt auch an den Alarmkanal
+  (`ALERT_CHANNEL`). Eine eigene Fehlerseite zeigt eine Fehlerkennung, die auch im Log und im
+  Alarm steht. Mit `PROBLEM_MELDEN_URL` (GitHub-Issue oder `mailto:`) gibt es in der Fußzeile
+  und auf der Fehlerseite den Link „Problem melden“ mit Version, Seite und Kennung. Dazu
+  Issue-Vorlagen unter `.github/ISSUE_TEMPLATE/` und Log-Zeilen mit Zeitstempel und Stufe.
 - **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
   eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
   Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
@@ -31,6 +36,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   läuft dort nicht weiter.
 
 ### Für Nutzer
+- **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
+  sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
+  unten auf jeder Seite den Link „Problem melden“.
 - **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
   Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
   Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
@@ -44,6 +52,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
+  ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
+  zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
 - **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
   Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
   System wechselt es wie bisher sofort.
@@ -63,8 +74,18 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+- **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
+  mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
+  Versionen oder Menü der App.
 
 ### Geändert
+- **`builder/` nach Bereichen geordnet:** Die 53 Module lagen flach in einem Ordner, jetzt in acht
+  Bereichen (`kern/`, `anbindung/`, `scripting/`, `bausteine/`, `appformat/`, `laufzeit/`,
+  `entwurf/`, `schnittstellen/`). `docs/MODULKARTE.md` sagt je Modul, wofür es da ist und wohin
+  neuer Code gehört; `tools/architektur_pruefen.py` (CI) hält Karte und Schichten aktuell. Kein
+  Verhalten ändert sich: alte Importpfade wie `builder.blocks` oder `builder.services` zeigen auf
+  dasselbe Modul am neuen Ort (`builder/alte_pfade.py`), Plugins und `extensions/` laufen
+  unverändert. `bausteinvertrag.json` liegt jetzt in `builder/bausteine/`.
 - **Spec-Chart sortiert standardmäßig aufsteigend nach X** (Zahlen nach Wert, sonst Text), wie
   Vega-Lite. Bisher galt die Reihenfolge der Daten; wer die behalten will, setzt `"sort": null`.
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.

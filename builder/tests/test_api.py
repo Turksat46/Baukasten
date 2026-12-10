@@ -213,7 +213,7 @@ class ApiDocsTests(Base):
 
 
 class McpTests(Base):
-    """MCP-Server je App (builder/mcp.py): Tools aus den freigeschalteten Tabellen."""
+    """MCP-Server je App (builder/schnittstellen/mcp.py): Tools aus den freigeschalteten Tabellen."""
 
     def setUp(self):
         super().setUp()
@@ -337,7 +337,7 @@ class McpTests(Base):
 
 
 class AiDesignerTests(TestCase):
-    """Apps mit einer KI nach Wahl bauen: MCP-Server /mcp/designer/ (builder/mcp_designer.py)."""
+    """Apps mit einer KI nach Wahl bauen: MCP-Server /mcp/designer/ (builder/schnittstellen/mcp_designer.py)."""
 
     def setUp(self):
         from ..models import DesignerToken
@@ -381,7 +381,7 @@ class AiDesignerTests(TestCase):
         self.assertEqual(result, {"valid": True, "errors": [], "warnings": []})
 
     def test_create_app_as_safe_draft(self):
-        from ..mcp_designer import EXAMPLE
+        from ..schnittstellen.mcp_designer import EXAMPLE
         definition = json.loads(json.dumps(EXAMPLE))
         definition["pages"][0]["public"] = True
         definition["entities"][0]["api_enabled"] = True
@@ -427,7 +427,7 @@ class AiDesignerTests(TestCase):
         self.assertFalse(App.objects.filter(name="Kaputt").exists())
 
     def test_update_keeps_human_settings_and_can_be_undone(self):
-        from ..mcp_designer import EXAMPLE
+        from ..schnittstellen.mcp_designer import EXAMPLE
         _e, created = self.call("create_app", {"definition": EXAMPLE})
         app = App.objects.get(slug=created["app"]["slug"])
         # Ein Mensch gibt frei

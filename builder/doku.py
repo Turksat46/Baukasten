@@ -47,7 +47,7 @@ GRENZEN = [
 
 
 def _block_count(_lang):
-    from .blocks import REGISTRY
+    from .bausteine.blocks import REGISTRY
 
     return str(len(REGISTRY))
 
@@ -58,7 +58,7 @@ def _field_list(fields):
 
 def _block_reference(_lang):
     """Technische Referenz aller Standard-Bausteine (Schlüssel, Gruppe, Einstellungen)."""
-    from .blocks import REGISTRY, _attach_where
+    from .bausteine.blocks import REGISTRY, _attach_where
 
     _attach_where()  # ergänzt die Einstellung „where“ (Bedingungen), wie im Designer
     translation.activate("de")
@@ -196,7 +196,7 @@ def _block_table(text, heading):
 
 def check():
     """Alle Prüfungen. Gibt eine Liste verständlicher Probleme zurück (leer = alles gut)."""
-    from .blocks import REGISTRY
+    from .bausteine.blocks import REGISTRY
 
     problems = [f"{path.relative_to(ROOT)}: erzeugte Abschnitte veraltet – python manage.py doku aktualisieren"
                 for path in update(write=False)]
