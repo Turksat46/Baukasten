@@ -340,6 +340,7 @@ Eintrag. Das erste Feld dient als Name des Eintrags, etwa in Verweisen.
 | Auswahl | feste Werte | ein Wert pro Zeile unter „Auswahlwerte“ |
 | E-Mail, Link | geprüfte Eingabe | |
 | Verweis auf Tabelle | Eintrag einer anderen Tabelle | Zieltabelle unter „Verweist auf“ wählen |
+| Foto | Kamera oder Bilddatei | am Handy öffnet sich die Kamera; große Fotos werden vor dem Hochladen verkleinert, bis 5 MB (JPEG, PNG, GIF, WebP). Listen verlinken das Foto, Karten und Detailansicht zeigen es |
 
 Zu jedem Feld gehört ein technischer Kurzname (zum Beispiel `anschaffung`). Er
 entsteht aus der Bezeichnung, bleibt danach fest und wird in der API und in
@@ -391,6 +392,38 @@ den gewählten Baustein ein.
   Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
   wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
   Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
+- **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
+  Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
+
+### Shopfloor: Scannen, Fotos, große Darstellung
+
+Für Apps, die direkt an der Linie benutzt werden, an Linien-PCs, Terminals mit
+Handscanner oder am Handy.
+
+- **Darstellung „Shopfloor“** (Seiten-Designer, oben): große Schrift,
+  Schaltflächen und Eingabefelder ab 52 Pixel Höhe, große Häkchen, nichts hängt
+  am Darüberfahren mit der Maus. Auch mit Handschuhen bedienbar. Formulare, die
+  man von einer solchen Seite aus öffnet, erscheinen ebenfalls groß.
+- **Baustein „Scannen“:** Das Eingabefeld hat sofort den Fokus. Handscanner
+  arbeiten wie eine Tastatur: scannen, der Scanner drückt Enter, fertig. Am
+  Handy (Chrome, über HTTPS) erscheint zusätzlich „Kamera“. Einstellungen:
+  - *Feld mit dem Code:* Text, Zahl, Auswahl oder Verweis. Bei einem Verweis
+    sucht der Baukasten den Code im Namen (erstes Feld) der verknüpften Tabelle,
+    z. B. die Fahrzeugnummer „STP-01“. Groß-/Kleinschreibung zählt nicht,
+    Steuerzeichen aus DataMatrix-Codes werden entfernt.
+  - *Nach dem Scannen:* „Eintrag öffnen“ (Formular des Eintrags oder eine
+    Zielseite mit `?id=…`; bei mehreren Treffern wird die Liste danach
+    gefiltert) oder „Neuen Eintrag anlegen, Code vorbelegt“.
+  - *Weitere Vorbelegung:* z. B. `datum=heute; status=Offen`. `heute` setzt in
+    Datumsfeldern das heutige Datum.
+  - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
+    scannen; Anlegen und Ändern prüfen die Formulare.
+- **Feldtyp „Foto“:** Siehe [Tabellen und Felder](#tabellen-und-felder). Fotos
+  liegen wie Bilder aus formatiertem Text in der Datenbank. Sehen kann sie, wer
+  die App benutzen darf. Über API und Skripte lässt sich ein Foto als
+  `data:image/jpeg;base64,…` übergeben.
+- **Beispiele:** die Werks-Apps „Fehlerteile & Sperrung“, „Stunden-Tafel“ und
+  „Fahrzeug-Tagescheck“ (`python manage.py beispiel_werk`).
 
 ### Wer eine Seite sieht
 
@@ -501,6 +534,7 @@ prüfen.
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
@@ -819,7 +853,7 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`. Zeilen mit `#` am Anfang sind Kommentare.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 

@@ -232,7 +232,8 @@ def _pages(raw, entity_fields, errors, warnings):
         for j, block in enumerate(layout[:LIMITS["blocks"]]):
             _check_block(block, f"{path}.layout[{j}]", types, entity_fields, errors, warnings)
         result.append({"slug": slug, "title": title[:80] or slug, "show_in_nav": _bool(page.get("show_in_nav"), True),
-                       "public": False, "order": i + 1, "layout": layout[:LIMITS["blocks"]]})
+                       "public": False, "order": i + 1, "layout": layout[:LIMITS["blocks"]],
+                       "display": "shopfloor" if page.get("display") == "shopfloor" else "standard"})
     # Verweise auf Seiten (Button „Seite öffnen“) erst prüfen, wenn alle Kurznamen feststehen
     for i, page in enumerate(result):
         for j, block in enumerate(page["layout"]):

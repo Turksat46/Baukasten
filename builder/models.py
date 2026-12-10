@@ -240,7 +240,7 @@ class Entity(models.Model):
 class Field(models.Model):
     TEXT, LONGTEXT, NUMBER, DECIMAL, DATE = "text", "longtext", "number", "decimal", "date"
     BOOL, CHOICE, EMAIL, URL, REFERENCE = "bool", "choice", "email", "url", "reference"
-    HTML = "html"
+    HTML, PHOTO = "html", "photo"
     TYPES = [
         (TEXT, _("Text")),
         (LONGTEXT, _("Langer Text")),
@@ -253,6 +253,7 @@ class Field(models.Model):
         (EMAIL, _("E-Mail")),
         (URL, _("Link")),
         (REFERENCE, _("Verweis auf Tabelle")),
+        (PHOTO, _("Foto")),
     ]
 
     entity = models.ForeignKey(Entity, related_name="fields", on_delete=models.CASCADE)
@@ -462,7 +463,8 @@ def apply_formulas(entity, data, fields=None):
 
 
 class Attachment(models.Model):
-    """Bild aus formatiertem Text (Feldtyp HTML), z. B. ein Diagramm aus einem Bericht von n8n.
+    """Bild aus formatiertem Text (Feldtyp HTML), z. B. ein Diagramm aus einem Bericht von n8n,
+    oder ein Foto aus einem Feld vom Typ „Foto“ (z. B. ein Fehlerteil, aufgenommen an der Linie).
 
     Liegt in der Datenbank statt auf der Platte: So braucht der Baukasten in Kubernetes kein
     gemeinsames Volume. Gleiche Bilder einer App werden über den Hash nur einmal gespeichert."""
@@ -495,6 +497,10 @@ class Page(models.Model):
     order = models.PositiveIntegerField(default=0)
     layout = models.JSONField(default=list, encoder=UnicodeJSONEncoder)
     version = models.PositiveIntegerField(default=1, editable=False)
+    # Shopfloor: große Schrift und große Touch-Flächen für Linien-PCs, Terminals und Handys.
+    STANDARD, SHOPFLOOR = "standard", "shopfloor"
+    DISPLAYS = [(STANDARD, _("Standard")), (SHOPFLOOR, _("Shopfloor (groß, für Touch)"))]
+    display = models.CharField(_("Darstellung"), max_length=12, choices=DISPLAYS, default=STANDARD)
     # Wer die Seite sehen darf, innerhalb der App. Leer: alle, die die App benutzen dürfen.
     # Schützt die Seite (Menü, Aufruf, Bausteine, Widgets), nicht die Tabellen dahinter.
     groups = models.ManyToManyField(

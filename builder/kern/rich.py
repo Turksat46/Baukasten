@@ -49,6 +49,16 @@ def image_type(data):
     return None, None
 
 
+PHOTO_URL = re.compile(r"^/a/(?P<app>[-a-zA-Z0-9_]+)/bild/[0-9a-f]{64}\.(png|jpg|gif|webp)$")
+
+
+def is_photo_url(value, app=None):
+    """Adresse eines gespeicherten Bildes (Feldtyp Foto), optional nur dieser App. Andere Werte
+    (fremde Adressen, javascript:) erscheinen nie als Bild."""
+    match = PHOTO_URL.match(value) if isinstance(value, str) else None
+    return bool(match) and (app is None or match.group("app") == app.slug)
+
+
 def attachment_url(attachment):
     _type, ext = image_type(bytes(attachment.data[:12]))
     return reverse("attachment", args=[attachment.app.slug, f"{attachment.sha256}.{ext or 'bin'}"])

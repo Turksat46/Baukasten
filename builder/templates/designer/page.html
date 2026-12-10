@@ -9,6 +9,9 @@
     <input id="page-title" type="text" value="{{ page.title }}" maxlength="80" aria-label="{% translate 'Seitentitel' %}">
     <label class="check"><input id="page-nav" type="checkbox"{% if page.show_in_nav %} checked{% endif %}> {% translate "Im Menü anzeigen" %}</label>
     <label class="check" title="{% translate 'Jeder mit dem Link kann die Seite öffnen, ihre Formulare absenden und ihre Buttons auslösen.' %}"><input id="page-public" type="checkbox"{% if page.public %} checked{% endif %}> {% translate "Ohne Anmeldung erreichbar" %}</label>
+    <label class="check" title="{% translate 'Shopfloor: große Schrift und große Schaltflächen für Linien-PCs, Terminals und Handys, auch mit Handschuhen.' %}">{% translate "Darstellung" %}
+      <select id="page-display">{% for key, label in page.DISPLAYS %}<option value="{{ key }}"{% if page.display == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
     <details class="page-access" id="page-access">
       <summary title="{% translate 'Wer darf die Seite sehen? Schützt die Seite, nicht die Tabellen dahinter.' %}">{% translate "Sichtbar für:" %} <span data-access-label data-all="{% translate 'alle' %}">{% for g in all_groups %}{% if g.pk in page_group_ids %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}{% endfor %}</span></summary>
       <div class="page-access-menu">

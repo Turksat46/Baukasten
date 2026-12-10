@@ -94,7 +94,8 @@ def collect():
                 for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                     if isinstance(node, ast.Call):
                         _from_call(node, rel, found["django"])
-            elif "templates" in path.parts and path.suffix in (".html", ".txt", ".js"):
+            elif ("templates" in path.parts and path.suffix in (".html", ".txt", ".js")) or (
+                    "bausteine" in path.parts and path.suffix == ".html"):  # Bausteine im eigenen Ordner
                 _scan_loose(templatize(path.read_text(encoding="utf-8"), origin=str(path)), rel, found["django"])
             elif path.suffix == ".js":
                 _scan_loose(path.read_text(encoding="utf-8"), rel, found["djangojs"])

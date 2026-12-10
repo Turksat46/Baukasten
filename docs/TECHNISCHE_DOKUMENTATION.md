@@ -1007,6 +1007,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `form` | Formular | Daten | `entity`, `submit_label` |  |
 | `related_list` | Unterliste | Daten | `title`, `entity`, `ref_field`, `param`, `show_add` |  |
 | `report_feed` | Berichte-Feed | Daten | `title`, `entity`, `field`, `title_field`, `source_field`, `page_size`, `where` |  |
+| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
 | `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |
