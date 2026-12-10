@@ -123,6 +123,10 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | --- | --- |
 | `builder/appformat/versions.py` | Versionen, Export und Import (`baukasten-app/2`, ADR 0009) |
 | `builder/appformat/ai_designer.py` | KI-Definitionen prüfen, schützen und anwenden |
+| `builder/appformat/dsl/__init__.py` | Textform (`.baukasten`) eines Versionsstands: `dump()` und `parse()` (ADR 0014) |
+| `builder/appformat/dsl/syntax.py` | Schlüsselwörter und Feldtypen der Textform |
+| `builder/appformat/dsl/parser.py` | Text → Versionsstand, mit Zeilennummern in Fehlern |
+| `builder/appformat/dsl/printer.py` | Versionsstand → Text |
 
 ## Eingänge
 

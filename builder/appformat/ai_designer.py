@@ -62,6 +62,17 @@ def export(app):
     return {"slug": app.slug, **meta, "published": app.published, **data}
 
 
+def export_text(app):
+    """Eine App in der Textform (builder/appformat/dsl), mit demselben Inhalt wie export()."""
+    from . import dsl
+
+    data = versions.snapshot(app)
+    data.pop("queries", None)
+    data.pop("baukasten_version", None)
+    data["app"].pop("translations", None)
+    return dsl.dump(data)
+
+
 def summary(app):
     return {"slug": app.slug, "name": app.name, "icon": app.icon, "kind": app.kind,
             "published": app.published, "tables": app.entities.count(), "pages": app.pages.count(),

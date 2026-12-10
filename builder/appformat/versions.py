@@ -311,6 +311,13 @@ def import_app(data, user=None, name_override=None):
     return app
 
 
+def _without_ids(layout):
+    """Layout ohne Baustein-IDs: Die IDs vergibt der Baukasten beim Einspielen neu (z. B. aus der Textform,
+    die sie weglässt); ein Unterschied nur darin ist keine Änderung der Seite."""
+    return [{k: v for k, v in block.items() if k != "id"} if isinstance(block, dict) else block
+            for block in layout or []]
+
+
 def diff(current, target):
     """Vergleicht den aktuellen Stand (current) mit einer gespeicherten Version (target).
 
@@ -357,7 +364,7 @@ def diff(current, target):
 
     def _page_changed(c_pg, t_pg):
         return (c_pg.get("title") != t_pg.get("title")
-                or c_pg.get("layout") != t_pg.get("layout")
+                or _without_ids(c_pg.get("layout")) != _without_ids(t_pg.get("layout"))
                 or bool(c_pg.get("public")) != bool(t_pg.get("public"))
                 or sorted(c_pg.get("groups") or []) != sorted(t_pg.get("groups") or []))
 

@@ -128,7 +128,7 @@ baukasten/
 │   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, csv_import, pwa, profile …)
 │   ├── entwurf/            Designer (designer, galerie, tutorial, tours)
 │   ├── schnittstellen/     REST-API, OpenAPI, MCP je App, MCP für den Designer
-│   ├── appformat/          Versionen, Export/Import, KI-Definitionen (versions, ai_designer)
+│   ├── appformat/          Versionen, Export/Import, KI-Definitionen, Textform (versions, ai_designer, dsl/)
 │   ├── bausteine/          Register und alle Bausteine; neue je in einem Ordner (<name>/)
 │   ├── scripting/          Python-Sandbox, Auslöser, Automatisierungen, Hintergrunddienst
 │   ├── anbindung/          Datenquellen, Verbindungen, HTTP, Ereignisse, Alarme, Plugins
@@ -744,6 +744,26 @@ einem neueren Format werden abgelehnt. Bei einer inkompatiblen Änderung: `FORMA
 erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die Tests
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
+
+### Textform (`dsl/`)
+
+Zweite Schreibweise desselben Stands, keine zweite Engine (ADR 0014). `dsl.parse()` macht aus Text
+genau das dict, das `snapshot()` liefert (`format: baukasten-app/2`); danach prüft und schreibt
+der vorhandene Weg (`upgrade()` → `apply()` bzw. `ai_designer.normalize()`). `dsl.dump()` schreibt
+einen Stand kanonisch zurück: feste Reihenfolge, 2 Leerzeichen, Standardwerte weggelassen,
+Baustein-IDs nur mit `ids=True`. `dsl.load()` nimmt JSON oder Text (erkennt `{` am Anfang).
+
+| Modul | Aufgabe |
+|---|---|
+| `dsl/syntax.py` | Schlüsselwörter (deutsch, ASCII-Schreibweisen), Werte, `\|`-Blöcke, Formatieren |
+| `dsl/parser.py` | Zeilen → Baum (Einrückung) → Stand; sammelt alle Fehler mit Zeile und Spalte |
+| `dsl/printer.py` | Stand → Text |
+
+Angebunden an: Designer (Import, „als Text“ herunterladen, Datei einspielen), MCP-Designer
+(`text` statt `definition`, `get_app` mit `as_text`), `manage.py textform`. Der Roundtrip
+`snapshot → Text → snapshot` läuft in `test_dsl` für alle Werks-Apps. Wer das Format ändert
+(neues Feld im Stand), muss `parser.py` und `printer.py` anfassen; der Roundtrip-Test schlägt
+sonst an. `versions.diff()` vergleicht Layouts ohne Baustein-IDs.
 
 ### Übersetzungen (`app_i18n.py`)
 

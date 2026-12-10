@@ -13,14 +13,14 @@ import importlib.abc
 import importlib.util
 import sys
 
-# Bereich -> Module, die bis 12/2026 direkt in builder/ lagen
+# Bereich -> Module, die bis 12/2026 direkt in builder/ lagen (dsl: Paket samt Untermodulen)
 BEREICHE = {
     "kern": ("accounts", "app_i18n", "audit", "auth", "forms", "page_path", "platform", "policy", "rich", "sanitize", "security"),
     "laufzeit": ("about", "context", "csv_import", "help", "profile", "pwa", "views"),
     "entwurf": ("designer", "galerie", "tours", "tutorial"),
     "schnittstellen": ("api", "mcp", "mcp_designer", "openapi"),
     "bausteine": ("blocks", "conditions", "datascience", "embeds", "planning", "reports", "tableau", "widgets"),
-    "appformat": ("ai_designer", "versions"),
+    "appformat": ("ai_designer", "dsl", "dsl.parser", "dsl.printer", "dsl.syntax", "versions"),
     "anbindung": ("alerts", "connections", "datasources", "events", "plugins", "services"),
 }
 
@@ -44,4 +44,5 @@ class _Umleitung(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
 def einrichten():
     if not any(isinstance(f, _Umleitung) for f in sys.meta_path):
-        sys.meta_path.append(_Umleitung())
+        # vorn, damit z. B. builder.dsl.parser nicht ein zweites Mal über den Pfad des Pakets geladen wird
+        sys.meta_path.insert(0, _Umleitung())

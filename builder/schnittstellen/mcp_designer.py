@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from ..appformat import ai_designer, versions
+from ..appformat import ai_designer, dsl, versions
 from .api import unauthorized
 from ..bausteine.blocks import BUILTIN_PLACEHOLDERS, WIDTHS, all_types
 from .mcp import ToolError, _object, dispatch, serve
@@ -21,6 +21,8 @@ INSTRUCTIONS = (
     "Vorgehen: 1. guide lesen (Format, Feldtypen, Bausteine mit Einstellungen, Beispiel). "
     "2. Für Änderungen get_app holen, anpassen und vollständig an update_app geben. "
     "3. validate_app prüft ohne zu speichern. Fehler nennen den Pfad, z. B. pages[0].layout[2].props.entity. "
+    "Statt definition (JSON) geht überall auch text in der Textform (siehe guide, text_syntax); "
+    "get_app mit as_text=true liefert sie, Fehler nennen dann Zeile und Spalte. "
     "Neue Apps sind Entwürfe; Veröffentlichen, öffentliche Seiten, API-Freigaben und das Einschalten von "
     "Skripten macht ein Mensch im Designer. Vor jeder Änderung wird eine Version gesichert (restore_version)."
 )
@@ -100,7 +102,26 @@ def guide():
             "usage": "Eigene HTML-Bausteine per save_custom_block anlegen und als type=\"c-<slug>\" in Seiten nutzen.",
         },
         "example": EXAMPLE,
+        "text_syntax": {
+            "about": "Dieselbe App als Text statt JSON (Argument text bei validate_app, create_app, update_app; "
+                     "get_app mit as_text=true). Eine Zeile je Feld und je Einstellung, Einrückung mit 2 "
+                     "Leerzeichen, mehrzeiliger Code nach „code: |“ eingerückt darunter. Fehler nennen Zeile "
+                     "und Spalte.",
+            "fields": "Feldzeile: key typ \"Bezeichnung\" [-> zieltabelle] [[Auswahl, …]] [pflicht] "
+                      "[nicht-in-liste] [nicht-im-formular] [formel=\"…\"]. Typen: " + ", ".join(dsl.syntax.FIELD_TYPES),
+            "blocks": "Bausteinzeile: typ [breite] [name=…], darunter je Einstellung „schlüssel: wert“.",
+            "values": "Text ohne Anführung bis Zeilenende; \"…\" wenn er wie Zahl, ja/nein oder null aussieht; "
+                      "Listen [a, b]; mehrzeilig mit |.",
+            "scripts": "skript slug \"Name\", darunter auslöser: " + ", ".join(dsl.syntax.TRIGGERS)
+                       + ", seite:, tabelle:, uhrzeit:, code: |",
+            "example": _example_text(),
+        },
     }
+
+
+def _example_text():
+    snapshot, _warnings = ai_designer.normalize(EXAMPLE)
+    return dsl.dump(snapshot)
 
 
 EXAMPLE = {
@@ -139,6 +160,29 @@ def _app(user, slug):
     if app is None:
         raise ToolError(f"Die App „{slug}“ gibt es nicht oder du darfst sie nicht bearbeiten. Siehe list_apps.")
     return app
+
+
+def _definition(args):
+    """Definition aus definition (JSON) oder text (Textform, builder/appformat/dsl). Text wird zum Versionsstand
+    gelesen und wie ein Download aus dem Designer behandelt (normalize nimmt dieses Format an)."""
+    text = args.get("text")
+    if text is None:
+        return args.get("definition")
+    if args.get("definition") is not None:
+        raise ai_designer.Invalid(["Bitte entweder definition (JSON) oder text angeben, nicht beides."])
+    try:
+        data = dsl.parse(str(text))
+    except dsl.DslError as exc:
+        raise ai_designer.Invalid([f"text: {message}" for message in exc.messages()]) from exc
+    return {**data["app"], **{k: v for k, v in data.items() if k not in ("app", "format")}}
+
+
+def _get(app, args, request):
+    """Werkzeug get_app: JSON wie export() oder, mit as_text, die Textform."""
+    if args.get("as_text"):
+        return {"slug": app.slug, "published": app.published, "text": ai_designer.export_text(app),
+                "designer_url": ai_designer.designer_url(request, app)}
+    return {**ai_designer.export(app), "designer_url": ai_designer.designer_url(request, app)}
 
 
 def _invalid(exc):
@@ -206,7 +250,10 @@ def _validate(user, args):
     """Prüft eine Definition, ohne zu speichern (Werkzeug validate_app)."""
     slug = args.get("app")
     app = _app(user, slug) if slug else None
-    data = args.get("definition")
+    try:
+        data = _definition(args)
+    except ai_designer.Invalid as exc:
+        return {"valid": False, "errors": exc.errors, "warnings": []}
     kind = app.kind if app else (App.AUTOMATION if isinstance(data, dict) and data.get("kind") == App.AUTOMATION
                                  else App.APP)
     try:
@@ -237,6 +284,7 @@ def build_tools(token, request):
     definition = {"type": "object", "additionalProperties": True,
                   "description": "App-Definition wie in guide beschrieben (name, entities, pages, optional scripts)"}
     app_arg = {"type": "string", "description": "Kurzname (slug) der App, siehe list_apps"}
+    text = {"type": "string", "description": "Statt definition: die App in der Textform (siehe guide, text_syntax)"}
 
     add("guide", "Anleitung und Format",
         "Format der App-Definition: Feldtypen, alle Bausteine mit ihren Einstellungen, Regeln und ein "
@@ -250,23 +298,24 @@ def build_tools(token, request):
         _object({}), run_list)
 
     def run_get(args, request):
-        app = _app(user, args.get("app"))
-        return {**ai_designer.export(app), "designer_url": ai_designer.designer_url(request, app)}
+        return _get(_app(user, args.get("app")), args, request)
 
     add("get_app", "App lesen",
         "Die vollständige Definition einer App (Tabellen, Felder, Seiten mit Bausteinen, Skripte). "
-        "Für Änderungen holen, anpassen und an update_app geben.", _object({"app": app_arg}, ["app"]), run_get)
+        "Für Änderungen holen, anpassen und an update_app geben. Mit as_text=true in der Textform (kürzer).",
+        _object({"app": app_arg, "as_text": {"type": "boolean", "description": "Als Textform statt JSON"}}, ["app"]),
+        run_get)
 
     def run_validate(args, request):
         return _validate(user, args)
 
     add("validate_app", "Definition prüfen",
         "Prüft eine Definition, ohne etwas zu speichern. Mit app: als Änderung dieser App.",
-        _object({"definition": definition, "app": app_arg}, ["definition"]), run_validate)
+        _object({"definition": definition, "text": text, "app": app_arg}), run_validate)
 
     def run_create(args, request):
         try:
-            app, warnings = ai_designer.create(user, args.get("definition"), token.name)
+            app, warnings = ai_designer.create(user, _definition(args), token.name)
         except ai_designer.Invalid as exc:
             raise _invalid(exc) from exc
         return {"created": True, "app": ai_designer.summary(app), "warnings": warnings,
@@ -275,12 +324,12 @@ def build_tools(token, request):
 
     add("create_app", "App anlegen",
         "Legt eine neue App als Entwurf an. Ein Kurzname für die App entsteht aus dem Namen.",
-        _object({"definition": definition}, ["definition"]), write(run_create), read_only=False)
+        _object({"definition": definition, "text": text}), write(run_create), read_only=False)
 
     def run_update(args, request):
         app = _app(user, args.get("app"))
         try:
-            before, kept, warnings = ai_designer.update(user, app, args.get("definition"), token.name)
+            before, kept, warnings = ai_designer.update(user, app, _definition(args), token.name)
         except ai_designer.Invalid as exc:
             raise _invalid(exc) from exc
         result = {"updated": True, "app": ai_designer.summary(app), "warnings": warnings,
@@ -292,7 +341,7 @@ def build_tools(token, request):
 
     add("update_app", "App ändern",
         "Bringt eine App auf den Stand der Definition. Vorher wird automatisch eine Version gesichert.",
-        _object({"app": app_arg, "definition": definition}, ["app", "definition"]), write(run_update),
+        _object({"app": app_arg, "definition": definition, "text": text}, ["app"]), write(run_update),
         read_only=False, destructive=True)
 
     def run_versions(args, request):

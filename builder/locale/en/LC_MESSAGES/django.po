@@ -763,8 +763,8 @@ msgid "Für diese Parameter fehlt ein Wert: %(names)s"
 msgstr "A value is missing for these parameters: %(names)s"
 
 #: datasources.py:252
-msgid "Für MySQL fehlt das Paket „pymysql“ (pip install pymysql)."
-msgstr "The package “pymysql” is missing for MySQL (pip install pymysql)."
+msgid "Für MySQL und MariaDB fehlt das Paket „pymysql“ (pip install pymysql)."
+msgstr "The package “pymysql” is missing for MySQL and MariaDB (pip install pymysql)."
 
 #: datasources.py:263
 msgid "Für SQL Server fehlt das Paket „pyodbc“ samt ODBC-Treiber."
@@ -6703,3 +6703,15 @@ msgstr "Draws a line, e.g. a target. On its own it marks no points; set both lim
 #: builder/designer.py
 msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
 msgstr "The query's columns cannot be loaded. Check the query in the app overview."
+
+#: builder/designer.py
+msgid "… und %(n)s weitere."
+msgstr "… and %(n)s more."
+
+#: builder/templates/designer/_versions.html
+msgid "Als Textform (.baukasten), lesbar und gut für Git"
+msgstr "As text (.baukasten), readable and good for Git"
+
+#: builder/templates/designer/_versions.html
+msgid "als Text"
+msgstr "as text"
