@@ -588,3 +588,51 @@ class BuiltinPluginContract(PluginContract):
 
 class BeispielPluginContract(PluginContract):
     plugin = beispiel_plugin()
+
+
+class PluginNeuTests(PluginTestCase):
+    """python manage.py plugin_neu: das erzeugte Plugin lädt und besteht seinen Konformitätstest."""
+
+    def test_generated_plugin_is_valid(self):
+        import importlib
+        import tempfile
+        import unittest
+
+        from django.core.management import call_command
+
+        from .. import hooks
+
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder, True)
+        call_command("plugin_neu", "probe", "--ordner", folder, stdout=__import__("io").StringIO())
+        root = Path(folder) / "probe"
+        self.assertIn('probe = "baukasten_probe:plugin"', (root / "pyproject.toml").read_text(encoding="utf-8"))
+
+        sys.path.insert(0, str(root))
+        self.addCleanup(sys.path.remove, str(root))
+        for name in ("baukasten_probe", "baukasten_probe.tests"):
+            self.addCleanup(sys.modules.pop, name, None)
+        self.addCleanup(hooks.CUSTOM_BLOCKS.pop, "probe_hallo", None)
+        self.addCleanup(hooks.ACTIONS.pop, "probe_pruefen", None)
+        module = importlib.import_module("baukasten_probe")
+        self.assertEqual(module.plugin.name, "probe")
+        self.assertIn("probe_hallo", hooks.CUSTOM_BLOCKS)
+
+        tests = unittest.defaultTestLoader.loadTestsFromName("baukasten_probe.tests")
+        result = unittest.TestResult()
+        tests.run(result)
+        self.assertEqual((result.errors, result.failures), ([], []))
+        self.assertGreater(result.testsRun - len(result.skipped), 5)
+
+    def test_refuses_bad_name_and_existing_folder(self):
+        import tempfile
+
+        from django.core.management import CommandError, call_command
+
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder, True)
+        with self.assertRaises(CommandError):
+            call_command("plugin_neu", "Böse-Name", "--ordner", folder)
+        (Path(folder) / "da").mkdir()
+        with self.assertRaises(CommandError):
+            call_command("plugin_neu", "da", "--ordner", folder)
