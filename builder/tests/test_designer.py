@@ -791,3 +791,72 @@ class TourSeenTests(TestCase):
         self.assertIn("X-CSRFToken", source)
         # Ein im Browser gemerkter Wert wird an den Server gemeldet.
         self.assertIn("if (seenInBrowser()) {", source)
+
+
+class DataViewTests(Base):
+    """Daten-Ansicht im Designer: nur für Personen, die die App bearbeiten dürfen."""
+
+    share = CollaborationTests.share  # App „Urlaub“ der Eigentümerin, Kollegin noch nicht eingeladen
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth.models import Permission
+        self.kollegin = User.objects.create_user("kollegin", password="x")
+        self.kollegin.user_permissions.add(Permission.objects.get(codename="design_apps"))
+        self.client.force_login(self.designer)
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.urlaub = App.objects.get(slug="urlaub")
+        self.orte = Entity.objects.create(app=self.urlaub, name="Orte", slug="orte")
+        Field.objects.create(entity=self.orte, label="Ort", key="ort")
+        self.antraege = Entity.objects.create(app=self.urlaub, name="Anträge", slug="antraege")
+        Field.objects.create(entity=self.antraege, label="Grund", key="grund")
+        Field.objects.create(entity=self.antraege, label="Ziel", key="ziel", type=Field.REFERENCE, reference=self.orte)
+        self.ort = Record.objects.create(entity=self.orte, data={"ort": "Lissabon"})
+        self.antrag = Record.objects.create(entity=self.antraege, data={"grund": "Sommerurlaub", "ziel": self.ort.pk})
+        self.url = reverse("designer_data", args=["urlaub"])
+
+    def test_only_app_editors_see_the_data(self):
+        self.client.force_login(self.designer)  # Eigentümerin
+        response = self.client.get(self.url + "?tabelle=antraege")
+        self.assertContains(response, "Sommerurlaub")
+        self.assertContains(response, "Lissabon")  # Verweis zeigt den Namen, nicht die Nummer
+        self.assertContains(response, reverse("record_edit", args=["urlaub", "antraege", self.antrag.pk]))
+        # Designerin ohne Einladung, normale Nutzerin, Gast: kein Zugriff
+        self.client.force_login(self.kollegin)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        # Eingeladene Mitbearbeiterin sieht die Daten.
+        self.share("add_user", username="Kollegin")
+        self.client.force_login(self.kollegin)
+        self.assertContains(self.client.get(self.url + "?tabelle=antraege"), "Sommerurlaub")
+
+    def test_tables_search_and_links(self):
+        self.client.force_login(self.designer)
+        Record.objects.create(entity=self.antraege, data={"grund": "Hochzeit"})
+        overview = self.client.get(reverse("designer_app", args=["urlaub"]))
+        self.assertContains(overview, self.url + "?tabelle=antraege")
+        first = self.client.get(self.url)  # ohne Auswahl: erste Tabelle nach Name
+        self.assertContains(first, "Anträge (2)")
+        found = self.client.get(self.url, {"tabelle": "antraege", "q": "hochzeit"})
+        self.assertContains(found, "Hochzeit")
+        self.assertNotContains(found, "Sommerurlaub")
+        by_id = self.client.get(self.url, {"tabelle": "antraege", "q": f"#{self.antrag.pk}"})
+        self.assertContains(by_id, "Sommerurlaub")
+        self.assertContains(self.client.get(self.url, {"tabelle": "orte"}), "Lissabon")
+
+    def test_query_count_does_not_grow_with_records(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_login(self.designer)
+        self.client.get(self.url + "?tabelle=antraege")
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(self.url + "?tabelle=antraege")
+        Record.objects.bulk_create([Record(entity=self.antraege, data={"grund": f"Antrag {i}", "ziel": self.ort.pk})
+                                    for i in range(48)])
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(self.url + "?tabelle=antraege")
+        self.assertEqual(len(few.captured_queries), len(many.captured_queries))

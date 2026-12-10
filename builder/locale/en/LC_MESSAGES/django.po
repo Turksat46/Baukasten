@@ -6704,6 +6704,26 @@ msgstr "Draws a line, e.g. a target. On its own it marks no points; set both lim
 msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
 msgstr "The query's columns cannot be loaded. Check the query in the app overview."
 
+#: builder/templates/designer/data.html
+msgid "Alle gespeicherten Einträge der App, ungefiltert. Diese Ansicht sehen nur Personen, die die App bearbeiten dürfen."
+msgstr "All stored entries of the app, unfiltered. Only people who may edit the app can see this view."
+
+#: builder/templates/designer/data.html
+msgid "Aufbau der Tabelle"
+msgstr "Table structure"
+
+#: builder/templates/designer/data.html
+msgid "Diese App hat noch keine Tabellen."
+msgstr "This app has no tables yet."
+
+#: builder/templates/designer/data.html
+msgid "Keine passenden Einträge."
+msgstr "No matching entries."
+
+#: builder/templates/designer/data.html
+msgid "Text oder Nummer (#12) suchen …"
+msgstr "Search text or number (#12) …"
+
 #: builder/designer.py
 msgid "… und %(n)s weitere."
 msgstr "… and %(n)s more."
