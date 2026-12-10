@@ -18,7 +18,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
-from .blocks import display_value, reference_labels
+from .bausteine.blocks import display_value, reference_labels
 from .models import (ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
                      Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
@@ -400,11 +400,11 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
         return redirect(reverse("admin:builder_platformsettings_change", args=[obj.pk]))
 
     def get_form(self, request, obj=None, **kwargs):
-        from . import platform
+        from .kern import platform
 
         from django import forms as django_forms
 
-        from . import plugins
+        from .anbindung import plugins
 
         form = super().get_form(request, obj, **kwargs)
         channel = form.base_fields.get("alert_channel")
@@ -483,7 +483,7 @@ class CustomBlockAdmin(admin.ModelAdmin):
 
 @admin.register(Connection)
 class ConnectionAdmin(admin.ModelAdmin):
-    """Verbindungen (builder/connections.py). Das Formular für die Einstellungen entsteht aus dem
+    """Verbindungen (builder/anbindung/connections.py). Das Formular für die Einstellungen entsteht aus dem
     settings_schema des Treibers; Passwörter nur als {secret:NAME}, nie im Klartext."""
 
     list_display = ["name", "kind", "type", "active", "last_check_ok", "last_check_at"]
@@ -501,7 +501,7 @@ class ConnectionAdmin(admin.ModelAdmin):
     has_change_permission = has_add_permission = has_delete_permission = has_view_permission
 
     def _schema(self, obj, request):
-        from . import plugins
+        from .anbindung import plugins
 
         kind = (request.POST.get("type") if request.method == "POST" else None) or (obj.type if obj else "")
         driver = plugins.DRIVERS.get(kind)
@@ -510,7 +510,7 @@ class ConnectionAdmin(admin.ModelAdmin):
     def get_form(self, request, obj=None, **kwargs):
         from django import forms as django_forms
 
-        from . import plugins
+        from .anbindung import plugins
 
         # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
         kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
@@ -553,7 +553,7 @@ class ConnectionAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Jetzt prüfen"))
     def check_now(self, request, queryset):
-        from . import connections
+        from .anbindung import connections
 
         results = [f"{c.name}: {'ok' if connections.check(c) else c.last_check_message}" for c in queryset]
         self.message_user(request, " · ".join(results))

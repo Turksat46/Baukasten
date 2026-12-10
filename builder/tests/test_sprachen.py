@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, Page
 from .base import Base, TestCase
 
@@ -47,7 +47,7 @@ class LanguageTests(Base):
 
 
 class AppTranslationTests(Base):
-    """Übersetzungen der App-Inhalte (builder/app_i18n.py)."""
+    """Übersetzungen der App-Inhalte (builder/kern/app_i18n.py)."""
 
     EN = {"Inventar": "Inventory", "Geräte": "Devices", "Bezeichnung": "Name",
           "Messtechnik": "Measurement", "Übersicht": "Overview"}
@@ -59,7 +59,7 @@ class AppTranslationTests(Base):
         self.client.force_login(self.user)
 
     def test_collect_finds_texts_of_the_app(self):
-        from .. import app_i18n
+        from ..kern import app_i18n
         texts = dict(app_i18n.collect(self.app))
         for text in ("Inventar", "Geräte", "Bezeichnung", "Messtechnik", "Übersicht"):
             self.assertIn(text, texts)
@@ -138,7 +138,7 @@ class AppTranslationTests(Base):
         self.assertEqual(self.client.get(reverse("designer_translations", args=["inventar"])).status_code, 403)
 
     def test_versions_keep_translations(self):
-        from .. import versions
+        from ..appformat import versions
         version = versions.create_version(self.app, self.designer, "mit Übersetzung")
         self.app.translations = {}
         self.app.save()

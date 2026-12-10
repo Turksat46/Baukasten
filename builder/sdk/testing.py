@@ -31,7 +31,7 @@ class PluginContract(SimpleTestCase):
             self.skipTest("Basisklasse: plugin nicht gesetzt")
 
     def test_is_plugin_with_name_version_and_sdk(self):
-        from builder.plugins import sdk_compatible
+        from builder.anbindung.plugins import sdk_compatible
 
         self.assertIsInstance(self.plugin, Plugin)
         self.assertRegex(self.plugin.name, r"^[a-z][a-z0-9_-]*$")

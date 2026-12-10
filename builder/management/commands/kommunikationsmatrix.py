@@ -19,7 +19,8 @@ def _host_port(url, default_port=""):
 
 
 def rows():
-    from builder import connections, platform, plugins
+    from builder.anbindung import connections, plugins
+    from builder.kern import platform
     from builder.models import Connection
 
     out = []

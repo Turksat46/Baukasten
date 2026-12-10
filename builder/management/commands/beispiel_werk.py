@@ -16,7 +16,8 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from builder import ai_designer, audit, versions
+from builder.appformat import ai_designer, versions
+from builder.kern import audit
 from builder.models import App, Field, Record, Script
 from builder.scripting import triggers
 

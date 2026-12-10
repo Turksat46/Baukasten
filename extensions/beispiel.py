@@ -34,7 +34,7 @@ def uhrzeit(request, app):
 
 # Web-Requests an andere Systeme:
 #
-#   from builder.services import http_json
+#   from builder.anbindung.services import http_json
 #
 #   @hooks.action("wetter", label="Wetter abrufen")
 #   def wetter(request, app):

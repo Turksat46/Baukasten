@@ -19,7 +19,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from builder.blocks import make_block
+from builder.bausteine.blocks import make_block
 from builder.models import App, Entity, Field, Page, Record, Script
 
 SLUG = "einwilligung"
@@ -187,7 +187,7 @@ class Command(BaseCommand):
                             help="Vorhandene Beispiel-App samt ihren Daten löschen und neu anlegen.")
 
     def handle(self, *args, **options):
-        from builder import audit
+        from builder.kern import audit
 
         with audit.quiet():  # Beispieldaten anlegen gehört nicht ins Änderungsprotokoll
             return self._handle(*args, **options)

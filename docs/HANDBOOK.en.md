@@ -1215,7 +1215,7 @@ Kubernetes: roll out a new image).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Decorator | Effect | Function signature |
@@ -1242,7 +1242,7 @@ def stocktaking(request, app):
 ```
 
 **Web requests** to other systems go through `http_json(url)` or
-`http_request(method, url, …)` from `builder.services`. Calls only go to hosts
+`http_request(method, url, …)` from `builder.anbindung.services`. Calls only go to hosts
 listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
 also applies to the block "Web request".
 
@@ -1637,7 +1637,7 @@ tests, handbook). You can then look at it under **Designer → Custom blocks →
 anything being saved. An example of the structure is `builder/bausteine/details/`
 (expandable section).
 
-Older blocks are still spread out: `register(...)` in `builder/blocks.py`, a branch in
+Older blocks are still spread out: `register(...)` in `builder/bausteine/blocks.py`, a branch in
 `builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
 They move into folders of their own step by step; keys and settings stay the same.
 

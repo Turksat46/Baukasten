@@ -3,11 +3,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from builder.security import ThrottledAdminAuthenticationForm, ThrottledAuthenticationForm
+from builder.kern.security import ThrottledAdminAuthenticationForm, ThrottledAuthenticationForm
 
 admin.site.login_form = ThrottledAdminAuthenticationForm
 
-handler403 = "builder.views.permission_denied"
+handler403 = "builder.laufzeit.views.permission_denied"
 
 urlpatterns = [
     path("admin/", admin.site.urls),

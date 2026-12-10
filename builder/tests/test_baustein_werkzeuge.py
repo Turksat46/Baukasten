@@ -53,7 +53,7 @@ class GeneratorTests(Base):
 
 class GalleryTests(Base):
     def test_shows_every_block_without_errors_and_saves_nothing(self):
-        from builder.blocks import all_types
+        from builder.bausteine.blocks import all_types
         from builder.models import App
 
         apps_before = App.objects.count()

@@ -1,7 +1,9 @@
 from django.urls import path
 from django.views.i18n import JavaScriptCatalog
 
-from . import about, api, designer, help, mcp, mcp_designer, profile, pwa, views
+from .laufzeit import about, help, profile, pwa, views
+from .schnittstellen import api, mcp, mcp_designer
+from .entwurf import designer
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),

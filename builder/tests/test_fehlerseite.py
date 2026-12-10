@@ -5,7 +5,7 @@ from django.test import RequestFactory
 from django.urls import reverse
 
 from ..models import App, Page
-from ..views import permission_denied
+from ..laufzeit.views import permission_denied
 from .base import TestCase
 
 

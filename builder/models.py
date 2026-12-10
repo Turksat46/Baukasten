@@ -89,7 +89,7 @@ class App(models.Model):
         Group, blank=True, related_name="edited_apps", verbose_name=_("Mitbearbeiter-Gruppen"),
         help_text=_("Designer in diesen Gruppen dürfen die App bearbeiten."),
     )
-    # Übersetzungen der Inhalte: {"en": {"Quelltext": "Übersetzung"}}, siehe builder/app_i18n.py
+    # Übersetzungen der Inhalte: {"en": {"Quelltext": "Übersetzung"}}, siehe builder/kern/app_i18n.py
     translations = models.JSONField(default=dict, blank=True, encoder=UnicodeJSONEncoder)
     kind = models.CharField(_("Art"), max_length=12, choices=KINDS, default=APP)
 
@@ -720,7 +720,7 @@ class DesignerToken(models.Model):
 
 
 class Tutorial(models.Model):
-    """Geführte Einführung „Deine erste App“ einer Person (siehe builder/tutorial.py).
+    """Geführte Einführung „Deine erste App“ einer Person (siehe builder/entwurf/tutorial.py).
 
     Der Fortschritt wird nicht gespeichert, sondern bei jedem Aufruf aus dem Zustand
     der App abgeleitet: Ein Schritt ist erledigt, sobald die App ihn enthält."""
@@ -897,7 +897,7 @@ class DataQuery(models.Model):
 
 
 class AuditEntry(models.Model):
-    """Änderungsprotokoll: wer hat wann was geändert, auf welchem Weg (builder/audit.py).
+    """Änderungsprotokoll: wer hat wann was geändert, auf welchem Weg (builder/kern/audit.py).
 
     Bleibt erhalten, wenn App oder Konto gelöscht werden (Namen werden mitgespeichert).
     Wird nie bearbeitet; gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS.
@@ -933,7 +933,7 @@ class AuditEntry(models.Model):
 
 
 class PlatformSettings(models.Model):
-    """Fachliche Einstellungen, unter /admin/ änderbar ohne Neustart (builder/platform.py).
+    """Fachliche Einstellungen, unter /admin/ änderbar ohne Neustart (builder/kern/platform.py).
 
     Es gibt genau einen Datensatz. Ein leeres Feld heißt: Es gilt der Wert aus der Umgebung
     (settings.py). Zugangsdaten und Technisches (Datenbank, Hosts, Keycloak) gehören nicht hierher.
@@ -959,7 +959,7 @@ class PlatformSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(1440)])
     alert_channel = models.CharField(
         _("Alarmierung bei Hintergrund-Fehlern"), max_length=16, blank=True, default="",
-        # Auswahl kommt aus den geladenen Plugins (builder/plugins.py, Formular in admin.py)
+        # Auswahl kommt aus den geladenen Plugins (builder/anbindung/plugins.py, Formular in admin.py)
         help_text=_("Sendet eine Benachrichtigung, wenn eine Automatisierung, ein geplantes Skript oder ein Datenquellen-Abgleich fehlschlägt."),
     )
     alert_target = models.CharField(
@@ -1030,7 +1030,7 @@ class HomeWidget(models.Model):
 
 
 class TourSeen(models.Model):
-    """Eine Person hat eine Führung (siehe builder/tours.py) gesehen.
+    """Eine Person hat eine Führung (siehe builder/entwurf/tours.py) gesehen.
 
     So startet sie auf anderen Geräten und in anderen Browsern nicht erneut von selbst.
     Gäste ohne Konto merken sich das weiterhin nur im Browser."""
@@ -1049,7 +1049,7 @@ class TourSeen(models.Model):
 
 
 class Connection(models.Model):
-    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/connections.py).
+    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/anbindung/connections.py).
 
     Heute: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin). Zugangsdaten stehen
     nie hier, sondern als {secret:NAME} in den Einstellungen; der Wert kommt aus der Umgebung
@@ -1081,7 +1081,7 @@ class Connection(models.Model):
 
 
 class Subscription(models.Model):
-    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/events.py)."""
+    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/anbindung/events.py)."""
 
     EVENTS = [
         ("record.created", _("Eintrag angelegt")), ("record.updated", _("Eintrag geändert")),

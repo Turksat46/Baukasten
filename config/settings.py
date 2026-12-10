@@ -54,10 +54,10 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "builder.audit.AuditMiddleware",
+    "builder.kern.audit.AuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "builder.security.SecurityHeadersMiddleware",
+    "builder.kern.security.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -74,7 +74,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "builder.context.shell",
+                "builder.laufzeit.context.shell",
             ],
         },
     },
@@ -128,7 +128,7 @@ BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 # So viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2). Dann zählt für
 # Anmeldesperre und PUBLIC_RATE die Adresse aus X-Forwarded-For statt der des Ingress. 0 = REMOTE_ADDR.
 BAUKASTEN_PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "0"))
-# Content-Security-Policy: on | report-only | off (builder/security.py)
+# Content-Security-Policy: on | report-only | off (builder/kern/security.py)
 BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
 # API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze
 BAUKASTEN_API_RATE = int(os.environ.get("API_RATE", "600"))
@@ -195,6 +195,7 @@ OIDC_VERIFY_SSL = _oidc_verify_ssl()
 if OIDC_ENABLED:
     INSTALLED_APPS.append("mozilla_django_oidc")
     AUTHENTICATION_BACKENDS = [
+        # alter Pfad mit Absicht: Django merkt sich ihn in jeder Sitzung; ein neuer Name meldete alle ab
         "builder.auth.KeycloakBackend",
         "django.contrib.auth.backends.ModelBackend",
     ]
@@ -218,7 +219,7 @@ if OIDC_ENABLED:
     OIDC_RP_SIGN_ALGO = "RS256"
     OIDC_RP_SCOPES = os.environ.get("OIDC_SCOPES", "openid email profile")
     OIDC_STORE_ID_TOKEN = True
-    OIDC_OP_LOGOUT_URL_METHOD = "builder.auth.provider_logout"
+    OIDC_OP_LOGOUT_URL_METHOD = "builder.kern.auth.provider_logout"
     OIDC_TIMEOUT = 10
 
 # Skripte (siehe Handbuch, Abschnitt „Skripte“)
@@ -249,7 +250,7 @@ BAUKASTEN_AI_WRITES = int(os.environ.get("AI_WRITES", "30"))
 # Hinter einem Ingress teilen sich Gäste oft eine Adresse – dann großzügig wählen.
 BAUKASTEN_PUBLIC_RATE = int(os.environ.get("PUBLIC_RATE", "120"))
 
-# Externe Datenquellen unter Last (siehe builder/datasources.py und Handbuch „Skalierung“):
+# Externe Datenquellen unter Last (siehe builder/anbindung/datasources.py und Handbuch „Skalierung“):
 # Zeitlimit für Abfragen, auf die eine Seite wartet. Muss unter GUNICORN_TIMEOUT liegen.
 BAUKASTEN_QUERY_TIMEOUT = int(os.environ.get("QUERY_TIMEOUT", "25"))
 # Zeitlimit für das Spiegeln im Hintergrund (darf ein schlafendes Warehouse wecken).
@@ -267,8 +268,8 @@ BAUKASTEN_QUERY_WAIT = float(os.environ.get("QUERY_WAIT", "2"))
 # Bausteine mit Datenbank-Abfragen erst nach dem Seitenaufbau laden.
 BAUKASTEN_LAZY_QUERIES = env_bool("LAZY_QUERIES", True)
 
-# Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/datasources.py
-# Verbindungen unter /admin/ (builder/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
+# Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/anbindung/datasources.py
+# Verbindungen unter /admin/ (builder/anbindung/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
 BAUKASTEN_CONNECTION_CHECK_MINUTES = int(os.environ.get("CONNECTION_CHECK_MINUTES", "10"))
 BAUKASTEN_DATASOURCES = {
     key[len("DATASOURCE_"):].lower(): value
@@ -286,7 +287,7 @@ BAUKASTEN_HTTP_ALLOWED_HOSTS = env_list("HTTP_ALLOWED_HOSTS")
 # Baustein „Einbettung“: Webseiten und Dashboards (Power BI, Grafana …) nur von diesen https-Hosts
 BAUKASTEN_EMBED_HOSTS = env_list("EMBED_HOSTS")
 
-# Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/tableau.py und Handbuch „Tableau“)
+# Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/bausteine/tableau.py und Handbuch „Tableau“)
 BAUKASTEN_TABLEAU_HOSTS = env_list("TABLEAU_HOSTS")
 BAUKASTEN_TABLEAU_CLIENT_ID = os.environ.get("TABLEAU_CONNECTED_APP_CLIENT_ID", "")
 BAUKASTEN_TABLEAU_SECRET_ID = os.environ.get("TABLEAU_CONNECTED_APP_SECRET_ID", "")

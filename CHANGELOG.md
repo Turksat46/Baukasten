@@ -41,6 +41,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
 
 ### Geändert
+- **`builder/` nach Bereichen geordnet:** Die 53 Module lagen flach in einem Ordner, jetzt in acht
+  Bereichen (`kern/`, `anbindung/`, `scripting/`, `bausteine/`, `appformat/`, `laufzeit/`,
+  `entwurf/`, `schnittstellen/`). `docs/MODULKARTE.md` sagt je Modul, wofür es da ist und wohin
+  neuer Code gehört; `tools/architektur_pruefen.py` (CI) hält Karte und Schichten aktuell. Kein
+  Verhalten ändert sich: alte Importpfade wie `builder.blocks` oder `builder.services` zeigen auf
+  dasselbe Modul am neuen Ort (`builder/alte_pfade.py`), Plugins und `extensions/` laufen
+  unverändert. `bausteinvertrag.json` liegt jetzt in `builder/bausteine/`.
 - **Spec-Chart sortiert standardmäßig aufsteigend nach X** (Zahlen nach Wert, sonst Text), wie
   Vega-Lite. Bisher galt die Reihenfolge der Daten; wer die behalten will, setzt `"sort": null`.
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
