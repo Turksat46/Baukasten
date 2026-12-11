@@ -67,6 +67,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Schritt-für-Schritt-Anleitungen für Entwickler** in `docs/anleitungen/`: Plugin, Baustein,
+  Feldtyp, Datenquelle, Werks-App, Datenmodell (Migration) und Release, je mit Voraussetzungen,
+  Befehlen, Prüfung und typischen Fehlern aus einem echten Probelauf. Dazu: Test
+  `test_feldtypen` meldet einen neuen Feldtyp ohne Namen in der Textform oder ohne API-Schema;
+  `uebersetzungen ergaenzen` sagt deutlich, dass neue Einträge noch übersetzt werden müssen;
+  OpenAPI nennt Foto und Person ausdrücklich (unverändert `string`); `plugins/*/dist/` wird nicht eingecheckt.
 - **API in Bruno importieren:** Die API-Seite einer App zeigt einen Import-Link
   (`/a/<app>/api-doku/import/<token>/openapi.json`, 24 h gültig, signiert, gebunden an Person
   und App, prüft die Rechte bei jedem Abruf). Bruno, Postman und Insomnia können die

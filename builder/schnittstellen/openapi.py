@@ -23,6 +23,8 @@ TYPE_SCHEMAS = {
     Field.EMAIL: {"type": "string", "format": "email"},
     Field.URL: {"type": "string", "format": "uri"},
     Field.REFERENCE: {"type": "integer"},
+    Field.PHOTO: {"type": "string"},  # Adresse des Fotos bzw. beim Schreiben data:image/…;base64
+    Field.PERSON: {"type": "string"},  # Benutzername
 }
 
 

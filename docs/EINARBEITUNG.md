@@ -2,6 +2,8 @@
 
 Für alle, die den Baukasten mitbetreuen oder übernehmen. Ziel: Nach einem Tag kannst du
 lokal entwickeln, eine kleine Änderung bis zum Release bringen und weißt, wo du nachschlägst.
+Für konkrete Aufgaben (Plugin, Baustein, Feldtyp, Datenquelle, Werks-App, Migration, Release)
+gibt es Rezepte zum Abhaken: [anleitungen/](anleitungen/README.md).
 Ausführlich: [TECHNISCHE_DOKUMENTATION.md](TECHNISCHE_DOKUMENTATION.md) (Aufbau),
 [adr/](adr/README.md) (warum etwas so ist), [BETRIEB.md](BETRIEB.md) (Betrieb).
 
@@ -55,8 +57,9 @@ Danach bei Bedarf: `entwurf/designer.py` (Designer), `schnittstellen/api.py` und
 4. **Ein Release üben, ohne es zu veröffentlichen:** [BETRIEB.md](BETRIEB.md), Abschnitt
    „Neue Version einspielen“, lokal mit `k8s\lokal\deploy.ps1`.
 5. **Eine Wiederherstellung üben:** BETRIEB.md, Abschnitt „Wiederherstellung üben“.
-6. **Optional ein Plugin anlegen:** `python manage.py plugin_neu <name>` erzeugt ein lauffähiges
-   Gerüst mit Baustein, Aktion und Test; Anleitung in [PLUGINS.md](PLUGINS.md).
+6. **Optional ein Plugin oder einen Baustein anlegen:** nach [anleitungen/plugin.md](anleitungen/plugin.md)
+   oder [anleitungen/baustein.md](anleitungen/baustein.md). Beides hat einen Generator
+   (`plugin_neu`, `baustein_neu`), der ein lauffähiges Gerüst mit Test anlegt.
 
 ## Danach: gemeinsam betreuen
 

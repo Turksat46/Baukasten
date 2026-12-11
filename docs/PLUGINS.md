@@ -2,6 +2,8 @@
 
 Ein Plugin erweitert den Baukasten, ohne den Kern zu ändern: ein eigenes Python-Paket, das sich
 beim Start anmeldet und nur `builder.sdk` benutzt (Hintergrund: [ADR 0013](adr/0013-plugins-ueber-entry-points.md)).
+Zum Abhaken mit typischen Fehlern: [anleitungen/plugin.md](anleitungen/plugin.md); eine neue Art
+Datenquelle: [anleitungen/datenquelle.md](anleitungen/datenquelle.md).
 
 ## 1. Anlegen (1 Minute)
 
