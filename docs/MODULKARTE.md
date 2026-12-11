@@ -87,6 +87,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/anbindung/datasources.py` | externe Datenbanken, nur lesend, mit Cache und Grenzen (ADR 0006) |
 | `builder/anbindung/connections.py` | Verbindungen zu anderen Systemen (unter `/admin/`) |
 | `builder/anbindung/services.py` | HTTP-Zugriffe mit Freigabeliste |
+| `builder/anbindung/ki.py` | KI-Modelle über eine OpenAI-kompatible Schnittstelle (LiteLLM, Model Farm): Auswahl nach Schutzklasse, Aufruf, Grenzen |
 | `builder/anbindung/events.py` | ausgehende Ereignisse: Outbox, Webhooks, EventSinks |
 | `builder/anbindung/alerts.py` | Alarmierung bei Fehlern im Hintergrunddienst |
 | `builder/anbindung/plugins.py` | lädt Plugins und hält ihre Beiträge |

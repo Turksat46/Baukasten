@@ -89,6 +89,15 @@ def collect():
         state = -1 if conn.last_check_ok is None else int(conn.last_check_ok)
         gauge("baukasten_connection_up", state, "Verbindung zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1)",
               {"name": conn.name})
+    from .anbindung import ki
+
+    for slug, summe in sorted(ki.verbrauch().items()):
+        gauge("baukasten_ki_anfragen", summe["anfragen"],
+              "Beantwortete Fragen an KI-Modelle je App seit dem letzten Leeren des Caches (nie je Person)",
+              {"app": slug})
+        gauge("baukasten_ki_tokens", summe["tokens"],
+              "Verbrauchte Tokens der KI-Modelle je App seit dem letzten Leeren des Caches (nie je Person)",
+              {"app": slug})
     gauge("baukasten_datasource_sync_failed",
           DataQuery.objects.filter(sync_interval__gt=0, last_sync_ok=False).count(),
           "Abfragen, deren letzter Abgleich fehlschlug")

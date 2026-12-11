@@ -5,6 +5,7 @@
 - Freigabe je App: Eine Verbindung mit ausgewählten Apps steht nur diesen zur Verfügung.
 - Prüfung: Der Hintergrunddienst testet aktive Verbindungen regelmäßig (CONNECTION_CHECK_MINUTES);
   das Ergebnis steht in /admin/ und unter /metrics (baukasten_connection_up).
+- KI-Modelle (Art „KI-Modell“, Typ „openai“) haben keinen Treiber, sondern builder/anbindung/ki.py.
 - Hosts: Treiber nennen die Hosts ihrer Verbindungen, daraus entsteht die Kommunikationsmatrix
   (python manage.py kommunikationsmatrix).
 """
@@ -50,7 +51,15 @@ def driver_for(connection):
     return driver
 
 
+def is_ki(connection):
+    from ..models import Connection
+
+    return connection.kind == Connection.KI
+
+
 def url_of(connection):
+    if is_ki(connection):
+        return str(resolve(connection.settings or {}).get("base_url") or "")
     return driver_for(connection).build_url(resolve(connection.settings or {}))
 
 
@@ -66,6 +75,10 @@ def allowed(connection, app):
 
 
 def hosts(connection):
+    if is_ki(connection):
+        from . import ki
+
+        return ki.hosts(connection)
     try:
         return [h for h in driver_for(connection).hosts(url_of(connection)) if h]
     except ConnectionError:
@@ -75,8 +88,12 @@ def hosts(connection):
 def check(connection, timeout=5):
     """Prüft eine Verbindung und speichert das Ergebnis. Gibt True/False zurück."""
     try:
-        driver = driver_for(connection)
-        driver.health(url_of(connection), timeout)
+        if is_ki(connection):
+            from . import ki
+
+            ki.health(connection, timeout)
+        else:
+            driver_for(connection).health(url_of(connection), timeout)
         ok, message = True, _("erreichbar")
     except Exception as exc:  # noqa: BLE001 - jede Art Fehler ist ein Ergebnis
         from .datasources import _clean_message

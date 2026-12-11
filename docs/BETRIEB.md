@@ -224,6 +224,8 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | `baukasten_script_runs_failed_24h{kind}` | fehlgeschlagene Skriptläufe der letzten 24 Stunden |
 | `baukasten_connection_up{name}` | Verbindung unter /admin/ zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1) |
 | `baukasten_datasource_sync_failed` | Abfragen, deren letzter Abgleich fehlschlug |
+| `baukasten_ki_anfragen{app}` | beantwortete Fragen an KI-Modelle je App (Summe seit dem letzten Leeren des Caches, nie je Person) |
+| `baukasten_ki_tokens{app}` | verbrauchte Tokens der KI-Modelle je App, für die Kostenverteilung |
 | `baukasten_apps{kind}`, `baukasten_records` | Umfang |
 
 `baukasten_worker_up` braucht einen gemeinsamen Cache (Redis oder Datenbank, Standard in

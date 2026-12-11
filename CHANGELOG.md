@@ -24,6 +24,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **KI-Chat:** Der neue Baustein „KI-Chat“ setzt ein Chatfenster auf eine Seite. Der Assistent
+  beantwortet Fragen und sieht dafür in den Tabellen der App nach, aber nur in denen, die du selbst
+  sehen darfst. Unter jeder Antwort steht, wo er nachgesehen hat. Ändern kann er nichts, und deine
+  Fragen werden nicht gespeichert.
 - **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
   oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
 - **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
@@ -67,6 +71,13 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- KI-Modelle als Verbindung (Art „KI-Modell“, Typ `openai`, `builder/anbindung/ki.py`): jede
+  OpenAI-kompatible Schnittstelle (LiteLLM, Azure über LiteLLM, interne Model Farm), Schlüssel als
+  `{secret:…}`, höchste Schutzklasse SC1–SC3, Freigabe je App, Prüfung über `/models`.
+- Baustein „KI-Chat“ (`builder/bausteine/chat/`): Schutzklasse der Daten ist Pflicht, lesende
+  Werkzeuge mit den Rechten der Person, höchstens 5 Werkzeug-Runden, Verlauf nur im Browser.
+  Neue Einstellungen `KI_ANFRAGEN_PRO_TAG` und `KI_TIMEOUT`, Kennzahlen `baukasten_ki_anfragen`
+  und `baukasten_ki_tokens` je App.
 - **Schritt-für-Schritt-Anleitungen für Entwickler** in `docs/anleitungen/`: Plugin, Baustein,
   Feldtyp, Datenquelle, Werks-App, Datenmodell (Migration) und Release, je mit Voraussetzungen,
   Befehlen, Prüfung und typischen Fehlern aus einem echten Probelauf. Dazu: Test

@@ -556,7 +556,11 @@ class ConnectionAdmin(admin.ModelAdmin):
     def _schema(self, obj, request):
         from .anbindung import plugins
 
+        from .anbindung import ki
+
         kind = (request.POST.get("type") if request.method == "POST" else None) or (obj.type if obj else "")
+        if kind == ki.TYPE:
+            return ki.SETTINGS_SCHEMA
         driver = plugins.DRIVERS.get(kind)
         return getattr(driver, "settings_schema", None) or {}
 
@@ -568,10 +572,13 @@ class ConnectionAdmin(admin.ModelAdmin):
         # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
         kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
         form = super().get_form(request, obj, **kwargs)
+        from .anbindung import ki
+
         form.base_fields["type"] = django_forms.ChoiceField(
-            label=_("Typ"), choices=[(k, f"{k} ({d.label})") for k, d in sorted(plugins.DRIVERS.items())],
-            help_text=_("Treiber aus dem Baukasten oder einem Plugin. Nach dem Wechsel speichern, dann "
-                        "erscheinen die passenden Einstellungen."))
+            label=_("Typ"), choices=[(k, f"{k} ({d.label})") for k, d in sorted(plugins.DRIVERS.items())]
+            + [(ki.TYPE, _("openai (KI-Modell, OpenAI-kompatibel: LiteLLM, Azure, Model Farm …)"))],
+            help_text=_("Treiber aus dem Baukasten oder einem Plugin; für KI-Modelle „openai“. Nach dem Wechsel "
+                        "speichern, dann erscheinen die passenden Einstellungen."))
         current = (obj.settings if obj else {}) or {}
         for key, spec in self._schema(obj, request).items():
             field_class = {"integer": django_forms.IntegerField, "boolean": django_forms.BooleanField}.get(
@@ -596,7 +603,17 @@ class ConnectionAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         from django.contrib import messages as admin_messages
 
+        from .anbindung import ki
+
+        if (obj.kind == Connection.KI) != (obj.type == ki.TYPE):
+            admin_messages.warning(request, _("KI-Modelle brauchen Art „KI-Modell“ und Typ „openai“, Datenquellen "
+                                              "einen Datenbank-Treiber. Bitte Art und Typ prüfen."))
         values = {key[2:]: value for key, value in form.cleaned_data.items() if key.startswith("s_")}
+        if obj.type == ki.TYPE and values.get("max_schutzklasse"):
+            values["max_schutzklasse"] = str(values["max_schutzklasse"]).strip().upper()
+            if not ki.rang(values["max_schutzklasse"]):
+                admin_messages.warning(request, _("Höchste Schutzklasse bitte als SC1, SC2 oder SC3 angeben; "
+                                                  "bis dahin nutzt kein Baustein dieses Modell."))
         plain = [k for k, v in values.items() if isinstance(v, str) and _looks_secret(k) and v and "{secret:" not in v]
         if plain:
             admin_messages.warning(request, _("Bitte Passwörter als {secret:NAME} eintragen, nicht im Klartext: %(keys)s")

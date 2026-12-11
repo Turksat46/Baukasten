@@ -1209,6 +1209,19 @@ input[type="range"]:disabled { cursor: default; opacity: .6; }
 .sliders-block.is-busy .sliders { opacity: .6; pointer-events: none; }
 .link-add { display: inline-block; margin-top: .6rem; }
 
+/* ---------- KI-Chat ---------- */
+.chat-log { list-style: none; margin: 0 0 .7rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; max-height: 28rem; overflow-y: auto; }
+.chat-msg { max-width: 85%; padding: .55rem .8rem; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-assistant { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); }
+.chat-user { align-self: flex-end; background: var(--accent-soft); }
+.chat-error { align-self: flex-start; background: var(--danger-soft); color: var(--danger); }
+.chat-waiting { color: var(--muted); font-style: italic; }
+.chat-note { display: block; margin-top: .35rem; }
+.chat-form textarea { width: 100%; resize: vertical; }
+.chat-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
+.chat-hint { margin: .5rem 0 0; }
+.chat-model { margin-left: auto; }
+
 /* ---------- Filterleiste ---------- */
 .filter-block { padding-bottom: .7rem; }
 .filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem 1rem; }

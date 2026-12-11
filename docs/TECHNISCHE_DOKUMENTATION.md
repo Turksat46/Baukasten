@@ -1001,6 +1001,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 <!-- auto:baustein-referenz -->
 | Schlüssel | Baustein | Gruppe | Einstellungen | Interaktiv |
 |---|---|---|---|---|
+| `chat` | KI-Chat | Anbindung | `title`, `protection`, `model`, `instructions`, `read_data`, `tables`, `greeting`, `placeholder` | ja |
 | `embed` | Einbettung | Anbindung | `title`, `provider`, `url`, `height` |  |
 | `http` | Web-Request | Anbindung | `label`, `url`, `path`, `max_rows` |  |
 | `query` | Datenbank-Abfrage | Anbindung | `query`, `title`, `max_rows`, `show_time` |  |

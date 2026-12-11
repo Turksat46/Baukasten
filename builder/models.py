@@ -1132,17 +1132,19 @@ class TourSeen(models.Model):
 class Connection(models.Model):
     """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/anbindung/connections.py).
 
-    Heute: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin). Zugangsdaten stehen
+    Arten: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin) und KI-Modelle über eine
+    OpenAI-kompatible Schnittstelle (builder/anbindung/ki.py, z. B. LiteLLM). Zugangsdaten stehen
     nie hier, sondern als {secret:NAME} in den Einstellungen; der Wert kommt aus der Umgebung
     (CONNECTION_SECRET_NAME, z. B. aus dem Secret baukasten-verbindungen)."""
 
     DATASOURCE = "datenquelle"
-    KINDS = [(DATASOURCE, _("Datenquelle"))]
+    KI = "ki"
+    KINDS = [(DATASOURCE, _("Datenquelle")), (KI, _("KI-Modell"))]
 
     name = models.SlugField(_("Kurzname"), max_length=40, unique=True,
                             help_text=_("Unter diesem Namen wählen Designer die Quelle aus."))
     kind = models.CharField(_("Art"), max_length=20, choices=KINDS, default=DATASOURCE)
-    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks"))
+    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks; bei KI-Modellen openai"))
     settings = models.JSONField(_("Einstellungen"), default=dict, blank=True, encoder=UnicodeJSONEncoder)
     apps = models.ManyToManyField(App, blank=True, related_name="connections", verbose_name=_("Nur für diese Apps"),
                                   help_text=_("Leer lassen: alle Apps dürfen die Verbindung nutzen."))
