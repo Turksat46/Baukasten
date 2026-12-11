@@ -275,3 +275,6 @@ class Command(BaseCommand):
                 po.write_text(text, encoding="utf-8", newline="\n")
             self.stdout.write(f"{domain}.po: {len(new)} neue Texte ergänzt, "
                               f"{len(items) - len(new)} vorhandene noch ohne Übersetzung")
+            if new:  # sonst liest sich „0 vorhandene“ wie „fertig“, obwohl msgstr der neuen leer ist
+                self.stdout.write(f"  → In {po.name} bei den neuen Einträgen die englische Übersetzung unter "
+                                  f"msgstr eintragen, dann „kompilieren“.")

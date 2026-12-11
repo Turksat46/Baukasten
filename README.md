@@ -317,6 +317,7 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 | Farben und Schrift | `builder/static/builder/theme.css` |
 | Beispiele für Erweiterungen | `extensions/beispiel.py` |
 | Kubernetes-Manifeste | `k8s/` (lokale Produktiv-Umgebung mit Keycloak und Argo CD: `k8s/lokal/plattform/`) |
+| Schritt für Schritt: Plugin, Baustein, Feldtyp, Datenquelle, Werks-App, Migration, Release | [`docs/anleitungen/`](docs/anleitungen/README.md) |
 | Plugins schreiben | [`docs/PLUGINS.md`](docs/PLUGINS.md) |
 | Welches Modul wofür | [`docs/MODULKARTE.md`](docs/MODULKARTE.md) |
 | Rechte und Schutzklassen (SC1–SC3) | [`docs/RECHTE_UND_SCHUTZKLASSEN.md`](docs/RECHTE_UND_SCHUTZKLASSEN.md) |

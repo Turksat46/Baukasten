@@ -35,6 +35,8 @@ senken), Stückliste und Schwachstellen-Scan des Images (Trivy) und CodeQL
 ([codeql.yml](.github/workflows/codeql.yml)). Eine bandit-Meldung, die geprüft und harmlos ist,
 bekommt am Zeilenende `# Begründung  # nosec Bxxx`.
 
+- **Schritt-für-Schritt-Anleitungen** für Plugin, Baustein, Feldtyp, Datenquelle, Werks-App,
+  Migration und Release: [docs/anleitungen/](docs/anleitungen/README.md).
 - **Wohin mit neuem Code:** [docs/MODULKARTE.md](docs/MODULKARTE.md). Neues Modul = eine Zeile dort;
   importiert wird über die neuen Pfade (`builder.bausteine.blocks`, nicht `builder.blocks`).
 - **Tests** liegen in [builder/tests/](builder/tests/), eine Datei je Bereich (Laufzeit, Designer,
