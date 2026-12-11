@@ -21,7 +21,50 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ## Unveröffentlicht
 
-**Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
+**Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
+
+### Für Nutzer
+- **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
+  oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
+- **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
+  „Zuletzt geöffnet“ und „Für mich zu tun“ mit den Einträgen, für die du eingetragen bist.
+- **Neues Feld „Person“:** Personen aus einer Liste mit Suche auswählen statt Namen abzutippen.
+- **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
+  Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
+  Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das
+  neue Feld „Foto“ öffnet am Handy die Kamera. Zum Ausprobieren: die Werks-Apps „Fehlerteile &
+  Sperrung“, „Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
+- **Vorschau zeigt deine Änderungen:** Der Knopf „Vorschau“ im Seiten-Designer öffnet die Seite
+  jetzt so, wie sie mit deinen noch nicht gespeicherten Änderungen aussieht, statt der gespeicherten
+  Seite. Ein Hinweis oben kennzeichnet die Vorschau; sie ist nur zum Ansehen und ändert keine Daten.
+- **Werte in Diagrammen ablesen:** Zeige mit der Maus auf einen Balken, ein Kreissegment oder
+  einen Punkt der Linie, und ein Kästchen zeigt Beschriftung und genauen Wert. Auf Tablet und
+  Handy genügt Tippen, mit der Tastatur Tab und die Pfeiltasten.
+- **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
+  sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
+  unten auf jeder Seite den Link „Problem melden“.
+- **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
+  Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
+  Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
+  nennen Zeile und Spalte.
+- **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
+  (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
+  Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
+  Datenbank-Abfrage, die Vorschau aktualisiert sich sofort. Die Beschreibung von Hand bleibt unter
+  „Beschreibung von Hand bearbeiten“ erreichbar.
+- **Liniendiagramm mit Konfidenzband:** Rot markiert sind jetzt nur echte Ausreißer, also Tage, die
+  deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
+  Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
+  alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Mitbearbeiter aus einer Liste wählen:** Beim Einladen musst du den Benutzernamen nicht mehr
+  kennen. Tippe zwei Buchstaben von Name, Benutzername oder E-Mail und wähle die Person aus der
+  Liste. Angeboten werden nur Personen mit Designer-Recht.
+- **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
+  ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
+  zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
+- **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
+  Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
+  System wechselt es wie bisher sofort.
 
 ### Neu
 - **API in Bruno importieren:** Die API-Seite einer App zeigt einen Import-Link
@@ -93,51 +136,6 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
   Das Zeitlimit (`QUERY_TIMEOUT`) gilt auch auf dem Datenbank-Server: Eine abgebrochene Abfrage
   läuft dort nicht weiter.
-
-### Für Nutzer
-- **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
-  oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
-- **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
-  „Zuletzt geöffnet“ und „Für mich zu tun“ mit den Einträgen, für die du eingetragen bist.
-- **Neues Feld „Person“:** Personen aus einer Liste mit Suche auswählen statt Namen abzutippen.
-- **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
-  Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
-  Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das
-  neue Feld „Foto“ öffnet am Handy die Kamera. Zum Ausprobieren: die Werks-Apps „Fehlerteile &
-  Sperrung“, „Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
-- **Vorschau zeigt deine Änderungen:** Der Knopf „Vorschau“ im Seiten-Designer öffnet die Seite
-  jetzt so, wie sie mit deinen noch nicht gespeicherten Änderungen aussieht, statt der gespeicherten
-  Seite. Ein Hinweis oben kennzeichnet die Vorschau; sie ist nur zum Ansehen und ändert keine Daten.
-- **Werte in Diagrammen ablesen:** Zeige mit der Maus auf einen Balken, ein Kreissegment oder
-  einen Punkt der Linie, und ein Kästchen zeigt Beschriftung und genauen Wert. Auf Tablet und
-  Handy genügt Tippen, mit der Tastatur Tab und die Pfeiltasten.
-- **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
-  sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
-  unten auf jeder Seite den Link „Problem melden“.
-- **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
-  Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
-  Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
-  nennen Zeile und Spalte.
-- **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
-  (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
-  Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
-  Datenbank-Abfrage, die Vorschau aktualisiert sich sofort. Die Beschreibung von Hand bleibt unter
-  „Beschreibung von Hand bearbeiten“ erreichbar.
-- **Liniendiagramm mit Konfidenzband:** Rot markiert sind jetzt nur echte Ausreißer, also Tage, die
-  deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
-  Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
-  alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
-- **Mitbearbeiter aus einer Liste wählen:** Beim Einladen musst du den Benutzernamen nicht mehr
-  kennen. Tippe zwei Buchstaben von Name, Benutzername oder E-Mail und wähle die Person aus der
-  Liste. Angeboten werden nur Personen mit Designer-Recht.
-- **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
-  ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
-  zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
-- **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
-  Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
-  System wechselt es wie bisher sofort.
-
-### Neu
 - Hell/Dunkel-Übergang (`theme.js`, `theme.css`): beim aktiven Umschalten eine View Transition mit
   Kreis vom Knopf aus, ohne View Transitions eine kurze Farbüberblendung (`.theme-blende`). Beim
   Laden, bei Wechseln aus anderen Tabs und bei `prefers-reduced-motion: reduce` keine Animation.
@@ -160,6 +158,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
   mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
   Versionen oder Menü der App.
+- **Doku und Bildschirmfotos auf dem neuen Stand:** README, Handbuch (DE/EN), technische Doku,
+  Betriebshandbuch und Einarbeitung beschreiben die Funktionen seit 1.0.0; alle Bilder in
+  `docs/bilder/` sind neu aufgenommen (Startseite, Designer, Inventar, Planung, Woche, Cockpit,
+  Simulator in Hell und Dunkel), dazu neue Bilder für Shopfloor, Daten-Ansicht, Baustein-Galerie
+  und API-Seite. „Grenzen des jetzigen Stands“ nennt, was inzwischen lokal mit Keycloak, Ingress
+  und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Geändert
 - **Baustein-Galerie luftiger:** `/designer/bausteine/galerie/` zeigt jeden Baustein als eigene

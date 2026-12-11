@@ -64,7 +64,7 @@ Am Ende stehen [Häufige Fragen](#häufige-fragen),
 | Aufnahme-Einwilligung | Ablauf über mehrere Personen: Veranstaltung anlegen, Link verschicken, zustimmen oder ablehnen, Auswertung | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz | Schichten per Drag-and-drop planen, Linien mit Priorität, Rückfragen bei Überplanung, Wochenübersicht, Kanban-Board | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte | Berichte von n8n-Agenten, Teams-Workflows und Copilot mit Text, Emojis, Tabellen und Diagrammen im Berichte-Feed, siehe [Berichte aus n8n, Teams und Copilot](#berichte-aus-n8n-teams-und-copilot) | `python manage.py beispiel_berichte` |
-| 20 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel. Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 23 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel und für die Linie Fehlerteile & Sperrung, Stunden-Tafel und Fahrzeug-Tagescheck (Scannen, Fotos, Shopfloor-Darstellung). Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 **Aufnahme-Einwilligung** im Einzelnen:
 
@@ -104,8 +104,10 @@ Am Ende stehen [Häufige Fragen](#häufige-fragen),
 **Wichtig vor echtem Einsatz:** Rechte gelten im Baukasten je App. Wer die
 Teilnahme-Seite öffnen darf, kann auch die Seiten „Veranstaltungen“ und
 „Antworten“ öffnen und sieht damit, wer abgelehnt hat. Für echte Einwilligungen
-also die App auf die Organisatoren beschränken oder warten, bis es Rechte je
-Seite gibt (siehe [Grenzen](#grenzen-des-jetzigen-stands)). Ist die App auf die
+also die App auf die Organisatoren beschränken. Seiten lassen sich zwar inzwischen auf Gruppen
+beschränken ([Wer eine Seite sieht](#wer-eine-seite-sieht)), das schützt aber nicht die Daten:
+Dafür zusätzlich das Leserecht der Tabelle „Antworten“ einschränken
+([Wer eine Tabelle liest und ändert](#wer-eine-tabelle-liest-und-ändert)). Ist die App auf die
 Organisatoren beschränkt, funktioniert der Gast-Link trotzdem: Öffentliche
 Seiten brauchen keine Rechte an der App, nur dass sie veröffentlicht ist.
 
@@ -410,6 +412,10 @@ den gewählten Baustein ein.
 - **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
   Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
 
+![Seiten-Designer: links die Bausteine, in der Mitte die Seite mit echten Daten, rechts die Einstellungen](bilder/designer-hell.png)
+
+![Vorschau mit noch nicht gespeicherten Änderungen, gekennzeichnet als Vorschau](bilder/designer-vorschau-entwurf.png)
+
 ### Shopfloor: Scannen, Fotos, große Darstellung
 
 Für Apps, die direkt an der Linie benutzt werden, an Linien-PCs, Terminals mit
@@ -439,6 +445,10 @@ Handscanner oder am Handy.
   `data:image/jpeg;base64,…` übergeben.
 - **Beispiele:** die Werks-Apps „Fehlerteile & Sperrung“, „Stunden-Tafel“ und
   „Fahrzeug-Tagescheck“ (`python manage.py beispiel_werk`).
+
+<img src="bilder/shopfloor-handy.png" alt="Shopfloor-Seite am Handy: Teil scannen und Fehlerteil melden" width="320">
+
+![Fehlerteile entscheiden: Kennzahlen und Einträge nach Status](bilder/shopfloor-entscheiden.png)
 
 ### Wer eine Seite sieht
 
@@ -589,6 +599,8 @@ prüfen.
 eine Zelle eines Diagramms, erscheint ein Kästchen mit Beschriftung und genauem Wert (mit Einheit,
 falls eingestellt). Auf Tablet und Handy genügt Tippen, Tippen daneben schließt es. Mit der
 Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, Esc schließt.
+
+![Liniendiagramm mit Kästchen für Datum und Wert](bilder/tooltip-linie-hell.png)
 
 ### Filtern
 
@@ -742,7 +754,8 @@ App, Abschnitt „Mitbearbeiter“:
   Feld zwei Buchstaben von Name, Benutzername oder E-Mail tippen und die Person aus der
   Liste wählen; den Benutzernamen direkt eintippen geht weiterhin. Die Liste zeigt nur
   Personen, die sich einladen lassen (Designer-Recht, bei Automatisierungen zusätzlich
-  Automatisierer), und nur Eigentümerin und Verwalter bekommen sie zu sehen. Mit
+  Automatisierer), und nur Eigentümerin und Verwalter bekommen sie zu sehen
+  (Bild unten). Mit
   Keycloak-Anmeldung gibt es ein Konto erst nach der ersten Anmeldung im Baukasten: Wer sich
   noch nie angemeldet hat, steht nicht in der Liste und muss sich zuerst einmal anmelden.
   Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
@@ -756,6 +769,8 @@ App, Abschnitt „Mitbearbeiter“:
   bleiben für alle Designer offen, auch zum Löschen. Jeder Designer kann eine solche App
   mit „App übernehmen“ an sich nehmen; danach brauchen andere eine Einladung.
 - Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
+
+![Mitbearbeiter einladen: Auswahlliste mit Suche](bilder/mitbearbeiter-auswahl.png)
 
 ### Übersetzungen
 
@@ -837,6 +852,8 @@ Nummer eines Eintrags (`#12`); je Seite stehen 50 Einträge. Jede Zeile führt z
 Bearbeiten und zum Verlauf im Änderungsprotokoll, oben gibt es den CSV-Export.
 Die Ansicht sehen nur Personen, die die App bearbeiten dürfen; sie ist keine Seite
 der App und taucht weder im Menü noch im Export auf.
+
+![Daten ansehen: alle Einträge einer Tabelle mit Suche, Bearbeiten, Verlauf und CSV-Export](bilder/daten-ansicht.png)
 
 ### Apps als Text (.baukasten)
 
@@ -1449,6 +1466,8 @@ die Variable `token` auf den Schlüssel (`bk_…`) setzen. Bei einer eigenen CA
 Certificate“ mit der CA-Datei einschalten. Alternativ die Datei über „OpenAPI-Datei
 herunterladen“ speichern und als Datei importieren.
 
+![API-Seite einer App mit allen Anfragen auf einen Blick](bilder/api-doku.png)
+
 Jede Anfrage braucht einen Schlüssel der App:
 
 ```
@@ -1788,6 +1807,8 @@ Der Befehl trägt den Baustein in den Bausteinvertrag ein und nennt die nächste
 Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder Baustein mit
 Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
 `builder/bausteine/details/` (Aufklappbereich).
+
+![Baustein-Galerie: jeder Baustein als Karte mit Beispieldaten, Gruppen oben und Suche](bilder/bausteine-galerie.png)
 
 Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/bausteine/blocks.py`, ein Zweig in
 `builder/templates/builder/block.html`, ein Symbol in `ICONS` in `static/builder/designer.js`.
@@ -2506,9 +2527,14 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   einmal mit dem Cache in PostgreSQL und einmal mit Redis. Docker-Build und die
   lokalen Manifeste laufen auf Kubernetes in Docker Desktop mit PostgreSQL 16;
   die Tableau-Einbettung ist mit Tableau Public geprüft.
-  **Nicht getestet:** ein echter Produktions-Cluster (Ingress, TLS), der
-  vollständige Login gegen einen echten Keycloak, eine Tableau Connected App und
-  Verbindungen zu echten Datenbanken außer SQLite und PostgreSQL. Für
+  In der lokalen Produktiv-Umgebung (`k8s/lokal/plattform/`, Docker Desktop) laufen die
+  Produktionsmanifeste per Argo CD mit Ingress, TLS über eine eigene Zertifizierungsstelle und
+  der Anmeldung über Keycloak 26 (Realm `baukasten`, Gruppen und Designer-Rolle), durchgespielt
+  im Browser. MariaDB 11.4 und MySQL 8.4 sind als Datenquelle geprüft, ebenso der Betrieb ohne
+  Redis (Cache fällt aus, Anmeldung geht weiter).
+  **Nicht getestet:** ein echter Produktions-Cluster mit firmeneigenem Ingress und
+  Keycloak der Firma (z. B. mit Gruppen aus oneIdm), eine Tableau Connected App und
+  Verbindungen zu anderen echten Datenbanken (z. B. SQL Server, Oracle). Für
   Databricks ist nur geprüft, wie die Adresse an den Treiber übergeben wird und
   wie Fehler ankommen; eine Verbindung zu einem echten Warehouse fehlt.
 - **Skripte:** Jeder Python-Lauf startet einen eigenen Prozess (etwa 0,1 bis
@@ -2535,13 +2561,13 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
-- **Führung:** Ob jemand sie gesehen hat, merkt sich der Browser, nicht der
-  Server.
+- **Führung:** Bei angemeldeten Personen merkt sich der Server, dass sie die Führung gesehen
+  haben (auch auf anderen Geräten); bei Gästen nur der Browser.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von
   Apps lassen sich übersetzen (siehe [Übersetzungen](#übersetzungen)). Die
   Platzhalter `nutzer`, `app`, `datum` in eigenen Bausteinen sind einsprachig.
-  Einige neuere Oberflächentexte (Übersetzungen, Mitbearbeiter, öffentliche
-  Seiten, MCP- und Tableau-Hinweise im Designer) gibt es noch nur auf Deutsch.
+  Die Prüfung `python manage.py uebersetzungen pruefen` (läuft in der CI) meldet keine
+  fehlenden Übersetzungen der Oberfläche; Inhalte von Apps übersetzt der Designer selbst.
 - **Zugänglichkeit:** Tastaturbedienung und Beschriftungen sind berücksichtigt,
   eine Prüfung nach einem Standard (z. B. WCAG) hat nicht stattgefunden. Im
   Seiten-Designer lassen sich Bausteine per Tastatur auswählen, mit Pfeiltasten

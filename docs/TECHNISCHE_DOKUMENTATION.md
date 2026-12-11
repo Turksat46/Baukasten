@@ -125,20 +125,22 @@ baukasten/
 │   ├── urls.py, apps.py, admin.py, middleware.py   Django-Verdrahtung
 │   ├── metrics.py, release_notes.py, doku.py       Betrieb
 │   ├── alte_pfade.py       alte Importpfade (vor 12/2026) zeigen auf die neuen Module
-│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, csv_import, pwa, profile …)
-│   ├── entwurf/            Designer (designer, galerie, tutorial, tours)
+│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, startseite, personen, meldungen, csv_import, pwa, profile …)
+│   ├── entwurf/            Designer (designer, galerie, personen, tutorial, tours)
 │   ├── schnittstellen/     REST-API, OpenAPI, MCP je App, MCP für den Designer
 │   ├── appformat/          Versionen, Export/Import, KI-Definitionen, Textform (versions, ai_designer, dsl/)
 │   ├── bausteine/          Register und alle Bausteine; neue je in einem Ordner (<name>/)
 │   ├── scripting/          Python-Sandbox, Auslöser, Automatisierungen, Hintergrunddienst
 │   ├── anbindung/          Datenquellen, Verbindungen, HTTP, Ereignisse, Alarme, Plugins
-│   ├── kern/               Rechte, Schutz, Protokoll, Einstellungen, Anmeldung, Formulare
-│   ├── management/commands/  demo, beispiel_einwilligung, hintergrund, lokal_einrichten
+│   ├── kern/               Rechte, Schutz, Protokoll, Einstellungen, Nur lesen, Cache, Anmeldung, Formulare
+│   ├── management/commands/  demo, beispiel_*, hintergrund, lokal_einrichten, plugin_neu, textform, doku …
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
 ├── extensions/             eigene Python-Erweiterungen (beispiel.py)
+├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md)
+├── beispiele/werk/         23 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
-├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop)
+├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
 └── docs/                   Dokumentation
 ```
 
@@ -259,6 +261,7 @@ erDiagram
         string title
         slug slug "eindeutig je App"
         bool public
+        string display "standard oder shopfloor"
         int version "Optimistic Locking (409)"
         json layout "Liste von Bausteinen"
     }
@@ -317,8 +320,13 @@ erDiagram
     }
 ```
 
-Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps) und
-die Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
+Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
+`Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
+`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“), `ReleaseNote` und
+`Announcement` (Release Notes und Systemmeldungen), `HomeWidget`, `AppUsage` (Favoriten und
+„Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
+`Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
+Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
 oder Tabelle gebunden sein, Abfragen an eine Tabelle, in die sie spiegeln; diese
 Verweise fehlen im Diagramm der Übersicht halber.
 
@@ -335,8 +343,10 @@ Verweise fehlen im Diagramm der Übersicht halber.
 
 ### Feldtypen
 
-`text`, `longtext`, `number`, `decimal`, `date`, `bool`, `choice`, `email`, `url`,
-`reference` (Verweis auf eine andere Tabelle der App).
+`text`, `longtext`, `html` (formatierter Text), `number`, `decimal`, `date`, `bool`, `choice`,
+`email`, `url`, `reference` (Verweis auf eine andere Tabelle der App), `photo` (Foto, abgelegt
+als `Attachment`, über API und Skripte als `data:image/…`) und `person` (Benutzername einer
+Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite).
 
 ---
 
@@ -355,8 +365,11 @@ Verweise fehlen im Diagramm der Übersicht halber.
 | 7 | `CommonMiddleware` | Host-Prüfung, Schrägstriche |
 | 8 | `CsrfViewMiddleware` | CSRF-Schutz (API und MCP sind ausgenommen, sie nutzen Schlüssel) |
 | 9 | `AuthenticationMiddleware` | angemeldete Person |
-| 10 | `MessageMiddleware` | Meldungen nach Aktionen |
-| 11 | `XFrameOptionsMiddleware` | kein Einbetten in fremde Seiten |
+| 10 | `AuditMiddleware` (`kern/audit.py`) | Kontext für das Änderungsprotokoll: Person oder Gast und Weg (Oberfläche, API, MCP …) |
+| 11 | `MessageMiddleware` | Meldungen nach Aktionen |
+| 12 | `NurLesenMiddleware` (`kern/nur_lesen.py`) | im Modus „Nur lesen“: ändernde Anfragen mit 503 und `Retry-After` ablehnen (Superuser, An-/Abmelden und Sprache bleiben frei) |
+| 13 | `XFrameOptionsMiddleware` | kein Einbetten in fremde Seiten |
+| 14 | `SecurityHeadersMiddleware` (`kern/security.py`) | Content-Security-Policy mit Nonce je Antwort |
 
 Welche Übersetzungen einer App gelten, setzen die Views selbst (`app_i18n.activate`),
 sobald klar ist, um welche App es geht.
@@ -365,13 +378,15 @@ sobald klar ist, um welche App es geht.
 
 | Präfix | Modul | Zweck |
 |---|---|---|
-| `/`, `/a/<app>/…` | `views.py` | Laufzeit: Seiten, Einträge, Export, Skripte, nachladende Bausteine |
-| `/designer/…` | `designer.py` | Apps, Tabellen, Felder, Seiten, Skripte, Abfragen, Versionen |
-| `/api/v1/<app>/…` | `api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
-| `/a/<app>/api-doku/…` | `views.py` | Dokumentation und Swagger je App |
-| `/mcp/<app>/` | `mcp.py` | MCP-Server je App |
-| `/mcp/designer/` | `mcp_designer.py` | MCP-Server für den Designer |
-| `/profil/`, `/hilfe/` | `profile.py`, `help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
+| `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Export, Skripte, nachladende Bausteine |
+| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“ |
+| `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
+| `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
+| `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
+| `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
+| `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
+| `/mcp/designer/` | `schnittstellen/mcp_designer.py` | MCP-Server für den Designer |
+| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
 | `/admin/` | Django Admin | Verwaltung, Daten je App |
 
 ### Seitenaufruf
@@ -667,7 +682,8 @@ App-Tabelle, per Knopf oder alle `sync_interval` Minuten durch den Worker
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/api/v1/<app>/` | Beschreibung der App |
-| GET | `/api/v1/<app>/openapi.json` | OpenAPI-Spezifikation |
+| GET | `/api/v1/<app>/openapi.json` | OpenAPI-Spezifikation (OpenAPI 3.0, formal gültig) |
+| GET | `/a/<app>/api-doku/import/<token>/openapi.json` | dieselbe Spezifikation ohne Schlüssel für den Import in Bruno, Postman oder Insomnia: signiert, 24 h gültig, an Person und App gebunden, Rechte bei jedem Abruf geprüft |
 | GET, POST | `/api/v1/<app>/<tabelle>/` | Liste (Filter, Seiten) oder anlegen |
 | GET, PATCH, PUT, DELETE | `/api/v1/<app>/<tabelle>/<id>/` | einzelner Eintrag |
 | beliebig | `/api/v1/<app>/x/<name>/` | eigene Endpunkte aus `extensions/` |
@@ -870,6 +886,8 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `ALERT_REPEAT_MINUTES` | `60` | derselbe Fehler höchstens einmal je Zeitraum (0 = jedes Mal) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `3`, `4`, `60` | Webserver |
 | `REDIS_PASSWORD` | – | Passwort für Redis aus `k8s/redis.yaml` |
+| `READ_ONLY`, `READ_ONLY_TEXT` | `0`, – | Modus „Nur lesen“ für Wartungen und Text des Wartungs-Bands (auch unter `/admin/` → Einstellungen) |
+| `PROBLEM_MELDEN_URL` | – | Ziel für „Problem melden“ (GitHub-Issue-Adresse oder `mailto:`); leer = kein Link |
 | `COOKIE_SECURE`, `LOG_LEVEL` | `true`, `INFO` | Sonstiges |
 
 ---
