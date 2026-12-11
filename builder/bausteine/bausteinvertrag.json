@@ -61,6 +61,16 @@
   "value_field",
   "where"
  ],
+ "chat": [
+  "greeting",
+  "instructions",
+  "model",
+  "placeholder",
+  "protection",
+  "read_data",
+  "tables",
+  "title"
+ ],
  "checklist": [
   "detail",
   "entity",

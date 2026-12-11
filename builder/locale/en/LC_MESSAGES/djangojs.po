@@ -485,3 +485,15 @@ msgstr "Page"
 #: builder/static/builder/home.js
 msgid "Zu den Favoriten"
 msgstr "Add to favourites"
+
+#: builder/static/builder/chat.js
+msgid "Denkt nach …"
+msgstr "Thinking …"
+
+#: builder/static/builder/chat.js
+msgid "Keine Verbindung zum Server."
+msgstr "No connection to the server."
+
+#: builder/static/builder/chat.js
+msgid "Nachgesehen in:"
+msgstr "Looked up in:"

@@ -7148,3 +7148,163 @@ msgstr "Use “Back” in your browser to return to the form: your input is usua
 #: builder/templates/nur_lesen.html
 msgid "Gerade nur ansehen, nicht speichern"
 msgstr "Viewing only right now, no saving"
+
+#: builder/admin.py
+msgid "Höchste Schutzklasse bitte als SC1, SC2 oder SC3 angeben; bis dahin nutzt kein Baustein dieses Modell."
+msgstr "Please enter the highest protection class as SC1, SC2 or SC3; until then no block uses this model."
+
+#: builder/admin.py
+msgid "KI-Modelle brauchen Art „KI-Modell“ und Typ „openai“, Datenquellen einen Datenbank-Treiber. Bitte Art und Typ prüfen."
+msgstr "AI models need kind “AI model” and type “openai”, data sources need a database driver. Please check kind and type."
+
+#: builder/admin.py
+msgid "Treiber aus dem Baukasten oder einem Plugin; für KI-Modelle „openai“. Nach dem Wechsel speichern, dann erscheinen die passenden Einstellungen."
+msgstr "Driver from Baukasten or a plugin; “openai” for AI models. Save after changing it, then the matching settings appear."
+
+#: builder/admin.py
+msgid "openai (KI-Modell, OpenAI-kompatibel: LiteLLM, Azure, Model Farm …)"
+msgstr "openai (AI model, OpenAI-compatible: LiteLLM, Azure, model farm …)"
+
+#: builder/anbindung/ki.py
+msgid "Beim KI-Modell „%(name)s“ fehlen Basis-URL oder Modell."
+msgstr "The AI model “%(name)s” is missing its base URL or model."
+
+#: builder/anbindung/ki.py
+msgid "Bitte im Designer die Schutzklasse der Daten wählen (SC1, SC2 oder SC3)."
+msgstr "Please choose the protection class of the data in the designer (SC1, SC2 or SC3)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell hat keine gültige Antwort geschickt."
+msgstr "The AI model did not send a valid answer."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell hat nicht rechtzeitig geantwortet."
+msgstr "The AI model did not answer in time."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell ist gerade ausgelastet. Bitte gleich noch einmal versuchen."
+msgstr "The AI model is busy right now. Please try again in a moment."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell ist gerade nicht erreichbar."
+msgstr "The AI model cannot be reached right now."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell lehnt den Schlüssel ab (HTTP %(code)s)."
+msgstr "The AI model rejects the key (HTTP %(code)s)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell meldet einen Fehler (HTTP %(code)s)."
+msgstr "The AI model reports an error (HTTP %(code)s)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell „%(name)s“ ist nicht eingerichtet oder für diese App nicht freigegeben."
+msgstr "The AI model “%(name)s” is not set up or not released for this app."
+
+#: builder/anbindung/ki.py
+msgid "Du hast heute schon %(limit)s Fragen gestellt. Morgen geht es weiter."
+msgstr "You have already asked %(limit)s questions today. You can continue tomorrow."
+
+#: builder/anbindung/ki.py
+msgid "Für diese App ist kein KI-Modell eingerichtet. Der Betrieb richtet es unter /admin/ → Verbindungen ein (Art „KI-Modell“)."
+msgstr "No AI model is set up for this app. Operations set it up under /admin/ → Connections (kind “AI model”)."
+
+#: builder/anbindung/ki.py
+msgid "Kein freigegebenes KI-Modell darf Daten der Schutzklasse %(sc)s verarbeiten."
+msgstr "No released AI model may process data of protection class %(sc)s."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Anweisung an das Modell"
+msgstr "Instructions for the model"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Bitte anmelden."
+msgstr "Please sign in."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Bitte wählen"
+msgstr "Please choose"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Chat mit einem KI-Modell (LiteLLM, Model Farm …), das in den Tabellen der App nachsehen kann"
+msgstr "Chat with an AI model (LiteLLM, model farm …) that can look things up in the app's tables"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Das KI-Modell hat keine Antwort gegeben."
+msgstr "The AI model gave no answer."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Das KI-Modell ist zu keinem Ergebnis gekommen. Bitte die Frage genauer stellen."
+msgstr "The AI model did not reach a result. Please ask more precisely."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Die höchste Schutzklasse der Daten, die der Chat sieht. Es werden nur KI-Modelle genutzt, die diese Schutzklasse verarbeiten dürfen."
+msgstr "The highest protection class of the data the chat sees. Only AI models allowed to process this protection class are used."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Frage stellen …"
+msgstr "Ask a question …"
+
+#: builder/bausteine/chat/__init__.py
+msgid "In Tabellen nachsehen (nur lesen, mit den Rechten der Person)"
+msgstr "Look things up in tables (read only, with the person's rights)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Assistent"
+msgstr "AI assistant"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Chat"
+msgstr "AI chat"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Modell (Kurzname, optional)"
+msgstr "AI model (short name, optional)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Keine Frage gestellt."
+msgstr "No question asked."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Kurzname der Verbindung unter /admin/ → Verbindungen. Leer: das erste passende Modell."
+msgstr "Short name of the connection under /admin/ → Connections. Empty: the first matching model."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Nur diese Tabellen (Kurznamen mit Komma, leer: alle)"
+msgstr "Only these tables (short names separated by commas, empty: all)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Schutzklasse der Daten"
+msgstr "Protection class of the data"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Was der Assistent tun soll, z. B. „Hilf bei der Suche nach Fehlerteilen und schlage Ursachen vor.“"
+msgstr "What the assistant should do, e.g. “Help find defective parts and suggest causes.”"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Wie kann ich helfen?"
+msgstr "How can I help?"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Antworten der KI können falsch sein. Der Verlauf bleibt nur in diesem Tab."
+msgstr "AI answers can be wrong. The history stays in this tab only."
+
+#: builder/bausteine/chat/baustein.html
+msgid "Frage"
+msgstr "Question"
+
+#: builder/bausteine/chat/baustein.html builder/models.py
+msgid "KI-Modell"
+msgstr "AI model"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Neu beginnen"
+msgstr "Start over"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Senden"
+msgstr "Send"
+
+#: builder/models.py
+msgid "Treiber, z. B. postgresql oder databricks; bei KI-Modellen openai"
+msgstr "Driver, e.g. postgresql or databricks; openai for AI models"

@@ -573,6 +573,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Page tiles | tiles for all pages of the app |
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
+| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
 | | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
@@ -1011,6 +1012,29 @@ removed, as with [custom blocks](#custom-blocks).
 - **Microsoft 365 Copilot** (declarative agent with API plugin) and custom connectors
   use the app's OpenAPI description (`/api/v1/<app>/openapi.json`); the inbox appears
   there as `<table>_bericht_ablegen`.
+
+### AI chat
+
+The **KI-Chat** block (group "Integration") puts a chat window on a page. Questions go to an
+AI model that operations set up under `/admin/` → **Connections** (kind "KI-Modell", see
+[Connections](#connections)). Any interface in the OpenAI format works, e.g. LiteLLM in front
+of Azure OpenAI or an internal model farm.
+
+- **Protection class of the data:** required. The chat only uses models whose highest
+  protection class is at least as high. If none fits, the block shows a notice.
+- **AI model:** short name of the connection; empty takes the first matching model released
+  for the app.
+- **Instructions for the model:** what the assistant should do, e.g. "Help find defective
+  parts and suggest causes. Answer in bullet points."
+- **Look things up in tables:** the model gets read-only tools (search, read entry) for the
+  app's tables, **with the rights of the signed-in person**. It never sees more than they do
+  and cannot change anything. "Only these tables" narrows it further. The model must support
+  tools (checkbox "Kann Werkzeuge aufrufen" on the connection).
+
+Below each answer the chat shows which tables it looked at. Only the browser keeps the
+history, until the tab is closed; Baukasten stores no questions or answers. Each person can
+ask at most `KI_ANFRAGEN_PRO_TAG` questions per day (default 200); for costs, `/metrics`
+only counts totals per app, never per person.
 
 ### Data from databases and Databricks
 
@@ -1860,6 +1884,8 @@ Everything environment-specific comes from environment variables.
 | `AUDIT_RETENTION_DAYS` | delete audit log entries after this many days, default 365, 0 = never |
 | `METRICS_TOKEN` | key for `/metrics` (metrics for Prometheus, see docs/BETRIEB.md); empty = switched off |
 | `AI_WRITES` | changes per AI access in 10 minutes (`/mcp/designer/`), default 30, 0 = no limit |
+| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the KI-Chat block, default 200, 0 = no limit |
+| `KI_TIMEOUT` | total time for one answer of the AI chat in seconds (several model calls), default 45; keep below `GUNICORN_TIMEOUT` |
 | `PUBLIC_RATE` | guest requests on public pages per address and minute, default 120, 0 = no limit |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | embedding Tableau, see [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | groups every person automatically belongs to, default `Viewer` |
@@ -2117,6 +2143,13 @@ and alerts on failure; the result appears in the list and under `/metrics` as
 ```
 python manage.py kommunikationsmatrix
 ```
+
+**AI models** are connections too: kind "KI-Modell", type `openai`. Settings: base URL up to
+`/v1` (e.g. `https://litellm.example.com/v1`), model name, key as `{secret:LITELLM}`, **highest
+protection class** (`SC1`, `SC2` or `SC3`) and whether the model can call tools. The host must
+be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models with different
+protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
+The [AI chat](#ai-chat) block uses them.
 
 ### Background work
 

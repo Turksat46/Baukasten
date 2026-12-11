@@ -248,6 +248,12 @@ BAUKASTEN_AUDIT_RETENTION_DAYS = int(os.environ.get("AUDIT_RETENTION_DAYS", "365
 # KI-Zugang zum Designer (/mcp/designer/): Änderungen je persönlichem Schlüssel in 10 Minuten (0 = keine Grenze)
 BAUKASTEN_AI_WRITES = int(os.environ.get("AI_WRITES", "30"))
 
+# KI-Modelle (Verbindungen der Art „KI-Modell“, builder/anbindung/ki.py): Fragen je Person und Tag
+# an den Baustein „KI-Chat“ (0 = keine Grenze) und Gesamtzeit einer Antwort in Sekunden.
+# KI_TIMEOUT muss unter GUNICORN_TIMEOUT liegen.
+BAUKASTEN_KI_ANFRAGEN_PRO_TAG = int(os.environ.get("KI_ANFRAGEN_PRO_TAG", "200"))
+BAUKASTEN_KI_TIMEOUT = float(os.environ.get("KI_TIMEOUT", "45"))
+
 # Öffentliche Seiten: höchstens so viele Anfragen von Gästen je Adresse und Minute (0 = keine Grenze).
 # Hinter einem Ingress teilen sich Gäste oft eine Adresse – dann großzügig wählen.
 BAUKASTEN_PUBLIC_RATE = int(os.environ.get("PUBLIC_RATE", "120"))

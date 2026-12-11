@@ -588,6 +588,7 @@ prüfen.
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
+| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen kann, siehe [KI-Chat](#ki-chat) |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
 | | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
@@ -1041,6 +1042,29 @@ Adressen fallen weg, wie bei [eigenen Bausteinen](#eigene-bausteine).
 - **Microsoft 365 Copilot** (deklarativer Agent mit API-Plugin) und eigene Connectoren
   nutzen die OpenAPI-Beschreibung der App (`/api/v1/<app>/openapi.json`); der Eingang
   steht dort als `<tabelle>_bericht_ablegen`.
+
+### KI-Chat
+
+Der Baustein **KI-Chat** (Gruppe „Anbindung“) setzt ein Chatfenster auf eine Seite. Die
+Fragen gehen an ein KI-Modell, das der Betrieb unter `/admin/` → **Verbindungen** einrichtet
+(Art „KI-Modell“, siehe [Verbindungen](#verbindungen)). Jede Schnittstelle im OpenAI-Format
+passt, z. B. LiteLLM vor Azure OpenAI oder eine interne Model Farm.
+
+- **Schutzklasse der Daten:** Pflicht. Der Chat nutzt nur Modelle, deren höchste
+  Schutzklasse mindestens so hoch ist. Passt keins, zeigt der Baustein einen Hinweis.
+- **KI-Modell:** Kurzname der Verbindung; leer nimmt das erste passende Modell, das für die
+  App freigegeben ist.
+- **Anweisung an das Modell:** was der Assistent tun soll, z. B. „Hilf bei der Suche nach
+  Fehlerteilen und schlage Ursachen vor. Antworte in Stichpunkten.“
+- **In Tabellen nachsehen:** Das Modell bekommt lesende Werkzeuge (suchen, Eintrag lesen) für
+  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie
+  und kann nichts ändern. „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge
+  unterstützen (Häkchen „Kann Werkzeuge aufrufen“ an der Verbindung).
+
+Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
+der Browser, bis der Tab geschlossen wird; der Baukasten speichert keine Fragen und Antworten.
+Je Person und Tag sind höchstens `KI_ANFRAGEN_PRO_TAG` Fragen möglich (Standard 200); für die
+Kosten zählt `/metrics` nur Summen je App, nie je Person.
 
 ### Daten aus Datenbanken und Databricks
 
@@ -1905,6 +1929,8 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `AUDIT_RETENTION_DAYS` | Änderungsprotokoll nach so vielen Tagen löschen, Standard 365, 0 = nie |
 | `METRICS_TOKEN` | Schlüssel für `/metrics` (Kennzahlen für Prometheus, siehe docs/BETRIEB.md); leer = abgeschaltet |
 | `AI_WRITES` | Änderungen je KI-Zugang in 10 Minuten (`/mcp/designer/`), Standard 30, 0 = keine Grenze |
+| `KI_ANFRAGEN_PRO_TAG` | Fragen je Person und Tag an den Baustein KI-Chat, Standard 200, 0 = keine Grenze |
+| `KI_TIMEOUT` | Gesamtzeit einer Antwort des KI-Chats in Sekunden (mehrere Modell-Aufrufe), Standard 45; unter `GUNICORN_TIMEOUT` halten |
 | `PUBLIC_RATE` | Anfragen von Gästen auf öffentlichen Seiten je Adresse und Minute, Standard 120, 0 = keine Grenze |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | Tableau einbetten, siehe [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | Gruppen, zu denen jede Person automatisch gehört, Standard `Viewer` |
@@ -2165,6 +2191,13 @@ und alarmiert bei Ausfall; das Ergebnis steht in der Liste und unter `/metrics` 
 ```
 python manage.py kommunikationsmatrix
 ```
+
+**KI-Modelle** sind ebenfalls Verbindungen: Art „KI-Modell“, Typ `openai`. Einstellungen:
+Basis-URL bis `/v1` (z. B. `https://litellm.example.com/v1`), Modellname, Schlüssel als
+`{secret:LITELLM}`, **höchste Schutzklasse** (`SC1`, `SC2` oder `SC3`) und ob das Modell
+Werkzeuge aufrufen kann. Der Host muss in `HTTP_ALLOWED_HOSTS` stehen. Die Prüfung ruft
+`/models` auf. Mehrere Modelle mit unterschiedlicher Schutzklasse sind möglich, z. B. LiteLLM
+bis SC2 und die interne Model Farm bis SC3. Genutzt werden sie vom Baustein [KI-Chat](#ki-chat).
 
 ### Hintergrundarbeiten
 
