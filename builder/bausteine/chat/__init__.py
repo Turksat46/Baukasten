@@ -178,7 +178,7 @@ def _ausfuehren(tools, call):
     except ToolError as exc:
         return tools[name][2], {"error": str(exc)}
     except Exception:  # noqa: BLE001 - das Modell bekommt eine Meldung statt eines Absturzes
-        log.exception("Werkzeug %s im KI-Chat fehlgeschlagen", name)
+        log.exception("Ein Werkzeug im KI-Chat ist fehlgeschlagen")
         return tools[name][2], {"error": "Beim Lesen ist ein Fehler aufgetreten."}
 
 
