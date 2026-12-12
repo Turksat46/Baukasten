@@ -14,6 +14,8 @@
   var titleEl = document.getElementById("page-title");
   var navEl = document.getElementById("page-nav");
   var publicEl = document.getElementById("page-public");
+  var ownerOnlyEl = document.getElementById("page-owner-only");
+  var switchEl = document.getElementById("page-switch");
   var displayEl = document.getElementById("page-display");
   var publicNote = document.getElementById("public-note");
   var conflictNote = document.getElementById("conflict-note");
@@ -824,11 +826,12 @@
   }
 
   // ---------- Speichern ----------
+  // Liefert ein Promise: true, wenn gespeichert wurde (Seitenwechsel wartet darauf).
   function save() {
-    if (saving) return;
+    if (saving) return Promise.resolve(false);
     saving = true;
     statusEl.textContent = gettext("Speichere …");
-    post(window.location.href, {
+    var payload = {
       title: titleEl.value,
       show_in_nav: navEl.checked,
       public: publicEl ? publicEl.checked : false,
@@ -837,7 +840,10 @@
       layout: layout,
       version: pageVersion,
       baukasten_version: cfg.baukasten_version,
-    })
+    };
+    // „Nur Eigentümer“ schicken nur Eigentümer und Verwalter (für alle anderen ist der Haken gesperrt).
+    if (ownerOnlyEl && !ownerOnlyEl.disabled) payload.owner_only = ownerOnlyEl.checked;
+    return post(window.location.href, payload)
       .then(function (data) {
         saving = false;
         if (data.status >= 200 && data.status < 300 && data.ok) {
@@ -855,7 +861,7 @@
             updateNote.hidden = false;
           }
           render();
-          return;
+          return true;
         }
         if (data.status === 409 || data.conflict) {
           var message = data.error || gettext("Diese Seite wurde inzwischen von jemand anderem gespeichert. Bitte lade die Seite neu, um keine Änderungen zu überschreiben.");
@@ -876,17 +882,48 @@
               }
             });
           }
-          return;
+          return false;
         }
         statusEl.textContent = data.error || gettext("Speichern fehlgeschlagen. Bitte erneut versuchen.");
+        return false;
       })
       .catch(function () {
         saving = false;
         statusEl.textContent = gettext("Speichern fehlgeschlagen. Bitte erneut versuchen.");
+        return false;
       });
   }
 
-  document.getElementById("save").addEventListener("click", save);
+  document.getElementById("save").addEventListener("click", function () { save(); });
+
+  // „Seite wechseln“: direkt zu einer anderen Seite der App. Mit ungespeicherten Änderungen fragt
+  // der Designer erst: speichern und wechseln, verwerfen und wechseln oder hierbleiben.
+  if (switchEl) {
+    var currentTarget = switchEl.value;
+    switchEl.addEventListener("change", function () {
+      var target = switchEl.value;
+      if (!/^[0-9]+$/.test(target) || target === currentTarget) return;
+      // Adresse aus der Vorlage des Servers, nur die Nummer der Seite kommt aus der Auswahl.
+      var url = new URL(switchEl.getAttribute("data-url").replace(/\/0\/$/, "/" + Number(target) + "/"), window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      var go = function () { dirty = false; window.location.assign(url.pathname); };
+      var stay = function () { switchEl.value = currentTarget; };
+      if (!dirty) { go(); return; }
+      var ask = window.BaukastenDialog && typeof window.BaukastenDialog.confirm === "function"
+        ? window.BaukastenDialog.confirm({
+            title: gettext("Ungespeicherte Änderungen"),
+            text: gettext("Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?"),
+            ok: gettext("Speichern und wechseln"), alt: gettext("Verwerfen"), cancel: gettext("Hierbleiben"),
+            tone: "warning",
+          })
+        : Promise.resolve(window.confirm(gettext("Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?")));
+      ask.then(function (answer) {
+        if (answer === "alt") { dropDraft(); go(); return; }
+        if (!answer) { stay(); return; }
+        save().then(function (saved) { if (saved) go(); else stay(); });
+      });
+    });
+  }
 
   // „Vorschau“: ganze Seite mit dem Stand der Arbeitsfläche in einem neuen Tab, ohne zu speichern.
   var draftForm = document.getElementById("draft-preview");
@@ -910,15 +947,34 @@
   });
   titleEl.addEventListener("input", function () { dirty = true; statusEl.textContent = gettext("Nicht gespeichert"); storeDraft(); });
   navEl.addEventListener("change", function () { dirty = true; statusEl.textContent = gettext("Nicht gespeichert"); });
-  // Sichtbar für: Gruppen, die die Seite sehen dürfen (leer = alle mit Zugriff auf die App)
+  // Sichtbar für: Gruppen, die die Seite sehen dürfen (leer = alle mit Zugriff auf die App),
+  // oder „Nur Eigentümer“ (dann gelten die Gruppen nicht und die Seite ist nie öffentlich).
   function pageGroups() {
     return Array.prototype.slice.call(document.querySelectorAll("input[name='page-group']:checked"));
   }
   var accessLabel = document.querySelector("[data-access-label]");
   function showAccess() {
     if (!accessLabel) return;
+    if (ownerOnlyEl && ownerOnlyEl.checked) {
+      accessLabel.textContent = accessLabel.getAttribute("data-owner");
+      return;
+    }
     var names = pageGroups().map(function (el) { return el.getAttribute("data-name"); });
     accessLabel.textContent = names.length ? names.join(", ") : accessLabel.getAttribute("data-all");
+  }
+  if (ownerOnlyEl && !ownerOnlyEl.disabled) {
+    ownerOnlyEl.addEventListener("change", function () {
+      var on = ownerOnlyEl.checked;
+      Array.prototype.forEach.call(document.querySelectorAll("input[name='page-group']"), function (el) { el.disabled = on; });
+      if (publicEl) {
+        if (on) publicEl.checked = false;
+        publicEl.disabled = on;
+        if (publicNote) publicNote.hidden = !publicEl.checked;
+      }
+      dirty = true;
+      statusEl.textContent = gettext("Nicht gespeichert");
+      showAccess();
+    });
   }
   showAccess();
   var accessMenu = document.getElementById("page-access");

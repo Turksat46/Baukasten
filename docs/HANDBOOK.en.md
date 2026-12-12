@@ -403,6 +403,10 @@ configure the selected block.
   page scripts are switched off. To see what users see right now, open the page itself.
 - **Display:** "Shopfloor" in the bar at the top shows the page large, for line
   PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
+- **Switch page:** if the app has several pages, a list of all pages sits at the
+  top next to "Back to …". It takes you straight to another page without going
+  back to the app overview. If you haven't saved yet, the designer asks first:
+  "Save and switch", "Discard" or "Stay here".
 
 ![Page designer: blocks on the left, the page with real data in the middle, settings on the right](bilder/designer-hell.png)
 
@@ -453,9 +457,18 @@ only for the group "Controlling".
 - Whoever is refused sees the page "You don't have permission for this". It
   names the app and who looks after it, and leads back to the app (if the
   person may use it) or to the home page.
-- The owner, co-editors and administrators always see all pages.
+- The owner, co-editors and administrators always see all pages, except those
+  marked "App owner only" (see below).
 - A public page ("Reachable without sign-in") is visible to anyone; the groups
   do not matter then.
+- **App owner only:** this tick sits at the very top of the list, e.g. for a
+  review or admin page. Then only the app owner and administrators see the
+  page, co-editors don't. The groups don't apply, and the page is never
+  reachable without sign-in. For everyone else the same applies as above
+  (missing from the menu, error 403 when opened); in the designer co-editors
+  can't open the page either, it is listed there with 🔒 and "owner only". Only
+  the owner and administrators can set or clear the tick, also when restoring a
+  version or file. In the text form it is `nur-eigentümer: ja`.
 - **Important:** this protects the page, not the data. Whoever may use the app
   still reaches its tables through other pages and the export. The data itself
   is protected by [table permissions](#who-reads-and-changes-a-table).
@@ -860,7 +873,7 @@ seite start "Übersicht"
   "Create app from file" and "Heruntergeladene Version einspielen". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor` (the keywords are German, like the rest of the
+  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
   Designer). Lines starting with `#` are comments.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.

@@ -545,10 +545,25 @@ def field_move(request, app, pk, direction):
     return redirect("designer_entity", app, field.entity_id)
 
 
+def _designer_page(request, app, pk):
+    """Seite für den Designer. Seiten „Nur Eigentümer“ öffnen nur Eigentümerin und Verwalter:
+    Arbeitsfläche und Vorschau zeigen echte Daten, Mitbearbeiter sollen sie nicht sehen."""
+    page = get_object_or_404(Page, pk=pk, app=app)
+    if page.owner_only and not app.user_can_manage(request.user):
+        raise PermissionDenied
+    return page
+
+
+def _page_switcher(request, app, page):
+    """Seiten der App für die Auswahlliste „Seite wechseln“ im Seiten-Designer."""
+    pages = app.pages.only("pk", "title", "owner_only", "app_id")
+    return list(pages if app.user_can_manage(request.user) else pages.filter(owner_only=False))
+
+
 @designer_required
 def page_designer(request, app, pk):
     app = get_object_or_404(App, slug=app)
-    page = get_object_or_404(Page, pk=pk, app=app)
+    page = _designer_page(request, app, pk)
     if request.method == "POST":
         try:
             payload = json.loads(request.body)
@@ -582,6 +597,14 @@ def page_designer(request, app, pk):
                 page.title = title
             page.show_in_nav = bool(payload.get("show_in_nav", True))
             page.public = bool(payload.get("public", page.public))
+            # „Nur Eigentümer“ stellen nur Eigentümerin und Verwalter um, nie Mitbearbeiter.
+            if "owner_only" in payload and app.user_can_manage(request.user):
+                owner_only = bool(payload.get("owner_only"))
+                if owner_only != page.owner_only:
+                    audit.log("share", "page", app=app, target_id=page.pk, label=page.title,
+                              changes={"owner_only": [page.owner_only, owner_only]},
+                              note="Sichtbarkeit der Seite geändert")
+                page.owner_only = owner_only
             if payload.get("display") in {key for key, _label in Page.DISPLAYS}:
                 page.display = payload["display"]
             page.save()
@@ -595,6 +618,8 @@ def page_designer(request, app, pk):
         "app": app, "page": page, "config": designer_config(app, page),
         "all_groups": Group.objects.order_by("name"),
         "page_group_ids": set(page.groups.values_list("pk", flat=True)),
+        "can_manage": app.user_can_manage(request.user),
+        "switch_pages": _page_switcher(request, app, page),
     })
 
 
@@ -616,7 +641,7 @@ def _save_page_groups(app, page, raw):
 def page_preview(request, app, pk):
     """Rendert ein noch nicht gespeichertes Layout für die Arbeitsfläche des Designers."""
     app = get_object_or_404(App, slug=app)
-    page = get_object_or_404(Page, pk=pk, app=app)
+    page = _designer_page(request, app, pk)
     try:
         layout = clean_layout(json.loads(request.body).get("layout"), previous=page.layout)
     except (ValueError, AttributeError):
@@ -637,7 +662,7 @@ def page_draft_preview(request, app, pk):
     from ..laufzeit.views import nav_pages
 
     app = get_object_or_404(App, slug=app)
-    page = get_object_or_404(Page, pk=pk, app=app)
+    page = _designer_page(request, app, pk)
     draft = copy.copy(page)
     raw = request.POST.get("layout") if request.method == "POST" else None
     if raw:
@@ -695,7 +720,7 @@ def query_columns(request, app, slug):
 @designer_required
 @require_POST
 def page_delete(request, app, pk):
-    get_object_or_404(Page, pk=pk, app__slug=app).delete()
+    _designer_page(request, get_object_or_404(App, slug=app), pk).delete()
     messages.success(request, _("Seite gelöscht."))
     return redirect("designer_app", app)
 

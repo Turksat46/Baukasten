@@ -521,3 +521,15 @@ msgstr "Loading models …"
 #: builder/static/builder/ki_zugang.js
 msgid "Laden fehlgeschlagen."
 msgstr "Loading failed."
+
+#: builder/static/builder/designer.js
+msgid "Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?"
+msgstr "This page has unsaved changes. Save before switching?"
+
+#: builder/static/builder/designer.js
+msgid "Hierbleiben"
+msgstr "Stay here"
+
+#: builder/static/builder/designer.js
+msgid "Speichern und wechseln"
+msgstr "Save and switch"

@@ -24,6 +24,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Seiten nur für Eigentümer:** Unter „Sichtbar für“ im Seiten-Designer gibt es den Haken „Nur
+  Eigentümer der App“. Dann sehen die Seite nur die Eigentümerin der App und Verwalter, auch keine
+  Mitbearbeiter, z. B. für eine Prüfseite. Umstellen dürfen das nur Eigentümerin und Verwalter.
+- **Seite wechseln im Designer:** Oben im Seiten-Designer wählst du jetzt direkt eine andere Seite
+  der App aus einer Liste. Mit ungespeicherten Änderungen fragt der Designer vorher, ob er
+  speichern, verwerfen oder dableiben soll.
 - **KI-Modelle je App:** In der App-Übersicht im Designer gibt es die Karte „KI-Modelle“. Dort
   wählen Verwalter der App einen Anbieter (LiteLLM oder Bosch Model Farm), tragen den
   API-Schlüssel der App ein und wählen Modelle aus der Liste des Anbieters oder tippen sie ein.
@@ -76,6 +82,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- Seiten „Nur Eigentümer“ (`Page.owner_only`, Migration 0033): `Page.user_can_view`/`visible_to`
+  lassen nur `App.user_can_manage` durch, damit gilt es über `policy` für Seite, Menü, Seitenlinks,
+  Einzelbausteine und Startseiten-Widgets. Im Designer liefern Arbeitsfläche, Vorschau, Entwurf
+  und Löschen für Mitbearbeiter 403. Schließt `public` aus. In Versionen (`owner_only`), Versions-Diff
+  und Textform (`nur-eigentümer: ja`, auch `nur-eigentuemer`); Einspielen durch Nicht-Verwalter
+  behält den Haken der bestehenden Seiten (`versions.keep_owner_only`).
+- Seitenwechsel im Seiten-Designer (`#page-switch`), mit Rückfrage bei ungespeicherten Änderungen;
+  `BaukastenDialog.confirm` kennt dafür einen dritten Knopf (`alt`, liefert `"alt"`).
 - KI-Modelle je App (`AppKiZugang`, Migration 0032, `builder/entwurf/ki_zugang.py`): Anbieter aus
   `KI_LITELLM_*`/`KI_MODELFARM_*` (Adresse, Schutzklasse, Werkzeuge), API-Schlüssel mit Fernet
   verschlüsselt (`builder/anbindung/geheim.py`, Schlüssel `KI_SCHLUESSEL_KEY` oder aus `SECRET_KEY`),
@@ -212,6 +226,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **KI-Zugang löschte Seitenrechte:** `update_app` über MCP legte die Seiten neu an und verlor dabei
+  „Sichtbar für“ (Gruppen). `ai_designer.protect` übernimmt Gruppen, „Nur Eigentümer“ und
+  „öffentlich“ jetzt von den bestehenden Seiten; neue Seiten sind für alle mit App-Zugriff sichtbar.
 - **Designer-Vorschau zeigte die Live-Seite:** „Vorschau“ war ein Link auf die gespeicherte Seite.
   Jetzt schickt der Designer Layout und Titel per POST an `designer/<app>/seite/<pk>/entwurf/`
   (`designer_page_draft`, Bearbeitungsrecht nötig). Die Seite wird nur im Speicher geändert und mit
