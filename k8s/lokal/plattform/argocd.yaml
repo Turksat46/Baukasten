@@ -45,6 +45,17 @@ repoServer:
   resources:
     requests: {cpu: 50m, memory: 128Mi}
     limits: {memory: 512Mi}
+  # Git-Zwischenspeicher in /tmp bei jedem Pod-Start leeren. Nach hartem Ausschalten von Docker Desktop
+  # bleibt das emptyDir erhalten, kann aber leere Objektdateien enthalten; dann scheitert jedes
+  # "git fetch" mit "object file ... is empty". Argo CD klont danach einfach neu.
+  initContainers:
+    - name: tmp-leeren
+      image: quay.io/argoproj/argocd:v3.6.4
+      command: ["sh", "-c", "find /tmp -mindepth 1 -delete"]
+      volumeMounts:
+        - {name: tmp, mountPath: /tmp}
+      resources:
+        limits: {memory: 32Mi}
 redis:
   resources:
     requests: {cpu: 20m, memory: 32Mi}
