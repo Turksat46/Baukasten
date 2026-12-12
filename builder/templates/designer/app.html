@@ -57,12 +57,17 @@
           <tbody>
             {% for page in pages %}
               <tr>
-                <td><a href="{% url 'designer_page' app.slug page.pk %}">{{ page.title }}</a>{% if page.public %} <span class="badge badge-warn" title="{% translate 'Ohne Anmeldung erreichbar' %}">{% translate "öffentlich" %}</span>{% endif %}</td>
+                {% if page.owner_only and not can_manage %}
+                  <td><span class="muted" title="{% translate 'Nur die Eigentümerin der App und Verwalter sehen und bearbeiten diese Seite.' %}">🔒 {{ page.title }}</span> <span class="badge">{% translate "nur Eigentümer" %}</span></td>
+                  <td></td>
+                {% else %}
+                <td><a href="{% url 'designer_page' app.slug page.pk %}">{{ page.title }}</a>{% if page.public %} <span class="badge badge-warn" title="{% translate 'Ohne Anmeldung erreichbar' %}">{% translate "öffentlich" %}</span>{% endif %}{% if page.owner_only %} <span class="badge" title="{% translate 'Nur die Eigentümerin der App und Verwalter sehen diese Seite.' %}">🔒 {% translate "nur Eigentümer" %}</span>{% endif %}</td>
                 <td class="row-actions">
                   <form method="post" action="{% url 'designer_page_delete' app.slug page.pk %}" data-confirm="{% translate 'Seite wirklich löschen?' %}">
                     {% csrf_token %}<button class="link danger">{% translate "Löschen" %}</button>
                   </form>
                 </td>
+                {% endif %}
               </tr>
             {% endfor %}
           </tbody>

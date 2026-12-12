@@ -508,6 +508,12 @@ class Page(models.Model):
         Group, blank=True, related_name="visible_pages", verbose_name=_("Sichtbar für Gruppen"),
         help_text=_("Leer lassen: alle, die die App benutzen dürfen."),
     )
+    # Nur Eigentümer/in der App und Verwalter (z. B. eine Prüf- oder Admin-Seite). Geht vor den
+    # Gruppen und schließt „Ohne Anmeldung erreichbar“ aus; Mitbearbeiter sehen die Seite nicht.
+    owner_only = models.BooleanField(
+        _("Nur Eigentümer der App"), default=False,
+        help_text=_("Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter."),
+    )
 
     class Meta:
         verbose_name = _("Seite")
@@ -520,7 +526,9 @@ class Page(models.Model):
 
     def user_can_view(self, user):
         """Darf diese Person (mit Zugriff auf die App) die Seite sehen? Öffentliche Seiten sieht jeder,
-        Bearbeiter der App sehen alle Seiten."""
+        Bearbeiter der App sehen alle Seiten, Seiten „Nur Eigentümer“ nur Eigentümerin und Verwalter."""
+        if self.owner_only:
+            return user.is_authenticated and self.app.user_can_manage(user)
         if self.public or self.app.user_can_edit(user):
             return True
         group_ids = [g.pk for g in self.groups.all()]
@@ -530,14 +538,18 @@ class Page(models.Model):
     def visible_to(cls, app, user, queryset=None):
         """Seiten der App, die diese Person sehen darf (siehe user_can_view)."""
         pages = app.pages.all() if queryset is None else queryset
-        if app.user_can_edit(user):
+        if user.is_authenticated and app.user_can_manage(user):
             return pages
+        if app.user_can_edit(user):
+            return pages.filter(owner_only=False)
         allowed = models.Q(public=True) | models.Q(groups__isnull=True)
         if user.is_authenticated:
             allowed |= models.Q(groups__in=user.groups.all())
-        return pages.filter(pk__in=app.pages.filter(allowed).values("pk"))
+        return pages.filter(pk__in=app.pages.filter(allowed).values("pk")).filter(owner_only=False)
 
     def save(self, *args, **kwargs):
+        if self.owner_only:  # eine Seite nur für Eigentümer ist nie öffentlich
+            self.public = False
         if not self.slug:
             self.slug = unique_slug(self.app.pages, slugify(self.title) or "seite")
         if not self.pk and not self.order:

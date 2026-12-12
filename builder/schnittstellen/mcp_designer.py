@@ -78,7 +78,8 @@ def guide():
                             "Python mit requests und secret('NAME'). JavaScript: dieselben Befehle mit await."),
         "rules": [
             "Neue Apps sind Entwürfe. Veröffentlichen und Nutzergruppen stellt ein Mensch im Designer ein.",
-            "Öffentliche Seiten und API-Freigaben kann die KI nicht setzen; bestehende bleiben erhalten.",
+            "Öffentliche Seiten, Seitenrechte (Sichtbar für: Gruppen, nur Eigentümer) und API-Freigaben "
+            "kann die KI nicht setzen; bestehende bleiben erhalten.",
             "Neue oder geänderte Skripte sind ausgeschaltet, bis ein Mensch sie im Designer einschaltet.",
             "update_app ersetzt Tabellen, Seiten und (falls angegeben) Skripte durch die Definition. Fehlt "
             "entities, pages oder scripts, bleibt dieser Teil unverändert.",

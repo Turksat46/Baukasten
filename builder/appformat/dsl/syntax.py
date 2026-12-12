@@ -38,7 +38,7 @@ KIND_NAMES = {internal: name for name, internal in KINDS.items()}
 # Schreibweisen ohne Umlaute (Tastatur, KI) werden beim Lesen auf die mit Umlaut abgebildet.
 ASCII = {"loeschen": "löschen", "oeffentlich": "öffentlich", "uebersetzungen": "übersetzungen",
          "ausloeser": "auslöser", "taeglich": "täglich", "staendig": "ständig",
-         "schluesselspalte": "schlüsselspalte"}
+         "schluesselspalte": "schlüsselspalte", "nur-eigentuemer": "nur-eigentümer"}
 
 NUMBER_RE = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?[0-9]+)?$")
 SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")

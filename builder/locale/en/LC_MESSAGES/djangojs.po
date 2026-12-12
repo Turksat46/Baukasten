@@ -541,3 +541,15 @@ msgstr "Discarded, nothing saved."
 #: builder/static/builder/chat.js
 msgid "Öffnen"
 msgstr "Open"
+
+#: builder/static/builder/designer.js
+msgid "Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?"
+msgstr "This page has unsaved changes. Save before switching?"
+
+#: builder/static/builder/designer.js
+msgid "Hierbleiben"
+msgstr "Stay here"
+
+#: builder/static/builder/designer.js
+msgid "Speichern und wechseln"
+msgstr "Save and switch"
