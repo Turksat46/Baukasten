@@ -1,4 +1,4 @@
-# Lokale "Produktiv-Umgebung" auf Docker Desktop: Ingress, cert-manager mit eigener CA,
+﻿# Lokale "Produktiv-Umgebung" auf Docker Desktop: Ingress, cert-manager mit eigener CA,
 # Keycloak, Argo CD, Rancher und der Baukasten per GitOps (k8s/gitops-lokal).
 # Idempotent: ein zweiter Lauf bringt alles auf den Stand dieser Dateien.
 #
@@ -42,7 +42,10 @@ helm repo add rancher-stable https://releases.rancher.com/server-charts/stable -
 helm repo update | Out-Null; Pruefe "helm repo update"
 
 Schritt "Ingress (ingress-nginx) und cert-manager"
-helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 -n ingress-nginx --create-namespace -f ingress-nginx.yaml --wait --timeout 8m | Out-Null; Pruefe "ingress-nginx"
+# CF-Connecting-IP (Cloudflare-Tunnel) nur aus dem Pod-Netz glauben (ingress-nginx.yaml)
+$podNetz = (kubectl get nodes -o jsonpath='{.items[0].spec.podCIDR}') -join ""
+if (-not $podNetz) { $podNetz = "10.0.0.0/8" }
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 -n ingress-nginx --create-namespace -f ingress-nginx.yaml --set-string "controller.config.proxy-real-ip-cidr=$podNetz" --wait --timeout 8m | Out-Null; Pruefe "ingress-nginx"
 helm upgrade --install cert-manager jetstack/cert-manager --version v1.21.3 -n cert-manager --create-namespace -f cert-manager.yaml --wait --timeout 8m | Out-Null; Pruefe "cert-manager"
 
 Schritt "Lokale Zertifizierungsstelle"
@@ -114,6 +117,12 @@ Anlegen -n baukasten-gitops create secret generic baukasten-secret "--from-liter
 Anlegen -n baukasten-gitops create configmap lokal-ca --from-file=ca.crt=lokal-ca.crt
 (Get-Content argocd-app.yaml -Raw).Replace("targetRevision: main", "targetRevision: $Zweig") | kubectl apply -f - | Out-Host
 Pruefe "Argo-CD-Application"
+
+# Öffentlicher Zugang über Cloudflare (tunnel.ps1): Einstellungen nach dem Neuanlegen wieder setzen
+if (Test-Path (Join-Path $hier "tunnel.env")) {
+    Schritt "Cloudflare-Tunnel erneuern (tunnel.env vorhanden)"
+    & (Join-Path $hier "tunnel.ps1") -Erneuern
+}
 
 Schritt "Fertig"
 Write-Host "Keycloak   https://keycloak.localhost/admin   admin / KEYCLOAK_ADMIN_PASSWORD"

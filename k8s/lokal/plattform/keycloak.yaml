@@ -89,7 +89,11 @@ spec:
             # TLS endet am Ingress; Keycloak selbst spricht HTTP und vertraut X-Forwarded-*.
             - {name: KC_HTTP_ENABLED, value: "true"}
             - {name: KC_PROXY_HEADERS, value: xforwarded}
-            - {name: KC_HOSTNAME, value: "https://keycloak.localhost"}
+            # Adresse aus der Anfrage (Host, X-Forwarded-*): lokal https://keycloak.localhost, über den
+            # Cloudflare-Tunnel (tunnel.ps1) zusätzlich https://login.<domain>. Jede Adresse stellt Tokens
+            # mit ihrem eigenen Aussteller aus; Argo CD und Rancher bleiben bei keycloak.localhost.
+            # Unbedenklich, weil nur der Ingress Anfragen annimmt und nur bekannte Hostnamen weiterleitet.
+            - {name: KC_HOSTNAME_STRICT, value: "false"}
             - {name: KC_HEALTH_ENABLED, value: "true"}
             - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin}
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD

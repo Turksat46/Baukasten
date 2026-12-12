@@ -181,6 +181,16 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Baukasten-Stil), Argo CD und Rancher ein, alle mit Anmeldung über Keycloak. Argo CD rollt den
   Baukasten per GitOps aus `k8s/gitops-lokal` aus (https://baukasten.localhost). Nur für die
   lokale Erprobung, ändert nichts am Produktivbetrieb.
+- **Lokale Plattform von außen erreichbar (Cloudflare-Tunnel):** `k8s/lokal/plattform/tunnel.ps1
+  -Domain <domain>` legt einen Cloudflare-Tunnel an (cloudflared im Cluster, Namespace
+  `cloudflared`, kein offener Port am Router) und veröffentlicht nur `https://baukasten.<domain>`
+  und die Keycloak-Anmeldung unter `https://login.<domain>` (nur `/realms/baukasten/` und
+  `/resources/`). Argo CD, Rancher und die Keycloak-Admin-Konsole bleiben lokal. Hostname, CSRF
+  und `OIDC_ISSUER` setzt das Skript als kustomize-Patch in der Argo-CD-Application, die Domain
+  steht also nicht in Git. Vor dem Freischalten prüft es die Zugangsdaten und bricht bei lokalen
+  Konten mit naheliegendem Passwort ab. `-Aus` nimmt alles zurück. Dafür nimmt Keycloak die
+  Adresse jetzt aus der Anfrage (`KC_HOSTNAME_STRICT=false` statt fester `KC_HOSTNAME`), und
+  ingress-nginx übernimmt `CF-Connecting-IP` als Adresse der Person, aber nur aus dem Pod-Netz.
 - **Fehler erkennen und melden:** Fehler 500 im Web-Teil gehen jetzt auch an den Alarmkanal
   (`ALERT_CHANNEL`). Eine eigene Fehlerseite zeigt eine Fehlerkennung, die auch im Log und im
   Alarm steht. Mit `PROBLEM_MELDEN_URL` (GitHub-Issue oder `mailto:`) gibt es in der Fußzeile

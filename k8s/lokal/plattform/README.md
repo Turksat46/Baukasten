@@ -63,6 +63,61 @@ in Sekunden. Es hebt die zwei vorigen Images für ein Zurückrollen auf und lös
   Geheimnisse kommen wie in einer Firma nicht aus Git, sondern legt das Skript an.
   Reihenfolge per Sync-Wellen: Volumes, Datenbank und Redis, Migration (Hook), App.
 
+## Von außen erreichbar machen (Cloudflare-Tunnel)
+
+Veröffentlicht nur zwei Adressen; Argo CD, Rancher und die Keycloak-Admin-Konsole bleiben lokal:
+
+| Adresse                      | Was                                                            |
+|------------------------------|----------------------------------------------------------------|
+| `https://baukasten.<domain>` | der Baukasten (GitOps-Instanz)                                 |
+| `https://login.<domain>`     | nur die Keycloak-Anmeldung (`/realms/baukasten/`, `/resources/`) |
+
+Voraussetzungen: eine Domain bei Cloudflare und `cloudflared` auf dem PC
+(`winget install --id Cloudflare.cloudflared`). Einmal `plattform.ps1` mit diesem Stand laufen lassen
+(Keycloak und ingress-nginx brauchen die neuen Einstellungen), dann:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\tunnel.ps1 -Domain example.de
+```
+
+Beim ersten Lauf öffnet `cloudflared tunnel login` den Browser: selbst bei Cloudflare anmelden und die
+Domain wählen. Das Skript
+
+1. prüft vorher die Zugangsdaten (`zugaenge.env` mindestens 16 Zeichen je Wert) und bricht ab, wenn ein
+   lokales Konto im Baukasten ein naheliegendes Passwort hat (Name, `admin`, `test` …);
+2. legt den Tunnel `baukasten-lokal` und die DNS-Einträge an (Zugangsdatei bleibt in `%USERPROFILE%\.cloudflared`);
+3. trägt `https://baukasten.<domain>` als Redirect-URI im Keycloak-Client `baukasten` ein und lässt
+   `login.<domain>` im Cluster per CoreDNS auf den Ingress zeigen;
+4. legt Ingresse für beide Namen an (`tunnel-ingress.yaml`, Zertifikate der lokalen CA);
+5. setzt `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` und `OIDC_ISSUER=https://login.<domain>/realms/baukasten`
+   als kustomize-Patch in der Argo-CD-Application (die Domain steht nicht in Git) und startet den Baukasten neu;
+6. startet cloudflared im Namespace `cloudflared` (`tunnel.yaml`, Regeln in `tunnel-config.yaml`).
+
+Die Werte merkt sich `tunnel.env` (nicht im Repository); `plattform.ps1` wendet sie am Ende wieder an.
+Abschalten: `tunnel.ps1 -Aus` (Tunnel und DNS-Einträge bei Cloudflare bleiben, löschen mit
+`cloudflared tunnel delete baukasten-lokal`).
+
+So hängt es zusammen: cloudflared baut nur eine ausgehende Verbindung zu Cloudflare auf, am Router ist
+kein Port offen. Es schickt die Anfragen über HTTPS an ingress-nginx und prüft dessen Zertifikat gegen die
+lokale CA. Keycloak nimmt seine Adresse aus der Anfrage (`KC_HOSTNAME_STRICT=false`): Über
+`keycloak.localhost` bleibt für Argo CD und Rancher alles wie bisher, über `login.<domain>` stellt Keycloak
+Tokens mit diesem Aussteller aus. Auch lokal (https://baukasten.localhost) geht die Anmeldung danach über
+`login.<domain>`. ingress-nginx nimmt die Adresse der Person aus `CF-Connecting-IP`, aber nur von Pods
+(`proxy-real-ip-cidr` = podCIDR); sonst träfen die Sperre nach Fehlversuchen in Baukasten und Keycloak
+alle zugleich.
+
+Was danach öffentlich ist: die Anmeldeseiten (Keycloak mit Sperre nach Fehlversuchen, lokale Anmeldung
+des Baukastens mit `LOGIN_MAX_FAILURES`), die API und der Designer-MCP (`/mcp/designer/`, nur mit
+`bkd_…`-Token). Wer keinen Zugang braucht, sollte keinen Token haben; Tokens auf der Profilseite widerrufen.
+
+**Ohne eigene Domain** gibt es nur Cloudflares Quick-Tunnel mit einer zufälligen
+`*.trycloudflare.com`-Adresse, die sich bei jedem Start ändert. Dafür ist `tunnel.ps1` nicht gebaut:
+Die Keycloak-Anmeldung bräuchte eine zweite feste Adresse. Für einen kurzen Blick von außen reicht der
+alte lokale Baukasten (http://localhost:8080, lokale Anmeldung): `cloudflared tunnel --url
+http://localhost:8080` und die angezeigte Adresse vorübergehend in `ALLOWED_HOSTS` und
+`CSRF_TRUSTED_ORIGINS` von `k8s\lokal\kustomization.yaml` aufnehmen. Dort gibt es die Testkonten aus
+`k8s\lokal\testkonten.env`: für die Zeit des Tunnels deaktivieren.
+
 ## Browser-Warnung abstellen
 
 Die CA einmal für den eigenen Windows-Benutzer als vertrauenswürdig eintragen:

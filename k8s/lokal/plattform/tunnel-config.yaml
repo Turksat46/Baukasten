@@ -1,0 +1,25 @@
+# Vorlage für die Konfiguration von cloudflared; tunnel.ps1 ersetzt die __PLATZHALTER__.
+# Nur zwei Namen gehen nach außen:
+#   __BAUKASTEN_HOST__   der Baukasten
+#   __LOGIN_HOST__       nur die Anmeldung im Realm baukasten und ihre Dateien. Keycloak-Admin-Konsole
+#                        (/admin), Realm master, Argo CD und Rancher sind von außen nicht erreichbar.
+# Dieselbe Grenze zieht der Ingress noch einmal (tunnel-ingress.yaml).
+tunnel: __TUNNEL_ID__
+credentials-file: /etc/cloudflared/zugang/credentials.json
+metrics: 0.0.0.0:2000
+no-autoupdate: true
+ingress:
+  - hostname: __BAUKASTEN_HOST__
+    service: https://ingress-nginx-controller.ingress-nginx.svc.cluster.local
+    originRequest:
+      originServerName: __BAUKASTEN_HOST__
+      httpHostHeader: __BAUKASTEN_HOST__
+      caPool: /etc/cloudflared/ca/ca.crt
+  - hostname: __LOGIN_HOST__
+    path: ^/(realms/baukasten|resources)/
+    service: https://ingress-nginx-controller.ingress-nginx.svc.cluster.local
+    originRequest:
+      originServerName: __LOGIN_HOST__
+      httpHostHeader: __LOGIN_HOST__
+      caPool: /etc/cloudflared/ca/ca.crt
+  - service: http_status:404

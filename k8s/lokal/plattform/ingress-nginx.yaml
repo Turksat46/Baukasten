@@ -6,6 +6,12 @@ controller:
   config:
     hide-headers: "Server"
     use-forwarded-headers: "false"
+    # Cloudflare-Tunnel (tunnel.ps1): Anfragen von außen kommen vom Pod cloudflared. Die echte Adresse
+    # der Person steht dann in CF-Connecting-IP; ohne das sähen App und Keycloak (Sperre nach
+    # Fehlversuchen) für alle nur die Adresse von cloudflared. Dem Kopf wird nur aus dem Pod-Netz
+    # des Clusters geglaubt: proxy-real-ip-cidr setzt plattform.ps1 auf das podCIDR des Knotens.
+    enable-real-ip: "true"
+    forwarded-for-header: "CF-Connecting-IP"
   resources:
     requests: {cpu: 50m, memory: 96Mi}
     limits: {memory: 256Mi}

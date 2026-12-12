@@ -1,0 +1,61 @@
+# Vorlage: Ingresse für die öffentlichen Namen; tunnel.ps1 ersetzt die __PLATZHALTER__.
+# Zertifikate stellt die lokale CA aus: Den Browser sieht nur Cloudflare (mit eigenem Zertifikat),
+# cloudflared prüft auf dem Weg zum Ingress gegen die lokale CA.
+#
+# Der Ingress für den Baukasten liegt neben dem aus Git (Argo CD verwaltet ihn nicht und räumt ihn
+# deshalb auch nicht weg). Der für Keycloak lässt nur die Anmeldung im Realm baukasten durch.
+# Im Cluster zeigt login.<domain> per CoreDNS ebenfalls auf den Ingress: Der Baukasten holt Tokens
+# dort ab, damit Aussteller und Abmeldung zu der Adresse passen, die der Browser sieht.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: baukasten-oeffentlich
+  namespace: baukasten-gitops
+  labels: {app.kubernetes.io/part-of: cloudflare-tunnel}
+  annotations:
+    cert-manager.io/cluster-issuer: lokal-ca
+    # wie k8s/app.yaml
+    nginx.ingress.kubernetes.io/proxy-body-size: "12m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "90"
+    nginx.ingress.kubernetes.io/limit-rps: "50"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [__BAUKASTEN_HOST__]
+      secretName: baukasten-oeffentlich-tls
+  rules:
+    - host: __BAUKASTEN_HOST__
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: baukasten, port: {number: 80}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-login-oeffentlich
+  namespace: keycloak
+  labels: {app.kubernetes.io/part-of: cloudflare-tunnel}
+  annotations:
+    cert-manager.io/cluster-issuer: lokal-ca
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [__LOGIN_HOST__]
+      secretName: keycloak-login-oeffentlich-tls
+  rules:
+    - host: __LOGIN_HOST__
+      http:
+        paths:
+          - path: /realms/baukasten/
+            pathType: Prefix
+            backend:
+              service: {name: keycloak, port: {number: 80}}
+          - path: /resources/
+            pathType: Prefix
+            backend:
+              service: {name: keycloak, port: {number: 80}}

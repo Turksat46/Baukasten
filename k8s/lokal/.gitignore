@@ -6,3 +6,4 @@ testkonten.env
 plattform/zugaenge.env
 plattform/lokal-ca.crt
 plattform/coredns-original.Corefile
+plattform/tunnel.env

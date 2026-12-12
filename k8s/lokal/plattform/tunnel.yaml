@@ -1,0 +1,67 @@
+# Cloudflare-Tunnel: macht den Baukasten und die Keycloak-Anmeldung von außen erreichbar.
+# Nicht von Hand einspielen, sondern über tunnel.ps1 (legt Secret, ConfigMaps und Ingresse an).
+#
+# cloudflared baut nur eine ausgehende Verbindung zu Cloudflare auf; am Router muss kein Port offen sein.
+# Anfragen gehen über HTTPS an ingress-nginx (Zertifikat der lokalen CA, geprüft über caPool) und von dort
+# an Baukasten oder Keycloak. Was durchgeht, steht in tunnel-config.yaml.
+#
+#   Secret    cloudflared-zugang    credentials.json des Tunnels (aus %USERPROFILE%\.cloudflared)
+#   ConfigMap cloudflared-config    config.yaml (aus tunnel-config.yaml mit den Hostnamen)
+#   ConfigMap lokal-ca              ca.crt der lokalen Zertifizierungsstelle
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudflared
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: cloudflared}
+  template:
+    metadata:
+      labels: {app: cloudflared}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.0
+          args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "run"]
+          ports:
+            - {name: metrics, containerPort: 2000}
+          # /ready antwortet 200, sobald mindestens eine Verbindung zu Cloudflare steht
+          readinessProbe:
+            httpGet: {path: /ready, port: 2000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /ready, port: 2000}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/cloudflared/config, readOnly: true}
+            - {name: zugang, mountPath: /etc/cloudflared/zugang, readOnly: true}
+            - {name: ca, mountPath: /etc/cloudflared/ca, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: cloudflared-config}
+        - name: zugang
+          secret: {secretName: cloudflared-zugang}
+        - name: ca
+          configMap: {name: lokal-ca}
