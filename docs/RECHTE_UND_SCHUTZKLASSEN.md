@@ -29,7 +29,7 @@ Geprüft im Code (Stand `main`, Dezember 2026):
 | Rechte-Entscheidungen | Alle an einer Stelle, `darf(user, aktion, objekt)`, mit Matrix-Test | `builder/policy.py`, ADR 0012 |
 | App benutzen | Gruppen der App; **leer = alle Angemeldeten** | `App.groups`, `App.user_can_use` |
 | App bearbeiten | Eigentümer/in, Mitbearbeiter (Personen oder Gruppen), nur mit Designer-Recht | `App.created_by`, `editors`, `editor_groups` |
-| Seiten / Tabellen | Gruppen je Seite, Lese- und Schreibgruppen je Tabelle; leer = alle mit App-Zugriff | `Page.groups`, `Entity.read_groups/write_groups` |
+| Seiten / Tabellen | Gruppen je Seite oder „Nur Eigentümer der App“, Lese- und Schreibgruppen je Tabelle; leer = alle mit App-Zugriff | `Page.groups`, `Page.owner_only`, `Entity.read_groups/write_groups` |
 | Anmeldung | OIDC (Keycloak, Entra, generisch), lokale Anmeldung abschaltbar (`OIDC_ONLY`) | `builder/auth.py`, `config/oidc.py` |
 | Rollen aus dem IdP | Gruppen-Claim → Django-Gruppen, Designer-Rolle → „Baukasten-Designer“ | `KeycloakBackend.sync_groups` |
 | Änderungsprotokoll | Alle Änderungen über Signale, inkl. Weg (UI, API, MCP, KI, Skript …), Freigaben als „share“ | `builder/audit.py`, ADR 0010 |

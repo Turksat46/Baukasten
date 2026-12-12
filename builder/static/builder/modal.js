@@ -5,6 +5,7 @@
 //     .then(function (ok) { if (ok) … });
 //
 // tone: "info" (Standard), "warning" oder "danger". Escape und „Abbrechen“ liefern false.
+// alt: Beschriftung eines dritten Knopfs (z. B. „Verwerfen“); wer ihn wählt, bekommt "alt" statt true/false.
 // Baut auf <dialog> auf: Fokus bleibt im Dialog und kehrt danach zum auslösenden Element zurück.
 (function () {
   "use strict";
@@ -52,13 +53,18 @@
         cancel.value = "cancel";
         actions.appendChild(cancel);
       }
+      if (withCancel && o.alt) {
+        var alt = el("button", "btn btn-secondary", o.alt);
+        alt.value = "alt";
+        actions.appendChild(alt);
+      }
       var ok = el("button", "btn" + (tone === "danger" ? " btn-danger" : ""), o.ok || (withCancel ? gettext("OK") : gettext("Verstanden")));
       ok.value = "ok";
       actions.appendChild(ok);
       dialog.appendChild(actions);
 
       dialog.addEventListener("close", function () {
-        var result = dialog.returnValue === "ok";
+        var result = dialog.returnValue === "alt" ? "alt" : dialog.returnValue === "ok";
         dialog.remove();
         if (previous && typeof previous.focus === "function" && document.contains(previous)) previous.focus();
         resolve(result);

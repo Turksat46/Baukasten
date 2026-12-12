@@ -411,6 +411,11 @@ den gewählten Baustein ein.
   Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
 - **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
   Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
+- **Seite wechseln:** Hat die App mehrere Seiten, steht oben neben „Zurück zu …“
+  eine Auswahlliste mit allen Seiten. Damit springst du direkt zur nächsten
+  Seite, ohne Umweg über die App-Übersicht. Hast du noch nicht gespeichert,
+  fragt der Designer erst: „Speichern und wechseln“, „Verwerfen“ oder
+  „Hierbleiben“.
 
 ![Seiten-Designer: links die Bausteine, in der Mitte die Seite mit echten Daten, rechts die Einstellungen](bilder/designer-hell.png)
 
@@ -463,9 +468,19 @@ die Seite „Kosten“ nur die Gruppe „Controlling“.
 - Wer abgelehnt wird, sieht die Seite „Dafür fehlt dir die Berechtigung“. Sie
   nennt die App und wer sie betreut, und führt zurück zur App (wenn man sie
   benutzen darf) oder zur Startseite.
-- Eigentümerin, Mitbearbeiter und Verwalter sehen immer alle Seiten.
+- Eigentümerin, Mitbearbeiter und Verwalter sehen immer alle Seiten, außer
+  denen „Nur Eigentümer der App“ (siehe unten).
 - Eine öffentliche Seite („Ohne Anmeldung erreichbar“) sieht jeder; die
   Gruppen spielen dann keine Rolle.
+- **Nur Eigentümer der App:** Ganz oben in der Liste steht dieser Haken, z. B.
+  für eine Prüf- oder Verwaltungsseite. Dann sehen die Seite nur die
+  Eigentümerin der App und Verwalter, auch Mitbearbeiter nicht. Die Gruppen
+  gelten dann nicht, und die Seite ist nie ohne Anmeldung erreichbar. Für alle
+  anderen gilt dasselbe wie oben (fehlt im Menü, Aufruf mit Fehler 403); auch im
+  Designer öffnen Mitbearbeiter die Seite nicht, sie steht dort mit 🔒 und
+  „nur Eigentümer“. Den Haken setzen und entfernen nur Eigentümerin und
+  Verwalter, auch beim Einspielen einer Version oder Datei. In der Textform
+  heißt er `nur-eigentümer: ja`.
 - **Wichtig:** Das schützt die Seite, nicht die Daten. Wer die App benutzen
   darf, erreicht ihre Tabellen weiter über andere Seiten und den Export. Die
   Daten selbst schützen die [Tabellenrechte](#wer-eine-tabelle-liest-und-ändert).
@@ -886,7 +901,7 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 

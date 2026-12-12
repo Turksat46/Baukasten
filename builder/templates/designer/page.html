@@ -6,21 +6,32 @@
 <div id="designer" data-csrf="{{ csrf_token }}" data-preview-url="{% url 'designer_page_preview' app.slug page.pk %}" data-preset-url="{% url 'designer_preset_save' %}" data-query-columns-url="{% url 'designer_query_columns' app.slug '__slug__' %}">
   <div class="designer-bar">
     <a href="{% url 'designer_app' app.slug %}">{% blocktranslate with name=app.name %}Zurück zu {{ name }}{% endblocktranslate %}</a>
+    {% if switch_pages|length > 1 %}
+      <label class="page-switch" title="{% translate 'Zu einer anderen Seite der App wechseln' %}">
+        <span class="visually-hidden">{% translate "Seite wechseln" %}</span>
+        <select id="page-switch" aria-label="{% translate 'Seite wechseln' %}">
+          {% for p in switch_pages %}<option value="{% url 'designer_page' app.slug p.pk %}"{% if p.pk == page.pk %} selected{% endif %}>{{ forloop.counter }}. {{ p.title }}{% if p.owner_only %} 🔒{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+    {% endif %}
     <input id="page-title" type="text" value="{{ page.title }}" maxlength="80" aria-label="{% translate 'Seitentitel' %}">
     <label class="check"><input id="page-nav" type="checkbox"{% if page.show_in_nav %} checked{% endif %}> {% translate "Im Menü anzeigen" %}</label>
-    <label class="check" title="{% translate 'Jeder mit dem Link kann die Seite öffnen, ihre Formulare absenden und ihre Buttons auslösen.' %}"><input id="page-public" type="checkbox"{% if page.public %} checked{% endif %}> {% translate "Ohne Anmeldung erreichbar" %}</label>
+    <label class="check" title="{% translate 'Jeder mit dem Link kann die Seite öffnen, ihre Formulare absenden und ihre Buttons auslösen.' %}"><input id="page-public" type="checkbox"{% if page.public %} checked{% endif %}{% if page.owner_only %} disabled{% endif %}> {% translate "Ohne Anmeldung erreichbar" %}</label>
     <label class="check" title="{% translate 'Shopfloor: große Schrift und große Schaltflächen für Linien-PCs, Terminals und Handys, auch mit Handschuhen.' %}">{% translate "Darstellung" %}
       <select id="page-display">{% for key, label in page.DISPLAYS %}<option value="{{ key }}"{% if page.display == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     </label>
     <details class="page-access" id="page-access">
-      <summary title="{% translate 'Wer darf die Seite sehen? Schützt die Seite, nicht die Tabellen dahinter.' %}">{% translate "Sichtbar für:" %} <span data-access-label data-all="{% translate 'alle' %}">{% for g in all_groups %}{% if g.pk in page_group_ids %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}{% endfor %}</span></summary>
+      <summary title="{% translate 'Wer darf die Seite sehen? Schützt die Seite, nicht die Tabellen dahinter.' %}">{% translate "Sichtbar für:" %} <span data-access-label data-all="{% translate 'alle' %}" data-owner="{% translate 'nur Eigentümer' %}">{% if page.owner_only %}{% translate "nur Eigentümer" %}{% else %}{% for g in all_groups %}{% if g.pk in page_group_ids %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}{% endfor %}{% endif %}</span></summary>
       <div class="page-access-menu">
+        <label class="check page-access-owner"{% if not can_manage %} title="{% translate 'Das stellen nur die Eigentümerin der App und Verwalter um.' %}"{% endif %}><input type="checkbox" id="page-owner-only"{% if page.owner_only %} checked{% endif %}{% if not can_manage %} disabled{% endif %}> <strong>{% translate "Nur Eigentümer der App" %}</strong></label>
+        <p class="muted small">{% translate "Nur die Eigentümerin der App und Verwalter sehen die Seite, auch Mitbearbeiter nicht. Die Gruppen unten gelten dann nicht, und die Seite ist nie ohne Anmeldung erreichbar." %}</p>
+        <hr>
         {% for g in all_groups %}
-          <label class="check"><input type="checkbox" name="page-group" value="{{ g.pk }}" data-name="{{ g.name }}"{% if g.pk in page_group_ids %} checked{% endif %}> {{ g.name }}</label>
+          <label class="check"><input type="checkbox" name="page-group" value="{{ g.pk }}" data-name="{{ g.name }}"{% if g.pk in page_group_ids %} checked{% endif %}{% if page.owner_only %} disabled{% endif %}> {{ g.name }}</label>
         {% empty %}
           <p class="muted">{% translate "Es gibt noch keine Gruppen. Gruppen legst du unter Verwaltung an." %}</p>
         {% endfor %}
-        <p class="muted small">{% translate "Nichts angehakt: alle, die die App benutzen dürfen. Bearbeiter der App sehen immer alle Seiten. Die Tabellen bleiben über andere Seiten, Formulare, Export und API erreichbar." %}</p>
+        <p class="muted small">{% translate "Nichts angehakt: alle, die die App benutzen dürfen. Bearbeiter der App sehen alle Seiten außer denen „Nur Eigentümer“. Die Tabellen bleiben über andere Seiten, Formulare, Export und API erreichbar." %}</p>
       </div>
     </details>
     <span id="status" class="muted" role="status"></span>

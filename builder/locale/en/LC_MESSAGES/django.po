@@ -7520,3 +7520,43 @@ msgstr "No address is set for this provider. Please save your own address first.
 #: builder/templates/designer/_ki.html
 msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden."
 msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS). Save first, then load models."
+
+#: builder/models.py builder/templates/designer/page.html
+msgid "Nur Eigentümer der App"
+msgstr "App owner only"
+
+#: builder/models.py
+msgid "Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter."
+msgstr "Only the app owner and administrators see the page, not even co-editors."
+
+#: builder/templates/designer/app.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen diese Seite."
+msgstr "Only the app owner and administrators see this page."
+
+#: builder/templates/designer/app.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen und bearbeiten diese Seite."
+msgstr "Only the app owner and administrators see and edit this page."
+
+#: builder/templates/designer/app.html builder/templates/designer/page.html
+msgid "nur Eigentümer"
+msgstr "owner only"
+
+#: builder/templates/designer/page.html
+msgid "Das stellen nur die Eigentümerin der App und Verwalter um."
+msgstr "Only the app owner and administrators can change this."
+
+#: builder/templates/designer/page.html
+msgid "Nichts angehakt: alle, die die App benutzen dürfen. Bearbeiter der App sehen alle Seiten außer denen „Nur Eigentümer“. Die Tabellen bleiben über andere Seiten, Formulare, Export und API erreichbar."
+msgstr "Nothing ticked: everyone who may use the app. Editors of the app see all pages except those marked “App owner only”. The tables remain reachable through other pages, forms, export and API."
+
+#: builder/templates/designer/page.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen die Seite, auch Mitbearbeiter nicht. Die Gruppen unten gelten dann nicht, und die Seite ist nie ohne Anmeldung erreichbar."
+msgstr "Only the app owner and administrators see the page, co-editors don’t. The groups below then don’t apply, and the page is never reachable without sign-in."
+
+#: builder/templates/designer/page.html
+msgid "Seite wechseln"
+msgstr "Switch page"
+
+#: builder/templates/designer/page.html
+msgid "Zu einer anderen Seite der App wechseln"
+msgstr "Go to another page of the app"
