@@ -273,6 +273,11 @@ def app_detail(request, app):
         elif kind == "share":
             _share(request, app)
             return redirect(reverse("designer_app", args=[app.slug]) + "#mitbearbeiter")
+        elif kind == "ki" and not app.is_automation:
+            from . import ki_zugang
+
+            ki_zugang.speichern(request, app)
+            return redirect(reverse("designer_app", args=[app.slug]) + "#ki")
         elif kind == "key":
             key_form = ApiKeyForm(request.POST, prefix="key")
             if key_form.is_valid():
@@ -291,6 +296,10 @@ def app_detail(request, app):
         current_snap = versions.snapshot(app)
         for v in version_list:
             v.changes = versions.diff(current_snap, v.snapshot)
+    if not app.is_automation:
+        from . import ki_zugang
+
+        extra.update(ki_zugang.karte(app, request.user))
     return render(request, "designer/automation.html" if app.is_automation else "designer/app.html", {
         **extra,
         "audit_recent": recent_audit(app),

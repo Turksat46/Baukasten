@@ -1,6 +1,7 @@
-"""KI-Chat: ein Chatfenster auf einer Seite, das ein KI-Modell aus /admin/ → Verbindungen fragt.
+"""KI-Chat: ein Chatfenster auf einer Seite, das ein KI-Modell fragt.
 
-- Das Modell (LiteLLM, Model Farm …) richtet der Betrieb ein (builder/anbindung/ki.py). Der Baustein
+- Das Modell (LiteLLM, Model Farm …) kommt aus den KI-Modellen der App (Designer, mit eigenem
+  API-Schlüssel) oder aus /admin/ → Verbindungen (builder/anbindung/ki.py). Der Baustein
   nennt die Schutzklasse seiner Daten und nutzt nur Modelle, die diese Schutzklasse verarbeiten dürfen.
 - Mit „In Tabellen nachsehen“ bekommt das Modell lesende Werkzeuge für die Tabellen der App, mit den
   Rechten der angemeldeten Person: Es sieht nie mehr als sie. Ändern kann der Chat nichts.
@@ -240,8 +241,9 @@ register(
          "options": [["", _("Bitte wählen")], ["SC1", "SC1"], ["SC2", "SC2"], ["SC3", "SC3"]],
          "help": _("Die höchste Schutzklasse der Daten, die der Chat sieht. Es werden nur KI-Modelle genutzt, "
                    "die diese Schutzklasse verarbeiten dürfen.")},
-        {"key": "model", "label": _("KI-Modell (Kurzname, optional)"), "type": "text", "default": "",
-         "help": _("Kurzname der Verbindung unter /admin/ → Verbindungen. Leer: das erste passende Modell.")},
+        {"key": "model", "label": _("KI-Modell"), "type": "ki_model", "default": "",
+         "help": _("Modelle richten Verwalter der App in der App-Übersicht unter „KI-Modelle“ ein. Leer: das "
+                   "erste Modell, das die Schutzklasse verarbeiten darf.")},
         {"key": "instructions", "label": _("Anweisung an das Modell"), "type": "textarea", "default": "",
          "help": _("Was der Assistent tun soll, z. B. „Hilf bei der Suche nach Fehlerteilen und schlage "
                    "Ursachen vor.“")},

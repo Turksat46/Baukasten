@@ -1,8 +1,14 @@
 """KI-Modelle (Sprachmodelle) über eine OpenAI-kompatible Schnittstelle, z. B. LiteLLM oder eine Model Farm.
 
-Eingerichtet wird ein Modell wie jede Verbindung unter /admin/ (Art „KI-Modell“, Typ „openai“):
-Basis-URL, Modellname, Schlüssel als {secret:NAME} und die höchste Schutzklasse, deren Daten an
-dieses Modell gehen dürfen. Fest verdrahtet ist kein Anbieter: Alles, was /chat/completions im
+Zwei Wege, ein Modell einzurichten:
+- Je App (Designer → App → „KI-Modelle“): Verwalter der App wählen einen Anbieter, den der Betrieb
+  vorgibt (BAUKASTEN_KI_ANBIETER: LiteLLM, Model Farm), geben ihren API-Schlüssel ein und wählen
+  Modelle aus der Liste des Anbieters (/v1/models) oder tippen sie ein. Adresse und höchste
+  Schutzklasse kommen vom Betrieb; der Schlüssel liegt verschlüsselt in der Datenbank (geheim.py).
+- Für alle Apps wie jede Verbindung unter /admin/ (Art „KI-Modell“, Typ „openai“): Basis-URL,
+  Modellname, Schlüssel als {secret:NAME} und die höchste Schutzklasse, deren Daten an dieses
+  Modell gehen dürfen.
+Modelle der App haben Vorrang vor denen aus /admin/. Fest verdrahtet ist kein Anbieter: Alles, was /chat/completions im
 OpenAI-Format spricht, funktioniert (LiteLLM, Azure OpenAI über LiteLLM, vLLM, Ollama …).
 
 Schutz:
@@ -24,7 +30,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 
-from . import connections
+from . import connections, geheim
 from .services import HttpNotAllowed, http_request
 
 log = logging.getLogger(__name__)
@@ -57,12 +63,43 @@ def rang(schutzklasse):
     return SCHUTZKLASSEN.index(text) + 1 if text in SCHUTZKLASSEN else 0
 
 
+def anbieter():
+    """{key: {"name", "base_url", "max_schutzklasse", "tools"}} aus den Einstellungen des Betriebs."""
+    return getattr(settings, "BAUKASTEN_KI_ANBIETER", None) or {}
+
+
+class AppModell:
+    """Ein Modell aus dem KI-Zugang einer App. Für chat() und health() wie eine Verbindung."""
+
+    def __init__(self, zugang, model):
+        cfg = anbieter().get(zugang.anbieter) or {}
+        self.zugang = zugang
+        self.name = model
+        self.anbieter_name = cfg.get("name") or zugang.anbieter
+        self.description = f"{model} ({self.anbieter_name})"
+        self.settings = {"base_url": zugang.base_url or cfg.get("base_url") or "", "model": model,
+                         "max_schutzklasse": cfg.get("max_schutzklasse") or "", "tools": bool(cfg.get("tools"))}
+
+
+def app_modelle(app):
+    """Modelle aus den KI-Zugängen der App, in der gespeicherten Reihenfolge."""
+    if app is None or not getattr(app, "pk", None):
+        return []
+    result = []
+    for zugang in app.ki_zugaenge.all():
+        if zugang.anbieter not in anbieter():
+            continue  # Anbieter hat der Betrieb entfernt
+        result += [AppModell(zugang, m) for m in zugang.modelle or [] if str(m).strip()]
+    return result
+
+
 def modelle(app):
-    """Aktive KI-Modelle, die diese App nutzen darf."""
+    """KI-Modelle, die diese App nutzen darf: zuerst die eigenen der App, dann die aus /admin/."""
     from ..models import Connection
 
-    return [c for c in Connection.objects.filter(kind=Connection.KI, active=True).prefetch_related("apps")
-            if connections.allowed(c, app)]
+    return app_modelle(app) + [
+        c for c in Connection.objects.filter(kind=Connection.KI, active=True).prefetch_related("apps")
+        if connections.allowed(c, app)]
 
 
 def waehlen(app, name, schutzklasse):
@@ -79,8 +116,8 @@ def waehlen(app, name, schutzklasse):
             raise KiError(_("Das KI-Modell „%(name)s“ ist nicht eingerichtet oder für diese App nicht freigegeben.")
                           % {"name": name})
     if not kandidaten:
-        raise KiError(_("Für diese App ist kein KI-Modell eingerichtet. Der Betrieb richtet es unter "
-                        "/admin/ → Verbindungen ein (Art „KI-Modell“)."))
+        raise KiError(_("Für diese App ist kein KI-Modell eingerichtet. Verwalter der App richten es im "
+                        "Designer unter „KI-Modelle“ ein (Anbieter, API-Schlüssel, Modell)."))
     passend = [c for c in kandidaten if rang((c.settings or {}).get("max_schutzklasse")) >= noetig]
     if not passend:
         raise KiError(_("Kein freigegebenes KI-Modell darf Daten der Schutzklasse %(sc)s verarbeiten.")
@@ -89,6 +126,18 @@ def waehlen(app, name, schutzklasse):
 
 
 def _config(connection):
+    if isinstance(connection, AppModell):
+        values = dict(connection.settings)
+        if connection.zugang.api_key:
+            values["api_key"] = geheim.entschluesseln(connection.zugang.api_key)
+            if values["api_key"] is None:
+                raise KiError(_("Der API-Schlüssel für %(anbieter)s lässt sich nicht mehr lesen. Bitte im Designer "
+                                "unter „KI-Modelle“ neu eingeben.") % {"anbieter": connection.anbieter_name})
+        base = str(values.get("base_url") or "").rstrip("/")
+        if not base:
+            raise KiError(_("Für %(anbieter)s fehlt die Adresse. Der Betrieb trägt sie ein (KI_…_URL), oder "
+                            "Verwalter der App geben eine eigene an.") % {"anbieter": connection.anbieter_name})
+        return base, values
     try:
         values = connections.resolve(connection.settings or {})
     except connections.ConnectionError as exc:
@@ -110,9 +159,13 @@ def hosts(connection):
 
 def _post(connection, path, body, timeout):
     base, values = _config(connection)
+    return _anfrage(base, values.get("api_key"), connection.name, path, body, timeout)
+
+
+def _anfrage(base, api_key, name, path, body, timeout):
     headers = {"Content-Type": "application/json"}
-    if values.get("api_key"):
-        headers["Authorization"] = f"Bearer {values['api_key']}"
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     try:
         response = http_request("POST" if body is not None else "GET", base + path, headers=headers,
                                 data=json.dumps(body) if body is not None else None, timeout=timeout)
@@ -121,10 +174,10 @@ def _post(connection, path, body, timeout):
     except requests.Timeout as exc:
         raise KiError(_("Das KI-Modell hat nicht rechtzeitig geantwortet.")) from exc
     except requests.RequestException as exc:
-        log.warning("KI-Modell %s nicht erreichbar: %s", connection.name, type(exc).__name__)
+        log.warning("KI-Modell %s nicht erreichbar: %s", name, type(exc).__name__)
         raise KiError(_("Das KI-Modell ist gerade nicht erreichbar.")) from exc
     if response.status_code >= 400:
-        log.warning("KI-Modell %s antwortet mit HTTP %s", connection.name, response.status_code)
+        log.warning("KI-Modell %s antwortet mit HTTP %s", name, response.status_code)
         if response.status_code in (401, 403):
             raise KiError(_("Das KI-Modell lehnt den Schlüssel ab (HTTP %(code)s).") % {"code": response.status_code})
         if response.status_code == 429:
@@ -153,6 +206,24 @@ def chat(connection, messages, tools=None, timeout=None):
 def health(connection, timeout=5):
     """Prüfung für /admin/ und den Hintergrunddienst: GET /models der Schnittstelle."""
     _post(connection, "/models", None, timeout)
+
+
+def adresse(key, eigene=""):
+    """Basis-URL für einen Anbieter: eigene Adresse der App oder die des Betriebs."""
+    return (str(eigene or "").strip() or (anbieter().get(key) or {}).get("base_url") or "").rstrip("/")
+
+
+def modelle_laden(key, api_key, eigene_adresse="", timeout=10):
+    """Namen der Modelle, die der Anbieter mit diesem Schlüssel anbietet (GET /models, OpenAI-Format)."""
+    if key not in anbieter():
+        raise KiError(_("Diesen Anbieter gibt es nicht."))
+    base = adresse(key, eigene_adresse)
+    if not base:
+        raise KiError(_("Für diesen Anbieter ist keine Adresse eingetragen."))
+    data = _anfrage(base, api_key, key, "/models", None, timeout)
+    items = data.get("data") if isinstance(data, dict) else data
+    namen = {str(item.get("id") if isinstance(item, dict) else item).strip() for item in items or []}
+    return sorted(n for n in namen if n and n != "None")[:500]
 
 
 # ---------- Grenzen und Zahlen ----------

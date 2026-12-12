@@ -1482,6 +1482,17 @@ def make_block(type_key, width=12, **props):
     }
 
 
+def _ki_models(app):
+    from ..anbindung import ki
+
+    seen, result = set(), []
+    for modell in ki.modelle(app):
+        if modell.name not in seen:
+            seen.add(modell.name)
+            result.append({"name": modell.name, "label": modell.description or modell.name})
+    return result
+
+
 def designer_config(app, page):
     return {
         "blocks": [
@@ -1501,6 +1512,7 @@ def designer_config(app, page):
         "scripts": [{"slug": sc.slug, "name": f"{sc.name} ({sc.get_language_display()})"}
                     for sc in app.scripts.filter(trigger=Script.BUTTON)],
         "queries": [{"slug": q.slug, "name": q.name} for q in app.queries.all()],
+        "ki_models": _ki_models(app),
         "refresh": [[0, _("Aus")], [10, _("alle 10 Sekunden")], [30, _("alle 30 Sekunden")],
                     [60, _("jede Minute")], [300, _("alle 5 Minuten")]],
         "widths": [[3, "¼"], [4, "⅓"], [6, "½"], [8, "⅔"], [12, _("Ganze Breite")]],

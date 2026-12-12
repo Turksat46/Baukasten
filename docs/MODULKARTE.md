@@ -87,6 +87,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/anbindung/datasources.py` | externe Datenbanken, nur lesend, mit Cache und Grenzen (ADR 0006) |
 | `builder/anbindung/connections.py` | Verbindungen zu anderen Systemen (unter `/admin/`) |
 | `builder/anbindung/services.py` | HTTP-Zugriffe mit Freigabeliste |
+| `builder/anbindung/geheim.py` | Geheimnisse verschlüsselt in der Datenbank ablegen (API-Schlüssel der KI-Anbieter je App) |
 | `builder/anbindung/ki.py` | KI-Modelle über eine OpenAI-kompatible Schnittstelle (LiteLLM, Model Farm): Auswahl nach Schutzklasse, Aufruf, Grenzen |
 | `builder/anbindung/events.py` | ausgehende Ereignisse: Outbox, Webhooks, EventSinks |
 | `builder/anbindung/alerts.py` | Alarmierung bei Fehlern im Hintergrunddienst |
@@ -150,6 +151,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |
+| `builder/entwurf/ki_zugang.py` | KI-Modelle einer App: Anbieter, API-Schlüssel, Modelle laden oder eintippen |
 | `builder/entwurf/personen.py` | Personensuche beim Einladen von Mitbearbeitern |
 | `builder/schnittstellen/api.py` | REST-API je App |
 | `builder/schnittstellen/openapi.py` | OpenAPI-Beschreibung |

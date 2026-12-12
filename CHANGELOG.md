@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **KI-Modelle je App:** In der App-Übersicht im Designer gibt es die Karte „KI-Modelle“. Dort
+  wählen Verwalter der App einen Anbieter (LiteLLM oder Bosch Model Farm), tragen den
+  API-Schlüssel der App ein und wählen Modelle aus der Liste des Anbieters oder tippen sie ein.
+  Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt. Im Baustein „KI-Chat“
+  wählt man das Modell dann aus einer Liste.
 - **KI-Chat:** Der neue Baustein „KI-Chat“ setzt ein Chatfenster auf eine Seite. Der Assistent
   beantwortet Fragen und sieht dafür in den Tabellen der App nach, aber nur in denen, die du selbst
   sehen darfst. Unter jeder Antwort steht, wo er nachgesehen hat. Ändern kann er nichts, und deine
@@ -71,6 +76,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- KI-Modelle je App (`AppKiZugang`, Migration 0032, `builder/entwurf/ki_zugang.py`): Anbieter aus
+  `KI_LITELLM_*`/`KI_MODELFARM_*` (Adresse, Schutzklasse, Werkzeuge), API-Schlüssel mit Fernet
+  verschlüsselt (`builder/anbindung/geheim.py`, Schlüssel `KI_SCHLUESSEL_KEY` oder aus `SECRET_KEY`),
+  Modelle über `/v1/models` laden oder eintippen. Nur Verwalter der App; nicht in Versionen,
+  Export oder Duplikat. Modelle der App haben im KI-Chat Vorrang vor Verbindungen aus `/admin/`.
 - KI-Modelle als Verbindung (Art „KI-Modell“, Typ `openai`, `builder/anbindung/ki.py`): jede
   OpenAI-kompatible Schnittstelle (LiteLLM, Azure über LiteLLM, interne Model Farm), Schlüssel als
   `{secret:…}`, höchste Schutzklasse SC1–SC3, Freigabe je App, Prüfung über `/models`.

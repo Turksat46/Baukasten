@@ -1,6 +1,7 @@
 """Einstellungen. Alles Umgebungsabhängige kommt aus Umgebungsvariablen (siehe README)."""
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -254,6 +255,24 @@ BAUKASTEN_AI_WRITES = int(os.environ.get("AI_WRITES", "30"))
 BAUKASTEN_KI_ANFRAGEN_PRO_TAG = int(os.environ.get("KI_ANFRAGEN_PRO_TAG", "200"))
 BAUKASTEN_KI_TIMEOUT = float(os.environ.get("KI_TIMEOUT", "45"))
 
+# KI-Anbieter, die App-Verwalter in ihrer App mit eigenem API-Schlüssel auswählen (Designer → App →
+# „KI-Modelle“). Je Anbieter: Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, höchste
+# Schutzklasse der Daten, die an ihn gehen dürfen, und ob seine Modelle Werkzeuge aufrufen können.
+# Ohne Adresse lässt sich der Anbieter nur mit eigener Adresse je App nutzen (Host in HTTP_ALLOWED_HOSTS).
+BAUKASTEN_KI_ANBIETER = {
+    key: {
+        "name": os.environ.get(f"KI_{prefix}_NAME", name),
+        "base_url": os.environ.get(f"KI_{prefix}_URL", "").strip().rstrip("/"),
+        "max_schutzklasse": os.environ.get(f"KI_{prefix}_SCHUTZKLASSE", "SC1").strip().upper(),
+        "tools": env_bool(f"KI_{prefix}_WERKZEUGE", True),
+    }
+    for key, prefix, name in (("litellm", "LITELLM", "LiteLLM"), ("modelfarm", "MODELFARM", "Bosch Model Farm"))
+}
+# API-Schlüssel der Apps liegen verschlüsselt in der Datenbank. Schlüssel dafür: KI_SCHLUESSEL_KEY
+# (beliebiger langer Text); ohne ihn wird er aus SECRET_KEY abgeleitet. Wer ihn ändert, muss die
+# API-Schlüssel der Apps neu eingeben.
+BAUKASTEN_KI_SCHLUESSEL_KEY = os.environ.get("KI_SCHLUESSEL_KEY", "") or SECRET_KEY
+
 # Öffentliche Seiten: höchstens so viele Anfragen von Gästen je Adresse und Minute (0 = keine Grenze).
 # Hinter einem Ingress teilen sich Gäste oft eine Adresse – dann großzügig wählen.
 BAUKASTEN_PUBLIC_RATE = int(os.environ.get("PUBLIC_RATE", "120"))
@@ -291,6 +310,11 @@ if DEBUG and DEMO_DATASOURCE_FILE.exists():
 
 # Web-Requests aus Bausteinen und Erweiterungen dürfen nur diese Hosts erreichen.
 BAUKASTEN_HTTP_ALLOWED_HOSTS = env_list("HTTP_ALLOWED_HOSTS")
+# Die Hosts der KI-Anbieter oben hat der Betrieb selbst eingetragen: Sie gelten als freigegeben.
+BAUKASTEN_HTTP_ALLOWED_HOSTS += [
+    host for host in (urlparse(a["base_url"]).hostname for a in BAUKASTEN_KI_ANBIETER.values() if a["base_url"])
+    if host and host not in BAUKASTEN_HTTP_ALLOWED_HOSTS
+]
 
 # Baustein „Einbettung“: Webseiten und Dashboards (Power BI, Grafana …) nur von diesen https-Hosts
 BAUKASTEN_EMBED_HOSTS = env_list("EMBED_HOSTS")
