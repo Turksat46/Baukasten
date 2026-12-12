@@ -273,6 +273,11 @@ def app_detail(request, app):
         elif kind == "share":
             _share(request, app)
             return redirect(reverse("designer_app", args=[app.slug]) + "#mitbearbeiter")
+        elif kind == "ki" and not app.is_automation:
+            from . import ki_zugang
+
+            ki_zugang.speichern(request, app)
+            return redirect(reverse("designer_app", args=[app.slug]) + "#ki")
         elif kind == "key":
             key_form = ApiKeyForm(request.POST, prefix="key")
             if key_form.is_valid():
@@ -282,7 +287,9 @@ def app_detail(request, app):
                 key_form = ApiKeyForm(prefix="key")
     entities = list(app.entities.prefetch_related("fields"))
     api_entity = next((e for e in entities if e.api_enabled), None)
-    extra = {}
+    from . import ki_zugang
+
+    extra = ki_zugang.karte(app, request.user)
     if app.is_automation:
         extra = {"automations": [_automation_row(sc) for sc in app.scripts.all()],
                  "webhook_base": request.build_absolute_uri(reverse("api_describe", args=[app.slug])) + "ausloesen/"}

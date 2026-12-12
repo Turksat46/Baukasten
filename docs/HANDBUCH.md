@@ -1046,14 +1046,26 @@ Adressen fallen weg, wie bei [eigenen Bausteinen](#eigene-bausteine).
 ### KI-Chat
 
 Der Baustein **KI-Chat** (Gruppe „Anbindung“) setzt ein Chatfenster auf eine Seite. Die
-Fragen gehen an ein KI-Modell, das der Betrieb unter `/admin/` → **Verbindungen** einrichtet
-(Art „KI-Modell“, siehe [Verbindungen](#verbindungen)). Jede Schnittstelle im OpenAI-Format
-passt, z. B. LiteLLM vor Azure OpenAI oder eine interne Model Farm.
+Fragen gehen an ein KI-Modell. Woher es kommt:
+
+- **KI-Modelle der App** (App-Übersicht im Designer, Karte „KI-Modelle“): Verwalter der App
+  (Eigentümerin, Admins) wählen einen **Anbieter** (LiteLLM oder Bosch Model Farm), tragen den
+  **API-Schlüssel** der App ein und wählen **Modelle**: „Modelle vom Anbieter laden“ fragt die
+  Liste beim Anbieter ab (`/v1/models`), alternativ tippt man die Namen ein. Der Schlüssel wird
+  verschlüsselt gespeichert, nie wieder angezeigt und gehört nicht zu Versionen, Export oder
+  Duplikat der App. Adresse und höchste Schutzklasse je Anbieter legt der Betrieb fest
+  (`KI_LITELLM_URL` …, siehe [Konfiguration](#konfiguration)); eine eigene Adresse
+  je App geht nur zu Hosts aus `HTTP_ALLOWED_HOSTS`.
+- **Verbindungen für alle Apps**, die der Betrieb unter `/admin/` → **Verbindungen** einrichtet
+  (Art „KI-Modell“, siehe [Verbindungen](#verbindungen)).
+
+Modelle der App haben Vorrang. Jede Schnittstelle im OpenAI-Format passt, z. B. LiteLLM vor
+Azure OpenAI oder eine interne Model Farm.
 
 - **Schutzklasse der Daten:** Pflicht. Der Chat nutzt nur Modelle, deren höchste
   Schutzklasse mindestens so hoch ist. Passt keins, zeigt der Baustein einen Hinweis.
-- **KI-Modell:** Kurzname der Verbindung; leer nimmt das erste passende Modell, das für die
-  App freigegeben ist.
+- **KI-Modell:** Auswahl aus den Modellen der App und den freigegebenen Verbindungen; leer nimmt
+  das erste Modell, das die Schutzklasse verarbeiten darf.
 - **Anweisung an das Modell:** was der Assistent tun soll, z. B. „Hilf bei der Suche nach
   Fehlerteilen und schlage Ursachen vor. Antworte in Stichpunkten.“
 - **In Tabellen nachsehen:** Das Modell bekommt lesende Werkzeuge (suchen, Eintrag lesen) für
@@ -1931,6 +1943,11 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `AI_WRITES` | Änderungen je KI-Zugang in 10 Minuten (`/mcp/designer/`), Standard 30, 0 = keine Grenze |
 | `KI_ANFRAGEN_PRO_TAG` | Fragen je Person und Tag an den Baustein KI-Chat, Standard 200, 0 = keine Grenze |
 | `KI_TIMEOUT` | Gesamtzeit einer Antwort des KI-Chats in Sekunden (mehrere Modell-Aufrufe), Standard 45; unter `GUNICORN_TIMEOUT` halten |
+| `KI_LITELLM_URL`, `KI_MODELFARM_URL` | Adresse der Anbieter für „KI-Modelle“ je App, bis `/v1`, z. B. `https://litellm.example.com/v1`. Der Host gilt damit als freigegeben |
+| `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | höchste Schutzklasse der Daten, die an den Anbieter gehen dürfen (`SC1`–`SC3`), Standard `SC1` |
+| `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | Modelle des Anbieters können Werkzeuge aufrufen („In Tabellen nachsehen“), Standard `1` |
+| `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | Anzeigename des Anbieters, Standard „LiteLLM“ bzw. „Bosch Model Farm“ |
+| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben |
 | `PUBLIC_RATE` | Anfragen von Gästen auf öffentlichen Seiten je Adresse und Minute, Standard 120, 0 = keine Grenze |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | Tableau einbetten, siehe [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | Gruppen, zu denen jede Person automatisch gehört, Standard `Viewer` |

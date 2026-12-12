@@ -7308,3 +7308,215 @@ msgstr "Send"
 #: builder/models.py
 msgid "Treiber, z. B. postgresql oder databricks; bei KI-Modellen openai"
 msgstr "Driver, e.g. postgresql or databricks; openai for AI models"
+
+#: builder/anbindung/ki.py
+msgid "Der API-Schlüssel für %(anbieter)s lässt sich nicht mehr lesen. Bitte im Designer unter „KI-Modelle“ neu eingeben."
+msgstr "The API key for %(anbieter)s can no longer be read. Please enter it again in the Designer under \"KI-Modelle\"."
+
+#: builder/anbindung/ki.py
+msgid "Diesen Anbieter gibt es nicht."
+msgstr "This provider does not exist."
+
+#: builder/anbindung/ki.py
+msgid "Für %(anbieter)s fehlt die Adresse. Der Betrieb trägt sie ein (KI_…_URL), oder Verwalter der App geben eine eigene an."
+msgstr "The address for %(anbieter)s is missing. Operations set it (KI_…_URL), or managers of the app enter their own."
+
+#: builder/anbindung/ki.py
+msgid "Für diese App ist kein KI-Modell eingerichtet. Verwalter der App richten es im Designer unter „KI-Modelle“ ein (Anbieter, API-Schlüssel, Modell)."
+msgstr "No AI model is set up for this app. Managers of the app set it up in the Designer under \"KI-Modelle\" (provider, API key, model)."
+
+#: builder/anbindung/ki.py
+msgid "Für diesen Anbieter ist keine Adresse eingetragen."
+msgstr "No address is set for this provider."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Modelle richten Verwalter der App in der App-Übersicht unter „KI-Modelle“ ein. Leer: das erste Modell, das die Schutzklasse verarbeiten darf."
+msgstr "Managers of the app set up models in the app overview under \"KI-Modelle\". Empty: the first model allowed to process the protection class."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Bitte einen Anbieter wählen."
+msgstr "Please choose a provider."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Bitte mindestens ein Modell wählen oder eintippen."
+msgstr "Please choose or type at least one model."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Host „%(host)s“ ist nicht freigegeben. Der Betrieb trägt ihn in HTTP_ALLOWED_HOSTS ein."
+msgstr "The host \"%(host)s\" is not allowed. Operations add it to HTTP_ALLOWED_HOSTS."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Die Adresse muss mit https:// beginnen, z. B. https://litellm.example.com/v1."
+msgstr "The address must start with https://, e.g. https://litellm.example.com/v1."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Höchstens %(n)s Modelle je Anbieter."
+msgstr "At most %(n)s models per provider."
+
+#: builder/entwurf/ki_zugang.py
+msgid "KI-Zugang zu %(name)s entfernt."
+msgstr "AI access to %(name)s removed."
+
+#: builder/entwurf/ki_zugang.py
+msgid "KI-Zugang zu %(name)s gespeichert."
+msgstr "AI access to %(name)s saved."
+
+#: builder/entwurf/ki_zugang.py
+msgid "„%(name)s“ ist kein gültiger Modellname."
+msgstr "\"%(name)s\" is not a valid model name."
+
+#: builder/models.py
+msgid "API-Schlüssel (verschlüsselt)"
+msgstr "API key (encrypted)"
+
+#: builder/models.py builder/templates/designer/_ki.html
+msgid "Eigene Adresse"
+msgstr "Own address"
+
+#: builder/models.py
+msgid "KI-Zugang einer App"
+msgstr "AI access of an app"
+
+#: builder/models.py
+msgid "KI-Zugänge der Apps"
+msgstr "AI access of apps"
+
+#: builder/models.py builder/templates/designer/_ki.html
+msgid "Modelle"
+msgstr "Models"
+
+#: builder/models.py
+msgid "Nur wenn abweichend vom Betrieb; der Host muss freigegeben sein."
+msgstr "Only if different from operations; the host must be allowed."
+
+#: builder/templates/designer/_ki.html
+msgid "Daten bis %(sc)s"
+msgstr "data up to %(sc)s"
+
+#: builder/templates/designer/_ki.html
+msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS)."
+msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS)."
+
+#: builder/templates/designer/_ki.html
+msgid "Eigene Adresse (nur wenn abweichend)"
+msgstr "Own address (only if different)"
+
+#: builder/templates/designer/_ki.html
+msgid "Ein Schlüssel ist hinterlegt. Leer lassen, um ihn zu behalten."
+msgstr "A key is stored. Leave empty to keep it."
+
+#: builder/templates/designer/_ki.html
+msgid "Für den Baustein „KI-Chat“: Anbieter wählen, den API-Schlüssel der App eintragen und Modelle auswählen oder eintippen. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
+msgstr "For the \"KI-Chat\" block: choose a provider, enter the app's API key and choose or type models. The key is stored encrypted and never shown again."
+
+#: builder/templates/designer/_ki.html
+msgid "Höchste Schutzklasse der Daten, die an diesen Anbieter gehen dürfen (legt der Betrieb fest)"
+msgstr "Highest protection class of data that may go to this provider (set by operations)"
+
+#: builder/templates/designer/_ki.html
+msgid "KI-Modelle"
+msgstr "AI models"
+
+#: builder/templates/designer/_ki.html
+msgid "KI-Zugang zu %(name)s mit dem Schlüssel entfernen? KI-Chats dieser App nutzen ihn dann nicht mehr."
+msgstr "Remove AI access to %(name)s including the key? AI chats of this app will no longer use it."
+
+#: builder/templates/designer/_ki.html
+msgid "Keine Adresse vom Betrieb – bitte unten eine eigene angeben."
+msgstr "No address from operations – please enter your own below."
+
+#: builder/templates/designer/_ki.html
+msgid "Liste filtern …"
+msgstr "Filter list …"
+
+#: builder/templates/designer/_ki.html
+msgid "Modelle filtern"
+msgstr "Filter models"
+
+#: builder/templates/designer/_ki.html
+msgid "Modelle vom Anbieter laden"
+msgstr "Load models from provider"
+
+#: builder/templates/designer/_ki.html
+msgid "Noch kein KI-Anbieter eingerichtet."
+msgstr "No AI provider set up yet."
+
+#: builder/templates/designer/_ki.html
+msgid "Oder eintippen (mehrere mit Komma)"
+msgstr "Or type them (several separated by commas)"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel hinterlegt"
+msgstr "Key stored"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel hinterlegt (…%(ende)s)"
+msgstr "Key stored (…%(ende)s)"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel nicht lesbar – bitte neu eingeben"
+msgstr "Key not readable – please enter it again"
+
+#: builder/templates/designer/_ki.html
+msgid "bis %(sc)s"
+msgstr "up to %(sc)s"
+
+#: builder/templates/designer/_ki.html
+msgid "eigene Adresse"
+msgstr "own address"
+
+#: builder/templates/designer/_ki.html
+msgid "eingerichtet"
+msgstr "set up"
+
+#: builder/templates/designer/_ki.html
+msgid "kann in Tabellen nachsehen"
+msgstr "can look things up in tables"
+
+#: builder/templates/designer/_ki.html
+msgid "ohne API-Schlüssel"
+msgstr "without API key"
+
+#: builder/templates/designer/_ki.html
+msgid "ohne Werkzeuge"
+msgstr "without tools"
+
+#: builder/templates/designer/_ki.html
+msgid "sk-…"
+msgstr "sk-…"
+
+#: builder/templates/designer/_ki.html
+msgid "z. B. gpt-4o, claude-sonnet"
+msgstr "e.g. gpt-4o, claude-sonnet"
+
+#: builder/templates/designer/_ki.html
+msgid "Ändern"
+msgstr "Change"
+
+#: builder/templates/designer/_ki.html
+msgid "Anbieter einrichten oder ändern"
+msgstr "Set up or change provider"
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter hat keine Modellliste geliefert. Bitte die Modelle eintippen."
+msgstr "The provider did not return a model list. Please type the models."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter ist gerade nicht erreichbar."
+msgstr "The provider cannot be reached right now."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter lehnt den API-Schlüssel ab."
+msgstr "The provider rejects the API key."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Host des Anbieters ist nicht freigegeben (HTTP_ALLOWED_HOSTS)."
+msgstr "The provider's host is not allowed (HTTP_ALLOWED_HOSTS)."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Für diesen Anbieter ist keine Adresse eingetragen. Eine eigene Adresse bitte zuerst speichern."
+msgstr "No address is set for this provider. Please save your own address first."
+
+#: builder/templates/designer/_ki.html
+msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden."
+msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS). Save first, then load models."

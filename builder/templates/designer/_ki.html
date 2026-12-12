@@ -1,0 +1,84 @@
+{% load i18n baukasten %}
+<section class="card" id="ki" data-tour="ki">
+  <h3>{% translate "KI-Modelle" %}</h3>
+  <p class="muted">{% translate "Für den Baustein „KI-Chat“: Anbieter wählen, den API-Schlüssel der App eintragen und Modelle auswählen oder eintippen. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt." %}</p>
+
+  {% if ki_eingerichtet %}
+    <table class="ki-zugaenge">
+      <tbody>
+        {% for row in ki_eingerichtet %}
+          <tr>
+            <td>
+              <strong>{{ row.name }}</strong>
+              <span class="badge" title="{% translate 'Höchste Schutzklasse der Daten, die an diesen Anbieter gehen dürfen (legt der Betrieb fest)' %}">{% blocktranslate with sc=row.schutzklasse %}bis {{ sc }}{% endblocktranslate %}</span>
+              <div class="ki-modelle">{% for m in row.zugang.modelle %}<code class="key">{{ m }}</code> {% endfor %}</div>
+              <div class="muted small">
+                {% if not row.zugang.api_key %}{% translate "ohne API-Schlüssel" %}
+                {% elif not row.schluessel_lesbar %}<span class="badge badge-error">{% translate "Schlüssel nicht lesbar – bitte neu eingeben" %}</span>
+                {% elif row.zugang.api_key_ende %}{% blocktranslate with ende=row.zugang.api_key_ende %}Schlüssel hinterlegt (…{{ ende }}){% endblocktranslate %}
+                {% else %}{% translate "Schlüssel hinterlegt" %}{% endif %}
+                {% if row.zugang.base_url %} · {% translate "eigene Adresse" %} <code>{{ row.zugang.base_url }}</code>{% endif %}
+              </div>
+            </td>
+            <td class="row-actions">{% if ki_verwalten %}
+              <button type="button" class="link" data-ki-edit="{{ row.key }}">{% translate "Ändern" %}</button>
+              <form method="post" data-confirm="{% blocktranslate with name=row.name %}KI-Zugang zu {{ name }} mit dem Schlüssel entfernen? KI-Chats dieser App nutzen ihn dann nicht mehr.{% endblocktranslate %}">
+                {% csrf_token %}<input type="hidden" name="kind" value="ki"><input type="hidden" name="action" value="delete"><input type="hidden" name="anbieter" value="{{ row.key }}">
+                <button class="link danger">{% translate "Entfernen" %}</button>
+              </form>
+            {% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif not ki_verwalten %}
+    <p class="empty">{% translate "Noch kein KI-Anbieter eingerichtet." %}</p>
+  {% endif %}
+
+  {% if ki_verwalten %}
+    {% if ki_eingerichtet %}<h4 class="spaced">{% translate "Anbieter einrichten oder ändern" %}</h4>{% endif %}
+    <form method="post" class="form ki-form" data-ki-models-url="{% url 'designer_ki_models' app.slug %}" data-csrf="{{ csrf_token }}">
+      {% csrf_token %}<input type="hidden" name="kind" value="ki">
+      <div>
+        <label for="ki-anbieter">{% translate "Anbieter" %}</label>
+        <select id="ki-anbieter" name="anbieter" required>
+          {% for row in ki_anbieter %}
+            <option value="{{ row.key }}">{{ row.name }}{% if row.zugang %} ({% translate "eingerichtet" %}){% endif %}</option>
+          {% endfor %}
+        </select>
+        {% for row in ki_anbieter %}
+          <p class="muted small ki-info" data-ki-info="{{ row.key }}"{% if not forloop.first %} hidden{% endif %}>
+            {% if row.base_url %}<code>{{ row.base_url }}</code>{% else %}{% translate "Keine Adresse vom Betrieb – bitte unten eine eigene angeben." %}{% endif %}
+            · {% blocktranslate with sc=row.schutzklasse %}Daten bis {{ sc }}{% endblocktranslate %}
+            · {% if row.tools %}{% translate "kann in Tabellen nachsehen" %}{% else %}{% translate "ohne Werkzeuge" %}{% endif %}
+          </p>
+        {% endfor %}
+      </div>
+      <div>
+        <label for="ki-key">{% translate "API-Schlüssel" %}</label>
+        <input type="password" id="ki-key" name="api_key" autocomplete="new-password" spellcheck="false" placeholder="{% translate 'sk-…' %}">
+        <p class="muted small" id="ki-key-hint" hidden>{% translate "Ein Schlüssel ist hinterlegt. Leer lassen, um ihn zu behalten." %}</p>
+      </div>
+      <div>
+        <p class="ki-label">{% translate "Modelle" %}</p>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary btn-small" id="ki-load">{% translate "Modelle vom Anbieter laden" %}</button>
+          <span class="muted small" id="ki-status" role="status" aria-live="polite"></span>
+        </div>
+        <input type="search" id="ki-filter" class="ki-filter" placeholder="{% translate 'Liste filtern …' %}" aria-label="{% translate 'Modelle filtern' %}" hidden>
+        <div class="ki-liste" id="ki-liste"></div>
+        <label for="ki-frei" class="spaced-top">{% translate "Oder eintippen (mehrere mit Komma)" %}</label>
+        <input type="text" id="ki-frei" name="modelle_frei" list="ki-vorschlaege" autocomplete="off" placeholder="{% translate 'z. B. gpt-4o, claude-sonnet' %}">
+        <datalist id="ki-vorschlaege"></datalist>
+      </div>
+      <details>
+        <summary>{% translate "Eigene Adresse (nur wenn abweichend)" %}</summary>
+        <input type="url" name="base_url" id="ki-url" aria-label="{% translate 'Eigene Adresse' %}" placeholder="https://litellm.example.com/v1">
+        <p class="muted small">{% translate "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden." %}</p>
+      </details>
+      <button class="btn">{% translate "Speichern" %}</button>
+    </form>
+    {{ ki_daten|json_script:"ki-daten" }}
+    <script src="{% asset 'builder/ki_zugang.js' %}" defer></script>
+  {% endif %}
+</section>

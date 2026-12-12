@@ -474,6 +474,13 @@
       case "action": return [["", gettext("– wählen –")]].concat(cfg.actions.map(function (a) { return [a.name, a.label]; }));
       case "script": return [["", gettext("– wählen –")]].concat(cfg.scripts.map(function (a) { return [a.slug, a.name]; }));
       case "query": return [["", gettext("– wählen –")]].concat(cfg.queries.map(function (a) { return [a.slug, a.name]; }));
+      case "ki_model":
+        var models = (cfg.ki_models || []).map(function (m) { return [m.name, m.label]; });
+        var current = block.props[spec.key];
+        if (current && !models.some(function (m) { return m[0] === current; })) {
+          models.push([current, current + " – " + gettext("nicht eingerichtet")]);
+        }
+        return [["", gettext("Erstes passendes Modell")]].concat(models);
     }
     return null;
   }

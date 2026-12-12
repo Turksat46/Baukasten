@@ -1163,6 +1163,34 @@ class Connection(models.Model):
         return self.name
 
 
+class AppKiZugang(models.Model):
+    """Zugang einer App zu einem KI-Anbieter (LiteLLM, Model Farm …) mit eigenem API-Schlüssel.
+
+    Eingerichtet von den Verwaltern der App im Designer (builder/anbindung/ki.py). Welche Anbieter es
+    gibt, ihre Adresse und die höchste Schutzklasse legt der Betrieb fest (KI_LITELLM_URL …). Der
+    Schlüssel liegt nur verschlüsselt hier (builder/anbindung/geheim.py), wird nie wieder angezeigt
+    und gehört nicht zu Versionen, Export oder Duplikat der App."""
+
+    app = models.ForeignKey(App, related_name="ki_zugaenge", on_delete=models.CASCADE)
+    anbieter = models.CharField(_("Anbieter"), max_length=20)
+    base_url = models.CharField(_("Eigene Adresse"), max_length=300, blank=True,
+                                help_text=_("Nur wenn abweichend vom Betrieb; der Host muss freigegeben sein."))
+    api_key = models.TextField(_("API-Schlüssel (verschlüsselt)"), blank=True, editable=False)
+    api_key_ende = models.CharField(max_length=4, blank=True, editable=False)
+    modelle = models.JSONField(_("Modelle"), default=list, blank=True, encoder=UnicodeJSONEncoder)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("KI-Zugang einer App")
+        verbose_name_plural = _("KI-Zugänge der Apps")
+        ordering = ["app", "anbieter"]
+        constraints = [models.UniqueConstraint(fields=["app", "anbieter"], name="ki_zugang_je_app_und_anbieter")]
+
+    def __str__(self):
+        return f"{self.app} · {self.anbieter}"
+
+
 class Subscription(models.Model):
     """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/anbindung/events.py)."""
 

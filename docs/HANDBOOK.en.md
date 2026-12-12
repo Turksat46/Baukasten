@@ -1016,14 +1016,26 @@ removed, as with [custom blocks](#custom-blocks).
 ### AI chat
 
 The **KI-Chat** block (group "Integration") puts a chat window on a page. Questions go to an
-AI model that operations set up under `/admin/` → **Connections** (kind "KI-Modell", see
-[Connections](#connections)). Any interface in the OpenAI format works, e.g. LiteLLM in front
-of Azure OpenAI or an internal model farm.
+AI model. Where it comes from:
+
+- **The app's AI models** (app overview in the Designer, card "KI-Modelle"): managers of the
+  app (owner, admins) pick a **provider** (LiteLLM or Bosch Model Farm), enter the app's **API
+  key** and choose **models**: "Modelle vom Anbieter laden" fetches the list from the provider
+  (`/v1/models`), or type the names. The key is stored encrypted, never shown again and is not
+  part of versions, export or copies of the app. Address and highest protection class per
+  provider are set by operations (`KI_LITELLM_URL` …, see
+  [Configuration](#configuration)); an app's own address only works for hosts
+  in `HTTP_ALLOWED_HOSTS`.
+- **Connections for all apps** that operations set up under `/admin/` → **Connections** (kind
+  "KI-Modell", see [Connections](#connections)).
+
+The app's own models take precedence. Any interface in the OpenAI format works, e.g. LiteLLM
+in front of Azure OpenAI or an internal model farm.
 
 - **Protection class of the data:** required. The chat only uses models whose highest
   protection class is at least as high. If none fits, the block shows a notice.
-- **AI model:** short name of the connection; empty takes the first matching model released
-  for the app.
+- **AI model:** choose from the app's models and the released connections; empty takes the
+  first model allowed to process the protection class.
 - **Instructions for the model:** what the assistant should do, e.g. "Help find defective
   parts and suggest causes. Answer in bullet points."
 - **Look things up in tables:** the model gets read-only tools (search, read entry) for the
@@ -1886,6 +1898,11 @@ Everything environment-specific comes from environment variables.
 | `AI_WRITES` | changes per AI access in 10 minutes (`/mcp/designer/`), default 30, 0 = no limit |
 | `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the KI-Chat block, default 200, 0 = no limit |
 | `KI_TIMEOUT` | total time for one answer of the AI chat in seconds (several model calls), default 45; keep below `GUNICORN_TIMEOUT` |
+| `KI_LITELLM_URL`, `KI_MODELFARM_URL` | address of the providers for per-app AI models, up to `/v1`, e.g. `https://litellm.example.com/v1`. The host counts as allowed |
+| `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | highest protection class of data that may go to the provider (`SC1`–`SC3`), default `SC1` |
+| `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | the provider's models can call tools ("look things up in tables"), default `1` |
+| `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | display name of the provider, default "LiteLLM" or "Bosch Model Farm" |
+| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again |
 | `PUBLIC_RATE` | guest requests on public pages per address and minute, default 120, 0 = no limit |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | embedding Tableau, see [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | groups every person automatically belongs to, default `Viewer` |

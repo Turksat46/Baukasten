@@ -497,3 +497,27 @@ msgstr "No connection to the server."
 #: builder/static/builder/chat.js
 msgid "Nachgesehen in:"
 msgstr "Looked up in:"
+
+#: builder/static/builder/designer.js
+msgid "Erstes passendes Modell"
+msgstr "First matching model"
+
+#: builder/static/builder/designer.js
+msgid "nicht eingerichtet"
+msgstr "not set up"
+
+#: builder/static/builder/ki_zugang.js
+msgid "%s Modelle gefunden. Bitte die gewünschten anhaken."
+msgstr "%s models found. Please tick the ones you want."
+
+#: builder/static/builder/ki_zugang.js
+msgid "Der Anbieter hat keine Modelle genannt. Bitte eintippen."
+msgstr "The provider did not list any models. Please type them."
+
+#: builder/static/builder/ki_zugang.js
+msgid "Lade Modelle …"
+msgstr "Loading models …"
+
+#: builder/static/builder/ki_zugang.js
+msgid "Laden fehlgeschlagen."
+msgstr "Loading failed."

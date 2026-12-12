@@ -1501,3 +1501,18 @@ main.shopfloor .notice { font-size: 1.1rem; }
   .gallery-stage { padding: 1rem; }
 }
 @media (max-width: 640px) { .gallery-bar { margin-left: -.9rem; margin-right: -.9rem; padding-left: .9rem; padding-right: .9rem; } }
+
+/* KI-Modelle einer App (designer/_ki.html) */
+.ki-label { font-weight: 600; font-size: .88rem; margin: 0 0 .35rem; }
+.ki-modelle { margin: .3rem 0 .15rem; display: flex; flex-wrap: wrap; gap: .3rem; }
+.ki-zugaenge td { vertical-align: top; }
+.ki-zugaenge .row-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+.ki-liste { max-height: 14rem; overflow: auto; margin-top: .5rem; }
+.ki-liste:not(:empty) { border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .7rem; }
+.ki-liste .check-line code { font-size: .85rem; }
+.ki-filter { margin-top: .5rem; }
+.ki-form details { margin: .2rem 0 .9rem; }
+.ki-form details summary { cursor: pointer; font-size: .88rem; color: var(--muted); }
+.ki-form details input { margin-top: .4rem; }
+.ki-form .actions { flex-wrap: wrap; align-items: center; }
+.ki-form .actions .btn { white-space: nowrap; }
