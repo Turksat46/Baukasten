@@ -844,6 +844,24 @@ view; it is not a page of the app and appears neither in the menu nor in exports
 
 ![View data: all entries of a table with search, edit, history and CSV export](bilder/daten-ansicht.png)
 
+**Deleting entries:** delete a single entry with **Delete** in its row, next to
+"Timeline". For several, tick the entries you want to remove (the box in the column
+header selects every entry on the current page) and click **Delete selected**. After a confirmation they are gone; each one is listed in the
+audit log.
+
+**Deleting all data of a table:** below the list, the card **Delete all data of the
+table** empties the selected table at once, e.g. after a test phase. Structure,
+fields, pages and permissions stay. Only the app's owner (and admins) may do this; to
+confirm, type the table's name exactly, only then does the button become active. If
+other tables reference this one, a notice says so: their references will point
+nowhere afterwards. The audit log gets one entry with the number of deleted entries.
+This cannot be undone; download the data with **Download as CSV** first if you still need it.
+
+Photos and images that no entry and no page of the app uses any more after deleting
+are removed as well.
+
+![Deleting all data of a table: type the name to confirm](bilder/daten-loeschen.png)
+
 ### Apps as text (.baukasten)
 
 Besides the JSON file, every version is also available as **text**: "als Text"

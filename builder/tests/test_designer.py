@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from .. import hooks
 from ..bausteine.blocks import clean_layout, make_block
-from ..models import App, Entity, Field, Record
+from ..models import App, AuditEntry, Entity, Field, Record
 from .base import BUILDER_DIR, Base, TestCase
 
 
@@ -893,6 +893,72 @@ class DataViewTests(Base):
         by_id = self.client.get(self.url, {"tabelle": "antraege", "q": f"#{self.antrag.pk}"})
         self.assertContains(by_id, "Sommerurlaub")
         self.assertContains(self.client.get(self.url, {"tabelle": "orte"}), "Lissabon")
+
+    def test_delete_selected_records(self):
+        self.client.force_login(self.designer)
+        other = Record.objects.create(entity=self.antraege, data={"grund": "Hochzeit"})
+        foreign = Record.objects.create(entity=self.orte, data={"ort": "Porto"})
+        url = reverse("designer_data_delete", args=["urlaub", "antraege"])
+        page = self.client.get(self.url + "?tabelle=antraege")
+        self.assertContains(page, f"Eintrag #{self.antrag.pk} endgültig löschen?")  # Löschen neben „Verlauf“
+        back = self.url + "?tabelle=antraege&q=urlaub"
+        response = self.client.post(url, {"ids": [self.antrag.pk, foreign.pk], "next": back})
+        self.assertRedirects(response, back, fetch_redirect_response=False)
+        self.assertFalse(Record.objects.filter(pk=self.antrag.pk).exists())
+        self.assertTrue(Record.objects.filter(pk=foreign.pk).exists())  # andere Tabelle bleibt unberührt
+        self.assertTrue(Record.objects.filter(pk=other.pk).exists())
+        self.assertTrue(AuditEntry.objects.filter(app=self.urlaub, action="delete", target_id=str(self.antrag.pk)).exists())
+        # fremde Rücksprungadresse wird ignoriert
+        response = self.client.post(url, {"ids": [other.pk], "next": "https://example.com/"})
+        self.assertRedirects(response, self.url + "?tabelle=antraege", fetch_redirect_response=False)
+        # Nicht eingeladene Designerin darf nichts löschen
+        keep = Record.objects.create(entity=self.antraege, data={"grund": "Kur"})
+        self.client.force_login(self.kollegin)
+        self.assertEqual(self.client.post(url, {"ids": [keep.pk]}).status_code, 403)
+        self.assertTrue(Record.objects.filter(pk=keep.pk).exists())
+
+    def test_clear_table_needs_owner_and_typed_name(self):
+        Record.objects.bulk_create([Record(entity=self.antraege, data={"grund": f"Antrag {i}"}) for i in range(5)])
+        url = reverse("designer_data_clear", args=["urlaub", "antraege"])
+        # Mitbearbeiterin sieht den Knopf nicht und darf nicht leeren
+        self.share("add_user", username="Kollegin")
+        self.client.force_login(self.kollegin)
+        page = self.client.get(self.url + "?tabelle=antraege")
+        self.assertNotContains(page, url)
+        self.assertContains(page, reverse("designer_data_delete", args=["urlaub", "antraege"]))
+        self.assertEqual(self.client.post(url, {"bestaetigung": "Anträge"}).status_code, 403)
+        self.assertEqual(self.antraege.records.count(), 6)
+        # Eigentümerin: falscher Name löscht nichts
+        self.client.force_login(self.designer)
+        page = self.client.get(self.url + "?tabelle=orte")
+        self.assertContains(page, "Anträge")  # Hinweis: Anträge verweisen auf Orte
+        self.assertContains(page, "ins Leere")
+        self.client.post(url, {"bestaetigung": "anträge"})
+        self.assertEqual(self.antraege.records.count(), 6)
+        response = self.client.post(url, {"bestaetigung": " Anträge "}, follow=True)
+        self.assertContains(response, "6 Einträge gelöscht.")
+        self.assertEqual(self.antraege.records.count(), 0)
+        self.assertEqual(self.orte.records.count(), 1)  # andere Tabelle bleibt
+        self.assertTrue(self.antraege.fields.exists())  # Aufbau bleibt
+        entries = AuditEntry.objects.filter(app=self.urlaub, target_type="record", action="delete")
+        self.assertEqual(entries.count(), 1)  # eine Zusammenfassung statt sechs Einträge
+        self.assertIn("6 Einträge", entries.get().note)
+
+    def test_clearing_removes_images_nobody_uses_anymore(self):
+        from ..kern.rich import store_image
+
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+        shared, only_here = store_image(self.urlaub, png), store_image(self.urlaub, png + b"1")
+        Field.objects.create(entity=self.antraege, label="Foto", key="foto", type="photo")
+        Record.objects.create(entity=self.antraege, data={"foto": shared})
+        Record.objects.create(entity=self.antraege, data={"foto": only_here})
+        Record.objects.create(entity=self.orte, data={"ort": "Faro", "bild": f'<img src="{shared}">'})
+        self.client.force_login(self.designer)
+        response = self.client.post(reverse("designer_data_clear", args=["urlaub", "antraege"]),
+                                    {"bestaetigung": "Anträge"}, follow=True)
+        self.assertContains(response, "1 Bild entfernt")
+        self.assertEqual(list(self.urlaub.attachments.values_list("sha256", flat=True)),
+                         [shared.rsplit("/", 1)[1].split(".")[0]])
 
     def test_query_count_does_not_grow_with_records(self):
         from django.db import connection

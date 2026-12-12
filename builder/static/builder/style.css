@@ -1520,3 +1520,11 @@ main.shopfloor .notice { font-size: 1.1rem; }
 .ki-form details input { margin-top: .4rem; }
 .ki-form .actions { flex-wrap: wrap; align-items: center; }
 .ki-form .actions .btn { white-space: nowrap; }
+
+/* Daten-Ansicht: Auswahl und Tabelle leeren */
+.data-select { display: flex; align-items: center; gap: .8rem; justify-content: flex-end; margin: .6rem 0; }
+.data-table .select-col { width: 2rem; text-align: center; }
+.clear-table label { display: block; margin-bottom: .4rem; }
+.clear-table-row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.clear-table-row input { max-width: 22rem; flex: 1 1 14rem; }
+.data-table .row-actions form.row-delete { margin-left: 0; }

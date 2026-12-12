@@ -80,6 +80,31 @@ def store_image(app, data):
     return attachment_url(attachment)
 
 
+IMAGE_HASH = re.compile(r"/bild/([0-9a-f]{64})\.")
+
+
+def remove_unused_images(app):
+    """Löscht gespeicherte Bilder der App, auf die kein Eintrag und keine Seite mehr zeigt.
+
+    Gleiche Bilder speichert der Baukasten je App nur einmal (Hash). Ein Bild bleibt deshalb,
+    solange es irgendwo in der App noch vorkommt. Gibt die Zahl der gelöschten Bilder zurück."""
+    from ..models import Record
+
+    stored = set(app.attachments.values_list("sha256", flat=True))
+    if not stored:
+        return 0
+    used = set()
+    texts = Record.objects.filter(entity__app=app).values_list("data", flat=True).iterator(chunk_size=500)
+    for data in texts:
+        used.update(IMAGE_HASH.findall(str(data)))
+    for layout in app.pages.values_list("layout", flat=True):
+        used.update(IMAGE_HASH.findall(str(layout)))
+    unused = stored - used
+    if not unused:
+        return 0
+    return app.attachments.filter(sha256__in=unused).delete()[0]
+
+
 def store_data_images(raw, app):
     """Ersetzt eingebettete Bilder (src="data:image/…;base64,…") durch gespeicherte Bilder.
 

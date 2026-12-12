@@ -533,3 +533,9 @@ msgstr "Stay here"
 #: builder/static/builder/designer.js
 msgid "Speichern und wechseln"
 msgstr "Save and switch"
+
+#: builder/static/builder/daten.js
+msgid "%s Eintrag ausgewählt"
+msgid_plural "%s Einträge ausgewählt"
+msgstr[0] "%s entry selected"
+msgstr[1] "%s entries selected"

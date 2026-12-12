@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n baukasten %}
 {% block title %}{% translate "Daten" %} – {{ app.name }}{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / <a href="{% url 'designer_app' app.slug %}">{{ app.name }}</a> / {% translate "Daten" %}</p>
@@ -32,10 +32,18 @@
   </form>
 
   {% if rows %}
+    <form method="post" id="data-select" class="data-select" action="{% url 'designer_data_delete' app.slug entity.slug %}"
+          data-confirm="{% translate 'Die ausgewählten Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.' %}"
+          data-confirm-ok="{% translate 'Einträge löschen' %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <span class="muted small" data-selected-count aria-live="polite">{% translate "Keine Einträge ausgewählt" %}</span>
+      <button class="btn btn-danger btn-small" data-delete-selected>{% translate "Ausgewählte löschen" %}</button>
+    </form>
     <div class="table-wrap">
     <table class="compact-table data-table">
       <thead>
         <tr>
+          <th class="select-col"><input type="checkbox" data-select-all aria-label="{% translate 'Alle Einträge dieser Seite auswählen' %}"></th>
           <th>#</th>
           {% for label in fields %}<th>{{ label }}</th>{% endfor %}
           <th>{% translate "Geändert" %}</th>
@@ -45,12 +53,14 @@
       <tbody>
         {% for row in rows %}
           <tr>
+            <td class="select-col"><input type="checkbox" name="ids" value="{{ row.record.pk }}" form="data-select" aria-label="{% blocktranslate with number=row.record.pk %}Eintrag #{{ number }} auswählen{% endblocktranslate %}"></td>
             <td class="small muted">{{ row.record.pk }}</td>
             {% for cell in row.cells %}<td class="small">{{ cell|truncatechars:80 }}</td>{% endfor %}
             <td class="small nowrap muted">{{ row.record.updated_at|date:"SHORT_DATETIME_FORMAT" }}</td>
             <td class="row-actions small nowrap">
               <a href="{% url 'record_edit' app.slug entity.slug row.record.pk %}?next={{ here|urlencode }}">{% translate "Bearbeiten" %}</a>
               · <a href="{% url 'designer_audit' app.slug %}?eintrag={{ row.record.pk }}">{% translate "Verlauf" %}</a>
+              · <form class="row-delete" method="post" action="{% url 'designer_data_delete' app.slug entity.slug %}" data-confirm="{% blocktranslate with number=row.record.pk %}Eintrag #{{ number }} endgültig löschen?{% endblocktranslate %}" data-confirm-ok="{% translate 'Löschen' %}">{% csrf_token %}<input type="hidden" name="ids" value="{{ row.record.pk }}"><input type="hidden" name="next" value="{{ here }}"><button class="link danger">{% translate "Löschen" %}</button></form>
             </td>
           </tr>
         {% endfor %}
@@ -68,5 +78,28 @@
     <p class="empty">{% if query %}{% translate "Keine passenden Einträge." %}{% else %}{% translate "Noch keine Einträge." %}{% endif %}</p>
   {% endif %}
 </section>
+
+{% if entity.record_count %}
+  <section class="card">
+    <h3>{% translate "Alle Daten der Tabelle löschen" %}</h3>
+    {% if can_clear %}
+      <p class="muted">{% blocktranslate count count=entity.record_count with name=entity.name %}Löscht den einen Eintrag der Tabelle „{{ name }}“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst.{% plural %}Löscht alle {{ count }} Einträge der Tabelle „{{ name }}“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst.{% endblocktranslate %}</p>
+      {% if referenced_by %}
+        <div class="notice notice-danger"><span>{% blocktranslate with tables=referenced_by|join:", " name=entity.name %}Diese Tabellen verweisen auf „{{ name }}“: {{ tables }}. Ihre Verweise zeigen danach ins Leere.{% endblocktranslate %}</span></div>
+      {% endif %}
+      <form method="post" action="{% url 'designer_data_clear' app.slug entity.slug %}" class="clear-table">
+        {% csrf_token %}
+        <label for="bestaetigung">{% blocktranslate with name=entity.name %}Zur Bestätigung den Namen der Tabelle eintippen: <strong>{{ name }}</strong>{% endblocktranslate %}</label>
+        <div class="clear-table-row">
+          <input type="text" id="bestaetigung" name="bestaetigung" autocomplete="off" spellcheck="false" required data-must-match="{{ entity.name }}">
+          <button class="btn btn-danger" data-clear-button>{% blocktranslate count count=entity.record_count %}{{ count }} Eintrag löschen{% plural %}Alle {{ count }} Einträge löschen{% endblocktranslate %}</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">{% translate "Alle Daten auf einmal löschen darf nur die Eigentümerin oder der Eigentümer der App." %}</p>
+    {% endif %}
+  </section>
+{% endif %}
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="{% asset 'builder/daten.js' %}"></script>{% endblock %}
