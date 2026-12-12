@@ -202,6 +202,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- Lokale Plattform: Der Argo-CD-Repo-Server leert seinen Git-Zwischenspeicher bei jedem Start; nach hartem Ausschalten von Docker Desktop scheiterte sonst jeder Abruf.
 - **Designer-Vorschau zeigte die Live-Seite:** „Vorschau“ war ein Link auf die gespeicherte Seite.
   Jetzt schickt der Designer Layout und Titel per POST an `designer/<app>/seite/<pk>/entwurf/`
   (`designer_page_draft`, Bearbeitungsrecht nötig). Die Seite wird nur im Speicher geändert und mit
