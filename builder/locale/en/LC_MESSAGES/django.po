@@ -7520,3 +7520,59 @@ msgstr "No address is set for this provider. Please save your own address first.
 #: builder/templates/designer/_ki.html
 msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden."
 msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS). Save first, then load models."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Bitte prüfe den Vorschlag und speichere ihn."
+msgstr "Please check the suggestion and save it."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Chat mit einem KI-Modell (LiteLLM, Model Farm …), das in den Tabellen der App nachsehen und Einträge vorschlagen kann"
+msgstr "Chat with an AI model (LiteLLM, Model Farm …) that can look things up in the app's tables and suggest entries"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Der Chat schlägt neue oder geänderte Einträge vor; gespeichert wird erst, wenn die Person „Speichern“ drückt. Es gelten ihre Rechte und die Schalter der Tabelle. Löschen kann er nicht."
+msgstr "The chat suggests new or changed entries; nothing is saved until the person presses “Save”. Their permissions and the table's switches apply. It cannot delete."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Der Eintrag wurde inzwischen geändert. Bitte im Chat neu fragen."
+msgstr "The entry has changed in the meantime. Please ask again in the chat."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Der Vorschlag ist abgelaufen. Bitte im Chat neu fragen."
+msgstr "The suggestion has expired. Please ask again in the chat."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "This entry no longer exists."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Dieser Chat darf keine Einträge mehr anlegen oder ändern."
+msgstr "This chat may no longer create or change entries."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Dieser Vorschlag ist schon gespeichert."
+msgstr "This suggestion has already been saved."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Eintrag „%(record)s“ (Nr. %(id)s) in „%(table)s“ ändern"
+msgstr "Change entry “%(record)s” (no. %(id)s) in “%(table)s”"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Einträge anlegen und ändern (nur nach Bestätigung der Person)"
+msgstr "Create and change entries (only after the person confirms)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Gespeichert: Eintrag Nr. %(id)s in „%(table)s“ geändert."
+msgstr "Saved: entry no. %(id)s in “%(table)s” changed."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Gespeichert: neuer Eintrag Nr. %(id)s in „%(table)s“."
+msgstr "Saved: new entry no. %(id)s in “%(table)s”."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Neuer Eintrag in „%(table)s“"
+msgstr "New entry in “%(table)s”"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Ungültiger Vorschlag."
+msgstr "Invalid suggestion."

@@ -29,8 +29,8 @@ from django.utils.translation import gettext_lazy as _
 # Wege, auf denen etwas geändert wurde
 VIA_LABELS = {
     "ui": _("Oberfläche"), "designer": _("Designer"), "api": _("API"), "mcp": _("MCP"), "ki": _("KI-Zugang"),
-    "script": _("Skript"), "automation": _("Automatisierung"), "sync": _("Abgleich"), "admin": _("Verwaltung"),
-    "system": _("System"),
+    "chat": _("KI-Chat"), "script": _("Skript"), "automation": _("Automatisierung"), "sync": _("Abgleich"),
+    "admin": _("Verwaltung"), "system": _("System"),
 }
 ACTION_LABELS = {
     "create": _("angelegt"), "update": _("geändert"), "delete": _("gelöscht"), "restore": _("wiederhergestellt"),

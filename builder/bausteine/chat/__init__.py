@@ -4,17 +4,26 @@
   API-Schlüssel) oder aus /admin/ → Verbindungen (builder/anbindung/ki.py). Der Baustein
   nennt die Schutzklasse seiner Daten und nutzt nur Modelle, die diese Schutzklasse verarbeiten dürfen.
 - Mit „In Tabellen nachsehen“ bekommt das Modell lesende Werkzeuge für die Tabellen der App, mit den
-  Rechten der angemeldeten Person: Es sieht nie mehr als sie. Ändern kann der Chat nichts.
+  Rechten der angemeldeten Person: Es sieht nie mehr als sie.
+- Mit „Einträge anlegen und ändern“ darf das Modell Einträge vorschlagen (neu oder geändert). Gespeichert
+  wird nichts, bevor die Person den Vorschlag im Chat bestätigt: Der Server prüft die Werte wie das
+  Formular, signiert den Vorschlag und zeigt ihn als Karte mit „Speichern“ und „Verwerfen“. Beim Speichern
+  gelten wieder die Rechte der Person und die Schalter der Tabelle; das Änderungsprotokoll nennt sie und
+  den Weg „KI-Chat“. Löschen kann der Chat nicht.
 - Was das Modell tun soll, steht in den Einstellungen des Bausteins auf der gespeicherten Seite, nie
   in der Anfrage. Der Verlauf liegt nur im Browser (sessionStorage) und wird nicht gespeichert.
 """
 import json
 import logging
 import re
+import secrets
 
+from django.core import signing
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import TextField
 from django.db.models.functions import Cast
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -22,9 +31,9 @@ from django.utils.translation import gettext_lazy as _
 from builder.anbindung import ki
 from builder.bausteine.blocks import register
 from builder.bausteine.widgets import _urls
-from builder.kern import app_i18n, policy
+from builder.kern import app_i18n, audit, policy
 from builder.models import Field, Record
-from builder.scripting.ops import OpsError, coerce, serialize
+from builder.scripting.ops import OpsError, TableOps, check_record, coerce, serialize
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +43,10 @@ MAX_SCHRITTE = 5          # Runden mit Werkzeugen je Frage
 MAX_AUFRUFE = 5           # Werkzeug-Aufrufe je Runde
 MAX_ERGEBNIS = 20000      # Zeichen je Werkzeug-Ergebnis
 SEITENGROESSE = 50
+MAX_VORSCHLAEGE = 5       # Vorschläge zum Speichern je Antwort
+VORSCHLAG_GUELTIG = 60 * 60  # so lange (Sekunden) lässt sich ein Vorschlag bestätigen
+SALT = "baukasten.ki-chat.vorschlag"
+LESEN, SCHREIBEN = "lesen", "schreiben"
 
 
 # Schlichte JSON-Schemas je Feldtyp (wie beim MCP-Server, der als Eingang hier nicht importiert wird)
@@ -88,15 +101,43 @@ def _tabellen(props):
     return {s.strip() for s in str(props.get("tables") or "").replace(";", ",").split(",") if s.strip()}
 
 
-def werkzeuge(app, user, props):
-    """{name: (OpenAI-Werkzeug, Ausführung, Tabellenname)} – nur lesend, nur Tabellen, die die Person sehen darf."""
+def _schreibfelder(fields):
+    """Felder, die das Modell füllen darf: die des Formulars ohne Formeln und Fotos."""
+    return [f for f in fields if f.show_in_form and not f.formula and f.type != Field.PHOTO]
+
+
+def _wert_schema(field, app):
+    schema = {"type": TYPEN.get(field.type, "string"), "description": app_i18n.t(field.label, app)}
+    if field.type == Field.CHOICE:
+        schema["enum"] = field.choice_list()
+    elif field.type == Field.DATE:
+        schema["description"] += " (Format JJJJ-MM-TT)"
+    elif field.type == Field.REFERENCE and field.reference:
+        schema["description"] += f" – Nummer (id) eines Eintrags aus „{app_i18n.t(field.reference.name, app)}“"
+    elif field.type == Field.PERSON:
+        schema["description"] += " – Benutzername einer Person"
+    if field.required:
+        schema["description"] += " (Pflichtfeld)"
+    return schema
+
+
+def werkzeuge(app, user, props, vorschlaege=None, lesen=None, schreiben=None):
+    """{name: (OpenAI-Werkzeug, Ausführung, Tabellenname, LESEN/SCHREIBEN)}.
+
+    Lesend nur Tabellen, die die Person sehen darf; schreibend nur, wo sie anlegen bzw. ändern darf.
+    Schreibende Werkzeuge speichern nie: Sie legen einen Vorschlag in ``vorschlaege`` ab."""
     tools = {}
     wanted = _tabellen(props)
+    lesen = bool(props.get("read_data")) if lesen is None else lesen
+    schreiben = bool(props.get("write_data")) if schreiben is None else schreiben
+    vorschlaege = [] if vorschlaege is None else vorschlaege
     entities = app.entities.prefetch_related("fields", "fields__reference", "read_groups", "write_groups")
     for entity in entities:
         if wanted and entity.slug not in wanted:
             continue
-        if not policy.darf(user, policy.LESEN, entity):
+        if schreiben:
+            tools.update(_schreibwerkzeuge(app, user, entity, vorschlaege))
+        if not lesen or not policy.darf(user, policy.LESEN, entity):
             continue
         fields = list(entity.fields.all())
         name = app_i18n.t(entity.name, app)
@@ -121,11 +162,159 @@ def werkzeuge(app, user, props):
                 "page": {"type": "integer", "minimum": 1, "description": "Seite der Ergebnisliste (ab 1)"},
                 "page_size": {"type": "integer", "minimum": 1, "maximum": SEITENGROESSE},
                 **{f.key: _filter_schema(f, app) for f in fields if f.key not in ("q", "page", "page_size")},
-            })}}, run_list, name)
+            })}}, run_list, name, LESEN)
         tools[get_name] = ({"type": "function", "function": {
             "name": get_name, "description": f"Liest einen Eintrag aus „{name}“ anhand seiner Nummer (id).",
-            "parameters": _object({"id": ID}, ["id"])}}, run_get, name)
+            "parameters": _object({"id": ID}, ["id"])}}, run_get, name, LESEN)
     return tools
+
+
+def _schreibwerkzeuge(app, user, entity, vorschlaege):
+    tools = {}
+    fields = list(entity.fields.all())
+    writable = _schreibfelder(fields)
+    if not writable:
+        return tools
+    name = app_i18n.t(entity.name, app)
+    werte = {f.key: _wert_schema(f, app) for f in writable if f.key != "id"}
+
+    if policy.darf(user, policy.ANLEGEN, entity):
+        def run_create(args, entity=entity):
+            return _vorschlagen(app, user, entity, None, args, vorschlaege)
+
+        create_name = _tool_name("create", entity.slug)
+        tools[create_name] = ({"type": "function", "function": {
+            "name": create_name,
+            "description": f"Schlägt einen neuen Eintrag in „{name}“ vor. Gespeichert wird erst, wenn die Person "
+                           f"den Vorschlag bestätigt. Pflichtfelder müssen gefüllt sein.",
+            "parameters": _object(werte, [f.key for f in writable if f.required and f.key in werte])}},
+            run_create, name, SCHREIBEN)
+
+    if policy.darf(user, policy.AENDERN, entity):
+        def run_update(args, entity=entity):
+            record = Record.objects.filter(pk=args.get("id"), entity=entity).first()
+            if record is None:
+                raise ToolError("Diesen Eintrag gibt es nicht.")
+            return _vorschlagen(app, user, entity, record, {k: v for k, v in args.items() if k != "id"}, vorschlaege)
+
+        update_name = _tool_name("update", entity.slug)
+        tools[update_name] = ({"type": "function", "function": {
+            "name": update_name,
+            "description": f"Schlägt Änderungen an einem Eintrag in „{name}“ vor. Nur die Felder angeben, die sich "
+                           f"ändern sollen. Gespeichert wird erst, wenn die Person den Vorschlag bestätigt.",
+            "parameters": _object({"id": ID, **werte}, ["id"])}}, run_update, name, SCHREIBEN)
+    return tools
+
+
+# ---------- Vorschläge: prüfen, zeigen, nach Bestätigung speichern ----------
+
+def _anzeige(field, value, app):
+    """Wert, wie die Person ihn in der Karte sieht."""
+    if value is None or value == "":
+        return ""
+    if field.type == Field.BOOL:
+        return gettext("Ja") if value else gettext("Nein")
+    if field.type == Field.CHOICE:
+        return app_i18n.t(str(value), app)
+    if field.type == Field.REFERENCE and field.reference_id:
+        ziel = Record.objects.filter(pk=value, entity_id=field.reference_id).select_related("entity").first()
+        return f"{ziel} (Nr. {value})" if ziel else f"Nr. {value}"
+    text = str(value)
+    return text if len(text) <= 300 else text[:297] + "…"
+
+
+def _feldfehler(exc):
+    fehler = {}
+    for key, items in (exc.fields or {}).items():
+        fehler[key] = "; ".join(str(i.get("message") if isinstance(i, dict) else i) for i in items)
+    return fehler or str(exc)
+
+
+def _vorschlagen(app, user, entity, record, args, vorschlaege):
+    """Werte wie das Formular prüfen und als Vorschlag merken. Fehler gehen an das Modell zurück."""
+    if len(vorschlaege) >= MAX_VORSCHLAEGE:
+        raise ToolError(f"Höchstens {MAX_VORSCHLAEGE} Vorschläge je Antwort. Warte, bis die Person sie bestätigt hat.")
+    felder = {f.key: f for f in _schreibfelder(list(entity.fields.all()))}
+    unbekannt = sorted(k for k in args if k not in felder)
+    if unbekannt:
+        raise ToolError("Diese Felder gibt es nicht oder sie sind nicht änderbar: " + ", ".join(unbekannt))
+    if not args:
+        raise ToolError("Keine Werte angegeben.")
+    try:
+        form = check_record(entity, args, record, partial=record is not None)
+    except OpsError as exc:
+        return {"error": "Die Werte sind ungültig. Korrigiere sie oder frage die Person.", "fields": _feldfehler(exc)}
+    neu = form.json_data()
+    daten = {k: neu.get(k) for k in args}
+    if record is not None:
+        daten = {k: v for k, v in daten.items() if record.data.get(k) != v}
+        if not daten:
+            return {"status": "unverändert", "hinweis": "Der Eintrag hat diese Werte schon."}
+    zeilen = [{"label": app_i18n.t(felder[k].label, app),
+               "old": _anzeige(felder[k], record.data.get(k), app) if record is not None else "",
+               "new": _anzeige(felder[k], v, app)} for k, v in daten.items()]
+    vorschlaege.append({"entity": entity, "record": record, "data": daten, "rows": zeilen})
+    return {"status": "vorgeschlagen", "vorschlag": len(vorschlaege),
+            "hinweis": "Noch nicht gespeichert. Die Person sieht den Vorschlag im Chat und speichert oder verwirft ihn."}
+
+
+def _karte(app, block, user, vorschlag):
+    entity, record = vorschlag["entity"], vorschlag["record"]
+    name = app_i18n.t(entity.name, app)
+    token = signing.dumps({
+        "u": user.pk, "a": app.slug, "b": block.get("id"), "t": entity.slug,
+        "r": record.pk if record is not None else None,
+        "v": record.updated_at.isoformat() if record is not None else None,
+        "d": vorschlag["data"], "n": secrets.token_urlsafe(12)}, salt=SALT, compress=True)
+    if record is None:
+        title = gettext("Neuer Eintrag in „%(table)s“") % {"table": name}
+    else:
+        title = gettext("Eintrag „%(record)s“ (Nr. %(id)s) in „%(table)s“ ändern") % {
+            "record": record, "id": record.pk, "table": name}
+    return {"token": token, "action": "update" if record is not None else "create", "table": name,
+            "record_id": record.pk if record is not None else None, "title": title, "rows": vorschlag["rows"]}
+
+
+def bestaetigen(app, block, payload, user):
+    """Einen Vorschlag speichern, den die Person im Chat bestätigt hat."""
+    props = block.get("props") or {}
+    if not props.get("write_data"):
+        raise OpsError(gettext("Dieser Chat darf keine Einträge mehr anlegen oder ändern."))
+    try:
+        data = signing.loads(str(payload.get("token") or ""), salt=SALT, max_age=VORSCHLAG_GUELTIG)
+    except signing.SignatureExpired as exc:
+        raise OpsError(gettext("Der Vorschlag ist abgelaufen. Bitte im Chat neu fragen.")) from exc
+    except signing.BadSignature as exc:
+        raise OpsError(gettext("Ungültiger Vorschlag.")) from exc
+    if data.get("u") != user.pk or data.get("a") != app.slug or data.get("b") != block.get("id"):
+        raise OpsError(gettext("Ungültiger Vorschlag."))
+    merker = f"ki:vorschlag:{data['n']}"
+    if not cache.add(merker, 1, VORSCHLAG_GUELTIG + 60):
+        raise OpsError(gettext("Dieser Vorschlag ist schon gespeichert."))
+    ops = TableOps(app, user=user, enforce_flags=True)
+    try:
+        with audit.context(via="chat", actor="KI-Chat"):
+            if data.get("r") is None:
+                saved = ops.create(data["t"], data["d"])
+            else:
+                record = Record.objects.filter(pk=data["r"], entity__app=app, entity__slug=data["t"]).first()
+                if record is None:
+                    raise OpsError(gettext("Diesen Eintrag gibt es nicht mehr."))
+                if record.updated_at.isoformat() != data.get("v"):
+                    raise OpsError(gettext("Der Eintrag wurde inzwischen geändert. Bitte im Chat neu fragen."))
+                saved = ops.update(data["t"], record.pk, data["d"])
+    except OpsError:
+        cache.delete(merker)
+        raise
+    entity = app.entities.get(slug=data["t"])
+    name = app_i18n.t(entity.name, app)
+    if data.get("r") is None:
+        text = gettext("Gespeichert: neuer Eintrag Nr. %(id)s in „%(table)s“.")
+    else:
+        text = gettext("Gespeichert: Eintrag Nr. %(id)s in „%(table)s“ geändert.")
+    url = reverse("record_edit", args=[app.slug, entity.slug, saved["id"]]) \
+        if policy.darf(user, policy.LESEN, entity) else ""
+    return {"saved": True, "id": saved["id"], "message": text % {"id": saved["id"], "table": name}, "url": url}
 
 
 def _systemanweisung(app, props, tools):
@@ -134,13 +323,21 @@ def _systemanweisung(app, props, tools):
         f"Heute ist {timezone.localdate().isoformat()}. Antworte in der Sprache der Frage "
         f"(Oberfläche: {translation.get_language() or 'de'}), sachlich und knapp.",
     ]
-    if tools:
-        tabellen = sorted({t[2] for t in tools.values()})
-        teile.append("Du kannst mit den Werkzeugen in diesen Tabellen nachsehen: " + ", ".join(tabellen) + ". "
-                     "Du kannst nichts ändern. Erfinde keine Daten; wenn du etwas nicht findest, sag es. "
+    lesbar = sorted({t[2] for t in tools.values() if t[3] == LESEN})
+    schreibbar = sorted({t[2] for t in tools.values() if t[3] == SCHREIBEN})
+    if lesbar:
+        teile.append("Du kannst mit den Werkzeugen in diesen Tabellen nachsehen: " + ", ".join(lesbar) + ". "
+                     "Erfinde keine Daten; wenn du etwas nicht findest, sag es. "
                      "Nenne die Nummer (id) der Einträge, auf die du dich beziehst.")
-    else:
-        teile.append("Du hast keinen Zugriff auf die Daten der App.")
+    if schreibbar:
+        teile.append("In diesen Tabellen kannst du Einträge zum Anlegen oder Ändern vorschlagen: "
+                     + ", ".join(schreibbar) + ". Ein Vorschlag speichert nichts: Die Person sieht ihn im Chat "
+                     "und bestätigt oder verwirft ihn. Sag nie, dass etwas gespeichert ist. Frag nach fehlenden "
+                     "Pflichtangaben, statt Werte zu erfinden. Löschen kannst du nichts.")
+    elif lesbar:
+        teile.append("Du kannst nichts ändern.")
+    if not tools:
+        teile.append("Du hast keinen Zugriff auf die Daten der App und kannst nichts ändern.")
     anweisung = str(props.get("instructions") or "").strip()
     if anweisung:
         teile.append("Anweisung der Person, die diese App gebaut hat:\n" + anweisung[:4000])
@@ -173,30 +370,35 @@ def _ausfuehren(tools, call):
         if not isinstance(args, dict):
             raise ValueError
     except ValueError:
-        return tools[name][2], {"error": "Die Parameter sind kein gültiges JSON-Objekt."}
+        return None, {"error": "Die Parameter sind kein gültiges JSON-Objekt."}
+    tabelle = tools[name][2] if tools[name][3] == LESEN else None
     try:
-        return tools[name][2], tools[name][1](args)
+        return tabelle, tools[name][1](args)
     except ToolError as exc:
-        return tools[name][2], {"error": str(exc)}
+        return tabelle, {"error": str(exc)}
     except Exception:  # noqa: BLE001 - das Modell bekommt eine Meldung statt eines Absturzes
         log.exception("Ein Werkzeug im KI-Chat ist fehlgeschlagen")
-        return tools[name][2], {"error": "Beim Lesen ist ein Fehler aufgetreten."}
+        return tabelle, {"error": "Beim Ausführen ist ein Fehler aufgetreten."}
 
 
 def antworten(app, block, payload, user):
-    """Aktion des Bausteins: eine Frage beantworten. {"answer", "looked_up"} oder OpsError."""
+    """Aktion des Bausteins: eine Frage beantworten ({"answer", "looked_up", ggf. "proposals"}) oder mit
+    op=confirm einen Vorschlag speichern. Sonst OpsError."""
     from django.conf import settings
 
     props = block.get("props") or {}
     if not getattr(user, "is_authenticated", False):
         raise OpsError(gettext("Bitte anmelden."))
+    if isinstance(payload, dict) and payload.get("op") == "confirm":
+        return bestaetigen(app, block, payload, user)
     verlauf = _verlauf(payload)
+    vorschlaege = []
     try:
         modell = ki.waehlen(app, props.get("model"), props.get("protection"))
         ki.anfrage_zaehlen(user)
-        tools = werkzeuge(app, user, props) if props.get("read_data") and ki.kann_werkzeuge(modell) else {}
+        tools = werkzeuge(app, user, props, vorschlaege) if ki.kann_werkzeuge(modell) else {}
         nachrichten = [{"role": "system", "content": _systemanweisung(app, props, tools)}, *verlauf]
-        specs = [spec for spec, _run, _name in tools.values()]
+        specs = [tool[0] for tool in tools.values()]
         frist = ki.Frist(settings.BAUKASTEN_KI_TIMEOUT)
         nachgesehen, usage = [], {"total_tokens": 0}
         for schritt in range(MAX_SCHRITTE + 1):
@@ -207,8 +409,13 @@ def antworten(app, block, payload, user):
             if not calls or not angebot:
                 ki.verbrauch_merken(app, usage)
                 text = str(message.get("content") or "").strip()
-                return {"answer": text or gettext("Das KI-Modell hat keine Antwort gegeben."),
-                        "looked_up": sorted(set(nachgesehen))}
+                result = {"answer": text or gettext("Das KI-Modell hat keine Antwort gegeben."),
+                          "looked_up": sorted(set(nachgesehen))}
+                if vorschlaege:
+                    result["proposals"] = [_karte(app, block, user, v) for v in vorschlaege]
+                    if not text:
+                        result["answer"] = gettext("Bitte prüfe den Vorschlag und speichere ihn.")
+                return result
             nachrichten.append({"role": "assistant", "content": message.get("content"), "tool_calls": calls})
             for call in calls:
                 tabelle, ergebnis = _ausfuehren(tools, call)
@@ -249,6 +456,10 @@ register(
                    "Ursachen vor.“")},
         {"key": "read_data", "label": _("In Tabellen nachsehen (nur lesen, mit den Rechten der Person)"),
          "type": "checkbox", "default": True},
+        {"key": "write_data", "label": _("Einträge anlegen und ändern (nur nach Bestätigung der Person)"),
+         "type": "checkbox", "default": False,
+         "help": _("Der Chat schlägt neue oder geänderte Einträge vor; gespeichert wird erst, wenn die Person "
+                   "„Speichern“ drückt. Es gelten ihre Rechte und die Schalter der Tabelle. Löschen kann er nicht.")},
         {"key": "tables", "label": _("Nur diese Tabellen (Kurznamen mit Komma, leer: alle)"), "type": "text",
          "default": ""},
         {"key": "greeting", "label": _("Begrüßung"), "type": "text", "default": _("Wie kann ich helfen?")},
@@ -256,7 +467,8 @@ register(
     ],
     prep_chat,
     category="Anbindung",
-    hint=_("Chat mit einem KI-Modell (LiteLLM, Model Farm …), das in den Tabellen der App nachsehen kann"),
+    hint=_("Chat mit einem KI-Modell (LiteLLM, Model Farm …), das in den Tabellen der App nachsehen und "
+           "Einträge vorschlagen kann"),
     action=antworten,
     template="chat/baustein.html",
     svg="M4 5h16v11H9l-5 4zM8 9h8M8 12h5",

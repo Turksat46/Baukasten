@@ -69,7 +69,8 @@
   "protection",
   "read_data",
   "tables",
-  "title"
+  "title",
+  "write_data"
  ],
  "checklist": [
   "detail",

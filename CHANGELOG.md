@@ -33,6 +33,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   beantwortet Fragen und sieht dafür in den Tabellen der App nach, aber nur in denen, die du selbst
   sehen darfst. Unter jeder Antwort steht, wo er nachgesehen hat. Ändern kann er nichts, und deine
   Fragen werden nicht gespeichert.
+- **KI-Chat füllt Einträge aus:** Ist es im Baustein eingeschaltet, kann der KI-Chat Einträge
+  anlegen oder ändern, z. B. „Trag ein: Bremssattel, 2 Stück, gesperrt“. Er zeigt dir die Werte
+  als Karte; gespeichert wird erst, wenn du „Speichern“ drückst. Er darf dabei nur, was du auch
+  darfst, und löschen kann er nichts.
 - **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
   oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
 - **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
@@ -88,6 +92,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Werkzeuge mit den Rechten der Person, höchstens 5 Werkzeug-Runden, Verlauf nur im Browser.
   Neue Einstellungen `KI_ANFRAGEN_PRO_TAG` und `KI_TIMEOUT`, Kennzahlen `baukasten_ki_anfragen`
   und `baukasten_ki_tokens` je App.
+- KI-Chat schreibend (Einstellung `write_data`, Standard aus): Werkzeuge `create_<tabelle>` und
+  `update_<tabelle>` nur bei `ANLEGEN`/`AENDERN` für die Person. Sie speichern nicht, sondern prüfen
+  wie das Formular (`ops.check_record`) und liefern signierte Vorschläge (`proposals`, gültig 1 h,
+  einmalig, an Person, App und Baustein gebunden). `op=confirm` speichert über `TableOps` mit den
+  Rechten der Person und lehnt veraltete Änderungen ab. Änderungsprotokoll mit Weg `chat`
+  („KI-Chat“). Höchstens 5 Vorschläge je Antwort; Löschen gibt es nicht.
 - **Schritt-für-Schritt-Anleitungen für Entwickler** in `docs/anleitungen/`: Plugin, Baustein,
   Feldtyp, Datenquelle, Werks-App, Datenmodell (Migration) und Release, je mit Voraussetzungen,
   Befehlen, Prüfung und typischen Fehlern aus einem echten Probelauf. Dazu: Test
