@@ -9,8 +9,8 @@
     {% if switch_pages|length > 1 %}
       <label class="page-switch" title="{% translate 'Zu einer anderen Seite der App wechseln' %}">
         <span class="visually-hidden">{% translate "Seite wechseln" %}</span>
-        <select id="page-switch" aria-label="{% translate 'Seite wechseln' %}">
-          {% for p in switch_pages %}<option value="{% url 'designer_page' app.slug p.pk %}"{% if p.pk == page.pk %} selected{% endif %}>{{ forloop.counter }}. {{ p.title }}{% if p.owner_only %} 🔒{% endif %}</option>{% endfor %}
+        <select id="page-switch" aria-label="{% translate 'Seite wechseln' %}" data-url="{% url 'designer_page' app.slug 0 %}">
+          {% for p in switch_pages %}<option value="{{ p.pk }}"{% if p.pk == page.pk %} selected{% endif %}>{{ forloop.counter }}. {{ p.title }}{% if p.owner_only %} 🔒{% endif %}</option>{% endfor %}
         </select>
       </label>
     {% endif %}

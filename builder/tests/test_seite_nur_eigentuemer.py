@@ -72,7 +72,7 @@ class NurEigentuemerTests(TestCase):
         self.assertContains(overview, "nur Eigentümer")
         # Seitenwechsel im Designer bietet die Seite nicht an
         start = self.client.get(reverse("designer_page", args=["hosts", self.start.pk]))
-        self.assertNotContains(start, page_url)
+        self.assertNotContains(start, f'<option value="{self.pruefen.pk}"')
 
     def test_only_owner_can_switch_it(self):
         url = reverse("designer_page", args=["hosts", self.start.pk])
@@ -97,7 +97,7 @@ class NurEigentuemerTests(TestCase):
         self.client.force_login(self.owner)
         response = self.client.get(reverse("designer_page", args=["hosts", self.start.pk]))
         self.assertContains(response, 'id="page-switch"')
-        self.assertContains(response, reverse("designer_page", args=["hosts", self.pruefen.pk]))
+        self.assertContains(response, f'<option value="{self.pruefen.pk}">')
 
     def test_versions_and_textform_keep_the_flag(self):
         snapshot = versions.snapshot(self.app)

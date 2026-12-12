@@ -902,8 +902,11 @@
     var currentTarget = switchEl.value;
     switchEl.addEventListener("change", function () {
       var target = switchEl.value;
-      if (!target || target === currentTarget) return;
-      var go = function () { dirty = false; window.location.href = target; };
+      if (!/^[0-9]+$/.test(target) || target === currentTarget) return;
+      // Adresse aus der Vorlage des Servers, nur die Nummer der Seite kommt aus der Auswahl.
+      var url = new URL(switchEl.getAttribute("data-url").replace(/\/0\/$/, "/" + Number(target) + "/"), window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      var go = function () { dirty = false; window.location.assign(url.pathname); };
       var stay = function () { switchEl.value = currentTarget; };
       if (!dirty) { go(); return; }
       var ask = window.BaukastenDialog && typeof window.BaukastenDialog.confirm === "function"
