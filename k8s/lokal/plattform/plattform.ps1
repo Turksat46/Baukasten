@@ -66,7 +66,7 @@ kubectl create namespace keycloak --dry-run=client -o yaml | kubectl apply -f - 
 Anlegen -n keycloak create secret generic keycloak-geheim "--from-literal=KEYCLOAK_ADMIN_PASSWORD=$($z.KEYCLOAK_ADMIN_PASSWORD)" "--from-literal=KEYCLOAK_DB_PASSWORD=$($z.KEYCLOAK_DB_PASSWORD)"
 Anlegen -n keycloak create secret generic keycloak-realm-geheim "--from-literal=KEREM_PASSWORD=$($z.KEREM_PASSWORD)" "--from-literal=ARGOCD_CLIENT_SECRET=$($z.ARGOCD_CLIENT_SECRET)" "--from-literal=RANCHER_CLIENT_SECRET=$($z.RANCHER_CLIENT_SECRET)" "--from-literal=BAUKASTEN_CLIENT_SECRET=$($z.BAUKASTEN_CLIENT_SECRET)"
 Anlegen -n keycloak create configmap keycloak-realm --from-file=realm-baukasten.json
-# Anmeldeseite im Baukasten-Stil: alle Dateien aus keycloak-theme\baukasten, "/" im Schlüssel als "__"
+# Zentrale Anmeldeseite in Baukasten-Farben: alle Dateien aus keycloak-theme\baukasten, "/" im Schlüssel als "__"
 $themeOrdner = Join-Path $hier "keycloak-theme\baukasten"
 $themeDateien = Get-ChildItem $themeOrdner -Recurse -File | % {
     $rel = $_.FullName.Substring($themeOrdner.Length + 1).Replace("\", "/")

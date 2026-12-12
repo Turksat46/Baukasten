@@ -100,53 +100,15 @@
 
 <body class="${properties.kcBodyClass!}" data-page-id="login-${pageId}">
 <div class="${properties.kcLoginClass!}">
-    <section class="bk-side">
-        <div class="bk-brand">
-            <img src="${url.resourcesPath}/img/logo.svg" alt="" width="34" height="34">
-            <span>Baukasten</span>
-        </div>
-        <#-- Skizze einer Seite aus Bausteinen, wie auf der Anmeldeseite des Baukastens -->
-        <svg class="bk-art" viewBox="0 0 360 300" fill="none" aria-hidden="true">
-            <rect x="0" y="0" width="230" height="26" rx="6" class="art-strong"/>
-            <rect x="0" y="36" width="150" height="10" rx="5" class="art-soft"/>
-            <rect x="266" y="0" width="94" height="34" rx="8" class="art-accent"/>
-            <rect x="0" y="70" width="110" height="70" rx="10" class="art-panel"/>
-            <rect x="125" y="70" width="110" height="70" rx="10" class="art-panel"/>
-            <rect x="250" y="70" width="110" height="70" rx="10" class="art-panel"/>
-            <rect x="14" y="86" width="46" height="8" rx="4" class="art-soft"/>
-            <rect x="14" y="104" width="70" height="20" rx="5" class="art-strong"/>
-            <rect x="139" y="86" width="46" height="8" rx="4" class="art-soft"/>
-            <rect x="139" y="104" width="58" height="20" rx="5" class="art-strong"/>
-            <rect x="264" y="86" width="46" height="8" rx="4" class="art-soft"/>
-            <rect x="264" y="104" width="76" height="20" rx="5" class="art-strong"/>
-            <rect x="0" y="156" width="172" height="144" rx="10" class="art-panel"/>
-            <rect x="16" y="176" width="130" height="10" rx="5" class="art-accent"/>
-            <rect x="16" y="200" width="96" height="10" rx="5" class="art-strong"/>
-            <rect x="16" y="224" width="64" height="10" rx="5" class="art-strong"/>
-            <rect x="16" y="248" width="40" height="10" rx="5" class="art-soft"/>
-            <rect x="188" y="156" width="172" height="144" rx="10" class="art-panel"/>
-            <rect x="204" y="176" width="140" height="8" rx="4" class="art-soft"/>
-            <rect x="204" y="198" width="140" height="8" rx="4" class="art-soft"/>
-            <rect x="204" y="220" width="140" height="8" rx="4" class="art-soft"/>
-            <rect x="204" y="242" width="140" height="8" rx="4" class="art-soft"/>
-            <rect x="204" y="264" width="90" height="8" rx="4" class="art-soft"/>
-        </svg>
-        <div class="bk-claim">
-            <h2>${msg("bkClaim")}</h2>
-            <p>${msg("bkClaimSub")}</p>
-        </div>
-    </section>
-  <main class="bk-main">
-    <div class="bk-tools">
-        <button type="button" class="bk-theme-toggle" data-theme-toggle
-                data-label-auto="${msg("bkThemeAuto")}" data-label-light="${msg("bkThemeLight")}" data-label-dark="${msg("bkThemeDark")}">
-            <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-            <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
-            <svg class="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>
-        </button>
+  <#-- Kopfleiste: zeigt, dass dies die zentrale Anmeldung ist und nicht der Baukasten selbst -->
+  <header class="bk-top">
+    <div class="bk-brand">
+        <img src="${url.resourcesPath}/img/logo.svg" alt="" width="26" height="26">
+        <span class="bk-brand-name">Baukasten</span>
+        <span class="bk-brand-sep" aria-hidden="true"></span>
+        <span class="bk-brand-sub">${msg("bkPortal")}</span>
     </div>
-    <div class="${properties.kcFormCardClass!}">
-        <header class="${properties.kcFormHeaderClass!}">
+    <div class="bk-tools">
             <#if realm.internationalizationEnabled  && locale.supported?size gt 1>
                 <div class="${properties.kcLocaleMainClass!}" id="kc-locale">
                     <div id="kc-locale-wrapper" class="${properties.kcLocaleWrapperClass!}">
@@ -164,6 +126,26 @@
                         </div>
                     </div>
                 </div>
+            </#if>
+        <button type="button" class="bk-theme-toggle" data-theme-toggle
+                data-label-auto="${msg("bkThemeAuto")}" data-label-light="${msg("bkThemeLight")}" data-label-dark="${msg("bkThemeDark")}">
+            <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+            <svg class="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>
+        </button>
+    </div>
+  </header>
+  <main class="bk-main">
+    <div class="bk-shield" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10V5.6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/></svg>
+    </div>
+    <div class="${properties.kcFormCardClass!}">
+        <header class="${properties.kcFormHeaderClass!}">
+            <#if client?? && (client.name?has_content || client.clientId?has_content)>
+                <p class="bk-target">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    <span>${msg("bkTarget")} <strong><#if client.name?has_content>${advancedMsg(client.name)}<#else>${client.clientId}</#if></strong></span>
+                </p>
             </#if>
         <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
             <#if displayRequiredFields>
@@ -262,10 +244,17 @@
         </div>
       </div>
 
-      <p class="bk-muted bk-small bk-help">${msg("bkHelp")}</p>
       <@loginFooter.content/>
     </div>
+    <div class="bk-below">
+        <p class="bk-sso">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+            <span>${msg("bkSso")}</span>
+        </p>
+        <p>${msg("bkHelp")}</p>
+    </div>
   </main>
+  <footer class="bk-foot">${msg("bkFoot")}<#if realm.displayName?has_content> · ${realm.displayName}</#if></footer>
 </div>
 </body>
 </html>

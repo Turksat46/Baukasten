@@ -114,7 +114,7 @@ spec:
             limits: {memory: 900Mi}
           volumeMounts:
             - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
-            # Anmeldeseite im Baukasten-Stil (keycloak-theme/baukasten, ConfigMap keycloak-theme)
+            # Zentrale Anmeldeseite in Baukasten-Farben (keycloak-theme/baukasten, ConfigMap keycloak-theme)
             - {name: theme, mountPath: /opt/keycloak/themes/baukasten, readOnly: true}
       volumes:
         - name: realm
