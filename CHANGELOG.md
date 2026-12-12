@@ -183,6 +183,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Geändert
+- **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:
+  Kopfleiste „Zentrale Anmeldung“, Karte mit „Weiter zu <App>“ (Client-Name) und Hinweis zur
+  gemeinsamen Anmeldung. Farben, Schrift und Hell/Dunkel bleiben wie im Baukasten.
 - **Baustein-Galerie luftiger:** `/designer/bausteine/galerie/` zeigt jeden Baustein als eigene
   Karte (Kopf mit Name und Schlüssel, Vorschaufläche, aufklappbare Einstellungen) in einem
   Raster, das die Bildschirmbreite nutzt; Tabellen und Planungsansichten bekommen die ganze

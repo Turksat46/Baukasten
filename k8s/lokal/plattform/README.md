@@ -24,10 +24,12 @@ powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\plattform.ps1
 
 `plattform.ps1 -Zweig <name>` lässt Argo CD einem anderen Git-Zweig folgen (Standard `main`).
 
-## Anmeldeseite im Baukasten-Stil
+## Zentrale Anmeldeseite (Keycloak-Theme)
 
-`keycloak-theme/baukasten/login` ist ein Keycloak-Theme (Basis `base`) mit der Aufteilung,
-den Farben, der Schrift (IBM Plex Sans) und dem Hell/Dunkel-Schalter der Baukasten-Anmeldung.
+`keycloak-theme/baukasten/login` ist ein Keycloak-Theme (Basis `base`) mit den Farben, der Schrift
+(IBM Plex Sans) und dem Hell/Dunkel-Schalter des Baukastens. Das Layout ist bewusst anders als die
+Baukasten-Anmeldung: Kopfleiste „Zentrale Anmeldung“, Karte in der Mitte mit „Weiter zu <App>“
+(Name des Clients, z. B. Argo CD oder Rancher) und einem Hinweis zur gemeinsamen Anmeldung.
 Es ist im Realm `baukasten` aktiv. Die Farben stehen oben in `resources/css/baukasten.css` und
 entsprechen `builder/static/builder/theme.css`. Nach Änderungen:
 
