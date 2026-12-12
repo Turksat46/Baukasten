@@ -334,13 +334,17 @@ def _scripts(raw, kind, pages, entity_fields, errors, warnings):
 
 
 def protect(snapshot, app):
-    """Was nur Menschen freigeben: öffentliche Seiten, API-Freigaben und geprüfte Skripte bleiben,
-    wie sie im Designer eingestellt sind; alles Neue ist aus."""
+    """Was nur Menschen freigeben: öffentliche Seiten, Seitenrechte („Sichtbar für“: Gruppen und
+    „Nur Eigentümer“), API-Freigaben und geprüfte Skripte bleiben, wie sie im Designer eingestellt
+    sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar."""
     if app is None:
         return snapshot
-    public = set(app.pages.filter(public=True).values_list("slug", flat=True))
+    existing = {p.slug: p for p in app.pages.prefetch_related("groups")}
     for page in snapshot["pages"]:
-        page["public"] = page["slug"] in public
+        old = existing.get(page["slug"])
+        page["owner_only"] = bool(old and old.owner_only)
+        page["public"] = bool(old and old.public and not old.owner_only)
+        page["groups"] = sorted(g.name for g in old.groups.all()) if old else []
     api = set(app.entities.filter(api_enabled=True).values_list("slug", flat=True))
     for entity in snapshot["entities"]:
         entity["api_enabled"] = entity["slug"] in api

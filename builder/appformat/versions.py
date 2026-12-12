@@ -57,7 +57,7 @@ def snapshot(app):
         "pages": [
             {"slug": p.slug, "title": p.title, "show_in_nav": p.show_in_nav, "public": p.public,
              "display": p.display, "order": p.order, "layout": p.layout,
-             "groups": sorted(g.name for g in p.groups.all())}
+             "groups": sorted(g.name for g in p.groups.all()), "owner_only": p.owner_only}
             for p in app.pages.prefetch_related("groups")
         ],
         "scripts": [
@@ -233,6 +233,7 @@ def _apply_snapshot(app, data):
             page = Page.objects.create(
                 app=app, slug=_text(item["slug"], 50), title=_text(item.get("title"), 80) or "Seite",
                 show_in_nav=bool(item.get("show_in_nav", True)), public=bool(item.get("public", False)),
+                owner_only=bool(item.get("owner_only", False)),
                 display=_display(item.get("display")),
                 order=int(item.get("order") or position),
                 layout=clean_layout(item.get("layout") or [], keep_unknown=True),
@@ -280,14 +281,27 @@ def _apply_logic(app, data):
             )
 
 
+def keep_owner_only(app, data, user):
+    """„Nur Eigentümer“ stellen nur Eigentümerin und Verwalter um. Spielt jemand anderes (z. B. ein
+    Mitbearbeiter) einen Stand ein, behalten die Seiten ihren jetzigen Haken; neue Seiten sind ohne."""
+    if user is None or app.user_can_manage(user):
+        return data
+    current = dict(app.pages.values_list("slug", "owner_only"))
+    data = {**data, "pages": [dict(p) for p in data.get("pages") or []]}
+    for page in data["pages"]:
+        page["owner_only"] = bool(current.get(page.get("slug")))
+    return data
+
+
 def restore(version, user=None):
     """Stellt einen Stand wieder her und sichert vorher den aktuellen, damit sich das rückgängig machen lässt."""
+    snapshot = keep_owner_only(version.app, version.snapshot, user)
     create_version(version.app, user,
                    _("Automatisch gesichert vor Rückkehr zu Version %(number)s") % {"number": version.number},
                    automatic=True)
     from ..kern import audit
 
-    kept = apply(version.app, version.snapshot)
+    kept = apply(version.app, snapshot)
     audit.log("restore", "version", app=version.app, target_id=version.number, label=f"Version {version.number}",
               note=version.note)
     return kept
@@ -373,7 +387,8 @@ def diff(current, target):
         return (c_pg.get("title") != t_pg.get("title")
                 or _without_ids(c_pg.get("layout")) != _without_ids(t_pg.get("layout"))
                 or bool(c_pg.get("public")) != bool(t_pg.get("public"))
-                or sorted(c_pg.get("groups") or []) != sorted(t_pg.get("groups") or []))
+                or sorted(c_pg.get("groups") or []) != sorted(t_pg.get("groups") or [])
+                or bool(c_pg.get("owner_only")) != bool(t_pg.get("owner_only")))
 
     def _script_changed(c_sc, t_sc):
         return (c_sc.get("name") != t_sc.get("name")
@@ -432,7 +447,7 @@ def restore_from_file(app, data, user=None, filename=""):
                               _("Die Datei enthält eine normale App, diese App ist aber eine Automatisierung."))
     backup = create_version(app, user, _("Automatisch gesichert vor dem Einspielen der Datei %(name)s")
                             % {"name": filename or "?"}, automatic=True)
-    kept = apply(app, data)
+    kept = apply(app, keep_owner_only(app, data, user))
     audit.log("restore", "version", app=app, target_id=backup.number, label=_("aus Datei %(name)s") % {"name": filename},
               note=_("Datei aus Baukasten %(version)s; vorher gesichert als Version %(number)s")
               % {"version": data.get("baukasten_version", "?"), "number": backup.number})
