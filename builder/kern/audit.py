@@ -7,7 +7,7 @@ Automatisierungen, Verwaltung (/admin/).
 Wer und worüber kommt aus einem Kontext, den jeder Eingang setzt (Middleware, API, MCP,
 Skripte, Worker). Ohne Kontext gilt „system“ (z. B. Verwaltungsbefehle).
 
-Massenvorgänge (App oder Tabelle löschen, Version wiederherstellen, KI-Änderung, Abgleich mit
+Massenvorgänge (App oder Tabelle löschen, Tabelle leeren, Version wiederherstellen, KI-Änderung, Abgleich mit
 einer Datenquelle) erzeugen einen zusammenfassenden Eintrag statt tausender einzelner:
 Der Aufrufer schaltet die Einzelerfassung mit quiet() ab und protokolliert selbst.
 

@@ -871,6 +871,26 @@ der App und taucht weder im Menü noch im Export auf.
 
 ![Daten ansehen: alle Einträge einer Tabelle mit Suche, Bearbeiten, Verlauf und CSV-Export](bilder/daten-ansicht.png)
 
+**Einträge löschen:** Einen einzelnen Eintrag löschst du mit **Löschen** in seiner
+Zeile, neben „Verlauf“. Für mehrere setze Haken vor die Einträge, die weg sollen (der Haken im
+Spaltenkopf wählt alle Einträge der angezeigten Seite), und klicke **Ausgewählte
+löschen**. Nach einer Rückfrage sind sie gelöscht; jeder steht einzeln im
+Änderungsprotokoll.
+
+**Alle Daten der Tabelle löschen:** Unter der Liste leert die Karte **Alle Daten der
+Tabelle löschen** die gewählte Tabelle auf einmal, z. B. nach einer Testphase. Aufbau,
+Felder, Seiten und Rechte bleiben. Das darf nur die Eigentümerin oder der Eigentümer der
+App (und Admins); zur Bestätigung tippst du den Namen der Tabelle genau ein, erst dann
+lässt sich der Knopf drücken. Verweisen andere Tabellen auf diese, steht ein Hinweis da:
+deren Verweise zeigen danach ins Leere. Im Änderungsprotokoll steht ein Eintrag mit der
+Zahl der gelöschten Einträge. Rückgängig machen lässt sich das nicht; lade die Daten
+vorher mit **Als CSV herunterladen**, wenn du sie noch brauchst.
+
+Fotos und Bilder, die nach dem Löschen in keinem Eintrag und auf keiner Seite der App
+mehr vorkommen, löscht der Baukasten gleich mit.
+
+![Alle Daten einer Tabelle löschen: Name zur Bestätigung eintippen](bilder/daten-loeschen.png)
+
 ### Apps als Text (.baukasten)
 
 Neben der JSON-Datei gibt es jede Version auch als **Text**: „als Text“ neben

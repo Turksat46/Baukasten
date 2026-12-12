@@ -7560,3 +7560,79 @@ msgstr "Switch page"
 #: builder/templates/designer/page.html
 msgid "Zu einer anderen Seite der App wechseln"
 msgstr "Go to another page of the app"
+
+#: builder/entwurf/designer.py
+msgid "%(count)s Bild entfernt, das nirgends mehr vorkam."
+msgid_plural "%(count)s Bilder entfernt, die nirgends mehr vorkamen."
+msgstr[0] "%(count)s image removed that was no longer used anywhere."
+msgstr[1] "%(count)s images removed that were no longer used anywhere."
+
+#: builder/entwurf/designer.py
+msgid "%(count)s Eintrag gelöscht."
+msgid_plural "%(count)s Einträge gelöscht."
+msgstr[0] "%(count)s entry deleted."
+msgstr[1] "%(count)s entries deleted."
+
+#: builder/entwurf/designer.py
+msgid "Keine Einträge ausgewählt."
+msgstr "No entries selected."
+
+#: builder/entwurf/designer.py
+msgid "Nichts gelöscht: Zur Bestätigung den Namen der Tabelle genau so eintippen, wie er hier steht („%(name)s“)."
+msgstr "Nothing deleted: to confirm, type the table's name exactly as shown (“%(name)s”)."
+
+#: builder/templates/designer/data.html
+msgid "%(count)s Eintrag löschen"
+msgid_plural "Alle %(count)s Einträge löschen"
+msgstr[0] "Delete %(count)s entry"
+msgstr[1] "Delete all %(count)s entries"
+
+#: builder/templates/designer/data.html
+msgid "Alle Daten auf einmal löschen darf nur die Eigentümerin oder der Eigentümer der App."
+msgstr "Only the app's owner may delete all data at once."
+
+#: builder/templates/designer/data.html
+msgid "Alle Daten der Tabelle löschen"
+msgstr "Delete all data of the table"
+
+#: builder/templates/designer/data.html
+msgid "Alle Einträge dieser Seite auswählen"
+msgstr "Select all entries on this page"
+
+#: builder/templates/designer/data.html
+msgid "Ausgewählte löschen"
+msgstr "Delete selected"
+
+#: builder/templates/designer/data.html
+msgid "Die ausgewählten Einträge endgültig löschen? Das lässt sich nicht rückgängig machen."
+msgstr "Permanently delete the selected entries? This cannot be undone."
+
+#: builder/templates/designer/data.html
+msgid "Diese Tabellen verweisen auf „%(name)s“: %(tables)s. Ihre Verweise zeigen danach ins Leere."
+msgstr "These tables reference “%(name)s”: %(tables)s. Their references will point nowhere afterwards."
+
+#: builder/templates/designer/data.html
+msgid "Eintrag #%(number)s auswählen"
+msgstr "Select entry #%(number)s"
+
+#: builder/templates/designer/data.html
+msgid "Einträge löschen"
+msgstr "Delete entries"
+
+#: builder/templates/designer/data.html
+msgid "Keine Einträge ausgewählt"
+msgstr "No entries selected"
+
+#: builder/templates/designer/data.html
+msgid "Löscht den einen Eintrag der Tabelle „%(name)s“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst."
+msgid_plural "Löscht alle %(count)s Einträge der Tabelle „%(name)s“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst."
+msgstr[0] "Deletes the one entry of the table “%(name)s”. Structure, fields and pages stay. This cannot be undone; download the data as CSV first if you still need it."
+msgstr[1] "Deletes all %(count)s entries of the table “%(name)s”. Structure, fields and pages stay. This cannot be undone; download the data as CSV first if you still need it."
+
+#: builder/templates/designer/data.html
+msgid "Zur Bestätigung den Namen der Tabelle eintippen: <strong>%(name)s</strong>"
+msgstr "To confirm, type the table's name: <strong>%(name)s</strong>"
+
+#: builder/templates/designer/data.html
+msgid "Eintrag #%(number)s endgültig löschen?"
+msgstr "Permanently delete entry #%(number)s?"
