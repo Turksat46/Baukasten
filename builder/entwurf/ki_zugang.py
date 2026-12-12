@@ -134,13 +134,29 @@ def modelle_abfragen(request, app):
     except ValueError:
         data = {}
     key = str(data.get("anbieter") or "")
+    if key not in ki.anbieter():
+        return _fehler(_("Diesen Anbieter gibt es nicht."))
+    zugang = AppKiZugang.objects.filter(app=app, anbieter=key).first()
+    # Adresse nur gespeichert oder vom Betrieb: Eine Adresse aus der Anfrage wird nie aufgerufen.
+    adresse = zugang.base_url if zugang else ""
+    if not ki.adresse(key, adresse):
+        return _fehler(_("Für diesen Anbieter ist keine Adresse eingetragen. Eine eigene Adresse bitte "
+                         "zuerst speichern."))
     api_key = str(data.get("api_key") or "").strip()
-    if not api_key:
-        zugang = AppKiZugang.objects.filter(app=app, anbieter=key).first()
-        api_key = geheim.entschluesseln(zugang.api_key) if zugang else None
+    if not api_key and zugang:
+        api_key = geheim.entschluesseln(zugang.api_key)
     try:
-        adresse = eigene_adresse(data.get("base_url"))
         namen = ki.modelle_laden(key, api_key, adresse)
-    except (Ungueltig, ki.KiError) as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+    except ki.SchluesselAbgelehnt:
+        return _fehler(_("Der Anbieter lehnt den API-Schlüssel ab."))
+    except ki.HostNichtFreigegeben:
+        return _fehler(_("Der Host des Anbieters ist nicht freigegeben (HTTP_ALLOWED_HOSTS)."))
+    except ki.KeineAntwort:
+        return _fehler(_("Der Anbieter ist gerade nicht erreichbar."))
+    except ki.KiError:
+        return _fehler(_("Der Anbieter hat keine Modellliste geliefert. Bitte die Modelle eintippen."))
     return JsonResponse({"models": namen})
+
+
+def _fehler(text):
+    return JsonResponse({"error": text}, status=400)

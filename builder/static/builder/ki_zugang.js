@@ -71,7 +71,7 @@
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": form.dataset.csrf },
-      body: JSON.stringify({ anbieter: select.value, api_key: keyInput.value, base_url: urlInput.value })
+      body: JSON.stringify({ anbieter: select.value, api_key: keyInput.value })
     })
       .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
       .then(function (res) {

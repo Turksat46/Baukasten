@@ -7496,3 +7496,27 @@ msgstr "Change"
 #: builder/templates/designer/_ki.html
 msgid "Anbieter einrichten oder ändern"
 msgstr "Set up or change provider"
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter hat keine Modellliste geliefert. Bitte die Modelle eintippen."
+msgstr "The provider did not return a model list. Please type the models."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter ist gerade nicht erreichbar."
+msgstr "The provider cannot be reached right now."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter lehnt den API-Schlüssel ab."
+msgstr "The provider rejects the API key."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Host des Anbieters ist nicht freigegeben (HTTP_ALLOWED_HOSTS)."
+msgstr "The provider's host is not allowed (HTTP_ALLOWED_HOSTS)."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Für diesen Anbieter ist keine Adresse eingetragen. Eine eigene Adresse bitte zuerst speichern."
+msgstr "No address is set for this provider. Please save your own address first."
+
+#: builder/templates/designer/_ki.html
+msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden."
+msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS). Save first, then load models."

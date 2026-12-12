@@ -57,6 +57,18 @@ class KiError(Exception):
     """Fehler, den die Person sehen darf (ohne Zugangsdaten)."""
 
 
+class HostNichtFreigegeben(KiError):
+    pass
+
+
+class SchluesselAbgelehnt(KiError):
+    pass
+
+
+class KeineAntwort(KiError):
+    """Zeitüberschreitung oder nicht erreichbar."""
+
+
 def rang(schutzklasse):
     """SC1 → 1 … SC3 → 3, Unbekanntes → 0."""
     text = str(schutzklasse or "").strip().upper()
@@ -170,16 +182,16 @@ def _anfrage(base, api_key, name, path, body, timeout):
         response = http_request("POST" if body is not None else "GET", base + path, headers=headers,
                                 data=json.dumps(body) if body is not None else None, timeout=timeout)
     except HttpNotAllowed as exc:
-        raise KiError(str(exc)) from exc
+        raise HostNichtFreigegeben(str(exc)) from exc
     except requests.Timeout as exc:
-        raise KiError(_("Das KI-Modell hat nicht rechtzeitig geantwortet.")) from exc
+        raise KeineAntwort(_("Das KI-Modell hat nicht rechtzeitig geantwortet.")) from exc
     except requests.RequestException as exc:
         log.warning("KI-Modell %s nicht erreichbar: %s", name, type(exc).__name__)
-        raise KiError(_("Das KI-Modell ist gerade nicht erreichbar.")) from exc
+        raise KeineAntwort(_("Das KI-Modell ist gerade nicht erreichbar.")) from exc
     if response.status_code >= 400:
         log.warning("KI-Modell %s antwortet mit HTTP %s", name, response.status_code)
         if response.status_code in (401, 403):
-            raise KiError(_("Das KI-Modell lehnt den Schlüssel ab (HTTP %(code)s).") % {"code": response.status_code})
+            raise SchluesselAbgelehnt(_("Das KI-Modell lehnt den Schlüssel ab (HTTP %(code)s).") % {"code": response.status_code})
         if response.status_code == 429:
             raise KiError(_("Das KI-Modell ist gerade ausgelastet. Bitte gleich noch einmal versuchen."))
         raise KiError(_("Das KI-Modell meldet einen Fehler (HTTP %(code)s).") % {"code": response.status_code})
@@ -214,12 +226,10 @@ def adresse(key, eigene=""):
 
 
 def modelle_laden(key, api_key, eigene_adresse="", timeout=10):
-    """Namen der Modelle, die der Anbieter mit diesem Schlüssel anbietet (GET /models, OpenAI-Format)."""
-    if key not in anbieter():
-        raise KiError(_("Diesen Anbieter gibt es nicht."))
+    """Namen der Modelle, die der Anbieter mit diesem Schlüssel anbietet (GET /models, OpenAI-Format).
+
+    Die Adresse ist die gespeicherte der App oder die des Betriebs, nie eine aus der Anfrage."""
     base = adresse(key, eigene_adresse)
-    if not base:
-        raise KiError(_("Für diesen Anbieter ist keine Adresse eingetragen."))
     data = _anfrage(base, api_key, key, "/models", None, timeout)
     items = data.get("data") if isinstance(data, dict) else data
     namen = {str(item.get("id") if isinstance(item, dict) else item).strip() for item in items or []}
