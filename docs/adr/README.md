@@ -21,3 +21,4 @@ nächste Nummer anlegen; überholte nicht löschen, sondern mit „Status: erset
 | 0013 | [Plugins über Entry Points und ein versioniertes SDK](0013-plugins-ueber-entry-points.md) | angenommen |
 | 0014 | [Textform für Apps als zweite Schreibweise des Versionsformats](0014-textform-fuer-apps.md) | angenommen |
 | 0015 | [builder/ nach Bereichen in Schichten, alte Importpfade bleiben gültig](0015-bereiche-statt-flacher-module.md) | angenommen |
+| 0016 | [Der KI-Chat schreibt nur nach Bestätigung durch die Person](0016-ki-chat-schreibt-nur-nach-bestaetigung.md) | angenommen |
