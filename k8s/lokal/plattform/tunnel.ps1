@@ -74,8 +74,10 @@ function Keycloak-Adressen([string[]]$hosts) {
     $client.redirectUris = [string[]]@($hosts | % { "https://$_/oidc/callback/" })
     $client.webOrigins = [string[]]@($hosts | % { "https://$_" })
     $client.attributes | Add-Member -Force NoteProperty "post.logout.redirect.uris" (($hosts | % { "https://$_/*" }) -join "##")
-    # über stdin, damit PowerShell 5.1 die Anführungszeichen im JSON nicht zerlegt
-    ($client | ConvertTo-Json -Depth 30 -Compress) | kubectl -n keycloak exec -i deploy/keycloak -- $kc update "clients/$id" -r baukasten -f - --config /tmp/kc.cfg
+    # Als Base64 im Argument: PowerShell 5.1 zerlegt Anführungszeichen in Argumenten und setzt
+    # beim Weiterleiten über stdin ein BOM davor.
+    $b64 = [Convert]::ToBase64String($utf8.GetBytes(($client | ConvertTo-Json -Depth 30 -Compress)))
+    kubectl -n keycloak exec deploy/keycloak -- sh -c "echo $b64 | base64 -d > /tmp/client.json && $kc update clients/$id -r baukasten -f /tmp/client.json --config /tmp/kc.cfg"
     Pruefe "Redirect-URIs setzen"
 }
 function CoreDns-Setzen([string]$loginHostOderLeer) {
@@ -159,7 +161,8 @@ for u in get_user_model().objects.filter(is_active=True):
     if u.has_usable_password() and any(u.check_password(p) for p in naheliegend + [u.username, u.username + "123"]):
         print("SCHWACH:" + u.username)
 '@
-$ausgabe = $pruefung | kubectl -n baukasten-gitops exec -i deploy/baukasten -c web -- python manage.py shell
+# lstrip: PowerShell 5.1 setzt beim Weiterleiten über stdin ein BOM davor
+$ausgabe = $pruefung | kubectl -n baukasten-gitops exec -i deploy/baukasten -c web -- python manage.py shell -c "import sys; exec(sys.stdin.read().lstrip(chr(0xfeff)))"
 Pruefe "Passwortpruefung im Baukasten"
 $konten = @($ausgabe | ? { $_ -like "SCHWACH:*" } | % { $_.Substring(8) })
 if ($konten) { throw "Diese Konten im Baukasten haben ein naheliegendes Passwort: $($konten -join ', '). Erst aendern oder deaktivieren (Baukasten /admin/)." }
