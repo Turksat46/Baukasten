@@ -2429,7 +2429,9 @@ ca. 10 Minuten nicht erreichbar“, gibt es `/admin/` → **Systemmeldungen** (a
 Link auf der Startseite der Verwaltung). Eine Meldung hat eine Art (Information,
 Warnung, Wartung), optional einen Link und ein Zeitfenster: „Anzeigen ab“ leer heißt
 sofort, „Anzeigen bis“ leer heißt bis jemand sie ausschaltet. Sie erscheint als
-schmales Band unter der Kopfzeile auf jeder Seite, in allen Apps und, wenn angehakt,
+auffälliges Band unter der Kopfzeile auf jeder Seite (mit der Art als Überschrift, Symbol im
+farbigen Kreis; Warnung und Wartung sind kräftiger eingefärbt, bei Wartung pulsiert das
+Symbol kurz), in allen Apps und, wenn angehakt,
 auch auf der Anmeldeseite. Jede Person kann sie mit × für sich ausblenden (gemerkt im
 Browser); änderst du den Text, erscheint sie wieder. Für eine Wartung, die niemand
 übersehen soll, „Wegklickbar“ abhaken. Die Spalte „Status“ zeigt, ob eine Meldung

@@ -2351,7 +2351,8 @@ up. Drafts are visible to superusers only.
 about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
 admin start page). A notice has a type (information, warning, maintenance), an optional
 link and an optional time window: empty "show from" means now, empty "show until" means
-until someone switches it off. It appears as a narrow band below the header on every
+until someone switches it off. It appears as a prominent band below the header (type as heading, icon in a coloured
+circle; warnings and maintenance are more strongly tinted) on every
 page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
 with × (remembered in the browser); if you change the text, it shows again. For
 maintenance nobody should miss, untick "dismissible". The "status" column shows whether
