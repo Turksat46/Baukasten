@@ -349,6 +349,8 @@
   });
   sheet.addEventListener("close", function () {
     document.documentElement.classList.remove("sheet-open");
+    var f = sheet.querySelector("form");
+    if (f) f.reset();  // beim nächsten Öffnen wieder leer (bzw. mit der Vorbelegung der Einführung)
     opener.focus();
   });
   sheet.querySelectorAll("[data-new-app-close]").forEach(function (b) {

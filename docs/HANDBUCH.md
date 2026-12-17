@@ -196,6 +196,8 @@ und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
   Designer geändert hast (letzte 90 Tage, nur Apps, die du noch bearbeiten darfst). Bloßes Öffnen
   zählt nicht. Hast du noch nichts geändert, fehlt der Knopf. Die ganze Designer-Übersicht
   erreichst du über „Designer“ in der Kopfleiste.
+
+  ![Anlege-Fenster „Neue App bauen“ auf der Startseite](bilder/startseite-neue-app.png)
 - **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
   offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
   „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische
