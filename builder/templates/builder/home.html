@@ -24,9 +24,30 @@
     {% endif %}
     {% if can_design %}
       <div class="home-actions">
-        <a class="btn" href="{% url 'designer_home' %}?neu=app#neu-anlegen" data-tour="new-app">{% translate "Neue App bauen" %}</a>
-        <a class="btn btn-secondary" href="{% url 'designer_home' %}">{% translate "Zum Designer" %}</a>
+        {# Ohne JavaScript führt der Link zum Anlegen im Designer; home.js öffnet stattdessen das Fenster. #}
+        <a class="btn" href="{% url 'designer_home' %}?neu=app#neu-anlegen" data-tour="new-app" data-new-app-open aria-haspopup="dialog">{% translate "Neue App bauen" %}</a>
+        {% if continue_app %}
+          <a class="btn btn-secondary btn-continue" href="{% url 'designer_app' continue_app.slug %}" data-tour="continue-app"
+             title="{% translate 'Die App, die du zuletzt im Designer geändert hast' %}">
+            <span aria-hidden="true">{{ continue_app.icon }}</span>
+            <span class="btn-continue-text">{% blocktranslate with name=continue_app.name %}Weiterbearbeiten: {{ name }}{% endblocktranslate %}</span>
+          </a>
+        {% endif %}
       </div>
+      <dialog class="widget-sheet new-app-sheet" id="new-app-sheet" aria-labelledby="new-app-title" aria-describedby="new-app-hint">
+        <div class="widget-sheet-head">
+          <div class="widget-sheet-title">
+            <h3 id="new-app-title">{% translate "Neue App bauen" %}</h3>
+            <p class="muted small" id="new-app-hint">{% translate "Startet als Entwurf mit einer leeren Startseite. Nutzer sehen die App erst, wenn du sie veröffentlichst." %}</p>
+          </div>
+          <button type="button" class="widget-sheet-close" data-new-app-close aria-label="{% translate 'Schließen' %}" title="{% translate 'Schließen' %}">×</button>
+        </div>
+        <div class="widget-sheet-body">
+          {% url 'designer_home' as designer_url %}
+          {% include "designer/_new_app_fields.html" with f=new_app_form action=designer_url button=_("App anlegen") cancel=True %}
+          <p class="muted small new-app-more">{% translate "Automatisierung oder App aus Datei?" %} <a href="{% url 'designer_home' %}?neu=automation#neu-anlegen">{% translate "Im Designer anlegen" %}</a></p>
+        </div>
+      </dialog>
     {% endif %}
   </div>
   <!-- Bausteine wie im Logo, rein dekorativ -->
@@ -245,4 +266,4 @@
 </div>
 {% endblock %}
 {% block tour %}{% tour "start" %}{% endblock %}
-{% block scripts %}{% if show_search or widgets or widget_groups or apps %}<script src="{% asset 'builder/home.js' %}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if show_search or widgets or widget_groups or apps or can_design %}<script src="{% asset 'builder/home.js' %}" defer></script>{% endif %}{% endblock %}

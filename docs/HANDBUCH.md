@@ -117,8 +117,9 @@ Als Beispiel baust du eine App für Urlaubsanträge. Du brauchst das Recht
 „Designer“ (siehe [Rechte](#rechte)). Lieber mit Begleitung direkt in der
 Oberfläche? Dann starte die [Einführung](#einführung-deine-erste-app).
 
-**1. App anlegen (1 Minute).** Oben rechts „Designer“ öffnen. Unter „Neue App“
-den Namen *Urlaub* und ein Symbol, etwa 🌴, eintragen, „Anlegen“. Du landest in
+**1. App anlegen (1 Minute).** Auf der Startseite „Neue App bauen“ klicken (oder oben
+rechts „Designer“ öffnen und „Neu anlegen“ nutzen). Den Namen *Urlaub* und ein Symbol,
+etwa 🌴, eintragen, „App anlegen“. Du landest in
 der Übersicht der App mit drei nummerierten Kästen.
 
 **2. Daten festlegen (5 Minuten).** Im Kasten „1 Daten: Tabellen“ die Tabelle
@@ -188,6 +189,13 @@ und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
   stehen vorne.
 - **Zuletzt geöffnet:** die letzten fünf Apps, die du benutzt hast, jeweils mit der zuletzt
   geöffneten Seite.
+- **Für Designer:** **„Neue App bauen“** öffnet ein kleines Fenster direkt auf der Startseite:
+  Name, Symbol und Beschreibung eintragen, „App anlegen“, und du landest in der neuen App im
+  Designer. Automatisierungen und Apps aus einer Datei legst du weiter in der Designer-Übersicht an
+  (Link im Fenster). **„Weiterbearbeiten: ‹App›“** führt direkt zu der App, die du zuletzt im
+  Designer geändert hast (letzte 90 Tage, nur Apps, die du noch bearbeiten darfst). Bloßes Öffnen
+  zählt nicht. Hast du noch nichts geändert, fehlt der Knopf. Die ganze Designer-Übersicht
+  erreichst du über „Designer“ in der Kopfleiste.
 - **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
   offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
   „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische

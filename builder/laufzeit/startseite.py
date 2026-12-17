@@ -6,6 +6,8 @@
   nicht erledigt sind. Erledigt heißt: Ein Auswahlfeld des Eintrags hat einen Wert wie „erledigt“,
   „abgeschlossen“ oder „storniert“ (ERLEDIGT). Nur Tabellen, die die Person lesen darf.
 """
+from datetime import timedelta
+
 from django.core.cache import cache
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -16,9 +18,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..kern.policy import BENUTZEN, LESEN, darf
-from ..models import App, AppUsage, Field, Record
+from ..models import App, AppUsage, AuditEntry, Field, Record
 
 ZULETZT_ANZAHL = 5
+WEITER_TAGE = 90  # „Weiterbearbeiten“ nur für Änderungen der letzten 90 Tage
 AUFGABEN_ANZAHL = 8
 ERLEDIGT = {"erledigt", "abgeschlossen", "geschlossen", "fertig", "storniert", "abgelehnt", "abgebrochen",
             "done", "closed", "cancelled", "canceled", "rejected"}
@@ -55,6 +58,21 @@ def zuletzt(apps, usage):
         url = reverse("page", args=[app.slug, page.slug]) if page else reverse("page", args=[app.slug])
         result.append({"app": app, "page": page, "url": url, "when": u.last_opened_at})
     return result
+
+
+def weiter_bearbeiten(user):
+    """Die App, die diese Person zuletzt im Designer geändert hat, oder None.
+
+    Quelle ist das Änderungsprotokoll (Weg „designer“): Es zählen Änderungen, nicht bloßes Öffnen.
+    Nur Apps (keine Automatisierungen), die sie heute noch bearbeiten darf.
+    """
+    if not getattr(user, "is_authenticated", False):
+        return None
+    editable = App.editable_by(user).exclude(kind=App.AUTOMATION).values("pk")
+    since = timezone.now() - timedelta(days=WEITER_TAGE)
+    app_id = (AuditEntry.objects.filter(user=user, via="designer", created_at__gte=since, app__in=editable)
+              .order_by("-id").values_list("app_id", flat=True).first())
+    return App.objects.filter(pk=app_id).first() if app_id else None
 
 
 def suchindex(apps):

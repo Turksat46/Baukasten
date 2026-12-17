@@ -539,3 +539,7 @@ msgid "%s Eintrag ausgewählt"
 msgid_plural "%s Einträge ausgewählt"
 msgstr[0] "%s entry selected"
 msgstr[1] "%s entries selected"
+
+#: builder/static/builder/home.js
+msgid "Wird angelegt …"
+msgstr "Creating …"

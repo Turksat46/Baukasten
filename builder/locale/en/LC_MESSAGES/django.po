@@ -2438,8 +2438,8 @@ msgid "Status"
 msgstr "Status"
 
 #: templates/designer/home.html:35
-msgid "Noch keine App. Lege rechts die erste an."
-msgstr "No app yet. Create the first one on the right."
+msgid "Noch keine App. Lege unter „Neu anlegen“ die erste an."
+msgstr "No app yet. Create the first one under “Create new”."
 
 #: templates/designer/home.html:41
 msgid "Neue App"
@@ -4111,8 +4111,24 @@ msgid "Schnittstellen deiner Apps"
 msgstr "Interfaces of your apps"
 
 #: templates/builder/home.html
-msgid "Zum Designer"
-msgstr "To the designer"
+msgid "Weiterbearbeiten: %(name)s"
+msgstr "Continue editing: %(name)s"
+
+#: templates/builder/home.html
+msgid "Die App, die du zuletzt im Designer geändert hast"
+msgstr "The app you last changed in the designer"
+
+#: templates/builder/home.html
+msgid "Startet als Entwurf mit einer leeren Startseite. Nutzer sehen die App erst, wenn du sie veröffentlichst."
+msgstr "Starts as a draft with an empty start page. Users only see the app once you publish it."
+
+#: templates/builder/home.html
+msgid "Automatisierung oder App aus Datei?"
+msgstr "Automation or app from a file?"
+
+#: templates/builder/home.html
+msgid "Im Designer anlegen"
+msgstr "Create in the designer"
 
 #: templates/builder/offline.html
 msgid "Der Baukasten ist gerade nicht erreichbar. Prüfe die Verbindung zum Netz und versuche es noch einmal."
@@ -4545,8 +4561,8 @@ msgid "Neu hier?"
 msgstr "New here?"
 
 #: templates/designer/home.html
-msgid "Noch keine Automatisierung. Lege rechts unter „Neu anlegen“ die erste an."
-msgstr "No automation yet. Create the first one on the right under “Create new”."
+msgid "Noch keine Automatisierung. Lege unter „Neu anlegen“ die erste an."
+msgstr "No automation yet. Create the first one under “Create new”."
 
 #: templates/designer/home.html
 msgid "Nächster Lauf"

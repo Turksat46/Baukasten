@@ -22,3 +22,9 @@
     });
   });
 })();
+
+// Nach einem Fehler beim Anlegen (auch aus dem Fenster der Startseite) gleich ins erste fehlerhafte Feld.
+(function () {
+  var invalid = document.querySelector(".tab-panel:not([hidden]) [aria-invalid='true']");
+  if (invalid) invalid.focus();
+})();

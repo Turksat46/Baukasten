@@ -114,13 +114,19 @@ def entity_page(entity):
     )
 
 
-@designer_required
-def home(request):
+def new_app_initial(user):
+    """Vorbelegung für „Neue App“ (Designer-Übersicht und Anlege-Fenster der Startseite):
+    in der Einführung ist der erste Schritt schon ausgefüllt."""
     from . import tutorial
 
-    # In der Einführung ist der erste Schritt schon vorausgefüllt.
-    coach = tutorial.state(request.user)
-    initial = {"name": "Urlaub", "icon": "🌴"} if coach and not coach["finished"] and coach["number"] == 1 else None
+    coach = tutorial.state(user)
+    return {"name": "Urlaub", "icon": "🌴"} if coach and not coach["finished"] and coach["number"] == 1 else None
+
+
+@designer_required
+def home(request):
+
+    initial = new_app_initial(request.user)
     automator = policy.darf(request.user, policy.AUTOMATISIEREN)
     is_auto = request.method == "POST" and "auto-name" in request.POST
     if is_auto and not automator:

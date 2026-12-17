@@ -28,7 +28,7 @@ from ..kern import platform
 from ..kern import app_i18n
 from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
 from ..kern.forms import RecordForm
-from ..models import App, Field, HomeWidget, Page, Record, Script
+from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
 from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf, pruefe, sichtbare_seiten)
 from ..scripting import python as python_scripts
@@ -201,6 +201,15 @@ def home(request):
         app.favorite = bool(usage.get(app.pk) and usage[app.pk].favorite)
     apps.sort(key=lambda a: not a.favorite)  # Favoriten zuerst, sonst Reihenfolge wie bisher
 
+    # Für Designer: Anlege-Fenster „Neue App bauen“ und „Weiterbearbeiten: ‹App›“
+    new_app_form = continue_app = None
+    if can_design(request.user):
+        from ..entwurf.designer import new_app_initial
+        from ..kern.forms import NewAppForm
+
+        new_app_form = NewAppForm(initial=new_app_initial(request.user))
+        continue_app = startseite.weiter_bearbeiten(request.user)
+
     hour = timezone.localtime().hour
     greeting = _("Guten Morgen") if 5 <= hour < 11 else _("Guten Tag") if hour < 18 else _("Guten Abend")
     return render(request, "builder/home.html", {
@@ -210,6 +219,7 @@ def home(request):
         "recent": startseite.zuletzt(apps, usage),
         "tasks": startseite.fuer_mich(request.user, apps),
         "search_index": startseite.suchindex(apps),
+        "new_app_form": new_app_form, "continue_app": continue_app,
         "widgets": widgets, "widget_groups": widget_groups,
         "widget_sizes": [(4, "⅓", _("Ein Drittel breit")), (6, "½", _("Halb breit")),
                          (8, "⅔", _("Zwei Drittel breit")), (12, _("Ganz"), _("Ganze Breite"))],

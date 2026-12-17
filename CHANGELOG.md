@@ -24,6 +24,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Startseite für Designer:** „Neue App bauen“ öffnet jetzt ein Anlege-Fenster direkt auf der
+  Startseite und führt danach gleich in die neue App. Statt „Zum Designer“ (führte auf dieselbe
+  Seite wie „Neue App bauen“) steht dort „Weiterbearbeiten: ‹App›“ mit der App, die du zuletzt im
+  Designer geändert hast. Die Designer-Übersicht bleibt über „Designer“ in der Kopfleiste erreichbar.
 - **Daten einer Tabelle löschen:** In „Daten ansehen“ im Designer löschst du einen Eintrag mit
   „Löschen“ in seiner Zeile (neben „Verlauf“). Für mehrere setzt du Haken vor die Einträge (oder
   oben vor alle der Seite) und klickst „Ausgewählte löschen“. Darunter leert
