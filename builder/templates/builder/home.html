@@ -30,7 +30,7 @@
           <a class="btn btn-secondary btn-continue" href="{% url 'designer_app' continue_app.slug %}" data-tour="continue-app"
              title="{% translate 'Die App, die du zuletzt im Designer geändert hast' %}">
             <span aria-hidden="true">{{ continue_app.icon }}</span>
-            <span class="btn-continue-text">{% blocktranslate with name=continue_app.name %}Weiterbearbeiten: {{ name }}{% endblocktranslate %}</span>
+            <span class="btn-continue-text">{% blocktranslate with name=continue_app.name|tr:continue_app %}Weiterbearbeiten: {{ name }}{% endblocktranslate %}</span>
           </a>
         {% endif %}
       </div>
@@ -44,7 +44,7 @@
         </div>
         <div class="widget-sheet-body">
           {% url 'designer_home' as designer_url %}
-          {% include "designer/_new_app_fields.html" with f=new_app_form action=designer_url button=_("App anlegen") cancel=True %}
+          {% include "designer/_new_app_fields.html" with f=new_app_form form_action=designer_url button=_("App anlegen") show_cancel=True %}
           <p class="muted small new-app-more">{% translate "Automatisierung oder App aus Datei?" %} <a href="{% url 'designer_home' %}?neu=automation#neu-anlegen">{% translate "Im Designer anlegen" %}</a></p>
         </div>
       </dialog>

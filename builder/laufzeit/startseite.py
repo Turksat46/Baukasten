@@ -22,6 +22,7 @@ from ..models import App, AppUsage, AuditEntry, Field, Record
 
 ZULETZT_ANZAHL = 5
 WEITER_TAGE = 90  # „Weiterbearbeiten“ nur für Änderungen der letzten 90 Tage
+WEITER_PRUEFEN = 50  # so viele jüngste Protokolleinträge werden dafür höchstens angesehen
 AUFGABEN_ANZAHL = 8
 ERLEDIGT = {"erledigt", "abgeschlossen", "geschlossen", "fertig", "storniert", "abgelehnt", "abgebrochen",
             "done", "closed", "cancelled", "canceled", "rejected"}
@@ -68,11 +69,20 @@ def weiter_bearbeiten(user):
     """
     if not getattr(user, "is_authenticated", False):
         return None
-    editable = App.editable_by(user).exclude(kind=App.AUTOMATION).values("pk")
     since = timezone.now() - timedelta(days=WEITER_TAGE)
-    app_id = (AuditEntry.objects.filter(user=user, via="designer", created_at__gte=since, app__in=editable)
-              .order_by("-id").values_list("app_id", flat=True).first())
-    return App.objects.filter(pk=app_id).first() if app_id else None
+    # Nur die jüngsten Einträge der Person (Index auf user_id); Rechte danach je App prüfen,
+    # statt bei jedem Aufruf der Startseite alle bearbeitbaren Apps zu ermitteln.
+    recent = (AuditEntry.objects.filter(user=user, via="designer", created_at__gte=since, app__isnull=False)
+              .order_by("-id").values_list("app_id", flat=True)[:WEITER_PRUEFEN])
+    seen = []
+    for app_id in recent:
+        if app_id in seen:
+            continue
+        seen.append(app_id)
+        app = App.objects.filter(pk=app_id).exclude(kind=App.AUTOMATION).first()
+        if app and app.user_can_edit(user):
+            return app
+    return None
 
 
 def suchindex(apps):

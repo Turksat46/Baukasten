@@ -101,6 +101,7 @@
     document.addEventListener("keydown", function (ev) {
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName || "")
         || (document.activeElement && document.activeElement.isContentEditable);
+      if (document.querySelector("dialog[open]")) return;  // offenes Fenster: Suche liegt dahinter
       if (((ev.ctrlKey || ev.metaKey) && norm(ev.key) === "k") || (ev.key === "/" && !typing)) {
         ev.preventDefault(); input.focus(); input.select();
       }
@@ -363,6 +364,12 @@
     form.addEventListener("submit", function () {
       var button = form.querySelector("button:not([type='button'])");
       if (button) setTimeout(function () { button.disabled = true; button.textContent = gettext("Wird angelegt …"); }, 0);
+    });
+    // Mit „Zurück“ aus dem Browser-Cache: Knopf wieder benutzbar machen.
+    var submitButton = form.querySelector("button:not([type='button'])");
+    var submitLabel = submitButton ? submitButton.textContent : "";
+    window.addEventListener("pageshow", function (ev) {
+      if (ev.persisted && submitButton) { submitButton.disabled = false; submitButton.textContent = submitLabel; }
     });
   }
 })();
