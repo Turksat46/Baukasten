@@ -18,8 +18,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
-from .blocks import display_value, reference_labels
-from .models import (ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
+from .bausteine.blocks import display_value, reference_labels
+from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
                      Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
@@ -83,7 +83,7 @@ class EntityInline(admin.TabularInline):
 class PageInline(admin.TabularInline):
     model = Page
     extra = 0
-    fields = ["title", "slug", "show_in_nav", "order"]
+    fields = ["title", "slug", "show_in_nav", "display", "order"]
     readonly_fields = ["slug"]
 
 
@@ -373,6 +373,59 @@ class ReleaseNoteAdmin(admin.ModelAdmin):
         return "/ueber/#neuigkeiten"
 
 
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    """Systemmeldungen: Band unter der Kopfzeile für alle Nutzer, z. B. vor einem Update oder einer Wartung."""
+
+    list_display = ["kurztext", "kind", "status", "starts_at", "ends_at", "dismissible", "updated_at"]
+    list_filter = ["kind", "active"]
+    search_fields = ["text"]
+    readonly_fields = ["created_by", "created_at", "updated_at"]
+    fieldsets = [
+        (None, {"fields": ["text", "kind", "link"]}),
+        (_("Wann und wo"), {"fields": ["active", "starts_at", "ends_at", "dismissible", "on_login"]}),
+        (_("Protokoll"), {"fields": ["created_by", "created_at", "updated_at"], "classes": ["collapse"]}),
+    ]
+    actions = ["einschalten", "ausschalten"]
+
+    @admin.display(description=_("Meldung"), ordering="text")
+    def kurztext(self, obj):
+        return obj.text if len(obj.text) <= 70 else obj.text[:69] + "…"
+
+    @admin.display(description=_("Status"))
+    def status(self, obj):
+        from django.utils import timezone
+
+        now = timezone.now()
+        if not obj.active:
+            return _("aus")
+        if obj.ends_at and obj.ends_at <= now:
+            return _("abgelaufen")
+        if obj.starts_at and obj.starts_at > now:
+            return _("geplant")
+        return _("sichtbar")
+
+    @admin.action(description=_("Ausgewählte Meldungen einschalten"))
+    def einschalten(self, request, queryset):
+        for obj in queryset:  # einzeln speichern: aktualisiert „Geändert“ und leert den Cache
+            obj.active = True
+            obj.save()
+
+    @admin.action(description=_("Ausgewählte Meldungen ausschalten"))
+    def ausschalten(self, request, queryset):
+        for obj in queryset:
+            obj.active = False
+            obj.save()
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def view_on_site(self, obj):
+        return "/"
+
+
 @admin.register(PlatformSettings)
 class PlatformSettingsAdmin(admin.ModelAdmin):
     """Fachliche Einstellungen ohne Neustart. Leere Felder: Wert aus der Umgebung (settings.py)."""
@@ -400,11 +453,11 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
         return redirect(reverse("admin:builder_platformsettings_change", args=[obj.pk]))
 
     def get_form(self, request, obj=None, **kwargs):
-        from . import platform
+        from .kern import platform
 
         from django import forms as django_forms
 
-        from . import plugins
+        from .anbindung import plugins
 
         form = super().get_form(request, obj, **kwargs)
         channel = form.base_fields.get("alert_channel")
@@ -483,7 +536,7 @@ class CustomBlockAdmin(admin.ModelAdmin):
 
 @admin.register(Connection)
 class ConnectionAdmin(admin.ModelAdmin):
-    """Verbindungen (builder/connections.py). Das Formular für die Einstellungen entsteht aus dem
+    """Verbindungen (builder/anbindung/connections.py). Das Formular für die Einstellungen entsteht aus dem
     settings_schema des Treibers; Passwörter nur als {secret:NAME}, nie im Klartext."""
 
     list_display = ["name", "kind", "type", "active", "last_check_ok", "last_check_at"]
@@ -501,24 +554,31 @@ class ConnectionAdmin(admin.ModelAdmin):
     has_change_permission = has_add_permission = has_delete_permission = has_view_permission
 
     def _schema(self, obj, request):
-        from . import plugins
+        from .anbindung import plugins
+
+        from .anbindung import ki
 
         kind = (request.POST.get("type") if request.method == "POST" else None) or (obj.type if obj else "")
+        if kind == ki.TYPE:
+            return ki.SETTINGS_SCHEMA
         driver = plugins.DRIVERS.get(kind)
         return getattr(driver, "settings_schema", None) or {}
 
     def get_form(self, request, obj=None, **kwargs):
         from django import forms as django_forms
 
-        from . import plugins
+        from .anbindung import plugins
 
         # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
         kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
         form = super().get_form(request, obj, **kwargs)
+        from .anbindung import ki
+
         form.base_fields["type"] = django_forms.ChoiceField(
-            label=_("Typ"), choices=[(k, f"{k} ({d.label})") for k, d in sorted(plugins.DRIVERS.items())],
-            help_text=_("Treiber aus dem Baukasten oder einem Plugin. Nach dem Wechsel speichern, dann "
-                        "erscheinen die passenden Einstellungen."))
+            label=_("Typ"), choices=[(k, f"{k} ({d.label})") for k, d in sorted(plugins.DRIVERS.items())]
+            + [(ki.TYPE, _("openai (KI-Modell, OpenAI-kompatibel: LiteLLM, Azure, Model Farm …)"))],
+            help_text=_("Treiber aus dem Baukasten oder einem Plugin; für KI-Modelle „openai“. Nach dem Wechsel "
+                        "speichern, dann erscheinen die passenden Einstellungen."))
         current = (obj.settings if obj else {}) or {}
         for key, spec in self._schema(obj, request).items():
             field_class = {"integer": django_forms.IntegerField, "boolean": django_forms.BooleanField}.get(
@@ -543,7 +603,17 @@ class ConnectionAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         from django.contrib import messages as admin_messages
 
+        from .anbindung import ki
+
+        if (obj.kind == Connection.KI) != (obj.type == ki.TYPE):
+            admin_messages.warning(request, _("KI-Modelle brauchen Art „KI-Modell“ und Typ „openai“, Datenquellen "
+                                              "einen Datenbank-Treiber. Bitte Art und Typ prüfen."))
         values = {key[2:]: value for key, value in form.cleaned_data.items() if key.startswith("s_")}
+        if obj.type == ki.TYPE and values.get("max_schutzklasse"):
+            values["max_schutzklasse"] = str(values["max_schutzklasse"]).strip().upper()
+            if not ki.rang(values["max_schutzklasse"]):
+                admin_messages.warning(request, _("Höchste Schutzklasse bitte als SC1, SC2 oder SC3 angeben; "
+                                                  "bis dahin nutzt kein Baustein dieses Modell."))
         plain = [k for k, v in values.items() if isinstance(v, str) and _looks_secret(k) and v and "{secret:" not in v]
         if plain:
             admin_messages.warning(request, _("Bitte Passwörter als {secret:NAME} eintragen, nicht im Klartext: %(keys)s")
@@ -553,7 +623,7 @@ class ConnectionAdmin(admin.ModelAdmin):
 
     @admin.action(description=_("Jetzt prüfen"))
     def check_now(self, request, queryset):
-        from . import connections
+        from .anbindung import connections
 
         results = [f"{c.name}: {'ok' if connections.check(c) else c.last_check_message}" for c in queryset]
         self.message_user(request, " · ".join(results))

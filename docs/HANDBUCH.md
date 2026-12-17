@@ -64,7 +64,7 @@ Am Ende stehen [Häufige Fragen](#häufige-fragen),
 | Aufnahme-Einwilligung | Ablauf über mehrere Personen: Veranstaltung anlegen, Link verschicken, zustimmen oder ablehnen, Auswertung | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz | Schichten per Drag-and-drop planen, Linien mit Priorität, Rückfragen bei Überplanung, Wochenübersicht, Kanban-Board | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte | Berichte von n8n-Agenten, Teams-Workflows und Copilot mit Text, Emojis, Tabellen und Diagrammen im Berichte-Feed, siehe [Berichte aus n8n, Teams und Copilot](#berichte-aus-n8n-teams-und-copilot) | `python manage.py beispiel_berichte` |
-| 20 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel. Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 23 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel und für die Linie Fehlerteile & Sperrung, Stunden-Tafel und Fahrzeug-Tagescheck (Scannen, Fotos, Shopfloor-Darstellung). Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 **Aufnahme-Einwilligung** im Einzelnen:
 
@@ -104,8 +104,10 @@ Am Ende stehen [Häufige Fragen](#häufige-fragen),
 **Wichtig vor echtem Einsatz:** Rechte gelten im Baukasten je App. Wer die
 Teilnahme-Seite öffnen darf, kann auch die Seiten „Veranstaltungen“ und
 „Antworten“ öffnen und sieht damit, wer abgelehnt hat. Für echte Einwilligungen
-also die App auf die Organisatoren beschränken oder warten, bis es Rechte je
-Seite gibt (siehe [Grenzen](#grenzen-des-jetzigen-stands)). Ist die App auf die
+also die App auf die Organisatoren beschränken. Seiten lassen sich zwar inzwischen auf Gruppen
+beschränken ([Wer eine Seite sieht](#wer-eine-seite-sieht)), das schützt aber nicht die Daten:
+Dafür zusätzlich das Leserecht der Tabelle „Antworten“ einschränken
+([Wer eine Tabelle liest und ändert](#wer-eine-tabelle-liest-und-ändert)). Ist die App auf die
 Organisatoren beschränkt, funktioniert der Gast-Link trotzdem: Öffentliche
 Seiten brauchen keine Rechte an der App, nur dass sie veröffentlicht ist.
 
@@ -178,8 +180,22 @@ alle Widgets untereinander)
 und deine Apps als Kacheln, jede mit eigener Farbe, der Zahl ihrer Seiten sowie
 wichtigen Hinweisen (`notice`-Bausteine) aus ihren Seiten. Du siehst nur Apps, die
 veröffentlicht und für dich freigegeben sind; Designer sehen zusätzlich ihre Entwürfe
-und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge. Bei mehr als sechs
-Apps filtert ein Suchfeld über den Kacheln beim Tippen. Unter den Kacheln führt der
+und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
+
+- **Suche:** Das Suchfeld oben findet Apps und ihre Seiten; Pfeiltasten wählen, Enter öffnet.
+  **Strg+K** (Mac: ⌘K) springt von jeder Seite hierher ins Suchfeld, auf der Startseite auch „/“.
+- **Favoriten:** Der Stern oben rechts auf einer Kachel merkt die App als Favorit; Favoriten
+  stehen vorne.
+- **Zuletzt geöffnet:** die letzten fünf Apps, die du benutzt hast, jeweils mit der zuletzt
+  geöffneten Seite.
+- **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
+  offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
+  „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische
+  Gegenstück) zeigt. Du siehst nur Tabellen, die du lesen darfst.
+
+![Suche auf der Startseite mit Trefferliste](bilder/startseite-suche.png)
+
+Unter den Kacheln führt der
 **Schnellzugriff** zum Handbuch, zum Profil, zur API-Dokumentation und für Designer zu
 den eigenen Bausteinen. Ein Klick auf eine Kachel öffnet die App; über das Logo oben
 links kommst du jederzeit zurück.
@@ -340,6 +356,8 @@ Eintrag. Das erste Feld dient als Name des Eintrags, etwa in Verweisen.
 | Auswahl | feste Werte | ein Wert pro Zeile unter „Auswahlwerte“ |
 | E-Mail, Link | geprüfte Eingabe | |
 | Verweis auf Tabelle | Eintrag einer anderen Tabelle | Zieltabelle unter „Verweist auf“ wählen |
+| Foto | Kamera oder Bilddatei | am Handy öffnet sich die Kamera; große Fotos werden vor dem Hochladen verkleinert, bis 5 MB (JPEG, PNG, GIF, WebP). Listen verlinken das Foto, Karten und Detailansicht zeigen es |
+| Person | Auswahl mit Suche | ein Konto im Baukasten; gespeichert wird der Benutzername, angezeigt der Name. Wer in einem solchen Feld steht, sieht den Eintrag auf der Startseite unter „Für mich zu tun“. Mit Keycloak erst nach der ersten Anmeldung der Person auswählbar |
 
 Zu jedem Feld gehört ein technischer Kurzname (zum Beispiel `anschaffung`). Er
 entsteht aus der Bezeichnung, bleibt danach fest und wird in der API und in
@@ -387,7 +405,55 @@ den gewählten Baustein ein.
 - **Vorschau:** Die Arbeitsfläche zeigt jeden Baustein mit echten Daten, noch
   bevor gespeichert ist.
 - **Speichern:** Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die
-  Seite so, wie Nutzer sie sehen.
+  ganze Seite in einem neuen Tab, mit deinen noch nicht gespeicherten Änderungen.
+  Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
+  wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
+  Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
+- **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
+  Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
+- **Seite wechseln:** Hat die App mehrere Seiten, steht oben neben „Zurück zu …“
+  eine Auswahlliste mit allen Seiten. Damit springst du direkt zur nächsten
+  Seite, ohne Umweg über die App-Übersicht. Hast du noch nicht gespeichert,
+  fragt der Designer erst: „Speichern und wechseln“, „Verwerfen“ oder
+  „Hierbleiben“.
+
+![Seiten-Designer: links die Bausteine, in der Mitte die Seite mit echten Daten, rechts die Einstellungen](bilder/designer-hell.png)
+
+![Vorschau mit noch nicht gespeicherten Änderungen, gekennzeichnet als Vorschau](bilder/designer-vorschau-entwurf.png)
+
+### Shopfloor: Scannen, Fotos, große Darstellung
+
+Für Apps, die direkt an der Linie benutzt werden, an Linien-PCs, Terminals mit
+Handscanner oder am Handy.
+
+- **Darstellung „Shopfloor“** (Seiten-Designer, oben): große Schrift,
+  Schaltflächen und Eingabefelder ab 52 Pixel Höhe, große Häkchen, nichts hängt
+  am Darüberfahren mit der Maus. Auch mit Handschuhen bedienbar. Formulare, die
+  man von einer solchen Seite aus öffnet, erscheinen ebenfalls groß.
+- **Baustein „Scannen“:** Das Eingabefeld hat sofort den Fokus. Handscanner
+  arbeiten wie eine Tastatur: scannen, der Scanner drückt Enter, fertig. Am
+  Handy (Chrome, über HTTPS) erscheint zusätzlich „Kamera“. Einstellungen:
+  - *Feld mit dem Code:* Text, Zahl, Auswahl oder Verweis. Bei einem Verweis
+    sucht der Baukasten den Code im Namen (erstes Feld) der verknüpften Tabelle,
+    z. B. die Fahrzeugnummer „STP-01“. Groß-/Kleinschreibung zählt nicht,
+    Steuerzeichen aus DataMatrix-Codes werden entfernt.
+  - *Nach dem Scannen:* „Eintrag öffnen“ (Formular des Eintrags oder eine
+    Zielseite mit `?id=…`; bei mehreren Treffern wird die Liste danach
+    gefiltert) oder „Neuen Eintrag anlegen, Code vorbelegt“.
+  - *Weitere Vorbelegung:* z. B. `datum=heute; status=Offen`. `heute` setzt in
+    Datumsfeldern das heutige Datum.
+  - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
+    scannen; Anlegen und Ändern prüfen die Formulare.
+- **Feldtyp „Foto“:** Siehe [Tabellen und Felder](#tabellen-und-felder). Fotos
+  liegen wie Bilder aus formatiertem Text in der Datenbank. Sehen kann sie, wer
+  die App benutzen darf. Über API und Skripte lässt sich ein Foto als
+  `data:image/jpeg;base64,…` übergeben.
+- **Beispiele:** die Werks-Apps „Fehlerteile & Sperrung“, „Stunden-Tafel“ und
+  „Fahrzeug-Tagescheck“ (`python manage.py beispiel_werk`).
+
+<img src="bilder/shopfloor-handy.png" alt="Shopfloor-Seite am Handy: Teil scannen und Fehlerteil melden" width="320">
+
+![Fehlerteile entscheiden: Kennzahlen und Einträge nach Status](bilder/shopfloor-entscheiden.png)
 
 ### Wer eine Seite sieht
 
@@ -402,9 +468,19 @@ die Seite „Kosten“ nur die Gruppe „Controlling“.
 - Wer abgelehnt wird, sieht die Seite „Dafür fehlt dir die Berechtigung“. Sie
   nennt die App und wer sie betreut, und führt zurück zur App (wenn man sie
   benutzen darf) oder zur Startseite.
-- Eigentümerin, Mitbearbeiter und Verwalter sehen immer alle Seiten.
+- Eigentümerin, Mitbearbeiter und Verwalter sehen immer alle Seiten, außer
+  denen „Nur Eigentümer der App“ (siehe unten).
 - Eine öffentliche Seite („Ohne Anmeldung erreichbar“) sieht jeder; die
   Gruppen spielen dann keine Rolle.
+- **Nur Eigentümer der App:** Ganz oben in der Liste steht dieser Haken, z. B.
+  für eine Prüf- oder Verwaltungsseite. Dann sehen die Seite nur die
+  Eigentümerin der App und Verwalter, auch Mitbearbeiter nicht. Die Gruppen
+  gelten dann nicht, und die Seite ist nie ohne Anmeldung erreichbar. Für alle
+  anderen gilt dasselbe wie oben (fehlt im Menü, Aufruf mit Fehler 403); auch im
+  Designer öffnen Mitbearbeiter die Seite nicht, sie steht dort mit 🔒 und
+  „nur Eigentümer“. Den Haken setzen und entfernen nur Eigentümerin und
+  Verwalter, auch beim Einspielen einer Version oder Datei. In der Textform
+  heißt er `nur-eigentümer: ja`.
 - **Wichtig:** Das schützt die Seite, nicht die Daten. Wer die App benutzen
   darf, erreicht ihre Tabellen weiter über andere Seiten und den Export. Die
   Daten selbst schützen die [Tabellenrechte](#wer-eine-tabelle-liest-und-ändert).
@@ -498,6 +574,7 @@ prüfen.
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
@@ -526,12 +603,20 @@ prüfen.
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
+| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen kann, siehe [KI-Chat](#ki-chat) |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
 | | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
 | Skripte | Ausgabe | zeigt Werte, Text oder Tabellen, die ein Skript setzt |
 | | Eingabefeld | Text, E-Mail, Zahl, langer Text, Schieberegler, Datum, Auswahl oder Ja/Nein, den ein Skript-Button mitschickt (`params["…"]`; Ja/Nein als `"1"` oder leer) |
 | Eigene Bausteine | siehe unten | |
+
+**Werte ablesen:** Zeigst du mit der Maus auf einen Balken, ein Kreissegment, einen Punkt oder
+eine Zelle eines Diagramms, erscheint ein Kästchen mit Beschriftung und genauem Wert (mit Einheit,
+falls eingestellt). Auf Tablet und Handy genügt Tippen, Tippen daneben schließt es. Mit der
+Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, Esc schließt.
+
+![Liniendiagramm mit Kästchen für Datum und Wert](bilder/tooltip-linie-hell.png)
 
 ### Filtern
 
@@ -681,8 +766,15 @@ In den Einstellungen der App:
 Wer eine App anlegt, ist ihre **Eigentümerin** bzw. ihr **Eigentümer**. Im Designer der
 App, Abschnitt „Mitbearbeiter“:
 
-- Die Eigentümerin lädt Designer über den Benutzernamen ein oder fügt eine ganze Gruppe
-  hinzu. Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
+- Die Eigentümerin lädt Designer ein oder fügt eine ganze Gruppe hinzu. Zum Einladen ins
+  Feld zwei Buchstaben von Name, Benutzername oder E-Mail tippen und die Person aus der
+  Liste wählen; den Benutzernamen direkt eintippen geht weiterhin. Die Liste zeigt nur
+  Personen, die sich einladen lassen (Designer-Recht, bei Automatisierungen zusätzlich
+  Automatisierer), und nur Eigentümerin und Verwalter bekommen sie zu sehen
+  (Bild unten). Mit
+  Keycloak-Anmeldung gibt es ein Konto erst nach der ersten Anmeldung im Baukasten: Wer sich
+  noch nie angemeldet hat, steht nicht in der Liste und muss sich zuerst einmal anmelden.
+  Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
   können die App nicht bearbeiten.
 - Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
   sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
@@ -693,6 +785,8 @@ App, Abschnitt „Mitbearbeiter“:
   bleiben für alle Designer offen, auch zum Löschen. Jeder Designer kann eine solche App
   mit „App übernehmen“ an sich nehmen; danach brauchen andere eine Einladung.
 - Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
+
+![Mitbearbeiter einladen: Auswahlliste mit Suche](bilder/mitbearbeiter-auswahl.png)
 
 ### Übersetzungen
 
@@ -764,6 +858,72 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
 
 Versionen entstehen nicht automatisch bei jeder Änderung. Speichere eine, bevor
 du größere Umbauten beginnst.
+
+### Daten ansehen
+
+Unter **Daten ansehen** (App-Übersicht im Designer, je Tabelle, oder auf der Seite
+einer Tabelle) siehst du alle gespeicherten Einträge jeder Tabelle, ungefiltert:
+Filter und Bedingungen von Seiten gelten hier nicht. Suche nach Text oder nach der
+Nummer eines Eintrags (`#12`); je Seite stehen 50 Einträge. Jede Zeile führt zum
+Bearbeiten und zum Verlauf im Änderungsprotokoll, oben gibt es den CSV-Export.
+Die Ansicht sehen nur Personen, die die App bearbeiten dürfen; sie ist keine Seite
+der App und taucht weder im Menü noch im Export auf.
+
+![Daten ansehen: alle Einträge einer Tabelle mit Suche, Bearbeiten, Verlauf und CSV-Export](bilder/daten-ansicht.png)
+
+**Einträge löschen:** Einen einzelnen Eintrag löschst du mit **Löschen** in seiner
+Zeile, neben „Verlauf“. Für mehrere setze Haken vor die Einträge, die weg sollen (der Haken im
+Spaltenkopf wählt alle Einträge der angezeigten Seite), und klicke **Ausgewählte
+löschen**. Nach einer Rückfrage sind sie gelöscht; jeder steht einzeln im
+Änderungsprotokoll.
+
+**Alle Daten der Tabelle löschen:** Unter der Liste leert die Karte **Alle Daten der
+Tabelle löschen** die gewählte Tabelle auf einmal, z. B. nach einer Testphase. Aufbau,
+Felder, Seiten und Rechte bleiben. Das darf nur die Eigentümerin oder der Eigentümer der
+App (und Admins); zur Bestätigung tippst du den Namen der Tabelle genau ein, erst dann
+lässt sich der Knopf drücken. Verweisen andere Tabellen auf diese, steht ein Hinweis da:
+deren Verweise zeigen danach ins Leere. Im Änderungsprotokoll steht ein Eintrag mit der
+Zahl der gelöschten Einträge. Rückgängig machen lässt sich das nicht; lade die Daten
+vorher mit **Als CSV herunterladen**, wenn du sie noch brauchst.
+
+Fotos und Bilder, die nach dem Löschen in keinem Eintrag und auf keiner Seite der App
+mehr vorkommen, löscht der Baukasten gleich mit.
+
+![Alle Daten einer Tabelle löschen: Name zur Bestätigung eintippen](bilder/daten-loeschen.png)
+
+### Apps als Text (.baukasten)
+
+Neben der JSON-Datei gibt es jede Version auch als **Text**: „als Text“ neben
+„Herunterladen“ liefert eine Datei `.baukasten`. Sie enthält dasselbe, ist aber
+für Menschen geschrieben: eine Zeile je Feld, eine je Einstellung eines
+Bausteins, Skripte als normaler, eingerückter Code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **Wofür:** Apps in Git ablegen und Änderungen im Review lesen, kleine
+  Änderungen von Hand machen (Auswahlwert ergänzen, Bezeichnung ändern), Apps
+  per KI ändern lassen.
+- **Einspielen:** Eine `.baukasten`-Datei lässt sich überall dort wählen, wo
+  auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
+  Version einspielen“. Fehler nennen Zeile und Spalte.
+- **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
+  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+- **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
+  Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 
 ### Änderungsprotokoll
 
@@ -917,6 +1077,41 @@ Adressen fallen weg, wie bei [eigenen Bausteinen](#eigene-bausteine).
 - **Microsoft 365 Copilot** (deklarativer Agent mit API-Plugin) und eigene Connectoren
   nutzen die OpenAPI-Beschreibung der App (`/api/v1/<app>/openapi.json`); der Eingang
   steht dort als `<tabelle>_bericht_ablegen`.
+
+### KI-Chat
+
+Der Baustein **KI-Chat** (Gruppe „Anbindung“) setzt ein Chatfenster auf eine Seite. Die
+Fragen gehen an ein KI-Modell. Woher es kommt:
+
+- **KI-Modelle der App** (App-Übersicht im Designer, Karte „KI-Modelle“): Verwalter der App
+  (Eigentümerin, Admins) wählen einen **Anbieter** (LiteLLM oder Bosch Model Farm), tragen den
+  **API-Schlüssel** der App ein und wählen **Modelle**: „Modelle vom Anbieter laden“ fragt die
+  Liste beim Anbieter ab (`/v1/models`), alternativ tippt man die Namen ein. Der Schlüssel wird
+  verschlüsselt gespeichert, nie wieder angezeigt und gehört nicht zu Versionen, Export oder
+  Duplikat der App. Adresse und höchste Schutzklasse je Anbieter legt der Betrieb fest
+  (`KI_LITELLM_URL` …, siehe [Konfiguration](#konfiguration)); eine eigene Adresse
+  je App geht nur zu Hosts aus `HTTP_ALLOWED_HOSTS`.
+- **Verbindungen für alle Apps**, die der Betrieb unter `/admin/` → **Verbindungen** einrichtet
+  (Art „KI-Modell“, siehe [Verbindungen](#verbindungen)).
+
+Modelle der App haben Vorrang. Jede Schnittstelle im OpenAI-Format passt, z. B. LiteLLM vor
+Azure OpenAI oder eine interne Model Farm.
+
+- **Schutzklasse der Daten:** Pflicht. Der Chat nutzt nur Modelle, deren höchste
+  Schutzklasse mindestens so hoch ist. Passt keins, zeigt der Baustein einen Hinweis.
+- **KI-Modell:** Auswahl aus den Modellen der App und den freigegebenen Verbindungen; leer nimmt
+  das erste Modell, das die Schutzklasse verarbeiten darf.
+- **Anweisung an das Modell:** was der Assistent tun soll, z. B. „Hilf bei der Suche nach
+  Fehlerteilen und schlage Ursachen vor. Antworte in Stichpunkten.“
+- **In Tabellen nachsehen:** Das Modell bekommt lesende Werkzeuge (suchen, Eintrag lesen) für
+  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie
+  und kann nichts ändern. „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge
+  unterstützen (Häkchen „Kann Werkzeuge aufrufen“ an der Verbindung).
+
+Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
+der Browser, bis der Tab geschlossen wird; der Baukasten speichert keine Fragen und Antworten.
+Je Person und Tag sind höchstens `KI_ANFRAGEN_PRO_TAG` Fragen möglich (Standard 200); für die
+Kosten zählt `/metrics` nur Summen je App, nie je Person.
 
 ### Daten aus Datenbanken und Databricks
 
@@ -1245,7 +1440,7 @@ starten (in Kubernetes: neues Image ausrollen).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Dekorator | Wirkung | Signatur der Funktion |
@@ -1273,7 +1468,7 @@ def inventur(request, app):
 ```
 
 **Web-Requests** an andere Systeme laufen über `http_json(url)` oder
-`http_request(method, url, …)` aus `builder.services`. Aufrufe gehen nur an
+`http_request(method, url, …)` aus `builder.anbindung.services`. Aufrufe gehen nur an
 Hosts, die in der Einstellung `HTTP_ALLOWED_HOSTS` stehen; alles andere wird
 abgelehnt. Das gilt auch für den Baustein „Web-Request“.
 
@@ -1306,7 +1501,8 @@ plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
                 script_functions=[ScriptFunction("sap_material", material)])
 ```
 
-Ein vollständiges Beispiel mit jeder Schnittstelle liegt in `plugins/beispiel/`. **Ins Image**
+Schnellster Einstieg: `python manage.py plugin_neu <name>` legt ein lauffähiges Plugin samt Test
+an, Anleitung in `docs/PLUGINS.md`. Ein vollständiges Beispiel mit jeder Schnittstelle liegt in `plugins/beispiel/`. **Ins Image**
 kommt ein Plugin über `requirements-plugins.in` (Paket aus der internen Paketablage, mit
 Versionsgrenze), danach Lockdatei neu erzeugen und Image bauen. Unter `/verwaltung/plugins/`
 sehen Verwalter, was geladen ist, was es beisteuert und welche Plugins nicht laden konnten.
@@ -1331,6 +1527,17 @@ sind. Die vollständige, immer aktuelle Beschreibung jeder App steht in der
 Oberfläche unter `/a/<app>/api-doku/` (Swagger). Für Werkzeuge wie Postman,
 Insomnia oder Code-Generatoren gibt es sie als OpenAPI-Datei unter
 `/api/v1/<app>/openapi.json`, abrufbar mit einem Schlüssel der App.
+
+**Bruno, Postman, Insomnia:** Diese Werkzeuge schicken beim Import per Adresse
+weder Anmeldung noch Schlüssel mit. Die API-Seite der App zeigt dafür einen
+Import-Link, der 24 Stunden gilt und nur den Aufbau zeigt, keine Einträge. In
+Bruno: *Import Collection → OpenAPI → URL*, Link einfügen; danach im Environment
+die Variable `token` auf den Schlüssel (`bk_…`) setzen. Bei einer eigenen CA
+(z. B. lokales Cluster) in Bruno unter *Preferences → General* „Use custom CA
+Certificate“ mit der CA-Datei einschalten. Alternativ die Datei über „OpenAPI-Datei
+herunterladen“ speichern und als Datei importieren.
+
+![API-Seite einer App mit allen Anfragen auf einen Blick](bilder/api-doku.png)
 
 Jede Anfrage braucht einen Schlüssel der App:
 
@@ -1672,7 +1879,9 @@ Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder B
 Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
 `builder/bausteine/details/` (Aufklappbereich).
 
-Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/blocks.py`, ein Zweig in
+![Baustein-Galerie: jeder Baustein als Karte mit Beispieldaten, Gruppen oben und Suche](bilder/bausteine-galerie.png)
+
+Ältere Bausteine liegen noch verteilt: `register(...)` in `builder/bausteine/blocks.py`, ein Zweig in
 `builder/templates/builder/block.html`, ein Symbol in `ICONS` in `static/builder/designer.js`.
 Sie ziehen nach und nach in eigene Ordner um; Schlüssel und Einstellungen bleiben dabei gleich.
 
@@ -1769,6 +1978,13 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `AUDIT_RETENTION_DAYS` | Änderungsprotokoll nach so vielen Tagen löschen, Standard 365, 0 = nie |
 | `METRICS_TOKEN` | Schlüssel für `/metrics` (Kennzahlen für Prometheus, siehe docs/BETRIEB.md); leer = abgeschaltet |
 | `AI_WRITES` | Änderungen je KI-Zugang in 10 Minuten (`/mcp/designer/`), Standard 30, 0 = keine Grenze |
+| `KI_ANFRAGEN_PRO_TAG` | Fragen je Person und Tag an den Baustein KI-Chat, Standard 200, 0 = keine Grenze |
+| `KI_TIMEOUT` | Gesamtzeit einer Antwort des KI-Chats in Sekunden (mehrere Modell-Aufrufe), Standard 45; unter `GUNICORN_TIMEOUT` halten |
+| `KI_LITELLM_URL`, `KI_MODELFARM_URL` | Adresse der Anbieter für „KI-Modelle“ je App, bis `/v1`, z. B. `https://litellm.example.com/v1`. Der Host gilt damit als freigegeben |
+| `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | höchste Schutzklasse der Daten, die an den Anbieter gehen dürfen (`SC1`–`SC3`), Standard `SC1` |
+| `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | Modelle des Anbieters können Werkzeuge aufrufen („In Tabellen nachsehen“), Standard `1` |
+| `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | Anzeigename des Anbieters, Standard „LiteLLM“ bzw. „Bosch Model Farm“ |
+| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben |
 | `PUBLIC_RATE` | Anfragen von Gästen auf öffentlichen Seiten je Adresse und Minute, Standard 120, 0 = keine Grenze |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | Tableau einbetten, siehe [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | Gruppen, zu denen jede Person automatisch gehört, Standard `Viewer` |
@@ -1785,6 +2001,9 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
+| `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
+| `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
@@ -1996,7 +2215,7 @@ Sonderzeichen in Passwort oder Token müssen URL-kodiert werden (`/` als `%2F`,
 | PostgreSQL | `psycopg`, enthalten | Sitzung wird nur lesend geöffnet |
 | Databricks | `databricks-sql-connector`, enthalten | Server-Hostname und HTTP-Pfad aus den Verbindungsdetails des SQL-Warehouse; Token eines Service Principal mit Leserechten; zusätzliche Grenze für das Zeitlimit mit `&timeout=Sekunden` |
 | SQL Server | `pyodbc` plus ODBC-Treiber 18, **nicht enthalten** | im Dockerfile nachinstallieren; Verbindung mit `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **nicht enthalten** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, enthalten | `mysql://…` oder `mariadb://…`; Sitzung wird nur lesend geöffnet |
 
 **Wichtig:** Der Baukasten lässt nur Abfragen zu, die mit `SELECT` oder `WITH`
 beginnen, und weist verändernde Befehle zurück. Diese Prüfung ist eine
@@ -2026,6 +2245,13 @@ und alarmiert bei Ausfall; das Ergebnis steht in der Liste und unter `/metrics` 
 ```
 python manage.py kommunikationsmatrix
 ```
+
+**KI-Modelle** sind ebenfalls Verbindungen: Art „KI-Modell“, Typ `openai`. Einstellungen:
+Basis-URL bis `/v1` (z. B. `https://litellm.example.com/v1`), Modellname, Schlüssel als
+`{secret:LITELLM}`, **höchste Schutzklasse** (`SC1`, `SC2` oder `SC3`) und ob das Modell
+Werkzeuge aufrufen kann. Der Host muss in `HTTP_ALLOWED_HOSTS` stehen. Die Prüfung ruft
+`/models` auf. Mehrere Modelle mit unterschiedlicher Schutzklasse sind möglich, z. B. LiteLLM
+bis SC2 und die interne Model Farm bis SC3. Genutzt werden sie vom Baustein [KI-Chat](#ki-chat).
 
 ### Hintergrundarbeiten
 
@@ -2191,6 +2417,31 @@ gibt es hier bewusst nicht; sie bleiben in den Umgebungsvariablen (siehe
 Release Notes an. Veröffentlicht erscheinen sie für alle auf der Seite **Über den Baukasten** (`/ueber/`), erreichbar über
 „Baukasten 1.x · Was ist neu?“ unten auf jeder Seite. Gibt es etwas Neues, das
 jemand noch nicht gesehen hat, leuchtet der Link. Entwürfe sehen nur Superuser.
+
+**Systemmeldungen:** Für kurzfristige Hinweise an alle, etwa „Update heute 18 Uhr,
+ca. 10 Minuten nicht erreichbar“, gibt es `/admin/` → **Systemmeldungen** (auch als
+Link auf der Startseite der Verwaltung). Eine Meldung hat eine Art (Information,
+Warnung, Wartung), optional einen Link und ein Zeitfenster: „Anzeigen ab“ leer heißt
+sofort, „Anzeigen bis“ leer heißt bis jemand sie ausschaltet. Sie erscheint als
+schmales Band unter der Kopfzeile auf jeder Seite, in allen Apps und, wenn angehakt,
+auch auf der Anmeldeseite. Jede Person kann sie mit × für sich ausblenden (gemerkt im
+Browser); änderst du den Text, erscheint sie wieder. Für eine Wartung, die niemand
+übersehen soll, „Wegklickbar“ abhaken. Die Spalte „Status“ zeigt, ob eine Meldung
+gerade sichtbar, geplant, abgelaufen oder aus ist.
+
+**Nur lesen (Wartung):** Normale Updates laufen ohne Unterbrechung, dafür braucht es nichts.
+Für die seltenen Fälle, in denen das nicht geht (Major-Update mit großer Datenumstellung,
+Datenbank-Umzug, Rücksicherung), gibt es unter `/admin/` → **Einstellungen** den Schalter
+**„Nur lesen (Wartung)“** (oder `READ_ONLY=1`). Dann können alle ansehen, aber nichts
+speichern; wer es versucht, bekommt eine Seite „Gerade nur ansehen, nicht speichern“, API und
+MCP antworten mit 503 und `Retry-After`. Geplante Skripte, Abgleiche und Automatisierungen
+starten nicht neu, laufende enden normal. Alle sehen ein festes Wartungs-Band, den Text legst
+du mit „Text im Nur-lesen-Modus“ fest. Superuser dürfen weiter ändern, damit sie den Schalter
+wieder ausschalten können.
+
+![Speichern im Nur-lesen-Modus](bilder/nur-lesen.png)
+
+![Systemmeldungen auf der Startseite: Wartung (fest) und Information (wegklickbar)](bilder/systemmeldung.png)
 
 ### Firmenlogo und Design
 
@@ -2363,9 +2614,14 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   einmal mit dem Cache in PostgreSQL und einmal mit Redis. Docker-Build und die
   lokalen Manifeste laufen auf Kubernetes in Docker Desktop mit PostgreSQL 16;
   die Tableau-Einbettung ist mit Tableau Public geprüft.
-  **Nicht getestet:** ein echter Produktions-Cluster (Ingress, TLS), der
-  vollständige Login gegen einen echten Keycloak, eine Tableau Connected App und
-  Verbindungen zu echten Datenbanken außer SQLite und PostgreSQL. Für
+  In der lokalen Produktiv-Umgebung (`k8s/lokal/plattform/`, Docker Desktop) laufen die
+  Produktionsmanifeste per Argo CD mit Ingress, TLS über eine eigene Zertifizierungsstelle und
+  der Anmeldung über Keycloak 26 (Realm `baukasten`, Gruppen und Designer-Rolle), durchgespielt
+  im Browser. MariaDB 11.4 und MySQL 8.4 sind als Datenquelle geprüft, ebenso der Betrieb ohne
+  Redis (Cache fällt aus, Anmeldung geht weiter).
+  **Nicht getestet:** ein echter Produktions-Cluster mit firmeneigenem Ingress und
+  Keycloak der Firma (z. B. mit Gruppen aus oneIdm), eine Tableau Connected App und
+  Verbindungen zu anderen echten Datenbanken (z. B. SQL Server, Oracle). Für
   Databricks ist nur geprüft, wie die Adresse an den Treiber übergeben wird und
   wie Fehler ankommen; eine Verbindung zu einem echten Warehouse fehlt.
 - **Skripte:** Jeder Python-Lauf startet einen eigenen Prozess (etwa 0,1 bis
@@ -2392,13 +2648,13 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
-- **Führung:** Ob jemand sie gesehen hat, merkt sich der Browser, nicht der
-  Server.
+- **Führung:** Bei angemeldeten Personen merkt sich der Server, dass sie die Führung gesehen
+  haben (auch auf anderen Geräten); bei Gästen nur der Browser.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von
   Apps lassen sich übersetzen (siehe [Übersetzungen](#übersetzungen)). Die
   Platzhalter `nutzer`, `app`, `datum` in eigenen Bausteinen sind einsprachig.
-  Einige neuere Oberflächentexte (Übersetzungen, Mitbearbeiter, öffentliche
-  Seiten, MCP- und Tableau-Hinweise im Designer) gibt es noch nur auf Deutsch.
+  Die Prüfung `python manage.py uebersetzungen pruefen` (läuft in der CI) meldet keine
+  fehlenden Übersetzungen der Oberfläche; Inhalte von Apps übersetzt der Designer selbst.
 - **Zugänglichkeit:** Tastaturbedienung und Beschriftungen sind berücksichtigt,
   eine Prüfung nach einem Standard (z. B. WCAG) hat nicht stattgefunden. Im
   Seiten-Designer lassen sich Bausteine per Tastatur auswählen, mit Pfeiltasten

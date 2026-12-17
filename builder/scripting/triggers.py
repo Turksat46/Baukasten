@@ -24,7 +24,7 @@ def execute(script, trigger, user=None, event=None, record=None, params=None, st
     started = time.monotonic()
     event = {"trigger": trigger, **(event or {})}
     session = load_session(request, script.app) if request is not None else None
-    from .. import audit
+    from ..kern import audit
 
     with audit.context(via="script", actor=f"Skript {script.name}"):
         result = python.run(script.code, script.app, user=user, event=event, record=record, params=params,
@@ -112,7 +112,7 @@ def on_save(record, created, user):
         if changed:
             # Direkt speichern: kein erneutes Auslösen der Skripte, Werte so wie vom Skript gesetzt.
             record.data = {**record.data, **changed}
-            from .. import audit
+            from ..kern import audit
 
             with audit.context(via="script", actor=f"Skript {script.name}"):  # die Änderung stammt vom Skript
                 record.save(update_fields=["data", "updated_at"])
@@ -130,7 +130,7 @@ def run_due(now=None):
             continue
         result = execute(script, Script.SCHEDULE, event={"time": now.isoformat()})
         if not result.ok:
-            from .. import alerts
+            from ..anbindung import alerts
             from django.utils.translation import gettext as _
 
             alerts.notify_failure(

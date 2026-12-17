@@ -461,3 +461,81 @@ msgstr "Choose a table or a database query above."
 #: builder/static/builder/designer.js
 msgid "X-Achse (Gruppen)"
 msgstr "X axis (groups)"
+
+#: builder/static/builder/personenwahl.js
+msgid "Niemand gefunden. Du kannst den Benutzernamen auch direkt eintippen."
+msgstr "Nobody found. You can also type the username directly."
+
+#: builder/static/builder/home.js
+msgid "App"
+msgstr "App"
+
+#: builder/static/builder/home.js
+msgid "Aus den Favoriten nehmen"
+msgstr "Remove from favourites"
+
+#: builder/static/builder/home.js
+msgid "Nichts gefunden."
+msgstr "Nothing found."
+
+#: builder/static/builder/home.js
+msgid "Seite"
+msgstr "Page"
+
+#: builder/static/builder/home.js
+msgid "Zu den Favoriten"
+msgstr "Add to favourites"
+
+#: builder/static/builder/chat.js
+msgid "Denkt nach …"
+msgstr "Thinking …"
+
+#: builder/static/builder/chat.js
+msgid "Keine Verbindung zum Server."
+msgstr "No connection to the server."
+
+#: builder/static/builder/chat.js
+msgid "Nachgesehen in:"
+msgstr "Looked up in:"
+
+#: builder/static/builder/designer.js
+msgid "Erstes passendes Modell"
+msgstr "First matching model"
+
+#: builder/static/builder/designer.js
+msgid "nicht eingerichtet"
+msgstr "not set up"
+
+#: builder/static/builder/ki_zugang.js
+msgid "%s Modelle gefunden. Bitte die gewünschten anhaken."
+msgstr "%s models found. Please tick the ones you want."
+
+#: builder/static/builder/ki_zugang.js
+msgid "Der Anbieter hat keine Modelle genannt. Bitte eintippen."
+msgstr "The provider did not list any models. Please type them."
+
+#: builder/static/builder/ki_zugang.js
+msgid "Lade Modelle …"
+msgstr "Loading models …"
+
+#: builder/static/builder/ki_zugang.js
+msgid "Laden fehlgeschlagen."
+msgstr "Loading failed."
+
+#: builder/static/builder/designer.js
+msgid "Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?"
+msgstr "This page has unsaved changes. Save before switching?"
+
+#: builder/static/builder/designer.js
+msgid "Hierbleiben"
+msgstr "Stay here"
+
+#: builder/static/builder/designer.js
+msgid "Speichern und wechseln"
+msgstr "Save and switch"
+
+#: builder/static/builder/daten.js
+msgid "%s Eintrag ausgewählt"
+msgid_plural "%s Einträge ausgewählt"
+msgstr[0] "%s entry selected"
+msgstr[1] "%s entries selected"

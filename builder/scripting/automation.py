@@ -27,9 +27,10 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.utils.translation import gettext as _
 
-from .. import app_i18n, datasources
+from ..kern import app_i18n
+from ..anbindung import datasources
 from ..models import Script, ScriptRun
-from ..services import HttpNotAllowed
+from ..anbindung.services import HttpNotAllowed
 from . import python
 from .ops import OpsError
 
@@ -114,7 +115,7 @@ def _signal(proc, kill=False):
 def timeout_seconds(script):
     if script.trigger == Script.CONTINUOUS:
         return None
-    from .. import platform
+    from ..kern import platform
 
     limit = platform.value("automation_max_timeout_minutes")
     return max(1, min(script.timeout_minutes or 30, limit)) * 60

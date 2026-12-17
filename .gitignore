@@ -17,6 +17,7 @@ beispiele/werk/datenbank/
 # Build-Ausgaben von Plugin-Paketen
 plugins/*/build/
 plugins/*/*.egg-info/
+plugins/*/dist/
 # Übersetzungen: .mo ist Build-Ausgabe (python manage.py uebersetzungen kompilieren, passiert beim Start)
 builder/locale/*/LC_MESSAGES/*.mo
 # Testabdeckung (coverage)

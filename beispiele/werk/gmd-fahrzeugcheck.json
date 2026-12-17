@@ -1,0 +1,1323 @@
+{
+ "slug": "gmd-fahrzeugcheck",
+ "name": "Fahrzeug-Tagescheck",
+ "icon": "🚜",
+ "description": "Täglicher Check vor Fahrtbeginn per Scan am Fahrzeug, Mängel mit Foto, gesperrte Fahrzeuge",
+ "rolle": "Staplerfahrer · Routenzugfahrer · Werkstatt",
+ "komplexitaet": "einfach",
+ "entities": [
+  {
+   "name": "Fahrzeuge",
+   "slug": "fahrzeuge",
+   "fields": [
+    {
+     "label": "Nummer",
+     "key": "nummer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Art",
+     "key": "art",
+     "type": "choice",
+     "choices": [
+      "Stapler",
+      "Routenzug",
+      "Elektro-Hubwagen",
+      "Hallenkran"
+     ]
+    },
+    {
+     "label": "Bereich",
+     "key": "bereich",
+     "type": "choice",
+     "choices": [
+      "Halle 2",
+      "Halle 3",
+      "Wareneingang",
+      "Versand",
+      "Härterei"
+     ]
+    },
+    {
+     "label": "Status",
+     "key": "status",
+     "type": "choice",
+     "choices": [
+      "Einsatzbereit",
+      "Gesperrt",
+      "In Reparatur"
+     ]
+    },
+    {
+     "label": "Nächste UVV-Prüfung",
+     "key": "uvv",
+     "type": "date"
+    }
+   ]
+  },
+  {
+   "name": "Checks",
+   "slug": "checks",
+   "fields": [
+    {
+     "label": "Fahrzeug",
+     "key": "fahrzeug",
+     "type": "reference",
+     "reference": "fahrzeuge",
+     "required": true
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date",
+     "required": true
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ]
+    },
+    {
+     "label": "Fahrer/in",
+     "key": "fahrer",
+     "type": "text"
+    },
+    {
+     "label": "Bremse in Ordnung",
+     "key": "bremse",
+     "type": "bool",
+     "show_in_list": false
+    },
+    {
+     "label": "Hupe und Licht in Ordnung",
+     "key": "hupe_licht",
+     "type": "bool",
+     "show_in_list": false
+    },
+    {
+     "label": "Gabel, Kette, Anhängekupplung in Ordnung",
+     "key": "gabel",
+     "type": "bool",
+     "show_in_list": false
+    },
+    {
+     "label": "Batterie geladen, Kabel unbeschädigt",
+     "key": "batterie",
+     "type": "bool",
+     "show_in_list": false
+    },
+    {
+     "label": "Reifen in Ordnung",
+     "key": "reifen",
+     "type": "bool",
+     "show_in_list": false
+    },
+    {
+     "label": "Mangel",
+     "key": "mangel",
+     "type": "text"
+    },
+    {
+     "label": "Foto vom Mangel",
+     "key": "foto",
+     "type": "photo"
+    },
+    {
+     "label": "Ergebnis",
+     "key": "ergebnis",
+     "type": "choice",
+     "choices": [
+      "In Ordnung",
+      "Mangel – fahrbereit",
+      "Mangel – gesperrt"
+     ],
+     "required": true
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "title": "Check",
+   "slug": "check",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Tagescheck vor Fahrtbeginn",
+      "subtitle": "Code am Fahrzeug scannen oder Nummer eintippen",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 8,
+     "props": {
+      "title": "Fahrzeug scannen",
+      "entity": "checks",
+      "field": "fahrzeug",
+      "mode": "new",
+      "prefill": "datum=heute; ergebnis=In Ordnung",
+      "placeholder": "z. B. STP-01"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrte Fahrzeuge",
+      "entity": "fahrzeuge",
+      "where": "Status = Gesperrt, In Reparatur",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Checks heute",
+      "entity": "checks",
+      "where": "Datum = heute",
+      "page_size": 12
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Mängel",
+   "slug": "maengel",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Mängel und Sperrungen",
+      "subtitle": "Für die Werkstatt",
+      "level": "2"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Offene Mängel (7 Tage)",
+      "entity": "checks",
+      "where": "Ergebnis != In Ordnung\nDatum >= heute-7",
+      "warn_at": "1",
+      "alarm_at": "3"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Einsatzbereit",
+      "entity": "fahrzeuge",
+      "where": "Status = Einsatzbereit"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "UVV in 30 Tagen fällig",
+      "entity": "fahrzeuge",
+      "where": "Nächste UVV-Prüfung <= heute+30",
+      "warn_at": "1"
+     }
+    },
+    {
+     "type": "cards",
+     "width": 12,
+     "props": {
+      "title": "Mängel mit Foto",
+      "entity": "checks",
+      "where": "Ergebnis != In Ordnung\nFoto vom Mangel ist nicht leer",
+      "page_size": 6
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Mängel",
+      "entity": "checks",
+      "where": "Ergebnis != In Ordnung"
+     }
+    },
+    {
+     "type": "kanban",
+     "width": 12,
+     "props": {
+      "title": "Fahrzeuge nach Status",
+      "entity": "fahrzeuge",
+      "field": "status",
+      "detail": "bereich"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Fahrzeuge",
+   "slug": "fahrzeuge",
+   "layout": [
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "entity": "fahrzeuge",
+      "searchable": true
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "fahrzeuge",
+      "submit_label": "Fahrzeug anlegen"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Checks je Fahrzeug (14 Tage)",
+      "entity": "checks",
+      "field": "fahrzeug",
+      "where": "Datum >= heute-14"
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Fahrzeug sperren",
+   "language": "python",
+   "trigger": "save",
+   "code": "if record.get(\"ergebnis\") == \"Mangel – gesperrt\" and record.get(\"fahrzeug\"):\n    app.table(\"fahrzeuge\").update(int(record[\"fahrzeug\"]), status=\"Gesperrt\")\n    message(\"Das Fahrzeug ist gesperrt. Die Werkstatt sieht den Mangel unter „Mängel“.\")\n",
+   "entity": "checks"
+  }
+ ],
+ "beispieldaten": {
+  "fahrzeuge": [
+   {
+    "nummer": "STP-01",
+    "art": "Stapler",
+    "bereich": "Halle 2",
+    "status": "Einsatzbereit",
+    "uvv": "@-10"
+   },
+   {
+    "nummer": "STP-02",
+    "art": "Stapler",
+    "bereich": "Halle 2",
+    "status": "Einsatzbereit",
+    "uvv": "@+62"
+   },
+   {
+    "nummer": "STP-03",
+    "art": "Stapler",
+    "bereich": "Wareneingang",
+    "status": "Einsatzbereit",
+    "uvv": "@+85"
+   },
+   {
+    "nummer": "STP-04",
+    "art": "Stapler",
+    "bereich": "Versand",
+    "status": "Einsatzbereit",
+    "uvv": "@+117"
+   },
+   {
+    "nummer": "RZ-01",
+    "art": "Routenzug",
+    "bereich": "Halle 2",
+    "status": "Einsatzbereit",
+    "uvv": "@+145"
+   },
+   {
+    "nummer": "RZ-02",
+    "art": "Routenzug",
+    "bereich": "Halle 3",
+    "status": "Einsatzbereit",
+    "uvv": "@+83"
+   },
+   {
+    "nummer": "HW-01",
+    "art": "Elektro-Hubwagen",
+    "bereich": "Halle 3",
+    "status": "Einsatzbereit",
+    "uvv": "@+137"
+   },
+   {
+    "nummer": "HW-02",
+    "art": "Elektro-Hubwagen",
+    "bereich": "Versand",
+    "status": "Einsatzbereit",
+    "uvv": "@+128"
+   },
+   {
+    "nummer": "KR-01",
+    "art": "Hallenkran",
+    "bereich": "Härterei",
+    "status": "Einsatzbereit",
+    "uvv": "@+150"
+   }
+  ],
+  "checks": [
+   {
+    "fahrzeug": "#1",
+    "datum": "@-9",
+    "schicht": "Spät",
+    "fahrer": "Lena Ilić",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-9",
+    "schicht": "Spät",
+    "fahrer": "Ivan Maier",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-9",
+    "schicht": "Früh",
+    "fahrer": "Jana Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-9",
+    "schicht": "Spät",
+    "fahrer": "Uwe Maier",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-9",
+    "schicht": "Spät",
+    "fahrer": "Bernd Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-9",
+    "schicht": "Früh",
+    "fahrer": "Bernd Kaya",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-8",
+    "schicht": "Früh",
+    "fahrer": "Selin Abele",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-8",
+    "schicht": "Früh",
+    "fahrer": "Lena Pfeiffer",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-8",
+    "schicht": "Spät",
+    "fahrer": "Frank Hahn",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-8",
+    "schicht": "Spät",
+    "fahrer": "Wolfgang Schäfer",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-8",
+    "schicht": "Spät",
+    "fahrer": "Uwe Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-8",
+    "schicht": "Früh",
+    "fahrer": "Rüdiger Rapp",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-8",
+    "schicht": "Spät",
+    "fahrer": "Rüdiger Abele",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-8",
+    "schicht": "Spät",
+    "fahrer": "Bernd Vogel",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-8",
+    "schicht": "Früh",
+    "fahrer": "Bernd Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Thomas Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Uwe Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Petra Rapp",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Heike Pfeiffer",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Frank Dietrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-7",
+    "schicht": "Früh",
+    "fahrer": "Lena Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "fahrer": "Kemal Dietrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "fahrer": "Heike Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-6",
+    "schicht": "Spät",
+    "fahrer": "Frank Lutz",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "fahrer": "Lena Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-6",
+    "schicht": "Spät",
+    "fahrer": "Ivan Nowak",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "fahrer": "Rüdiger Maier",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-6",
+    "schicht": "Spät",
+    "fahrer": "Lena Ilić",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-6",
+    "schicht": "Spät",
+    "fahrer": "Nadine Vogel",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-6",
+    "schicht": "Spät",
+    "fahrer": "Jana Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "fahrer": "Uwe Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "fahrer": "Elif Nowak",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-5",
+    "schicht": "Spät",
+    "fahrer": "Chiara Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "fahrer": "Yusuf Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "fahrer": "Oleksandr Abele",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "fahrer": "Lena Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": false,
+    "ergebnis": "Mangel – fahrbereit",
+    "mangel": "Reifen abgefahren",
+    "foto": "bild:routenzug-reifen.jpg"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-5",
+    "schicht": "Früh",
+    "fahrer": "Zoe Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "fahrer": "Chiara Wolf",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "fahrer": "Gül Ott",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "fahrer": "Heike Jäger",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "fahrer": "Bernd Engel",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-4",
+    "schicht": "Spät",
+    "fahrer": "Chiara Traub",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "fahrer": "Selin Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "fahrer": "Ivan Lutz",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-4",
+    "schicht": "Früh",
+    "fahrer": "Yusuf Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "fahrer": "Lena Hahn",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "fahrer": "Rüdiger Kaya",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "fahrer": "Yusuf Abele",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "fahrer": "Marco Celik",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "fahrer": "Lena Ott",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": false,
+    "ergebnis": "Mangel – fahrbereit",
+    "mangel": "Reifen abgefahren",
+    "foto": "bild:routenzug-reifen.jpg"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-3",
+    "schicht": "Früh",
+    "fahrer": "Petra Dietrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-3",
+    "schicht": "Spät",
+    "fahrer": "Wolfgang Gruber",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "fahrer": "Dragan Ilić",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "fahrer": "Chiara Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": false,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "Mangel – gesperrt",
+    "mangel": "Gabelzinke verbogen",
+    "foto": "bild:stapler-gabel.jpg"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "fahrer": "Zoe Jäger",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "fahrer": "Wolfgang Schäfer",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "fahrer": "Vesna Wolf",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "fahrer": "Chiara Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-2",
+    "schicht": "Früh",
+    "fahrer": "Elif Maier",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "fahrer": "Thomas Ott",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-2",
+    "schicht": "Spät",
+    "fahrer": "Bernd Wolf",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "fahrer": "Marco Abele",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "fahrer": "Gül Celik",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "fahrer": "Chiara Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "fahrer": "Nadine Ulrich",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#6",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "fahrer": "Bernd Wolf",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@-1",
+    "schicht": "Früh",
+    "fahrer": "Rüdiger Kaya",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "fahrer": "Jana Wolf",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#9",
+    "datum": "@-1",
+    "schicht": "Spät",
+    "fahrer": "Uwe Rapp",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#1",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "fahrer": "Ivan Ilić",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#2",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "fahrer": "Ivan Jäger",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#3",
+    "datum": "@+0",
+    "schicht": "Spät",
+    "fahrer": "Bernd Fuchs",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#4",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "fahrer": "Frank Vogel",
+    "bremse": false,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "Mangel – gesperrt",
+    "mangel": "Bremse zieht einseitig"
+   },
+   {
+    "fahrzeug": "#5",
+    "datum": "@+0",
+    "schicht": "Spät",
+    "fahrer": "Frank Ott",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#7",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "fahrer": "Elif Rapp",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   },
+   {
+    "fahrzeug": "#8",
+    "datum": "@+0",
+    "schicht": "Früh",
+    "fahrer": "Nadine Engel",
+    "bremse": true,
+    "hupe_licht": true,
+    "gabel": true,
+    "batterie": true,
+    "reifen": true,
+    "ergebnis": "In Ordnung"
+   }
+  ]
+ },
+ "nachbauten": [
+  {
+   "baustein": "scannen",
+   "ersatz": "Fahrzeug aus einer langen Liste wählen; der Code am Fahrzeug war nutzlos.",
+   "geloest": true,
+   "jetzt": "Baustein „Scannen“: Code oder Nummer am Fahrzeug scannen öffnet den Check mit Fahrzeug, Datum und Ergebnis vorbelegt (Verweis über den Namen)."
+  },
+  {
+   "baustein": "foto",
+   "ersatz": "Mangel nur als Text beschrieben.",
+   "geloest": true,
+   "jetzt": "Feldtyp „Foto“ im Check, Karten mit Foto für die Werkstatt."
+  },
+  {
+   "baustein": "shopfloor_darstellung",
+   "ersatz": "Kleine Häkchen, am Handy mit Handschuhen schwer zu treffen.",
+   "geloest": true,
+   "jetzt": "Seiten-Darstellung „Shopfloor“: große Häkchen und Schaltflächen, auch im Check-Formular."
+  },
+  {
+   "baustein": "checkliste_im_formular",
+   "ersatz": "Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit i. O./n. i. O./entfällt und Bemerkung je Punkt (Plan: P5).",
+   "geloest": false
+  }
+ ]
+}

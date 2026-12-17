@@ -9,7 +9,7 @@ from django.templatetags.static import static
 from django import template
 from django.utils.html import format_html, json_script
 
-from ..tours import TOURS
+from ..entwurf.tours import TOURS
 
 register = template.Library()
 
@@ -17,7 +17,7 @@ register = template.Library()
 @register.filter
 def tr(text, app=None):
     """Text einer App in der Sprache der Person: {{ entity.name|tr }} oder {{ app.name|tr:app }}."""
-    from ..app_i18n import t
+    from ..kern.app_i18n import t
 
     return t(text, app)
 

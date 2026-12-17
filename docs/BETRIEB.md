@@ -50,6 +50,18 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 
 Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier nur die Technik.
 
+**Vorher ankündigen:** Unter `/admin/` → **Systemmeldungen** eine Meldung anlegen (Art
+„Information“ oder „Wartung“, Zeitfenster „Anzeigen ab/bis“). Sie erscheint als Band unter der
+Kopfzeile auf jeder Seite, auf Wunsch auch auf der Anmeldeseite. Normale Updates laufen ohne
+Unterbrechung; die Meldung ist dann nur ein Hinweis.
+
+**Nur bei großen Umstellungen:** Für ein Major-Update mit Datenumstellung, einen Datenbank-Umzug
+oder eine Rücksicherung vorher unter `/admin/` → Einstellungen **„Nur lesen (Wartung)“**
+einschalten (oder `READ_ONLY=1` setzen, Text über `READ_ONLY_TEXT`). Dann kann niemand speichern,
+API und MCP antworten mit 503 und `Retry-After`, der Hintergrunddienst startet nichts Neues,
+laufende Läufe enden normal. Superuser dürfen weiter ändern, damit sie den Schalter danach
+wieder ausschalten können. Für normale Updates nicht nötig.
+
 1. Tests auf `main` sind grün (GitHub Actions).
 2. In `CHANGELOG.md` aus „## Unveröffentlicht“ die Version machen (`## 1.1.0 – JJJJ-MM-TT`,
    mit „**Kurz gesagt:** …“ und „### Für Nutzer“), darüber ein neues leeres „## Unveröffentlicht“
@@ -75,7 +87,9 @@ Rhythmus, Rollen, Freigabe und Checklisten: [`RELEASES.md`](RELEASES.md). Hier n
    ```
 5. Prüfen: Startseite lädt, `/metrics` zeigt die neue Version und `baukasten_worker_up 1`.
 
-Lokal erledigt das alles `k8s\lokal\deploy.ps1 -OhneBeispiele`.
+Lokal erledigt das alles `k8s\lokal\deploy.ps1 -OhneBeispiele`. In der lokalen Produktiv-Umgebung
+mit Argo CD (`k8s/lokal/plattform/`) rollt `k8s\lokal\plattform\ausrollen.ps1` den Stand per
+GitOps aus `k8s/gitops-lokal` aus (Einzelheiten: `k8s/lokal/plattform/README.md`).
 
 **Zurück auf die alte Version:** `kubectl -n baukasten rollout undo deploy/baukasten` und
 dasselbe für `deploy/baukasten-worker`. Hat die neue Version Migrationen mitgebracht,
@@ -116,6 +130,8 @@ Das Skript legt die Sicherung unter `k8s\lokal\sicherungen\` ab und macht sofort
 Probe (siehe 4.3).
 
 ### 4.2 Zurückspielen (überschreibt die Datenbank)
+
+Vorher eine Systemmeldung „Wartung“ anlegen (Abschnitt 3), damit alle Bescheid wissen.
 
 1. Alles anhalten, damit niemand schreibt:
    ```
@@ -167,7 +183,7 @@ hat eine eigene `livenessProbe` über eine Lebenszeichen-Datei.
 
 **Direkte Fehler-Alarmierung (Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst
 (`baukasten-worker`) eine Automatisierung, ein zeitgesteuertes Skript oder ein
-Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/alerts.py`).
+Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/anbindung/alerts.py`).
 Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgebungsvariablen:
 
 | Einstellung / Variable | Werte |
@@ -177,12 +193,28 @@ Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgeb
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer <Token>`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler (Quelle, Titel, App) höchstens einmal in dieser Zeit; Standard `60`, `0` = jedes Mal |
 
+**Fehler 500 im Web-Teil** gehen über denselben Kanal (Quelle `web`, Titel „Fehler 500 auf
+<Pfad>“, derselbe Pfad höchstens einmal je `ALERT_REPEAT_MINUTES`). Die Fehlerseite zeigt eine
+**Fehlerkennung** (8 Zeichen) mit Uhrzeit; dieselbe Kennung steht im Alarm und im Log
+(`Fehlerkennung <Kennung>: GET /pfad`, direkt vor dem Python-Fehler). Nennt jemand die Kennung,
+findet `kubectl -n baukasten logs deploy/baukasten | grep -A40 <Kennung>` den passenden Fehler.
+
+**Problem melden:** Mit `PROBLEM_MELDEN_URL` erscheint in der Fußzeile und auf der Fehlerseite
+ein Link „Problem melden“. Er füllt Version, Seite und ggf. Fehlerkennung schon aus:
+
+| `PROBLEM_MELDEN_URL` | Ergebnis |
+|---|---|
+| `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` | GitHub-Issue mit der Vorlage aus `.github/ISSUE_TEMPLATE/` (braucht ein GitHub-Konto) |
+| `mailto:it@firma.de` | E-Mail mit Betreff und vorausgefülltem Text |
+| leer (Standard) | kein Link |
+
 **Kennzahlen:** `METRICS_TOKEN` im Secret setzen, dann liefert `/metrics` Werte im Format
 von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 
 | Kennzahl | Bedeutung |
 |---|---|
 | `baukasten_info{version}` | eingespielte Version |
+| `baukasten_cache_up` | 1, wenn der Cache (Redis) antwortet; bei 0 laufen Seiten ohne Cache weiter |
 | `baukasten_worker_up` | 1, wenn der Hintergrunddienst in den letzten 120 s lebte |
 | `baukasten_worker_heartbeat_age_seconds` | Sekunden seit dem letzten Lebenszeichen, -1 = keins |
 | `baukasten_automation_running` | laufende Skripte von Automatisierungen |
@@ -192,10 +224,12 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 | `baukasten_script_runs_failed_24h{kind}` | fehlgeschlagene Skriptläufe der letzten 24 Stunden |
 | `baukasten_connection_up{name}` | Verbindung unter /admin/ zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1) |
 | `baukasten_datasource_sync_failed` | Abfragen, deren letzter Abgleich fehlschlug |
+| `baukasten_ki_anfragen{app}` | beantwortete Fragen an KI-Modelle je App (Summe seit dem letzten Leeren des Caches, nie je Person) |
+| `baukasten_ki_tokens{app}` | verbrauchte Tokens der KI-Modelle je App, für die Kostenverteilung |
 | `baukasten_apps{kind}`, `baukasten_records` | Umfang |
 
 `baukasten_worker_up` braucht einen gemeinsamen Cache (Redis oder Datenbank, Standard in
-der Produktion). Mit `CACHE_BACKEND=memory` bleibt der Wert 0.
+der Produktion). Mit `CACHE_BACKEND=memory` bleibt der Wert 0, ebenso während `baukasten_cache_up` 0 ist.
 
 **Empfohlene Alarme** (Prometheus-Regeln, Schwellen nach Erfahrung anpassen):
 
@@ -207,6 +241,10 @@ groups:
         expr: max(baukasten_worker_up) == 0
         for: 5m
         annotations: {summary: "Hintergrunddienst ohne Lebenszeichen – Störfall 6.4"}
+      - alert: BaukastenCacheAusgefallen
+        expr: min(baukasten_cache_up) == 0
+        for: 5m
+        annotations: {summary: "Redis nicht erreichbar – Seiten laufen ohne Cache (langsamer), Anmeldesperre und API-Limit zählen nicht"}
       - alert: BaukastenAutomatisierungenStauen
         expr: max(baukasten_automation_waiting_requests) > 0
         for: 10m
@@ -234,6 +272,7 @@ Jeder Störfall: woran man ihn erkennt, wie man die Ursache findet, was hilft.
 
 - **Ursache finden:** `kubectl -n baukasten logs deploy/baukasten --tail=100` zeigt den
   Python-Fehler mit Datei und Zeile.
+  Mit Fehlerkennung von der Fehlerseite: `… logs deploy/baukasten | grep -A40 <Kennung>`.
 - **Häufig:** Migration fehlt nach einem Update (`relation … does not exist`) →
   Migrations-Job laufen lassen (Abschnitt 3). Ein Baustein oder eine Erweiterung wirft einen
   Fehler → betroffene Seite im Designer prüfen bzw. die Erweiterung in `extensions/`.
@@ -347,6 +386,16 @@ kubectl -n baukasten exec -it deploy/baukasten -- python manage.py createsuperus
 Meist ist der WSL-VM der Speicher zu knapp oder zu großzügig bemessen. In
 `%USERPROFILE%\.wslconfig` `memory=` so wählen, dass Windows genug übrig bleibt
 (z. B. 6 GB bei 16 GB RAM), danach `wsl --shutdown` und Docker Desktop neu starten.
+
+### 6.13 Redis (Cache) ist ausgefallen
+
+- **Erkennen:** `baukasten_cache_up 0`, im Log „Cache (Redis) nicht erreichbar“, Seiten
+  werden langsamer. Anmelden und Arbeiten gehen weiter: Sitzungen liegen in der Datenbank, der
+  Cache gilt dann als leer (`builder/kern/cache.py`).
+- **Folgen, solange er fehlt:** Anmeldesperre und API-Begrenzung zählen nicht; `baukasten_worker_up`
+  zeigt 0, obwohl der Hintergrunddienst laufen kann.
+- **Hilft:** `kubectl -n baukasten rollout restart deploy/baukasten-redis` bzw. die Redis-Instanz
+  wiederherstellen. Nach der Rückkehr nutzt jeder Pod den Cache nach spätestens 10 Sekunden wieder.
 
 ## 7. Erste Diagnose in fünf Befehlen
 

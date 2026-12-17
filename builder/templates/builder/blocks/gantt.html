@@ -39,7 +39,8 @@
               </div>
               <div class="gantt-bar{% if item.tone %} tone-{{ item.tone }}{% endif %}{% if item.clip_left %} is-clip-left{% endif %}{% if item.clip_right %} is-clip-right{% endif %}"
                    style="left: {{ item.left }}%; width: {{ item.width }}%;"
-                   title="{{ item.label }} ({{ item.start|date:'SHORT_DATE_FORMAT' }} – {{ item.end|date:'SHORT_DATE_FORMAT' }})">
+                   title="{{ item.label }} ({{ item.start|date:'SHORT_DATE_FORMAT' }} – {{ item.end|date:'SHORT_DATE_FORMAT' }})"
+                   data-tip="{{ item.label }}" data-tip-value="{{ item.start|date:'SHORT_DATE_FORMAT' }} – {{ item.end|date:'SHORT_DATE_FORMAT' }}">
                 <span>{{ item.label }}</span>
               </div>
             </div>

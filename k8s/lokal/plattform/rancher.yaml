@@ -1,0 +1,21 @@
+# Rancher für die lokale Plattform: https://rancher.localhost
+# Zertifikat von der lokalen CA (cert-manager), ein Pod statt drei, begrenzter Speicher.
+# Anmeldung über Keycloak richtet plattform.ps1 nach dem Start über die Rancher-API ein.
+hostname: rancher.localhost
+replicas: 1
+ingress:
+  ingressClassName: nginx
+  extraAnnotations:
+    cert-manager.io/cluster-issuer: lokal-ca
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "1800"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "1800"
+  tls:
+    source: secret
+    secretName: tls-rancher-ingress
+# Agenten und Rancher selbst vertrauen der lokalen CA (Secrets tls-ca und tls-ca-additional).
+privateCA: true
+additionalTrustedCAs: true
+resources:
+  requests: {cpu: 250m, memory: 768Mi}
+  limits: {memory: 1536Mi}

@@ -64,7 +64,7 @@ At the end you find [Frequently asked questions](#frequently-asked-questions),
 | Aufnahme-Einwilligung (recording consent) | a process across several people: create an event, send a link, agree or decline, evaluation; also for guests without an account | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz (shift planning) | scheduling staff into shifts by drag and drop, lines with priorities, confirmations when overbooking, week overview, Kanban board; a tasks page with filter bar, checklist, sliders and calendar | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte (agent reports) | reports from n8n agents, Teams workflows and Copilot with text, emojis, tables and charts in the report feed, see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) | `python manage.py beispiel_berichte` |
-| 20 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board. Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 23 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board and, for the line, defective parts & quarantine, hourly board and daily vehicle check (scanning, photos, shop-floor display). Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 The example apps are built in German. With [translations](#translating-an-app)
 they can also be shown in English.
@@ -105,8 +105,9 @@ they can also be shown in English.
 **Important before real use:** permissions in Baukasten apply per app. Whoever
 may open the participation page can also open the pages "Veranstaltungen" and
 "Antworten" and thus sees who declined. For real consents, restrict the app to
-the organisers or wait for permissions per page (see
-[Current limitations](#current-limitations)). If the app is restricted to the
+the organisers. Pages can now be limited to groups ([Who sees a page](#who-sees-a-page)), but
+that does not protect the data: also restrict read access to the table "Antworten"
+([Who reads and changes a table](#who-reads-and-changes-a-table)). If the app is restricted to the
 organisers, the guest link still works: public pages need no permissions for the
 app, only that it is published.
 
@@ -177,8 +178,21 @@ width: ⅓, ½, ⅔ or full. "Done" saves the arrangement, "Cancel" discards it;
 phone all widgets are stacked) and your apps as tiles, each with its own color, the number of pages
 and important notices (`notice` blocks) from its pages. You only see apps that
 are published and shared with you; designers also see their drafts and an error
-badge when scripts or data syncs failed. With more than six apps, a search field
-above the tiles filters them as you type. Below the
+badge when scripts or data syncs failed.
+
+- **Search:** the search field at the top finds apps and their pages; arrow keys select, Enter
+  opens. **Ctrl+K** (Mac: ⌘K) jumps here from any page, on the start page "/" works too.
+- **Favourites:** the star at the top right of a tile marks the app as a favourite; favourites
+  come first.
+- **Recently opened:** the last five apps you used, each with the page you opened last.
+- **For me to do:** entries where you are in a field of type **Person** that are still open. An
+  entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
+  "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
+  only see tables you may read.
+
+![Search on the start page with results](bilder/startseite-suche.png)
+
+Below the
 tiles, **Quick access** leads to the handbook, your profile, the API
 documentation and, for designers, custom blocks. A click on a tile opens the
 app; the logo in the top left always takes you back.
@@ -337,6 +351,8 @@ entry. The first field serves as the entry's name, for example in references.
 | Choice | fixed values | one value per line under "Choices" |
 | Email, Link | validated input | |
 | Reference to table | an entry of another table | choose the target table under "References" |
+| Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
+| Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
 
 Every field has a technical short name (for example `anschaffung`). It is
 derived from the label, stays fixed afterwards and is used in the API and in
@@ -381,8 +397,52 @@ configure the selected block.
 - **Width:** a page has twelve columns. Blocks take a quarter, a third, half,
   two thirds or the full width. On narrow screens they are stacked.
 - **Preview:** the canvas shows every block with real data before you save.
-- **Save:** changes only apply after "Save". "Preview" opens the page the way
-  users see it.
+- **Save:** changes only apply after "Save". "Preview" opens the whole page in a
+  new tab, with your unsaved changes. A notice at the top marks it as a preview.
+  Nothing is saved or published, and the preview is view-only: forms, buttons and
+  page scripts are switched off. To see what users see right now, open the page itself.
+- **Display:** "Shopfloor" in the bar at the top shows the page large, for line
+  PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
+- **Switch page:** if the app has several pages, a list of all pages sits at the
+  top next to "Back to …". It takes you straight to another page without going
+  back to the app overview. If you haven't saved yet, the designer asks first:
+  "Save and switch", "Discard" or "Stay here".
+
+![Page designer: blocks on the left, the page with real data in the middle, settings on the right](bilder/designer-hell.png)
+
+![Preview with unsaved changes, marked as preview](bilder/designer-vorschau-entwurf.png)
+
+### Shop floor: scanning, photos, large display
+
+For apps used right at the production line: line PCs, terminals with a hand
+scanner, or phones.
+
+- **"Shopfloor" display** (page designer, top): large text, buttons and input
+  fields at least 52 pixels high, large checkboxes, nothing depends on mouse
+  hover. Usable with gloves. Forms opened from such a page are large as well.
+- **"Scannen" (scan) block:** the input has focus right away. Hand scanners act
+  like a keyboard: scan, the scanner presses Enter, done. On a phone (Chrome,
+  over HTTPS) a "Camera" button appears as well. Settings:
+  - *Field with the code:* text, number, choice or reference. For a reference
+    the code is looked up in the name (first field) of the linked table, e.g.
+    the vehicle number "STP-01". Case does not matter; control characters from
+    DataMatrix codes are removed.
+  - *After scanning:* "open entry" (the entry's form, or a target page with
+    `?id=…`; several matches filter the list) or "create a new entry with the
+    code filled in".
+  - *Further defaults:* e.g. `datum=heute; status=Offen`. `heute` fills date
+    fields with today's date.
+  - Permissions as usual: whoever may not read the table cannot scan; the
+    forms check creating and editing.
+- **"Photo" field type:** see the field table above. Photos are stored in the
+  database like images in formatted text; whoever may use the app can see them.
+  API and scripts can send a photo as `data:image/jpeg;base64,…`.
+- **Examples:** the plant apps "Fehlerteile & Sperrung", "Stunden-Tafel" and
+  "Fahrzeug-Tagescheck" (`python manage.py beispiel_werk`).
+
+<img src="bilder/shopfloor-handy.png" alt="Shop-floor page on a phone: scan a part and report it" width="320">
+
+![Deciding on defective parts: key figures and entries by status](bilder/shopfloor-entscheiden.png)
 
 ### Who sees a page
 
@@ -397,9 +457,18 @@ only for the group "Controlling".
 - Whoever is refused sees the page "You don't have permission for this". It
   names the app and who looks after it, and leads back to the app (if the
   person may use it) or to the home page.
-- The owner, co-editors and administrators always see all pages.
+- The owner, co-editors and administrators always see all pages, except those
+  marked "App owner only" (see below).
 - A public page ("Reachable without sign-in") is visible to anyone; the groups
   do not matter then.
+- **App owner only:** this tick sits at the very top of the list, e.g. for a
+  review or admin page. Then only the app owner and administrators see the
+  page, co-editors don't. The groups don't apply, and the page is never
+  reachable without sign-in. For everyone else the same applies as above
+  (missing from the menu, error 403 when opened); in the designer co-editors
+  can't open the page either, it is listed there with 🔒 and "owner only". Only
+  the owner and administrators can set or clear the tick, also when restoring a
+  version or file. In the text form it is `nur-eigentümer: ja`.
 - **Important:** this protects the page, not the data. Whoever may use the app
   still reaches its tables through other pages and the export. The data itself
   is protected by [table permissions](#who-reads-and-changes-a-table).
@@ -487,6 +556,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
 | | CSV import | load entries from a CSV file into the table, with preview |
+| | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
 | | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
@@ -516,12 +586,20 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Page tiles | tiles for all pages of the app |
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
+| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
 | | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
 | Scripts | Output | shows values, text or tables that a script sets |
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
 | Custom blocks | see below | |
+
+**Reading values:** Point at a bar, pie segment, point or cell of a chart with the mouse and a
+box shows the label and exact value (with unit, if set). On tablets and phones, tap; tap elsewhere
+to close it. With the keyboard, Tab moves to the chart, the arrow keys step through the values,
+Esc closes.
+
+![Line chart with a box showing date and value](bilder/tooltip-linie-hell.png)
 
 ### Filtering
 
@@ -669,7 +747,13 @@ In the app's settings:
 Whoever creates an app is its **owner**. In the app's Designer, section
 "Co-editors":
 
-- The owner invites designers by user name or adds a whole group. Invited
+- The owner invites designers or adds a whole group. To invite someone, type
+  two letters of their name, user name or email and pick the person from the
+  list; typing the user name directly still works. The list only shows people
+  who can be invited (designer permission, plus automator for automations), and
+  only the owner and administrators get to see it. With Keycloak sign-in an
+  account exists only after the first sign-in to Baukasten: people who have
+  never signed in are not in the list and need to sign in once first. Invited
   people need the designer permission; group members without it cannot edit the
   app.
 - Co-editors may change everything in the app except the list of co-editors,
@@ -682,6 +766,8 @@ Whoever creates an app is its **owner**. In the app's Designer, section
   can take such an app over with "Take over app"; afterwards others need an
   invitation.
 - Administrators change the owner under `/admin/` → Apps.
+
+![Inviting co-editors: picker with search](bilder/mitbearbeiter-auswahl.png)
 
 ### Translating an app
 
@@ -746,6 +832,69 @@ and translations. The entered data is not part of it.
 
 Versions are not created automatically with every change. Save one before you
 start larger redesigns.
+
+### View data
+
+**View data** (app overview in the designer, per table, or on a table's page)
+shows all stored entries of every table, unfiltered: page filters and conditions
+do not apply here. Search by text or by an entry's number (`#12`); each page
+shows 50 entries. Every row links to editing and to its history in the audit
+log, and the CSV export is at the top. Only people who may edit the app see this
+view; it is not a page of the app and appears neither in the menu nor in exports.
+
+![View data: all entries of a table with search, edit, history and CSV export](bilder/daten-ansicht.png)
+
+**Deleting entries:** delete a single entry with **Delete** in its row, next to
+"Timeline". For several, tick the entries you want to remove (the box in the column
+header selects every entry on the current page) and click **Delete selected**. After a confirmation they are gone; each one is listed in the
+audit log.
+
+**Deleting all data of a table:** below the list, the card **Delete all data of the
+table** empties the selected table at once, e.g. after a test phase. Structure,
+fields, pages and permissions stay. Only the app's owner (and admins) may do this; to
+confirm, type the table's name exactly, only then does the button become active. If
+other tables reference this one, a notice says so: their references will point
+nowhere afterwards. The audit log gets one entry with the number of deleted entries.
+This cannot be undone; download the data with **Download as CSV** first if you still need it.
+
+Photos and images that no entry and no page of the app uses any more after deleting
+are removed as well.
+
+![Deleting all data of a table: type the name to confirm](bilder/daten-loeschen.png)
+
+### Apps as text (.baukasten)
+
+Besides the JSON file, every version is also available as **text**: "als Text"
+next to "Download" delivers a `.baukasten` file. It holds the same content but
+is written for people: one line per field, one per block setting, scripts as
+plain indented code.
+
+```
+app "Urlaubsanträge"
+  symbol: 🏖️
+
+tabelle antraege "Anträge"
+  person verweis "Person" -> mitarbeitende pflicht
+  art auswahl "Art" [Urlaub, Gleitzeit, Sonderurlaub] pflicht
+  tage zahl "Tage" nicht-im-formular formel="bis - von + 1"
+
+seite start "Übersicht"
+  stat 4
+    label: Offene Anträge
+    entity: antraege
+    where: status = Offen
+```
+
+- **What for:** keep apps in Git and read changes in reviews, make small
+  changes by hand (add a choice, rename a label), let an AI change apps.
+- **Loading:** a `.baukasten` file can be chosen wherever a JSON file can:
+  "Create app from file" and "Heruntergeladene Version einspielen". Errors name
+  the line and column.
+- **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
+  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
+  Designer). Lines starting with `#` are comments.
+- **Block ids** are not in the text; Baukasten assigns new ones when loading.
+  The version diff does not count that as a change.
 
 ### Audit log
 
@@ -894,6 +1043,41 @@ removed, as with [custom blocks](#custom-blocks).
 - **Microsoft 365 Copilot** (declarative agent with API plugin) and custom connectors
   use the app's OpenAPI description (`/api/v1/<app>/openapi.json`); the inbox appears
   there as `<table>_bericht_ablegen`.
+
+### AI chat
+
+The **KI-Chat** block (group "Integration") puts a chat window on a page. Questions go to an
+AI model. Where it comes from:
+
+- **The app's AI models** (app overview in the Designer, card "KI-Modelle"): managers of the
+  app (owner, admins) pick a **provider** (LiteLLM or Bosch Model Farm), enter the app's **API
+  key** and choose **models**: "Modelle vom Anbieter laden" fetches the list from the provider
+  (`/v1/models`), or type the names. The key is stored encrypted, never shown again and is not
+  part of versions, export or copies of the app. Address and highest protection class per
+  provider are set by operations (`KI_LITELLM_URL` …, see
+  [Configuration](#configuration)); an app's own address only works for hosts
+  in `HTTP_ALLOWED_HOSTS`.
+- **Connections for all apps** that operations set up under `/admin/` → **Connections** (kind
+  "KI-Modell", see [Connections](#connections)).
+
+The app's own models take precedence. Any interface in the OpenAI format works, e.g. LiteLLM
+in front of Azure OpenAI or an internal model farm.
+
+- **Protection class of the data:** required. The chat only uses models whose highest
+  protection class is at least as high. If none fits, the block shows a notice.
+- **AI model:** choose from the app's models and the released connections; empty takes the
+  first model allowed to process the protection class.
+- **Instructions for the model:** what the assistant should do, e.g. "Help find defective
+  parts and suggest causes. Answer in bullet points."
+- **Look things up in tables:** the model gets read-only tools (search, read entry) for the
+  app's tables, **with the rights of the signed-in person**. It never sees more than they do
+  and cannot change anything. "Only these tables" narrows it further. The model must support
+  tools (checkbox "Kann Werkzeuge aufrufen" on the connection).
+
+Below each answer the chat shows which tables it looked at. Only the browser keeps the
+history, until the tab is closed; Baukasten stores no questions or answers. Each person can
+ask at most `KI_ANFRAGEN_PRO_TAG` questions per day (default 200); for costs, `/metrics`
+only counts totals per app, never per person.
 
 ### Data from databases and Databricks
 
@@ -1215,7 +1399,7 @@ Kubernetes: roll out a new image).
 
 ```python
 from builder import hooks
-from builder.services import http_json
+from builder.anbindung.services import http_json
 ```
 
 | Decorator | Effect | Function signature |
@@ -1242,7 +1426,7 @@ def stocktaking(request, app):
 ```
 
 **Web requests** to other systems go through `http_json(url)` or
-`http_request(method, url, …)` from `builder.services`. Calls only go to hosts
+`http_request(method, url, …)` from `builder.anbindung.services`. Calls only go to hosts
 listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
 also applies to the block "Web request".
 
@@ -1275,7 +1459,8 @@ plugin = Plugin(name="sap", version="1.0.0", sdk=">=1.0,<2",
                 script_functions=[ScriptFunction("sap_material", material)])
 ```
 
-A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
+Fastest start: `python manage.py plugin_neu <name>` creates a working plugin with tests, guide
+in `docs/PLUGINS.md` (German). A complete example with every interface is in `plugins/beispiel/`. A plugin gets **into the
 image** through `requirements-plugins.in` (package from the internal package index, with a
 version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
 administrators see what is loaded, what it contributes and which plugins failed to load.
@@ -1300,6 +1485,16 @@ always current description of every app is available in the interface under
 `/a/<app>/api-doku/` (Swagger). For tools such as Postman, Insomnia or code
 generators it is available as an OpenAPI file under
 `/api/v1/<app>/openapi.json`, retrievable with a key of the app.
+
+**Bruno, Postman, Insomnia:** these tools send neither a sign-in nor a key when importing
+from a URL. The app's API page therefore shows an import link that is valid for 24 hours and
+only shows the structure, no entries. In Bruno: *Import Collection → OpenAPI → URL*, paste the
+link; then set the environment variable `token` to the key (`bk_…`). With an own CA (e.g. the
+local cluster) switch on "Use custom CA Certificate" under *Preferences → General* in Bruno
+with the CA file. Alternatively save the file via "Download OpenAPI file" and import it as a
+file.
+
+![API page of an app with all requests at a glance](bilder/api-doku.png)
 
 Every request needs a key of the app:
 
@@ -1637,7 +1832,9 @@ tests, handbook). You can then look at it under **Designer → Custom blocks →
 anything being saved. An example of the structure is `builder/bausteine/details/`
 (expandable section).
 
-Older blocks are still spread out: `register(...)` in `builder/blocks.py`, a branch in
+![Block gallery: every block as a card with sample data, groups at the top and search](bilder/bausteine-galerie.png)
+
+Older blocks are still spread out: `register(...)` in `builder/bausteine/blocks.py`, a branch in
 `builder/templates/builder/block.html`, an icon in `ICONS` in `static/builder/designer.js`.
 They move into folders of their own step by step; keys and settings stay the same.
 
@@ -1732,6 +1929,13 @@ Everything environment-specific comes from environment variables.
 | `AUDIT_RETENTION_DAYS` | delete audit log entries after this many days, default 365, 0 = never |
 | `METRICS_TOKEN` | key for `/metrics` (metrics for Prometheus, see docs/BETRIEB.md); empty = switched off |
 | `AI_WRITES` | changes per AI access in 10 minutes (`/mcp/designer/`), default 30, 0 = no limit |
+| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the KI-Chat block, default 200, 0 = no limit |
+| `KI_TIMEOUT` | total time for one answer of the AI chat in seconds (several model calls), default 45; keep below `GUNICORN_TIMEOUT` |
+| `KI_LITELLM_URL`, `KI_MODELFARM_URL` | address of the providers for per-app AI models, up to `/v1`, e.g. `https://litellm.example.com/v1`. The host counts as allowed |
+| `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | highest protection class of data that may go to the provider (`SC1`–`SC3`), default `SC1` |
+| `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | the provider's models can call tools ("look things up in tables"), default `1` |
+| `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | display name of the provider, default "LiteLLM" or "Bosch Model Farm" |
+| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again |
 | `PUBLIC_RATE` | guest requests on public pages per address and minute, default 120, 0 = no limit |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | embedding Tableau, see [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | groups every person automatically belongs to, default `Viewer` |
@@ -1748,6 +1952,9 @@ Everything environment-specific comes from environment variables.
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
+| `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
+| `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
@@ -1956,7 +2163,7 @@ Special characters in passwords or tokens must be URL-encoded (`/` as `%2F`,
 | PostgreSQL | `psycopg`, included | the session is opened read-only |
 | Databricks | `databricks-sql-connector`, included | server host name and HTTP path from the SQL warehouse's connection details; token of a service principal with read permissions; additional timeout limit with `&timeout=seconds` |
 | SQL Server | `pyodbc` plus ODBC driver 18, **not included** | install in the Dockerfile; connection with `ApplicationIntent=ReadOnly` |
-| MySQL | `pymysql`, **not included** | `pip install pymysql` |
+| MySQL, MariaDB | `pymysql`, included | `mysql://…` or `mariadb://…`; the session is opened read-only |
 
 **Important:** Baukasten only accepts queries that start with `SELECT` or `WITH`
 and rejects modifying statements. This check is a safeguard, not a replacement
@@ -1986,6 +2193,13 @@ and alerts on failure; the result appears in the list and under `/metrics` as
 ```
 python manage.py kommunikationsmatrix
 ```
+
+**AI models** are connections too: kind "KI-Modell", type `openai`. Settings: base URL up to
+`/v1` (e.g. `https://litellm.example.com/v1`), model name, key as `{secret:LITELLM}`, **highest
+protection class** (`SC1`, `SC2` or `SC3`) and whether the model can call tools. The host must
+be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models with different
+protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
+The [AI chat](#ai-chat) block uses them.
 
 ### Background work
 
@@ -2127,6 +2341,28 @@ published, they appear for everyone on the page **About
 Baukasten** (`/ueber/`), reachable via "Baukasten 1.x · What’s new?" at the
 bottom of every page. If there is news someone has not seen yet, the link lights
 up. Drafts are visible to superusers only.
+
+**System notices:** for short-term notices to everyone, e.g. "Update today at 6 pm,
+about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
+admin start page). A notice has a type (information, warning, maintenance), an optional
+link and an optional time window: empty "show from" means now, empty "show until" means
+until someone switches it off. It appears as a narrow band below the header on every
+page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
+with × (remembered in the browser); if you change the text, it shows again. For
+maintenance nobody should miss, untick "dismissible". The "status" column shows whether
+a notice is visible now, scheduled, expired or off.
+
+**Read-only (maintenance):** normal updates run without interruption and need nothing. For the
+rare cases where that is not possible (major update with a large data migration, database move,
+restore) there is the switch **"Read-only (maintenance)"** under `/admin/` → **Settings** (or
+`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now",
+API and MCP answer 503 with `Retry-After`. Scheduled scripts, syncs and automations do not start,
+running ones finish normally. Everyone sees a fixed maintenance band. Superusers can still make
+changes so they can switch it off again.
+
+![Saving in read-only mode](bilder/nur-lesen.png)
+
+![System notices on the start page: maintenance (fixed) and information (dismissible)](bilder/systemmeldung.png)
 
 Apps, tables, fields and pages are better built in the Designer: input is
 checked there and pages stay consistent. The administration is meant for the
@@ -2295,10 +2531,14 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   container, the load test from [Scaling](#scaling-and-load) ran, once with the
   cache in PostgreSQL and once with Redis. The Docker build and the local
   manifests run on Kubernetes in Docker Desktop with PostgreSQL 16. Tableau
-  embedding was tested with Tableau Public. **Not tested:** a real production
-  cluster (ingress, TLS), the complete sign-in against a real Keycloak, a
-  Tableau Connected App, and connections to real databases other than SQLite and
-  PostgreSQL. For Databricks only the way the address is passed to the driver
+  embedding was tested with Tableau Public. In the local production-like environment
+  (`k8s/lokal/plattform/`, Docker Desktop) the production manifests run via Argo CD with
+  ingress, TLS from an own certificate authority and sign-in via Keycloak 26 (realm
+  `baukasten`, groups and designer role), walked through in the browser. MariaDB 11.4 and
+  MySQL 8.4 are tested as data sources, and so is running without Redis (the cache fails
+  over, sign-in keeps working). **Not tested:** a real production cluster with the company's
+  ingress and the company's Keycloak (e.g. with groups from oneIdm), a Tableau Connected App,
+  and connections to other real databases (e.g. SQL Server, Oracle). For Databricks only the way the address is passed to the driver
   and the way errors arrive have been checked; a connection to a real warehouse
   is missing.
 - **Scripts:** every Python run starts its own process (about 0.1 to 0.3
@@ -2323,13 +2563,13 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
-- **Tour:** whether someone has seen it is remembered by the browser, not by the
-  server.
+- **Tour:** for signed-in people the server remembers that they have seen the tour (also
+  on other devices); for guests only the browser.
 - **Translation:** interface and handbook in German and English; app contents
   can be translated (see [Translating an app](#translating-an-app)). The
   placeholders `nutzer`, `app`, `datum` in custom blocks are single-language.
-  Some newer interface texts (translations, co-editors, public pages, MCP and
-  Tableau settings in the Designer) are still only in German.
+  The check `python manage.py uebersetzungen pruefen` (runs in CI) reports no missing
+  interface translations; app contents are translated in the Designer.
 - **Accessibility:** keyboard operation and labels are taken into account; a
   check against a standard (e.g. WCAG) has not taken place. In the page designer
   you can navigate blocks with arrow keys, reorder them with `Alt + Arrow`,

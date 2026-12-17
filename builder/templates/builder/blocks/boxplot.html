@@ -18,7 +18,9 @@
             {% if r.href %}<a href="{{ r.href }}" class="chart-filter-link">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}
             <span class="muted small">(n={{ r.count }})</span>
           </div>
-          <div class="boxplot-track" title="Min {{ r.min }} · Q1 {{ r.q1 }} · Median {{ r.median }} · Q3 {{ r.q3 }} · Max {{ r.max }} · Ø {{ r.mean }}">
+          <div class="boxplot-track" title="Min {{ r.min }} · Q1 {{ r.q1 }} · Median {{ r.median }} · Q3 {{ r.q3 }} · Max {{ r.max }} · Ø {{ r.mean }}"
+               tabindex="0" role="img" aria-label="{{ r.label }}: Min {{ r.min }} · Q1 {{ r.q1 }} · Median {{ r.median }} · Q3 {{ r.q3 }} · Max {{ r.max }} · Ø {{ r.mean }}"
+               data-tip="{{ r.label }} (n={{ r.count }})" data-tip-value="Median {{ r.median }} · Ø {{ r.mean }}" data-tip-note="Min {{ r.min }} · Q1 {{ r.q1 }} · Q3 {{ r.q3 }} · Max {{ r.max }}">
             <span class="boxplot-whisker" style="left: {{ r.w_low_pct }}%; width: {{ r.whisker_width }}%"></span>
             <span class="boxplot-cap" style="left: {{ r.w_low_pct }}%"></span>
             <span class="boxplot-cap" style="left: {{ r.w_high_pct }}%"></span>

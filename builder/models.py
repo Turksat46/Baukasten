@@ -89,7 +89,7 @@ class App(models.Model):
         Group, blank=True, related_name="edited_apps", verbose_name=_("Mitbearbeiter-Gruppen"),
         help_text=_("Designer in diesen Gruppen dürfen die App bearbeiten."),
     )
-    # Übersetzungen der Inhalte: {"en": {"Quelltext": "Übersetzung"}}, siehe builder/app_i18n.py
+    # Übersetzungen der Inhalte: {"en": {"Quelltext": "Übersetzung"}}, siehe builder/kern/app_i18n.py
     translations = models.JSONField(default=dict, blank=True, encoder=UnicodeJSONEncoder)
     kind = models.CharField(_("Art"), max_length=12, choices=KINDS, default=APP)
 
@@ -240,7 +240,7 @@ class Entity(models.Model):
 class Field(models.Model):
     TEXT, LONGTEXT, NUMBER, DECIMAL, DATE = "text", "longtext", "number", "decimal", "date"
     BOOL, CHOICE, EMAIL, URL, REFERENCE = "bool", "choice", "email", "url", "reference"
-    HTML = "html"
+    HTML, PHOTO, PERSON = "html", "photo", "person"
     TYPES = [
         (TEXT, _("Text")),
         (LONGTEXT, _("Langer Text")),
@@ -253,6 +253,8 @@ class Field(models.Model):
         (EMAIL, _("E-Mail")),
         (URL, _("Link")),
         (REFERENCE, _("Verweis auf Tabelle")),
+        (PHOTO, _("Foto")),
+        (PERSON, _("Person")),
     ]
 
     entity = models.ForeignKey(Entity, related_name="fields", on_delete=models.CASCADE)
@@ -462,7 +464,8 @@ def apply_formulas(entity, data, fields=None):
 
 
 class Attachment(models.Model):
-    """Bild aus formatiertem Text (Feldtyp HTML), z. B. ein Diagramm aus einem Bericht von n8n.
+    """Bild aus formatiertem Text (Feldtyp HTML), z. B. ein Diagramm aus einem Bericht von n8n,
+    oder ein Foto aus einem Feld vom Typ „Foto“ (z. B. ein Fehlerteil, aufgenommen an der Linie).
 
     Liegt in der Datenbank statt auf der Platte: So braucht der Baukasten in Kubernetes kein
     gemeinsames Volume. Gleiche Bilder einer App werden über den Hash nur einmal gespeichert."""
@@ -495,11 +498,21 @@ class Page(models.Model):
     order = models.PositiveIntegerField(default=0)
     layout = models.JSONField(default=list, encoder=UnicodeJSONEncoder)
     version = models.PositiveIntegerField(default=1, editable=False)
+    # Shopfloor: große Schrift und große Touch-Flächen für Linien-PCs, Terminals und Handys.
+    STANDARD, SHOPFLOOR = "standard", "shopfloor"
+    DISPLAYS = [(STANDARD, _("Standard")), (SHOPFLOOR, _("Shopfloor (groß, für Touch)"))]
+    display = models.CharField(_("Darstellung"), max_length=12, choices=DISPLAYS, default=STANDARD)
     # Wer die Seite sehen darf, innerhalb der App. Leer: alle, die die App benutzen dürfen.
     # Schützt die Seite (Menü, Aufruf, Bausteine, Widgets), nicht die Tabellen dahinter.
     groups = models.ManyToManyField(
         Group, blank=True, related_name="visible_pages", verbose_name=_("Sichtbar für Gruppen"),
         help_text=_("Leer lassen: alle, die die App benutzen dürfen."),
+    )
+    # Nur Eigentümer/in der App und Verwalter (z. B. eine Prüf- oder Admin-Seite). Geht vor den
+    # Gruppen und schließt „Ohne Anmeldung erreichbar“ aus; Mitbearbeiter sehen die Seite nicht.
+    owner_only = models.BooleanField(
+        _("Nur Eigentümer der App"), default=False,
+        help_text=_("Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter."),
     )
 
     class Meta:
@@ -513,7 +526,9 @@ class Page(models.Model):
 
     def user_can_view(self, user):
         """Darf diese Person (mit Zugriff auf die App) die Seite sehen? Öffentliche Seiten sieht jeder,
-        Bearbeiter der App sehen alle Seiten."""
+        Bearbeiter der App sehen alle Seiten, Seiten „Nur Eigentümer“ nur Eigentümerin und Verwalter."""
+        if self.owner_only:
+            return user.is_authenticated and self.app.user_can_manage(user)
         if self.public or self.app.user_can_edit(user):
             return True
         group_ids = [g.pk for g in self.groups.all()]
@@ -523,14 +538,18 @@ class Page(models.Model):
     def visible_to(cls, app, user, queryset=None):
         """Seiten der App, die diese Person sehen darf (siehe user_can_view)."""
         pages = app.pages.all() if queryset is None else queryset
-        if app.user_can_edit(user):
+        if user.is_authenticated and app.user_can_manage(user):
             return pages
+        if app.user_can_edit(user):
+            return pages.filter(owner_only=False)
         allowed = models.Q(public=True) | models.Q(groups__isnull=True)
         if user.is_authenticated:
             allowed |= models.Q(groups__in=user.groups.all())
-        return pages.filter(pk__in=app.pages.filter(allowed).values("pk"))
+        return pages.filter(pk__in=app.pages.filter(allowed).values("pk")).filter(owner_only=False)
 
     def save(self, *args, **kwargs):
+        if self.owner_only:  # eine Seite nur für Eigentümer ist nie öffentlich
+            self.public = False
         if not self.slug:
             self.slug = unique_slug(self.app.pages, slugify(self.title) or "seite")
         if not self.pk and not self.order:
@@ -720,7 +739,7 @@ class DesignerToken(models.Model):
 
 
 class Tutorial(models.Model):
-    """Geführte Einführung „Deine erste App“ einer Person (siehe builder/tutorial.py).
+    """Geführte Einführung „Deine erste App“ einer Person (siehe builder/entwurf/tutorial.py).
 
     Der Fortschritt wird nicht gespeichert, sondern bei jedem Aufruf aus dem Zustand
     der App abgeleitet: Ein Schritt ist erledigt, sobald die App ihn enthält."""
@@ -897,7 +916,7 @@ class DataQuery(models.Model):
 
 
 class AuditEntry(models.Model):
-    """Änderungsprotokoll: wer hat wann was geändert, auf welchem Weg (builder/audit.py).
+    """Änderungsprotokoll: wer hat wann was geändert, auf welchem Weg (builder/kern/audit.py).
 
     Bleibt erhalten, wenn App oder Konto gelöscht werden (Namen werden mitgespeichert).
     Wird nie bearbeitet; gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS.
@@ -933,7 +952,7 @@ class AuditEntry(models.Model):
 
 
 class PlatformSettings(models.Model):
-    """Fachliche Einstellungen, unter /admin/ änderbar ohne Neustart (builder/platform.py).
+    """Fachliche Einstellungen, unter /admin/ änderbar ohne Neustart (builder/kern/platform.py).
 
     Es gibt genau einen Datensatz. Ein leeres Feld heißt: Es gilt der Wert aus der Umgebung
     (settings.py). Zugangsdaten und Technisches (Datenbank, Hosts, Keycloak) gehören nicht hierher.
@@ -959,7 +978,7 @@ class PlatformSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(1440)])
     alert_channel = models.CharField(
         _("Alarmierung bei Hintergrund-Fehlern"), max_length=16, blank=True, default="",
-        # Auswahl kommt aus den geladenen Plugins (builder/plugins.py, Formular in admin.py)
+        # Auswahl kommt aus den geladenen Plugins (builder/anbindung/plugins.py, Formular in admin.py)
         help_text=_("Sendet eine Benachrichtigung, wenn eine Automatisierung, ein geplantes Skript oder ein Datenquellen-Abgleich fehlschlägt."),
     )
     alert_target = models.CharField(
@@ -969,6 +988,14 @@ class PlatformSettings(models.Model):
         _("Alarm-Authorization-Header (optional, für API-Call)"), max_length=300, blank=True, default="",
         help_text=_("Z. B. Bearer <Token>, wird beim API-Call als Authorization-Header mitgesendet."),
     )
+    read_only = models.BooleanField(
+        _("Nur lesen (Wartung)"), null=True, blank=True,
+        help_text=_("Für große Updates, Datenbank-Umzug oder Rücksicherung: Alle können ansehen, aber nichts "
+                    "speichern; geplante Skripte und Automatisierungen starten nicht. Superuser dürfen weiter "
+                    "ändern. Alle sehen dazu ein Wartungs-Band."))
+    read_only_text = models.CharField(
+        _("Text im Nur-lesen-Modus"), max_length=300, blank=True, default="",
+        help_text=_("Optional, z. B. „Großes Update bis ca. 19 Uhr.“"))
     updated_at = models.DateTimeField(_("Zuletzt geändert"), auto_now=True)
     updated_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name="+", editable=False,
@@ -1010,6 +1037,56 @@ class ReleaseNote(models.Model):
         return f"{self.version}: {self.title}"
 
 
+class Announcement(models.Model):
+    """Systemmeldung für alle Nutzer, z. B. „Update heute 18 Uhr, kurze Unterbrechung“.
+
+    Gepflegt unter /admin/. Erscheint als schmales Band unter der Kopfzeile auf jeder Seite
+    (Startseite, alle Apps, Anmeldung), solange sie aktiv ist und im Zeitfenster liegt.
+    Ohne Eintrag erscheint nichts.
+    """
+
+    INFO = "info"
+    WARNING = "warnung"
+    MAINTENANCE = "wartung"
+    KINDS = [(INFO, _("Information")), (WARNING, _("Warnung")), (MAINTENANCE, _("Wartung"))]
+
+    text = models.CharField(_("Meldung"), max_length=300,
+                            help_text=_("Ein, zwei Sätze, z. B. „Update heute 18 Uhr, ca. 10 Minuten nicht erreichbar.“"))
+    kind = models.CharField(_("Art"), max_length=10, choices=KINDS, default=INFO)
+    link = models.URLField(_("Link"), blank=True, help_text=_("Optional: mehr dazu, z. B. Release Notes oder Statusseite."))
+    active = models.BooleanField(_("Aktiv"), default=True, help_text=_("Abhaken, um die Meldung sofort auszublenden."))
+    starts_at = models.DateTimeField(_("Anzeigen ab"), null=True, blank=True, help_text=_("Leer = sofort."))
+    ends_at = models.DateTimeField(_("Anzeigen bis"), null=True, blank=True,
+                                   help_text=_("Leer = bis sie jemand ausschaltet."))
+    dismissible = models.BooleanField(_("Wegklickbar"), default=True,
+                                      help_text=_("Jede Person kann sie für sich ausblenden (gemerkt im Browser). "
+                                                  "Wird die Meldung geändert, erscheint sie wieder."))
+    on_login = models.BooleanField(_("Auch auf der Anmeldeseite"), default=True)
+    created_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+", verbose_name=_("Angelegt von"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(_("Geändert"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("Systemmeldung")
+        verbose_name_plural = _("Systemmeldungen")
+        ordering = ["-updated_at", "-id"]
+
+    def __str__(self):
+        return self.text[:60]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": _("„Anzeigen bis“ muss nach „Anzeigen ab“ liegen.")})
+
+    def is_visible(self, now=None):
+        now = now or timezone.now()
+        return (self.active and (self.starts_at is None or self.starts_at <= now)
+                and (self.ends_at is None or now < self.ends_at))
+
+
 class HomeWidget(models.Model):
     """Persönliches Widget auf der Startseite: verweist auf einen Baustein einer App-Seite."""
 
@@ -1029,8 +1106,24 @@ class HomeWidget(models.Model):
         return f"{self.user} -> {self.page}:{self.block_id}"
 
 
+class AppUsage(models.Model):
+    """Persönliche Nutzung einer App für die Startseite: Favorit (Stern) und zuletzt geöffnete Seite."""
+
+    user = models.ForeignKey(settings_module.AUTH_USER_MODEL, related_name="app_usage", on_delete=models.CASCADE)
+    app = models.ForeignKey(App, related_name="usage", on_delete=models.CASCADE)
+    favorite = models.BooleanField(default=False)
+    last_page = models.ForeignKey(Page, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    last_opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "app"], name="app_usage_per_user")]
+
+    def __str__(self):
+        return f"{self.user} -> {self.app}"
+
+
 class TourSeen(models.Model):
-    """Eine Person hat eine Führung (siehe builder/tours.py) gesehen.
+    """Eine Person hat eine Führung (siehe builder/entwurf/tours.py) gesehen.
 
     So startet sie auf anderen Geräten und in anderen Browsern nicht erneut von selbst.
     Gäste ohne Konto merken sich das weiterhin nur im Browser."""
@@ -1049,19 +1142,21 @@ class TourSeen(models.Model):
 
 
 class Connection(models.Model):
-    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/connections.py).
+    """Verbindung zu einem anderen System, eingerichtet vom Betrieb unter /admin/ (builder/anbindung/connections.py).
 
-    Heute: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin). Zugangsdaten stehen
+    Arten: Datenquellen über einen Treiber (eingebaut oder aus einem Plugin) und KI-Modelle über eine
+    OpenAI-kompatible Schnittstelle (builder/anbindung/ki.py, z. B. LiteLLM). Zugangsdaten stehen
     nie hier, sondern als {secret:NAME} in den Einstellungen; der Wert kommt aus der Umgebung
     (CONNECTION_SECRET_NAME, z. B. aus dem Secret baukasten-verbindungen)."""
 
     DATASOURCE = "datenquelle"
-    KINDS = [(DATASOURCE, _("Datenquelle"))]
+    KI = "ki"
+    KINDS = [(DATASOURCE, _("Datenquelle")), (KI, _("KI-Modell"))]
 
     name = models.SlugField(_("Kurzname"), max_length=40, unique=True,
                             help_text=_("Unter diesem Namen wählen Designer die Quelle aus."))
     kind = models.CharField(_("Art"), max_length=20, choices=KINDS, default=DATASOURCE)
-    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks"))
+    type = models.CharField(_("Typ"), max_length=40, help_text=_("Treiber, z. B. postgresql oder databricks; bei KI-Modellen openai"))
     settings = models.JSONField(_("Einstellungen"), default=dict, blank=True, encoder=UnicodeJSONEncoder)
     apps = models.ManyToManyField(App, blank=True, related_name="connections", verbose_name=_("Nur für diese Apps"),
                                   help_text=_("Leer lassen: alle Apps dürfen die Verbindung nutzen."))
@@ -1080,8 +1175,36 @@ class Connection(models.Model):
         return self.name
 
 
+class AppKiZugang(models.Model):
+    """Zugang einer App zu einem KI-Anbieter (LiteLLM, Model Farm …) mit eigenem API-Schlüssel.
+
+    Eingerichtet von den Verwaltern der App im Designer (builder/anbindung/ki.py). Welche Anbieter es
+    gibt, ihre Adresse und die höchste Schutzklasse legt der Betrieb fest (KI_LITELLM_URL …). Der
+    Schlüssel liegt nur verschlüsselt hier (builder/anbindung/geheim.py), wird nie wieder angezeigt
+    und gehört nicht zu Versionen, Export oder Duplikat der App."""
+
+    app = models.ForeignKey(App, related_name="ki_zugaenge", on_delete=models.CASCADE)
+    anbieter = models.CharField(_("Anbieter"), max_length=20)
+    base_url = models.CharField(_("Eigene Adresse"), max_length=300, blank=True,
+                                help_text=_("Nur wenn abweichend vom Betrieb; der Host muss freigegeben sein."))
+    api_key = models.TextField(_("API-Schlüssel (verschlüsselt)"), blank=True, editable=False)
+    api_key_ende = models.CharField(max_length=4, blank=True, editable=False)
+    modelle = models.JSONField(_("Modelle"), default=list, blank=True, encoder=UnicodeJSONEncoder)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("KI-Zugang einer App")
+        verbose_name_plural = _("KI-Zugänge der Apps")
+        ordering = ["app", "anbieter"]
+        constraints = [models.UniqueConstraint(fields=["app", "anbieter"], name="ki_zugang_je_app_und_anbieter")]
+
+    def __str__(self):
+        return f"{self.app} · {self.anbieter}"
+
+
 class Subscription(models.Model):
-    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/events.py)."""
+    """Abonnement: Ereignisse einer App per HTTP POST an eine Adresse schicken (builder/anbindung/events.py)."""
 
     EVENTS = [
         ("record.created", _("Eintrag angelegt")), ("record.updated", _("Eintrag geändert")),

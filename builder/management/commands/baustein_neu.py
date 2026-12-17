@@ -4,7 +4,7 @@
         --einstellungen entity,field,grenze:number,titel
 
 Erzeugt __init__.py (register mit prepare-Funktion), baustein.html und test_<name>.py,
-trägt den Baustein in builder/bausteinvertrag.json ein und sagt, was als Nächstes zu tun ist.
+trägt den Baustein in builder/bausteine/bausteinvertrag.json ein und sagt, was als Nächstes zu tun ist.
 Einstellungen: name oder name:typ mit typ aus text, textarea, number, checkbox, entity,
 field, page, query, script. „entity“ und „field“ ohne Typ werden zu Tabelle und Feld.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from builder.blocks import CATEGORIES, REGISTRY
+from builder.bausteine.blocks import CATEGORIES, REGISTRY
 
 TYPES = {"text", "textarea", "number", "checkbox", "entity", "field", "page", "query", "script"}
 LABELS = {"entity": "Tabelle", "field": "Feld", "title": "Titel", "titel": "Titel"}
@@ -67,7 +67,7 @@ TEMPLATE = '''{{% load i18n %}}
 TEST = '''from django.contrib.auth.models import User
 from django.test import TestCase
 
-from builder.blocks import REGISTRY
+from builder.bausteine.blocks import REGISTRY
 from builder.models import App
 from builder.testing import render_baustein
 
@@ -120,9 +120,9 @@ class Command(BaseCommand):
 
         fields = "\n".join(self._field_line(spec) for spec in specs)
         imports = ("from django.utils.translation import gettext\nfrom django.utils.translation import gettext_lazy as _\n\n"
-                   "from builder.blocks import _entity, filtered, register"
+                   "from builder.bausteine.blocks import _entity, filtered, register"
                    if uses_entity else
-                   "from django.utils.translation import gettext_lazy as _\n\nfrom builder.blocks import register")
+                   "from django.utils.translation import gettext_lazy as _\n\nfrom builder.bausteine.blocks import register")
         init = INIT.format(label=label, hint=hint, key=key, emoji=options["symbol"], category=options["gruppe"],
                            fields=fields, svg="M4 5h16v14H4zM8 10h8M8 14h5",
                            body=BODY_ENTITY if uses_entity else BODY_PLAIN, imports=imports)

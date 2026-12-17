@@ -8,7 +8,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from ..models import App, Entity, Field, Page, Record
-from ..services import HttpNotAllowed, http_request
+from ..anbindung.services import HttpNotAllowed, http_request
 from .base import TestCase, _DEMO_DIR
 
 
@@ -24,7 +24,7 @@ class ReviewHardeningTests(TestCase):
         self.assertTrue(any("readyz" in pat for pat in settings.SECURE_REDIRECT_EXEMPT))
 
     def test_oidc_claim_names_and_username_fallback(self):
-        from ..auth import _username_from_claims, claim_names
+        from ..kern.auth import _username_from_claims, claim_names
 
         claims = {"groups": ["/Automatisierer/", " /Team/Labor ", "/extern"]}
         self.assertEqual(claim_names(claims, "groups"), {"Automatisierer", "Labor", "extern"})
@@ -36,7 +36,7 @@ class ReviewHardeningTests(TestCase):
 
     def test_ssrf_forbidden_hosts_and_internal_sqlite_guard(self):
         from django.conf import settings
-        from ..datasources import QueryError, _connect
+        from ..anbindung.datasources import QueryError, _connect
 
         with override_settings(BAUKASTEN_HTTP_ALLOWED_HOSTS=["127.0.0.1", "169.254.169.254", "localhost"]):
             for bad in ("http://127.0.0.1/x", "http://169.254.169.254/latest/meta-data/", "http://localhost/x"):
@@ -91,7 +91,7 @@ class ReviewFindingsTests(TestCase):
         from unittest.mock import patch
 
         url = reverse("query_export", args=[self.app.slug, self.query.slug])
-        with patch("builder.datasources.run_saved", return_value=self.result()) as run:
+        with patch("builder.anbindung.datasources.run_saved", return_value=self.result()) as run:
             self.assertEqual(self.client.get(url).status_code, 302)  # ohne Anmeldung: zur Anmeldung
             run.assert_not_called()
             self.client.force_login(self.user)
@@ -103,7 +103,7 @@ class ReviewFindingsTests(TestCase):
     def test_datascience_blocks_read_query_rows(self):
         from unittest.mock import patch
 
-        from ..blocks import render_block
+        from ..bausteine.blocks import render_block
         from django.test import RequestFactory
 
         request = RequestFactory().get("/")
@@ -116,11 +116,11 @@ class ReviewFindingsTests(TestCase):
             {"id": "c", "type": "spec_chart", "props": {"query": "chargen", "spec": json.dumps(
                 {"mark": "bar", "encoding": {"x": {"field": "plant"}, "y": {"field": "scrap", "aggregate": "sum"}}})}},
         ]
-        with patch("builder.datasources.run_saved", return_value=self.result()):
+        with patch("builder.anbindung.datasources.run_saved", return_value=self.result()):
             for block in blocks:
                 html = render_block(request, self.app, block)
                 self.assertNotIn("block-error", html, block["type"])
-        with patch("builder.datasources.run_saved", return_value=self.result()):
+        with patch("builder.anbindung.datasources.run_saved", return_value=self.result()):
             scatter = render_block(request, self.app, blocks[0])
             boxplot = render_block(request, self.app, blocks[1])
         self.assertEqual(scatter.count("<circle"), 4)  # vier Messpunkte
@@ -130,14 +130,14 @@ class ReviewFindingsTests(TestCase):
     def test_datascience_block_with_query_loads_later(self):
         from unittest.mock import patch
 
-        from .. import datasources
+        from ..anbindung import datasources
 
         page = Page.objects.create(app=self.app, title="DS", slug="ds", layout=[
             {"id": "s", "type": "scatter", "props": {"title": "Live", "query": "chargen", "x_field": "temp", "y_field": "scrap"}},
         ])
         self.client.force_login(self.user)
         with self.settings(BAUKASTEN_LAZY_QUERIES=True), \
-                patch("builder.datasources.run_saved", side_effect=datasources.QueryBusy("läuft")) as run:
+                patch("builder.anbindung.datasources.run_saved", side_effect=datasources.QueryBusy("läuft")) as run:
             html = self.client.get(reverse("page", args=[self.app.slug, page.slug])).content.decode()
             run.assert_not_called()  # die Seite wartet nicht auf die Abfrage
             self.assertIn("data-lazy", html)
@@ -167,7 +167,7 @@ class ReviewFindingsTests(TestCase):
     def test_csv_import_keeps_global_dialect_and_computes_formulas(self):
         import csv
 
-        from .. import csv_import
+        from ..laufzeit import csv_import
 
         before = csv.excel.delimiter
         headers, rows = csv_import.parse_csv("kopf\nwert\n".encode())  # Sniffer scheitert bei einer Spalte
@@ -186,7 +186,7 @@ class ReviewFindingsTests(TestCase):
     def test_related_list_finds_children_beyond_500_entries(self):
         from django.test import RequestFactory
 
-        from ..blocks import render_block
+        from ..bausteine.blocks import render_block
 
         parent_entity = Entity.objects.create(app=self.app, name="Aufträge", slug="auftraege")
         Field.objects.create(entity=parent_entity, label="Name", key="name")
@@ -211,10 +211,10 @@ class ReviewFindingsTests(TestCase):
 
         from django.core.cache import cache
 
-        from .. import alerts
+        from ..anbindung import alerts
 
         cache.clear()
-        with patch("builder.platform.value", side_effect=lambda key: {
+        with patch("builder.kern.platform.value", side_effect=lambda key: {
                 "alert_channel": "api", "alert_target": "https://alarm.example.com/hook",
                 "alert_auth_header": ""}.get(key)), \
                 patch("builder.sdk.builtin.requests.post") as post, self.settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60):
@@ -242,7 +242,7 @@ class BugHuntTests(TestCase):
     def test_chart_click_filters_by_stored_value(self):
         from django.utils import translation
 
-        from ..blocks import filtered, prep_chart, prep_donut
+        from ..bausteine.blocks import filtered, prep_chart, prep_donut
 
         Field.objects.create(entity=self.entity, label="Aktiv", key="aktiv", type=Field.BOOL)
         Field.objects.create(entity=self.entity, label="Preis", key="preis", type=Field.DECIMAL)
@@ -260,7 +260,7 @@ class BugHuntTests(TestCase):
                     self.assertEqual(sorted(values), sorted(expected[item["label"]]), (prep.__name__, item))
 
     def test_reference_chart_click_filters(self):
-        from ..blocks import filtered, prep_chart
+        from ..bausteine.blocks import filtered, prep_chart
 
         other = Entity.objects.create(app=self.app, name="Kunden", slug="kunden")
         Field.objects.create(entity=other, label="Name", key="name")
@@ -274,7 +274,7 @@ class BugHuntTests(TestCase):
         self.assertEqual([r.data["kunde"] for r in filtered(self.request(bar["href"]), self.entity)], [kunde.pk])
 
     def test_sql_percent_in_strings_survives_parameters(self):
-        from .. import datasources
+        from ..anbindung import datasources
 
         sql, params = datasources.convert_params("SELECT * FROM t WHERE n LIKE 'A%' AND id = :id -- 5%", {"id": 1},
                                                  "pyformat")
@@ -282,7 +282,7 @@ class BugHuntTests(TestCase):
         self.assertEqual(sql % {"id": 1}, "SELECT * FROM t WHERE n LIKE 'A%' AND id = 1 -- 5%")
 
     def test_read_only_check_handles_backslash_escapes(self):
-        from .. import datasources
+        from ..anbindung import datasources
 
         for sql in (r"SELECT 'a\'' AS x, 1; DELETE FROM t; SELECT ''",
                     r"SELECT E'\'' AS x, (DELETE FROM t) AS y --'",
@@ -308,7 +308,7 @@ class BugHuntTests(TestCase):
         self.assertIsNone(record.data["summe"])
 
     def test_formula_fields_are_not_form_inputs(self):
-        from ..forms import RecordForm
+        from ..kern.forms import RecordForm
 
         Field.objects.create(entity=self.entity, label="Menge", key="menge", type=Field.NUMBER)
         Field.objects.create(entity=self.entity, label="Doppelt", key="doppelt", type=Field.NUMBER,
@@ -319,7 +319,7 @@ class BugHuntTests(TestCase):
         self.assertEqual(form.save(self.user).data["doppelt"], 6)
 
     def test_field_form_checks_formulas(self):
-        from ..forms import FieldForm
+        from ..kern.forms import FieldForm
 
         Field.objects.create(entity=self.entity, label="Menge", key="menge", type=Field.NUMBER)
         Field.objects.create(entity=self.entity, label="Notiz", key="notiz", type=Field.TEXT)
@@ -339,7 +339,7 @@ class BugHuntTests(TestCase):
     def test_spec_chart_understands_vega_lite_aggregates(self):
         from django.utils import translation
 
-        from ..datascience import prep_spec_chart
+        from ..bausteine.datascience import prep_spec_chart
 
         Field.objects.create(entity=self.entity, label="Werk", key="werk")
         Field.objects.create(entity=self.entity, label="Wert", key="wert", type=Field.DECIMAL)
@@ -359,7 +359,7 @@ class BugHuntTests(TestCase):
 
     def test_spec_chart_sorts_like_vega_lite_and_draws_round_dots(self):
         """Diagramm-Assistent: encoding.x.sort; ohne Angabe aufsteigend nach X (Zahlen nach Wert)."""
-        from ..datascience import prep_spec_chart
+        from ..bausteine.datascience import prep_spec_chart
 
         Field.objects.create(entity=self.entity, label="Stufe", key="stufe", type=Field.NUMBER)
         Field.objects.create(entity=self.entity, label="Wert", key="wert", type=Field.DECIMAL)
@@ -392,7 +392,7 @@ class BugHuntTests(TestCase):
     def test_zero_is_its_own_group(self):
         from django.utils import translation
 
-        from ..datascience import prep_boxplot
+        from ..bausteine.datascience import prep_boxplot
 
         Field.objects.create(entity=self.entity, label="Stufe", key="stufe", type=Field.NUMBER)
         Field.objects.create(entity=self.entity, label="Wert", key="wert", type=Field.DECIMAL)
@@ -404,7 +404,7 @@ class BugHuntTests(TestCase):
         self.assertEqual({r["label"]: r["count"] for r in rows}, {"0": 2, "1": 1, "Ohne": 1})
 
     def test_csv_export_keeps_negative_numbers(self):
-        from ..views import _csv_cell
+        from ..laufzeit.views import _csv_cell
 
         self.assertEqual(_csv_cell("-5"), "-5")
         self.assertEqual(_csv_cell("-1.234,50"), "-1.234,50")
@@ -423,7 +423,7 @@ class BugHuntTests(TestCase):
     def test_decimals_are_rounded_not_cut(self):
         from django.utils import translation
 
-        from ..blocks import _format_number, display_value
+        from ..bausteine.blocks import _format_number, display_value
 
         field = Field(key="x", type=Field.DECIMAL)
         with translation.override("de"):
@@ -436,7 +436,7 @@ class BugHuntTests(TestCase):
     def test_spec_chart_shows_display_values(self):
         from django.utils import translation
 
-        from ..datascience import prep_spec_chart
+        from ..bausteine.datascience import prep_spec_chart
 
         Field.objects.create(entity=self.entity, label="Aktiv", key="aktiv", type=Field.BOOL)
         Record.objects.create(entity=self.entity, data={"aktiv": True})

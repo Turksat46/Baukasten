@@ -8,8 +8,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from builder import datasources
-from builder.blocks import make_block
+from builder.anbindung import datasources
+from builder.bausteine.blocks import make_block
 from builder.models import App, DataQuery, Entity, Field, Page, Record, Script
 
 def months_ago(count, day=10):
@@ -107,7 +107,7 @@ class Command(BaseCommand):
                             help="Vorhandene Beispiel-App samt ihren Daten löschen und neu anlegen.")
 
     def handle(self, *args, **options):
-        from builder import audit
+        from builder.kern import audit
 
         with audit.quiet():  # Beispieldaten anlegen gehört nicht ins Änderungsprotokoll
             return self._handle(*args, **options)

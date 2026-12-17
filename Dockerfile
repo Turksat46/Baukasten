@@ -29,8 +29,8 @@ COPY requirements.txt ./
 RUN if [ -n "$PIP_INDEX_URL" ]; then export PIP_INDEX_URL; else unset PIP_INDEX_URL; fi; \
     pip install --no-cache-dir --require-hashes -r requirements.txt
 
-# PostgreSQL und Databricks sind in requirements.in enthalten. Weitere Treiber, z. B. für MySQL:
-#   docker build --build-arg EXTRA_PACKAGES="pymysql" .
+# PostgreSQL, MySQL/MariaDB und Databricks sind in requirements.in enthalten. Weitere Treiber:
+#   docker build --build-arg EXTRA_PACKAGES="paket1 paket2" .
 # SQL Server braucht zusätzlich den ODBC-Treiber 18 von Microsoft im Image (siehe Handbuch).
 ARG EXTRA_PACKAGES=""
 RUN if [ -n "$EXTRA_PACKAGES" ]; then \

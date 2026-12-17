@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load i18n baukasten %}
 {% block title %}{% translate "Baustein-Galerie" %} – {% translate "Designer" %}{% endblock %}
+{% block main_class %}container gallery-page{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / <a href="{% url 'designer_blocks' %}">{% translate "Eigene Bausteine" %}</a> / {% translate "Galerie" %}</p>
 <div class="page-head">
@@ -9,24 +10,46 @@
     <p class="subtitle">{% translate "Jeder Baustein mit Beispieldaten. Die Daten sind nur für diese Ansicht erzeugt und werden nicht gespeichert." %}</p>
   </div>
 </div>
-<nav class="tabs" aria-label="{% translate 'Gruppen' %}">
-  {% for group in groups %}<a href="#gruppe-{{ group.key|slugify }}">{{ group.label }} ({{ group.blocks|length }})</a> {% endfor %}
-</nav>
+<div class="gallery-bar">
+  <nav class="gallery-nav" aria-label="{% translate 'Gruppen' %}">
+    {% for group in groups %}<a href="#gruppe-{{ group.key|slugify }}">{{ group.label }} <span class="gallery-count">{{ group.blocks|length }}</span></a>{% endfor %}
+  </nav>
+  <label class="gallery-search">
+    <span class="visually-hidden">{% translate "Bausteine filtern" %}</span>
+    <input type="search" placeholder="{% translate 'Baustein suchen …' %}" data-gallery-filter autocomplete="off">
+  </label>
+</div>
+<p class="muted gallery-empty" data-gallery-empty hidden>{% translate "Kein Baustein passt zur Suche." %}</p>
 {% for group in groups %}
-  <h2 id="gruppe-{{ group.key|slugify }}">{{ group.label }}</h2>
-  <div class="grid">
-    {% for b in group.blocks %}
-      <div class="col col-6" data-block="galerie-{{ b.key }}">
-        <p class="muted small"><span aria-hidden="true">{{ b.icon }}</span> <strong>{{ b.label }}</strong> · <code>{{ b.key }}</code>{% if b.folder %} · {% translate "eigener Ordner" %}{% endif %}<br>
-          {{ b.hint }}{% if b.settings %}<br>{% translate "Einstellungen" %}: {% for s in b.settings %}<code>{{ s }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p>
-        {% if b.error %}
-          <div class="notice notice-danger" role="alert">{{ b.error }}</div>
-        {% else %}
-          {{ b.html }}
-        {% endif %}
-      </div>
-    {% endfor %}
-  </div>
+  <section class="gallery-group" id="gruppe-{{ group.key|slugify }}" data-gallery-group>
+    <h2 class="gallery-group-head">{{ group.label }} <span class="gallery-count">{{ group.blocks|length }}</span></h2>
+    <div class="gallery-grid">
+      {% for b in group.blocks %}
+        <article class="gallery-item{% if b.wide %} is-wide{% endif %}" data-block="galerie-{{ b.key }}" data-gallery-text="{{ b.label|lower }} {{ b.key|lower }} {{ b.hint|lower }}">
+          <header class="gallery-item-head">
+            <span class="gallery-icon" aria-hidden="true">{{ b.icon }}</span>
+            <div class="gallery-title">
+              <h3>{{ b.label }} <code class="gallery-key">{{ b.key }}</code>{% if b.folder %} <span class="badge">{% translate "eigener Ordner" %}</span>{% endif %}</h3>
+              {% if b.hint %}<p>{{ b.hint }}</p>{% endif %}
+            </div>
+          </header>
+          <div class="gallery-stage">
+            {% if b.error %}
+              <div class="notice notice-danger" role="alert">{{ b.error }}</div>
+            {% else %}
+              {{ b.html }}
+            {% endif %}
+          </div>
+          {% if b.settings %}
+            <details class="gallery-settings">
+              <summary>{% translate "Einstellungen" %} <span class="gallery-count">{{ b.settings|length }}</span></summary>
+              <p>{% for s in b.settings %}<code>{{ s }}</code>{% endfor %}</p>
+            </details>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
 {% endfor %}
 {% endblock %}
 {% block scripts %}
@@ -34,4 +57,5 @@
 <script src="{% asset 'builder/dnd.js' %}" defer></script>
 <script src="{% asset 'builder/planning.js' %}" defer></script>
 <script src="{% asset 'builder/widgets.js' %}" defer></script>
+<script src="{% asset 'builder/galerie.js' %}" defer></script>
 {% endblock %}

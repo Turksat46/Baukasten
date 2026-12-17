@@ -763,8 +763,8 @@ msgid "Für diese Parameter fehlt ein Wert: %(names)s"
 msgstr "A value is missing for these parameters: %(names)s"
 
 #: datasources.py:252
-msgid "Für MySQL fehlt das Paket „pymysql“ (pip install pymysql)."
-msgstr "The package “pymysql” is missing for MySQL (pip install pymysql)."
+msgid "Für MySQL und MariaDB fehlt das Paket „pymysql“ (pip install pymysql)."
+msgstr "The package “pymysql” is missing for MySQL and MariaDB (pip install pymysql)."
 
 #: datasources.py:263
 msgid "Für SQL Server fehlt das Paket „pyodbc“ samt ODBC-Treiber."
@@ -2853,8 +2853,8 @@ msgid "Speichern und ansehen"
 msgstr "Save and view"
 
 #: tours.py:64
-msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die Seite so, wie Nutzer sie sehen."
-msgstr "Changes only take effect after “Save”. “Preview” opens the page as users see it."
+msgid "Änderungen gelten erst nach „Speichern“. „Vorschau“ zeigt die Seite mit deinen noch nicht gespeicherten Änderungen, ohne zu speichern."
+msgstr "Changes only take effect after “Save”. “Preview” shows the page with your unsaved changes, without saving them."
 
 #: tours.py:68
 msgid "Ein Skript ist eigene Logik in Python oder JavaScript. Python läuft auf dem Server und darf alle Tabellen dieser App lesen und schreiben. JavaScript läuft im Browser mit den Rechten der Person, die die Seite öffnet."
@@ -6723,3 +6723,936 @@ msgstr "Draws a line, e.g. a target. On its own it marks no points; set both lim
 #: builder/designer.py
 msgid "Die Spalten der Abfrage lassen sich nicht laden. Prüfe die Abfrage in der App-Übersicht."
 msgstr "The query's columns cannot be loaded. Check the query in the app overview."
+
+#: builder/templates/designer/data.html
+msgid "Alle gespeicherten Einträge der App, ungefiltert. Diese Ansicht sehen nur Personen, die die App bearbeiten dürfen."
+msgstr "All stored entries of the app, unfiltered. Only people who may edit the app can see this view."
+
+#: builder/templates/designer/data.html
+msgid "Aufbau der Tabelle"
+msgstr "Table structure"
+
+#: builder/templates/designer/data.html
+msgid "Diese App hat noch keine Tabellen."
+msgstr "This app has no tables yet."
+
+#: builder/templates/designer/data.html
+msgid "Keine passenden Einträge."
+msgstr "No matching entries."
+
+#: builder/templates/designer/data.html
+msgid "Text oder Nummer (#12) suchen …"
+msgstr "Search text or number (#12) …"
+
+#: builder/designer.py
+msgid "… und %(n)s weitere."
+msgstr "… and %(n)s more."
+
+#: builder/templates/designer/_versions.html
+msgid "Als Textform (.baukasten), lesbar und gut für Git"
+msgstr "As text (.baukasten), readable and good for Git"
+
+#: builder/templates/designer/_versions.html
+msgid "als Text"
+msgstr "as text"
+
+msgid "Problem melden"
+msgstr "Report a problem"
+
+msgid "Hier ist etwas schiefgegangen"
+msgstr "Something went wrong here"
+
+msgid "Der Fehler liegt bei uns, nicht bei dir. Versuch es gleich noch einmal."
+msgstr "The error is on our side, not yours. Please try again in a moment."
+
+#, python-format
+msgid "Wenn es wieder passiert, nenne bei deiner Meldung die Fehlerkennung <strong>%(kennung)s</strong> (%(zeit)s)."
+msgstr "If it happens again, please quote the error ID <strong>%(kennung)s</strong> (%(zeit)s) in your report."
+
+#: builder/templates/404.html
+msgid "Diese Seite gibt es nicht"
+msgstr "This page doesn't exist"
+
+#: builder/templates/404.html
+msgid "Seite nicht gefunden"
+msgstr "Page not found"
+
+#: builder/templates/404.html
+msgid "Vielleicht ist der Link veraltet oder die Adresse vertippt."
+msgstr "The link may be out of date or the address mistyped."
+
+#: builder/templates/designer/_share.html
+msgid "Name, Benutzername oder E-Mail"
+msgstr "Name, username or email"
+
+#: builder/templates/designer/_share.html
+msgid "Person suchen"
+msgstr "Search for a person"
+
+#: builder/templates/designer/_share.html
+msgid "Tippe mindestens zwei Buchstaben und wähle die Person aus der Liste. Vorgeschlagen werden nur Personen mit Designer-Recht."
+msgstr "Type at least two letters and pick the person from the list. Only people with designer rights are suggested."
+
+#: builder/templates/designer/_share.html
+msgid "Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung."
+msgstr "People who have never signed in to Baukasten appear only after their first sign-in."
+
+#: builder/bausteine/blocks.py
+msgid "📷 Foto"
+msgstr "📷 Photo"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Code per Handscanner oder Kamera erfassen und den Eintrag öffnen oder anlegen"
+msgstr "Capture a code with a hand scanner or camera and open or create the entry"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Code scannen oder eintippen"
+msgstr "Scan or type a code"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Eintrag öffnen"
+msgstr "Open entry"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Feld mit dem Code"
+msgstr "Field with the code"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Für „Scannen“ ist keine Tabelle ausgewählt."
+msgstr "No table is selected for “Scan”."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=Früh"
+msgstr "key=value, several separated by semicolons, e.g. datum=heute; schicht=Früh"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Nach dem Scannen"
+msgstr "After scanning"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Neuen Eintrag anlegen, Code vorbelegt"
+msgstr "Create a new entry with the code filled in"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Scannen"
+msgstr "Scan"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Text, Zahl, Auswahl oder Verweis. Bei einem Verweis wird der Code mit dem Namen (erstes Feld) der verknüpften Tabelle verglichen, z. B. die Fahrzeugnummer."
+msgstr "Text, number, choice or reference. For a reference the code is compared with the name (first field) of the linked table, e.g. the vehicle number."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Unbekannten Code neu anlegen (nur „Eintrag öffnen“)"
+msgstr "Create unknown codes (only “Open entry”)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Weitere Vorbelegung beim Anlegen (optional)"
+msgstr "Further defaults when creating (optional)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Zielseite mit ?id= (leer: Formular des Eintrags)"
+msgstr "Target page with ?id= (empty: the entry's form)"
+
+#: builder/bausteine/scan/__init__.py
+msgid "„Scannen“ braucht ein Feld für den Code (Text, Zahl, Auswahl oder Verweis)."
+msgstr "“Scan” needs a field for the code (text, number, choice or reference)."
+
+#: builder/kern/forms.py
+msgid "Am Handy öffnet sich die Kamera. Bilder bis 5 MB, große Fotos werden verkleinert."
+msgstr "On a phone the camera opens. Images up to 5 MB; large photos are shrunk."
+
+#: builder/kern/forms.py
+msgid "Bisheriges Foto"
+msgstr "Current photo"
+
+#: builder/kern/forms.py
+msgid "Das Foto ist zu groß (höchstens 5 MB)."
+msgstr "The photo is too large (5 MB at most)."
+
+#: builder/kern/forms.py
+msgid "Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP bis 5 MB)."
+msgstr "This is not a photo (allowed: JPEG, PNG, GIF, WebP up to 5 MB)."
+
+#: builder/kern/forms.py
+msgid "Das ist kein Foto (erlaubt: JPEG, PNG, GIF, WebP)."
+msgstr "This is not a photo (allowed: JPEG, PNG, GIF, WebP)."
+
+#: builder/kern/forms.py
+msgid "Ein Foto lässt sich hochladen oder als data:image/…;base64 übergeben."
+msgstr "Upload a photo or send it as data:image/…;base64."
+
+#: builder/kern/forms.py
+msgid "Foto entfernen"
+msgstr "Remove photo"
+
+#: builder/laufzeit/views.py
+msgid "Gefunden (#%(pk)s), aber du darfst den Eintrag nicht ändern."
+msgstr "Found (#%(pk)s), but you may not edit this entry."
+
+#: builder/laufzeit/views.py
+msgid "Kein Code gescannt."
+msgstr "No code scanned."
+
+#: builder/laufzeit/views.py
+msgid "Mehrere Einträge mit „%(code)s“. Die Liste ist danach gefiltert."
+msgstr "Several entries with “%(code)s”. The list is filtered by it."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ ist neu. Bitte die übrigen Angaben ergänzen."
+msgstr "“%(code)s” is new. Please fill in the other details."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ passt nicht zum Feld „%(field)s“."
+msgstr "“%(code)s” does not fit the field “%(field)s”."
+
+#: builder/laufzeit/views.py
+msgid "„%(code)s“ wurde nicht gefunden."
+msgstr "“%(code)s” was not found."
+
+#: builder/models.py builder/templates/designer/page.html
+msgid "Darstellung"
+msgstr "Display"
+
+#: builder/models.py
+msgid "Foto"
+msgstr "Photo"
+
+#: builder/models.py
+msgid "Shopfloor (groß, für Touch)"
+msgstr "Shop floor (large, for touch)"
+
+#: builder/templates/designer/page.html
+msgid "Shopfloor: große Schrift und große Schaltflächen für Linien-PCs, Terminals und Handys, auch mit Handschuhen."
+msgstr "Shop floor: large text and large buttons for line PCs, terminals and phones, also with gloves."
+
+#: builder/bausteine/scan/baustein.html
+msgid "Handscanner: einfach scannen, Enter schickt ab. Gesucht wird im Feld „%(field)s“."
+msgstr "Hand scanner: just scan, Enter submits. Looks up the field “%(field)s”."
+
+#: builder/bausteine/scan/baustein.html
+msgid "Kamera"
+msgstr "Camera"
+
+msgid "Zeigt die Seite mit deinen noch nicht gespeicherten Änderungen in einem neuen Tab. Gespeichert wird dabei nichts."
+msgstr "Shows the page with your unsaved changes in a new tab. Nothing is saved."
+
+msgid "Der Entwurf ließ sich nicht lesen."
+msgstr "The draft could not be read."
+
+msgid "Vorschau aus dem Designer"
+msgstr "Preview from the designer"
+
+msgid "So sieht die Seite mit deinen Änderungen aus. Sie sind noch nicht gespeichert; Nutzer sehen weiterhin den gespeicherten Stand."
+msgstr "This is how the page looks with your changes. They are not saved yet; users still see the saved version."
+
+msgid "So sieht die Seite im gespeicherten Stand aus."
+msgstr "This is how the page looks in its saved version."
+
+msgid "Die Vorschau ist nur zum Ansehen: Formulare, Buttons und Seitenskripte sind abgeschaltet, es werden keine Daten geändert."
+msgstr "The preview is view-only: forms, buttons and page scripts are switched off, and no data is changed."
+
+#: builder/templates/designer/galerie.html
+msgid "Bausteine filtern"
+msgstr "Filter blocks"
+
+#: builder/templates/designer/galerie.html
+msgid "Kein Baustein passt zur Suche."
+msgstr "No block matches the search."
+
+#: builder/laufzeit/views.py
+msgid "Der Import-Link ist ungültig oder abgelaufen. Auf der API-Seite der App gibt es einen neuen."
+msgstr "The import link is invalid or has expired. The app's API page has a new one."
+
+#: builder/templates/builder/api_docs.html
+msgid "Danach den API-Schlüssel eintragen. Bruno legt dafür in der Sammlung unter Auth die Variable token an: im Environment token = bk_… setzen."
+msgstr "Then enter the API key. Bruno sets up the variable token for it under the collection's Auth: set token = bk_… in the environment."
+
+#: builder/templates/builder/api_docs.html
+msgid "Diesen Link beim Import als Adresse einfügen (in Bruno: Sammlung importieren, OpenAPI, URL). Er gilt 24 Stunden und zeigt nur den Aufbau, keine Einträge."
+msgstr "Paste this link as the address when importing (in Bruno: Import collection, OpenAPI, URL). It is valid for 24 hours and shows only the structure, no entries."
+
+#: builder/templates/builder/api_docs.html
+msgid "In Bruno, Postman oder Insomnia importieren"
+msgstr "Import into Bruno, Postman or Insomnia"
+
+#: builder/admin.py
+msgid "Ausgewählte Meldungen ausschalten"
+msgstr "Switch off selected notices"
+
+#: builder/admin.py
+msgid "Ausgewählte Meldungen einschalten"
+msgstr "Switch on selected notices"
+
+#: builder/admin.py
+msgid "Protokoll"
+msgstr "Log"
+
+#: builder/admin.py
+msgid "Wann und wo"
+msgstr "When and where"
+
+#: builder/admin.py
+msgid "abgelaufen"
+msgstr "expired"
+
+#: builder/admin.py
+msgid "geplant"
+msgstr "scheduled"
+
+#: builder/admin.py
+msgid "sichtbar"
+msgstr "visible"
+
+#: builder/models.py
+msgid "Abhaken, um die Meldung sofort auszublenden."
+msgstr "Untick to hide the notice immediately."
+
+#: builder/models.py
+msgid "Angelegt von"
+msgstr "Created by"
+
+#: builder/models.py
+msgid "Anzeigen ab"
+msgstr "Show from"
+
+#: builder/models.py
+msgid "Anzeigen bis"
+msgstr "Show until"
+
+#: builder/models.py
+msgid "Auch auf der Anmeldeseite"
+msgstr "Also on the login page"
+
+#: builder/models.py
+msgid "Ein, zwei Sätze, z. B. „Update heute 18 Uhr, ca. 10 Minuten nicht erreichbar.“"
+msgstr "One or two sentences, e.g. “Update today at 6 pm, about 10 minutes of downtime.”"
+
+#: builder/models.py
+msgid "Jede Person kann sie für sich ausblenden (gemerkt im Browser). Wird die Meldung geändert, erscheint sie wieder."
+msgstr "Everyone can hide it for themselves (remembered in the browser). If the notice is changed, it shows again."
+
+#: builder/models.py
+msgid "Leer = bis sie jemand ausschaltet."
+msgstr "Empty = until someone switches it off."
+
+#: builder/models.py
+msgid "Leer = sofort."
+msgstr "Empty = immediately."
+
+#: builder/models.py
+msgid "Meldung"
+msgstr "Notice"
+
+#: builder/models.py
+msgid "Optional: mehr dazu, z. B. Release Notes oder Statusseite."
+msgstr "Optional: more details, e.g. release notes or a status page."
+
+#: builder/models.py
+msgid "Systemmeldung"
+msgstr "System notice"
+
+#: builder/models.py
+msgid "Systemmeldungen"
+msgstr "System notices"
+
+#: builder/models.py builder/templates/builder/_systemmeldung.html
+msgid "Wartung"
+msgstr "Maintenance"
+
+#: builder/models.py
+msgid "Wegklickbar"
+msgstr "Dismissible"
+
+#: builder/models.py
+msgid "„Anzeigen bis“ muss nach „Anzeigen ab“ liegen."
+msgstr "“Show until” must be after “Show from”."
+
+#: builder/templates/admin/index.html
+msgid "Systemmeldung für alle Nutzer anlegen"
+msgstr "Create a system notice for all users"
+
+#: builder/templates/admin/index.html
+msgid "z. B. vor einem Update oder einer Wartung"
+msgstr "e.g. before an update or maintenance"
+
+#: builder/templates/builder/_systemmeldung.html
+msgid "Meldung ausblenden"
+msgstr "Hide notice"
+
+#: builder/kern/forms.py
+msgid "Diese Person kennt der Baukasten nicht. Wähle sie aus der Liste."
+msgstr "Baukasten does not know this person. Pick them from the list."
+
+#: builder/kern/nur_lesen.py
+msgid "Der Baukasten wird gerade gewartet: Ansehen geht, Speichern nicht."
+msgstr "Baukasten is under maintenance: viewing works, saving does not."
+
+#: builder/laufzeit/meldungen.py
+msgid "Wartung: Du kannst alles ansehen, aber gerade nichts speichern."
+msgstr "Maintenance: you can view everything, but cannot save right now."
+
+#: builder/models.py
+msgid "Für große Updates, Datenbank-Umzug oder Rücksicherung: Alle können ansehen, aber nichts speichern; geplante Skripte und Automatisierungen starten nicht. Superuser dürfen weiter ändern. Alle sehen dazu ein Wartungs-Band."
+msgstr "For major updates, database moves or restores: everyone can view but nobody can save; scheduled scripts and automations do not start. Superusers can still make changes. Everyone sees a maintenance band."
+
+#: builder/models.py
+msgid "Nur lesen (Wartung)"
+msgstr "Read-only (maintenance)"
+
+#: builder/models.py
+msgid "Optional, z. B. „Großes Update bis ca. 19 Uhr.“"
+msgstr "Optional, e.g. “Major update until about 7 pm.”"
+
+#: builder/models.py
+msgid "Person"
+msgstr "Person"
+
+#: builder/models.py
+msgid "Text im Nur-lesen-Modus"
+msgstr "Text in read-only mode"
+
+#: builder/templates/builder/home.html
+msgid "%(n)s offener Eintrag"
+msgid_plural "%(n)s offene Einträge"
+msgstr[0] "%(n)s open entry"
+msgstr[1] "%(n)s open entries"
+
+#: builder/templates/builder/home.html
+msgid "Apps und Seiten suchen"
+msgstr "Search apps and pages"
+
+#: builder/templates/builder/home.html
+msgid "Aus den Favoriten nehmen"
+msgstr "Remove from favourites"
+
+#: builder/templates/builder/home.html
+msgid "Favoriten zuerst"
+msgstr "Favourites first"
+
+#: builder/templates/builder/home.html
+msgid "Für mich zu tun"
+msgstr "For me to do"
+
+#: builder/templates/builder/home.html
+msgid "Treffer"
+msgstr "Results"
+
+#: builder/templates/builder/home.html
+msgid "Zu den Favoriten"
+msgstr "Add to favourites"
+
+#: builder/templates/builder/home.html
+msgid "Zuletzt geöffnet"
+msgstr "Recently opened"
+
+#: builder/templates/builder/home.html
+msgid "geändert vor %(when)s"
+msgstr "changed %(when)s ago"
+
+#: builder/templates/builder/home.html
+msgid "vor %(when)s"
+msgstr "%(when)s ago"
+
+#: builder/templates/builder/home.html
+msgid "„%(name)s“ als Favorit"
+msgstr "“%(name)s” as favourite"
+
+#: builder/templates/nur_lesen.html
+msgid "Der Baukasten wird gewartet. Deine Änderung wurde nicht gespeichert."
+msgstr "Baukasten is under maintenance. Your change was not saved."
+
+#: builder/templates/nur_lesen.html
+msgid "Geh mit „Zurück“ im Browser zum Formular: Deine Eingaben sind dort meist noch da. Speichere nach der Wartung noch einmal."
+msgstr "Use “Back” in your browser to return to the form: your input is usually still there. Save again after the maintenance."
+
+#: builder/templates/nur_lesen.html
+msgid "Gerade nur ansehen, nicht speichern"
+msgstr "Viewing only right now, no saving"
+
+#: builder/admin.py
+msgid "Höchste Schutzklasse bitte als SC1, SC2 oder SC3 angeben; bis dahin nutzt kein Baustein dieses Modell."
+msgstr "Please enter the highest protection class as SC1, SC2 or SC3; until then no block uses this model."
+
+#: builder/admin.py
+msgid "KI-Modelle brauchen Art „KI-Modell“ und Typ „openai“, Datenquellen einen Datenbank-Treiber. Bitte Art und Typ prüfen."
+msgstr "AI models need kind “AI model” and type “openai”, data sources need a database driver. Please check kind and type."
+
+#: builder/admin.py
+msgid "Treiber aus dem Baukasten oder einem Plugin; für KI-Modelle „openai“. Nach dem Wechsel speichern, dann erscheinen die passenden Einstellungen."
+msgstr "Driver from Baukasten or a plugin; “openai” for AI models. Save after changing it, then the matching settings appear."
+
+#: builder/admin.py
+msgid "openai (KI-Modell, OpenAI-kompatibel: LiteLLM, Azure, Model Farm …)"
+msgstr "openai (AI model, OpenAI-compatible: LiteLLM, Azure, model farm …)"
+
+#: builder/anbindung/ki.py
+msgid "Beim KI-Modell „%(name)s“ fehlen Basis-URL oder Modell."
+msgstr "The AI model “%(name)s” is missing its base URL or model."
+
+#: builder/anbindung/ki.py
+msgid "Bitte im Designer die Schutzklasse der Daten wählen (SC1, SC2 oder SC3)."
+msgstr "Please choose the protection class of the data in the designer (SC1, SC2 or SC3)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell hat keine gültige Antwort geschickt."
+msgstr "The AI model did not send a valid answer."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell hat nicht rechtzeitig geantwortet."
+msgstr "The AI model did not answer in time."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell ist gerade ausgelastet. Bitte gleich noch einmal versuchen."
+msgstr "The AI model is busy right now. Please try again in a moment."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell ist gerade nicht erreichbar."
+msgstr "The AI model cannot be reached right now."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell lehnt den Schlüssel ab (HTTP %(code)s)."
+msgstr "The AI model rejects the key (HTTP %(code)s)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell meldet einen Fehler (HTTP %(code)s)."
+msgstr "The AI model reports an error (HTTP %(code)s)."
+
+#: builder/anbindung/ki.py
+msgid "Das KI-Modell „%(name)s“ ist nicht eingerichtet oder für diese App nicht freigegeben."
+msgstr "The AI model “%(name)s” is not set up or not released for this app."
+
+#: builder/anbindung/ki.py
+msgid "Du hast heute schon %(limit)s Fragen gestellt. Morgen geht es weiter."
+msgstr "You have already asked %(limit)s questions today. You can continue tomorrow."
+
+#: builder/anbindung/ki.py
+msgid "Für diese App ist kein KI-Modell eingerichtet. Der Betrieb richtet es unter /admin/ → Verbindungen ein (Art „KI-Modell“)."
+msgstr "No AI model is set up for this app. Operations set it up under /admin/ → Connections (kind “AI model”)."
+
+#: builder/anbindung/ki.py
+msgid "Kein freigegebenes KI-Modell darf Daten der Schutzklasse %(sc)s verarbeiten."
+msgstr "No released AI model may process data of protection class %(sc)s."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Anweisung an das Modell"
+msgstr "Instructions for the model"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Bitte anmelden."
+msgstr "Please sign in."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Bitte wählen"
+msgstr "Please choose"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Chat mit einem KI-Modell (LiteLLM, Model Farm …), das in den Tabellen der App nachsehen kann"
+msgstr "Chat with an AI model (LiteLLM, model farm …) that can look things up in the app's tables"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Das KI-Modell hat keine Antwort gegeben."
+msgstr "The AI model gave no answer."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Das KI-Modell ist zu keinem Ergebnis gekommen. Bitte die Frage genauer stellen."
+msgstr "The AI model did not reach a result. Please ask more precisely."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Die höchste Schutzklasse der Daten, die der Chat sieht. Es werden nur KI-Modelle genutzt, die diese Schutzklasse verarbeiten dürfen."
+msgstr "The highest protection class of the data the chat sees. Only AI models allowed to process this protection class are used."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Frage stellen …"
+msgstr "Ask a question …"
+
+#: builder/bausteine/chat/__init__.py
+msgid "In Tabellen nachsehen (nur lesen, mit den Rechten der Person)"
+msgstr "Look things up in tables (read only, with the person's rights)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Assistent"
+msgstr "AI assistant"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Chat"
+msgstr "AI chat"
+
+#: builder/bausteine/chat/__init__.py
+msgid "KI-Modell (Kurzname, optional)"
+msgstr "AI model (short name, optional)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Keine Frage gestellt."
+msgstr "No question asked."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Kurzname der Verbindung unter /admin/ → Verbindungen. Leer: das erste passende Modell."
+msgstr "Short name of the connection under /admin/ → Connections. Empty: the first matching model."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Nur diese Tabellen (Kurznamen mit Komma, leer: alle)"
+msgstr "Only these tables (short names separated by commas, empty: all)"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Schutzklasse der Daten"
+msgstr "Protection class of the data"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Was der Assistent tun soll, z. B. „Hilf bei der Suche nach Fehlerteilen und schlage Ursachen vor.“"
+msgstr "What the assistant should do, e.g. “Help find defective parts and suggest causes.”"
+
+#: builder/bausteine/chat/__init__.py
+msgid "Wie kann ich helfen?"
+msgstr "How can I help?"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Antworten der KI können falsch sein. Der Verlauf bleibt nur in diesem Tab."
+msgstr "AI answers can be wrong. The history stays in this tab only."
+
+#: builder/bausteine/chat/baustein.html
+msgid "Frage"
+msgstr "Question"
+
+#: builder/bausteine/chat/baustein.html builder/models.py
+msgid "KI-Modell"
+msgstr "AI model"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Neu beginnen"
+msgstr "Start over"
+
+#: builder/bausteine/chat/baustein.html
+msgid "Senden"
+msgstr "Send"
+
+#: builder/models.py
+msgid "Treiber, z. B. postgresql oder databricks; bei KI-Modellen openai"
+msgstr "Driver, e.g. postgresql or databricks; openai for AI models"
+
+#: builder/anbindung/ki.py
+msgid "Der API-Schlüssel für %(anbieter)s lässt sich nicht mehr lesen. Bitte im Designer unter „KI-Modelle“ neu eingeben."
+msgstr "The API key for %(anbieter)s can no longer be read. Please enter it again in the Designer under \"KI-Modelle\"."
+
+#: builder/anbindung/ki.py
+msgid "Diesen Anbieter gibt es nicht."
+msgstr "This provider does not exist."
+
+#: builder/anbindung/ki.py
+msgid "Für %(anbieter)s fehlt die Adresse. Der Betrieb trägt sie ein (KI_…_URL), oder Verwalter der App geben eine eigene an."
+msgstr "The address for %(anbieter)s is missing. Operations set it (KI_…_URL), or managers of the app enter their own."
+
+#: builder/anbindung/ki.py
+msgid "Für diese App ist kein KI-Modell eingerichtet. Verwalter der App richten es im Designer unter „KI-Modelle“ ein (Anbieter, API-Schlüssel, Modell)."
+msgstr "No AI model is set up for this app. Managers of the app set it up in the Designer under \"KI-Modelle\" (provider, API key, model)."
+
+#: builder/anbindung/ki.py
+msgid "Für diesen Anbieter ist keine Adresse eingetragen."
+msgstr "No address is set for this provider."
+
+#: builder/bausteine/chat/__init__.py
+msgid "Modelle richten Verwalter der App in der App-Übersicht unter „KI-Modelle“ ein. Leer: das erste Modell, das die Schutzklasse verarbeiten darf."
+msgstr "Managers of the app set up models in the app overview under \"KI-Modelle\". Empty: the first model allowed to process the protection class."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Bitte einen Anbieter wählen."
+msgstr "Please choose a provider."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Bitte mindestens ein Modell wählen oder eintippen."
+msgstr "Please choose or type at least one model."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Host „%(host)s“ ist nicht freigegeben. Der Betrieb trägt ihn in HTTP_ALLOWED_HOSTS ein."
+msgstr "The host \"%(host)s\" is not allowed. Operations add it to HTTP_ALLOWED_HOSTS."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Die Adresse muss mit https:// beginnen, z. B. https://litellm.example.com/v1."
+msgstr "The address must start with https://, e.g. https://litellm.example.com/v1."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Höchstens %(n)s Modelle je Anbieter."
+msgstr "At most %(n)s models per provider."
+
+#: builder/entwurf/ki_zugang.py
+msgid "KI-Zugang zu %(name)s entfernt."
+msgstr "AI access to %(name)s removed."
+
+#: builder/entwurf/ki_zugang.py
+msgid "KI-Zugang zu %(name)s gespeichert."
+msgstr "AI access to %(name)s saved."
+
+#: builder/entwurf/ki_zugang.py
+msgid "„%(name)s“ ist kein gültiger Modellname."
+msgstr "\"%(name)s\" is not a valid model name."
+
+#: builder/models.py
+msgid "API-Schlüssel (verschlüsselt)"
+msgstr "API key (encrypted)"
+
+#: builder/models.py builder/templates/designer/_ki.html
+msgid "Eigene Adresse"
+msgstr "Own address"
+
+#: builder/models.py
+msgid "KI-Zugang einer App"
+msgstr "AI access of an app"
+
+#: builder/models.py
+msgid "KI-Zugänge der Apps"
+msgstr "AI access of apps"
+
+#: builder/models.py builder/templates/designer/_ki.html
+msgid "Modelle"
+msgstr "Models"
+
+#: builder/models.py
+msgid "Nur wenn abweichend vom Betrieb; der Host muss freigegeben sein."
+msgstr "Only if different from operations; the host must be allowed."
+
+#: builder/templates/designer/_ki.html
+msgid "Daten bis %(sc)s"
+msgstr "data up to %(sc)s"
+
+#: builder/templates/designer/_ki.html
+msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS)."
+msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS)."
+
+#: builder/templates/designer/_ki.html
+msgid "Eigene Adresse (nur wenn abweichend)"
+msgstr "Own address (only if different)"
+
+#: builder/templates/designer/_ki.html
+msgid "Ein Schlüssel ist hinterlegt. Leer lassen, um ihn zu behalten."
+msgstr "A key is stored. Leave empty to keep it."
+
+#: builder/templates/designer/_ki.html
+msgid "Für den Baustein „KI-Chat“: Anbieter wählen, den API-Schlüssel der App eintragen und Modelle auswählen oder eintippen. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
+msgstr "For the \"KI-Chat\" block: choose a provider, enter the app's API key and choose or type models. The key is stored encrypted and never shown again."
+
+#: builder/templates/designer/_ki.html
+msgid "Höchste Schutzklasse der Daten, die an diesen Anbieter gehen dürfen (legt der Betrieb fest)"
+msgstr "Highest protection class of data that may go to this provider (set by operations)"
+
+#: builder/templates/designer/_ki.html
+msgid "KI-Modelle"
+msgstr "AI models"
+
+#: builder/templates/designer/_ki.html
+msgid "KI-Zugang zu %(name)s mit dem Schlüssel entfernen? KI-Chats dieser App nutzen ihn dann nicht mehr."
+msgstr "Remove AI access to %(name)s including the key? AI chats of this app will no longer use it."
+
+#: builder/templates/designer/_ki.html
+msgid "Keine Adresse vom Betrieb – bitte unten eine eigene angeben."
+msgstr "No address from operations – please enter your own below."
+
+#: builder/templates/designer/_ki.html
+msgid "Liste filtern …"
+msgstr "Filter list …"
+
+#: builder/templates/designer/_ki.html
+msgid "Modelle filtern"
+msgstr "Filter models"
+
+#: builder/templates/designer/_ki.html
+msgid "Modelle vom Anbieter laden"
+msgstr "Load models from provider"
+
+#: builder/templates/designer/_ki.html
+msgid "Noch kein KI-Anbieter eingerichtet."
+msgstr "No AI provider set up yet."
+
+#: builder/templates/designer/_ki.html
+msgid "Oder eintippen (mehrere mit Komma)"
+msgstr "Or type them (several separated by commas)"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel hinterlegt"
+msgstr "Key stored"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel hinterlegt (…%(ende)s)"
+msgstr "Key stored (…%(ende)s)"
+
+#: builder/templates/designer/_ki.html
+msgid "Schlüssel nicht lesbar – bitte neu eingeben"
+msgstr "Key not readable – please enter it again"
+
+#: builder/templates/designer/_ki.html
+msgid "bis %(sc)s"
+msgstr "up to %(sc)s"
+
+#: builder/templates/designer/_ki.html
+msgid "eigene Adresse"
+msgstr "own address"
+
+#: builder/templates/designer/_ki.html
+msgid "eingerichtet"
+msgstr "set up"
+
+#: builder/templates/designer/_ki.html
+msgid "kann in Tabellen nachsehen"
+msgstr "can look things up in tables"
+
+#: builder/templates/designer/_ki.html
+msgid "ohne API-Schlüssel"
+msgstr "without API key"
+
+#: builder/templates/designer/_ki.html
+msgid "ohne Werkzeuge"
+msgstr "without tools"
+
+#: builder/templates/designer/_ki.html
+msgid "sk-…"
+msgstr "sk-…"
+
+#: builder/templates/designer/_ki.html
+msgid "z. B. gpt-4o, claude-sonnet"
+msgstr "e.g. gpt-4o, claude-sonnet"
+
+#: builder/templates/designer/_ki.html
+msgid "Ändern"
+msgstr "Change"
+
+#: builder/templates/designer/_ki.html
+msgid "Anbieter einrichten oder ändern"
+msgstr "Set up or change provider"
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter hat keine Modellliste geliefert. Bitte die Modelle eintippen."
+msgstr "The provider did not return a model list. Please type the models."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter ist gerade nicht erreichbar."
+msgstr "The provider cannot be reached right now."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Anbieter lehnt den API-Schlüssel ab."
+msgstr "The provider rejects the API key."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Der Host des Anbieters ist nicht freigegeben (HTTP_ALLOWED_HOSTS)."
+msgstr "The provider's host is not allowed (HTTP_ALLOWED_HOSTS)."
+
+#: builder/entwurf/ki_zugang.py
+msgid "Für diesen Anbieter ist keine Adresse eingetragen. Eine eigene Adresse bitte zuerst speichern."
+msgstr "No address is set for this provider. Please save your own address first."
+
+#: builder/templates/designer/_ki.html
+msgid "Der Host muss vom Betrieb freigegeben sein (HTTP_ALLOWED_HOSTS). Erst speichern, dann Modelle laden."
+msgstr "The host must be allowed by operations (HTTP_ALLOWED_HOSTS). Save first, then load models."
+
+#: builder/models.py builder/templates/designer/page.html
+msgid "Nur Eigentümer der App"
+msgstr "App owner only"
+
+#: builder/models.py
+msgid "Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter."
+msgstr "Only the app owner and administrators see the page, not even co-editors."
+
+#: builder/templates/designer/app.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen diese Seite."
+msgstr "Only the app owner and administrators see this page."
+
+#: builder/templates/designer/app.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen und bearbeiten diese Seite."
+msgstr "Only the app owner and administrators see and edit this page."
+
+#: builder/templates/designer/app.html builder/templates/designer/page.html
+msgid "nur Eigentümer"
+msgstr "owner only"
+
+#: builder/templates/designer/page.html
+msgid "Das stellen nur die Eigentümerin der App und Verwalter um."
+msgstr "Only the app owner and administrators can change this."
+
+#: builder/templates/designer/page.html
+msgid "Nichts angehakt: alle, die die App benutzen dürfen. Bearbeiter der App sehen alle Seiten außer denen „Nur Eigentümer“. Die Tabellen bleiben über andere Seiten, Formulare, Export und API erreichbar."
+msgstr "Nothing ticked: everyone who may use the app. Editors of the app see all pages except those marked “App owner only”. The tables remain reachable through other pages, forms, export and API."
+
+#: builder/templates/designer/page.html
+msgid "Nur die Eigentümerin der App und Verwalter sehen die Seite, auch Mitbearbeiter nicht. Die Gruppen unten gelten dann nicht, und die Seite ist nie ohne Anmeldung erreichbar."
+msgstr "Only the app owner and administrators see the page, co-editors don’t. The groups below then don’t apply, and the page is never reachable without sign-in."
+
+#: builder/templates/designer/page.html
+msgid "Seite wechseln"
+msgstr "Switch page"
+
+#: builder/templates/designer/page.html
+msgid "Zu einer anderen Seite der App wechseln"
+msgstr "Go to another page of the app"
+
+#: builder/entwurf/designer.py
+msgid "%(count)s Bild entfernt, das nirgends mehr vorkam."
+msgid_plural "%(count)s Bilder entfernt, die nirgends mehr vorkamen."
+msgstr[0] "%(count)s image removed that was no longer used anywhere."
+msgstr[1] "%(count)s images removed that were no longer used anywhere."
+
+#: builder/entwurf/designer.py
+msgid "%(count)s Eintrag gelöscht."
+msgid_plural "%(count)s Einträge gelöscht."
+msgstr[0] "%(count)s entry deleted."
+msgstr[1] "%(count)s entries deleted."
+
+#: builder/entwurf/designer.py
+msgid "Keine Einträge ausgewählt."
+msgstr "No entries selected."
+
+#: builder/entwurf/designer.py
+msgid "Nichts gelöscht: Zur Bestätigung den Namen der Tabelle genau so eintippen, wie er hier steht („%(name)s“)."
+msgstr "Nothing deleted: to confirm, type the table's name exactly as shown (“%(name)s”)."
+
+#: builder/templates/designer/data.html
+msgid "%(count)s Eintrag löschen"
+msgid_plural "Alle %(count)s Einträge löschen"
+msgstr[0] "Delete %(count)s entry"
+msgstr[1] "Delete all %(count)s entries"
+
+#: builder/templates/designer/data.html
+msgid "Alle Daten auf einmal löschen darf nur die Eigentümerin oder der Eigentümer der App."
+msgstr "Only the app's owner may delete all data at once."
+
+#: builder/templates/designer/data.html
+msgid "Alle Daten der Tabelle löschen"
+msgstr "Delete all data of the table"
+
+#: builder/templates/designer/data.html
+msgid "Alle Einträge dieser Seite auswählen"
+msgstr "Select all entries on this page"
+
+#: builder/templates/designer/data.html
+msgid "Ausgewählte löschen"
+msgstr "Delete selected"
+
+#: builder/templates/designer/data.html
+msgid "Die ausgewählten Einträge endgültig löschen? Das lässt sich nicht rückgängig machen."
+msgstr "Permanently delete the selected entries? This cannot be undone."
+
+#: builder/templates/designer/data.html
+msgid "Diese Tabellen verweisen auf „%(name)s“: %(tables)s. Ihre Verweise zeigen danach ins Leere."
+msgstr "These tables reference “%(name)s”: %(tables)s. Their references will point nowhere afterwards."
+
+#: builder/templates/designer/data.html
+msgid "Eintrag #%(number)s auswählen"
+msgstr "Select entry #%(number)s"
+
+#: builder/templates/designer/data.html
+msgid "Einträge löschen"
+msgstr "Delete entries"
+
+#: builder/templates/designer/data.html
+msgid "Keine Einträge ausgewählt"
+msgstr "No entries selected"
+
+#: builder/templates/designer/data.html
+msgid "Löscht den einen Eintrag der Tabelle „%(name)s“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst."
+msgid_plural "Löscht alle %(count)s Einträge der Tabelle „%(name)s“. Aufbau, Felder und Seiten bleiben. Das lässt sich nicht rückgängig machen; lade die Daten vorher als CSV herunter, wenn du sie noch brauchst."
+msgstr[0] "Deletes the one entry of the table “%(name)s”. Structure, fields and pages stay. This cannot be undone; download the data as CSV first if you still need it."
+msgstr[1] "Deletes all %(count)s entries of the table “%(name)s”. Structure, fields and pages stay. This cannot be undone; download the data as CSV first if you still need it."
+
+#: builder/templates/designer/data.html
+msgid "Zur Bestätigung den Namen der Tabelle eintippen: <strong>%(name)s</strong>"
+msgstr "To confirm, type the table's name: <strong>%(name)s</strong>"
+
+#: builder/templates/designer/data.html
+msgid "Eintrag #%(number)s endgültig löschen?"
+msgstr "Permanently delete entry #%(number)s?"

@@ -1,13 +1,18 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
-from . import about, api, designer, help, mcp, mcp_designer, profile, pwa, views
+from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, views
+from .schnittstellen import api, mcp, mcp_designer
+from .entwurf import designer, ki_zugang, personen
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
     path("profil/", profile.profile, name="profile"),
     path("hilfe/", help.help_page, name="help"),
     path("ueber/", about.about, name="about"),
+    # „Verwaltung“ heißt im Baukasten /admin/; die naheliegende Adresse führt dorthin statt ins Leere.
+    path("verwaltung/", RedirectView.as_view(pattern_name="admin:index"), name="verwaltung"),
     path("verwaltung/plugins/", about.plugin_overview, name="plugin_overview"),
     path("manifest.webmanifest", pwa.manifest, name="pwa_manifest"),
     path("sw.js", pwa.service_worker, name="pwa_service_worker"),
@@ -15,6 +20,7 @@ urlpatterns = [
     path("api-doku/", views.api_index, name="api_index"),
     path("a/<slug:app>/api-doku/", views.api_docs, name="api_docs"),
     path("a/<slug:app>/api-doku/openapi.json", views.api_docs_spec, name="api_docs_spec"),
+    path("a/<slug:app>/api-doku/import/<str:token>/openapi.json", views.api_docs_import, name="api_docs_import"),
     path("a/<slug:app>/api-doku/swagger/", views.api_docs_ui, name="api_docs_ui"),
     path("profil/schluessel/<int:pk>/loeschen/", profile.delete_key, name="profile_key_delete"),
     path("profil/ki-zugang/", profile.create_designer_token, name="profile_ai_token_create"),
@@ -22,12 +28,15 @@ urlpatterns = [
     path("fuehrung/<slug:tour_id>/gesehen/", profile.tour_seen, name="tour_seen"),
     # Laufzeit
     path("", views.home, name="home"),
+    path("start/apps/<slug:app>/favorit/", startseite.app_favorit, name="app_favorite"),
     path("start/widgets/hinzufuegen/", views.home_widget_add, name="home_widget_add"),
     path("start/widgets/<int:pk>/entfernen/", views.home_widget_remove, name="home_widget_remove"),
     path("start/widgets/anordnen/", views.home_widgets_arrange, name="home_widgets_arrange"),
+    path("a/<slug:app>/personen.json", laufzeit_personen.personen_suche, name="app_people_search"),
     path("a/<slug:app>/", views.page, name="page"),
     path("a/<slug:app>/p/<slug:page>/", views.page, name="page"),
     path("a/<slug:app>/t/<slug:entity>/neu/", views.record_create, name="record_create"),
+    path("a/<slug:app>/t/<slug:entity>/scan/", views.scan, name="scan"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/", views.record_edit, name="record_edit"),
     path("a/<slug:app>/t/<slug:entity>/<int:pk>/loeschen/", views.record_delete, name="record_delete"),
     path("a/<slug:app>/aktion/<str:name>/", views.run_action, name="run_action"),
@@ -65,11 +74,15 @@ urlpatterns = [
     path("designer/bausteine/<int:pk>/loeschen/", designer.custom_block_delete, name="designer_block_delete"),
     # Designer: Apps
     path("designer/<slug:app>/", designer.app_detail, name="designer_app"),
+    path("designer/<slug:app>/personen.json", personen.mitbearbeiter_suche, name="designer_people_search"),
+    path("designer/<slug:app>/ki/modelle.json", ki_zugang.modelle_abfragen, name="designer_ki_models"),
     path("designer/<slug:app>/duplizieren/", designer.app_clone, name="designer_app_clone"),
     path("designer/<slug:app>/loeschen/", designer.app_delete, name="designer_app_delete"),
     path("designer/<slug:app>/uebersetzungen/", designer.translations, name="designer_translations"),
     path("designer/<slug:app>/protokoll/", designer.audit_log, name="designer_audit"),
     path("designer/<slug:app>/daten/", designer.entity_data, name="designer_data"),
+    path("designer/<slug:app>/daten/<slug:entity>/loeschen/", designer.data_delete_selected, name="designer_data_delete"),
+    path("designer/<slug:app>/daten/<slug:entity>/leeren/", designer.data_clear, name="designer_data_clear"),
     path("designer/<slug:app>/uebersetzungen/export.csv", designer.translations_export, name="designer_translations_export"),
     path("designer/<slug:app>/version/<int:pk>/wiederherstellen/", designer.version_restore, name="designer_version_restore"),
     path("designer/<slug:app>/version/aus-datei/", designer.version_upload, name="designer_version_upload"),
@@ -96,6 +109,7 @@ urlpatterns = [
     path("designer/<slug:app>/abfrage/<int:pk>/loeschen/", designer.query_delete, name="designer_query_delete"),
     path("designer/<slug:app>/seite/<int:pk>/", designer.page_designer, name="designer_page"),
     path("designer/<slug:app>/seite/<int:pk>/vorschau/", designer.page_preview, name="designer_page_preview"),
+    path("designer/<slug:app>/seite/<int:pk>/entwurf/", designer.page_draft_preview, name="designer_page_draft"),
     path("designer/<slug:app>/abfrage/<slug:slug>/spalten/", designer.query_columns, name="designer_query_columns"),
     path("designer/<slug:app>/seite/<int:pk>/loeschen/", designer.page_delete, name="designer_page_delete"),
 ]

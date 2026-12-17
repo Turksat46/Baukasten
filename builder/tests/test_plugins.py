@@ -6,7 +6,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.test import override_settings
 
-from .. import alerts, plugins
+from ..anbindung import alerts, plugins
 from ..sdk import NotificationChannel, Plugin
 from .base import TestCase
 
@@ -123,11 +123,27 @@ class OverviewTests(PluginTestCase):
 class DriverTests(PluginTestCase):
     def test_builtin_drivers_registered(self):
         plugins.load()
-        for scheme in ("sqlite", "postgresql", "postgres", "mysql", "mssql", "databricks"):
+        for scheme in ("sqlite", "postgresql", "postgres", "mysql", "mariadb", "mssql", "databricks"):
             self.assertIn(scheme, plugins.DRIVERS)
+        # MariaDB nutzt denselben Treiber wie MySQL; pymysql ist im Image (requirements.in)
+        self.assertIs(plugins.DRIVERS["mariadb"], plugins.DRIVERS["mysql"])
+        import pymysql  # noqa: F401
+
+    def test_mysql_driver_limits_query_time_on_server(self):
+        """Zeitlimit auch auf dem Server, sonst läuft eine abgebrochene Abfrage dort weiter."""
+        plugins.load()
+        for server, expected in (("11.4.14-MariaDB-ubu2404", ("SET SESSION max_statement_time = %s", (25.0,))),
+                                 ("8.4.3", ("SET SESSION max_execution_time = %s", (25000,)))):
+            with self.subTest(server=server), mock.patch("pymysql.connect") as connect:
+                conn = connect.return_value
+                conn.get_server_info.return_value = server
+                plugins.DRIVERS["mariadb"].connect("mariadb://leser:x@db:3306/werk", 25)
+                cur = conn.cursor.return_value.__enter__.return_value
+                cur.execute.assert_any_call("SET SESSION TRANSACTION READ ONLY")
+                cur.execute.assert_any_call(*expected)
 
     def test_unknown_scheme_is_a_clear_error(self):
-        from .. import datasources
+        from ..anbindung import datasources
 
         plugins.load()
         with self.assertRaisesMessage(datasources.QueryError, "Unbekannte Art von Datenquelle: snowflake"):
@@ -136,7 +152,7 @@ class DriverTests(PluginTestCase):
     def test_plugin_driver_serves_queries_read_only(self):
         import tempfile
 
-        from .. import datasources
+        from ..anbindung import datasources
 
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(__import__("shutil").rmtree, folder)
@@ -171,14 +187,14 @@ class ConnectionTests(PluginTestCase):
         self.chef = User.objects.create_superuser("chef", password="x")
 
     def test_connection_is_a_datasource_for_all_apps(self):
-        from .. import datasources
+        from ..anbindung import datasources
 
         self.assertIn("listen", datasources.sources(self.andere))
         rows = datasources.run("listen", "SELECT name FROM teile", app=self.lager)["rows"]
         self.assertEqual(len(rows), 1)
 
     def test_restricted_to_selected_apps(self):
-        from .. import datasources
+        from ..anbindung import datasources
         from ..models import DataQuery
 
         self.conn.apps.add(self.lager)
@@ -193,7 +209,7 @@ class ConnectionTests(PluginTestCase):
         self.assertNotIn("listen", names)
 
     def test_secrets_come_from_environment_and_never_show(self):
-        from .. import connections
+        from ..anbindung import connections
 
         self.conn.settings = {"ordner": str(self.folder) + "{secret:SUFFIX}"}
         self.conn.save()
@@ -204,7 +220,8 @@ class ConnectionTests(PluginTestCase):
             connections.url_of(self.conn)
 
     def test_check_records_result_and_metrics(self):
-        from .. import connections, metrics
+        from ..anbindung import connections
+        from .. import metrics
 
         self.assertTrue(connections.check(self.conn))
         self.conn.refresh_from_db()
@@ -216,7 +233,7 @@ class ConnectionTests(PluginTestCase):
         from ..scripting import worker
 
         Connection.objects.create(name="kaputt", type="csv", settings={"ordner": "/gibt/es/nicht"})
-        with mock.patch("builder.alerts.notify_failure") as notify:
+        with mock.patch("builder.anbindung.alerts.notify_failure") as notify:
             worker._check_connections()
         self.assertEqual(notify.call_count, 1)
         self.assertEqual(notify.call_args.kwargs["source"], "connection")
@@ -300,10 +317,10 @@ class EventTests(PluginTestCase):
         import hashlib
         import hmac
 
-        from .. import events
+        from ..anbindung import events
 
         self.entity.records.create(data={"titel": "Band steht"})
-        with mock.patch("builder.services.requests.request") as request:
+        with mock.patch("builder.anbindung.services.requests.request") as request:
             request.return_value.status_code = 200
             self.assertEqual(events.deliver_pending(), (1, 0))
         kwargs = request.call_args.kwargs
@@ -318,11 +335,11 @@ class EventTests(PluginTestCase):
 
         from django.utils import timezone
 
-        from .. import events
+        from ..anbindung import events
 
         self.entity.records.create(data={"titel": "x"})
         now = timezone.now()
-        with mock.patch("builder.alerts.notify_failure") as notify:
+        with mock.patch("builder.anbindung.alerts.notify_failure") as notify:
             for i in range(events.MAX_ATTEMPTS):
                 events.deliver_pending(now=now + timedelta(days=i))
         delivery = self._deliveries()[0]
@@ -333,7 +350,7 @@ class EventTests(PluginTestCase):
     def test_backoff_after_first_failure(self):
         from django.utils import timezone
 
-        from .. import events
+        from ..anbindung import events
 
         self.entity.records.create(data={"titel": "x"})
         now = timezone.now()
@@ -357,7 +374,7 @@ class EventTests(PluginTestCase):
                          ["app.published", "script.failed"])
 
     def test_plugin_event_sink_receives_every_event(self):
-        from .. import events
+        from ..anbindung import events
 
         plugins.load(extra=[beispiel_plugin()])
         self.entity.records.create(data={"titel": "x"})
@@ -417,7 +434,7 @@ class EmbedTests(PluginTestCase):
         from django.contrib.sessions.backends.base import SessionBase
         from django.test import RequestFactory
 
-        from ..blocks import make_block, render_block
+        from ..bausteine.blocks import make_block, render_block
 
         request = RequestFactory().get(f"/a/{self.app.slug}/")
         request.user, request.session = self.user, SessionBase()
@@ -439,7 +456,7 @@ class EmbedTests(PluginTestCase):
     def test_plugin_provider_appears_in_designer_options(self):
         from django.utils.html import format_html
 
-        from ..blocks import REGISTRY
+        from ..bausteine.blocks import REGISTRY
         from ..sdk import EmbedProvider
 
         class Grafana(EmbedProvider):
@@ -489,7 +506,7 @@ class OidcTests(TestCase):
 
     @override_settings(OIDC_GROUP_MAP="1111-aaaa=Controlling, 2222-bbbb=Lager")
     def test_entra_group_ids_become_names(self):
-        from ..auth import claim_names
+        from ..kern.auth import claim_names
 
         names = claim_names({"groups": ["1111-aaaa", "2222-bbbb", "3333-cccc"]}, "groups")
         self.assertEqual(names, {"Controlling", "Lager", "3333-cccc"})
@@ -571,3 +588,51 @@ class BuiltinPluginContract(PluginContract):
 
 class BeispielPluginContract(PluginContract):
     plugin = beispiel_plugin()
+
+
+class PluginNeuTests(PluginTestCase):
+    """python manage.py plugin_neu: das erzeugte Plugin lädt und besteht seinen Konformitätstest."""
+
+    def test_generated_plugin_is_valid(self):
+        import importlib
+        import tempfile
+        import unittest
+
+        from django.core.management import call_command
+
+        from .. import hooks
+
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder, True)
+        call_command("plugin_neu", "probe", "--ordner", folder, stdout=__import__("io").StringIO())
+        root = Path(folder) / "probe"
+        self.assertIn('probe = "baukasten_probe:plugin"', (root / "pyproject.toml").read_text(encoding="utf-8"))
+
+        sys.path.insert(0, str(root))
+        self.addCleanup(sys.path.remove, str(root))
+        for name in ("baukasten_probe", "baukasten_probe.tests"):
+            self.addCleanup(sys.modules.pop, name, None)
+        self.addCleanup(hooks.CUSTOM_BLOCKS.pop, "probe_hallo", None)
+        self.addCleanup(hooks.ACTIONS.pop, "probe_pruefen", None)
+        module = importlib.import_module("baukasten_probe")
+        self.assertEqual(module.plugin.name, "probe")
+        self.assertIn("probe_hallo", hooks.CUSTOM_BLOCKS)
+
+        tests = unittest.defaultTestLoader.loadTestsFromName("baukasten_probe.tests")
+        result = unittest.TestResult()
+        tests.run(result)
+        self.assertEqual((result.errors, result.failures), ([], []))
+        self.assertGreater(result.testsRun - len(result.skipped), 5)
+
+    def test_refuses_bad_name_and_existing_folder(self):
+        import tempfile
+
+        from django.core.management import CommandError, call_command
+
+        folder = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, folder, True)
+        with self.assertRaises(CommandError):
+            call_command("plugin_neu", "Böse-Name", "--ordner", folder)
+        (Path(folder) / "da").mkdir()
+        with self.assertRaises(CommandError):
+            call_command("plugin_neu", "da", "--ordner", folder)

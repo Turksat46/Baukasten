@@ -22,8 +22,9 @@ from pathlib import Path
 from django.conf import settings
 from django.utils.translation import gettext as _
 
-from .. import app_i18n, datasources
-from ..services import HttpNotAllowed, http_json, http_request
+from ..kern import app_i18n
+from ..anbindung import datasources
+from ..anbindung.services import HttpNotAllowed, http_json, http_request
 from .ops import OpsError, TableOps
 
 CHILD = Path(__file__).with_name("child.py")
@@ -157,7 +158,7 @@ SECRET_PREFIX = "SCRIPT_SECRET_"
 
 
 def _plugin_function(name):
-    from .. import plugins
+    from ..anbindung import plugins
 
     return plugins.SCRIPT_FUNCTIONS.get(str(name))
 
@@ -188,7 +189,7 @@ def user_info(user):
 
 def run(code, app, user=None, event=None, record=None, params=None, timeout=None, session=None):
     """Führt Python-Code aus und gibt ein Result zurück. Wirft keine Ausnahmen für Fehler im Skript."""
-    from .. import platform
+    from ..kern import platform
 
     timeout = timeout or platform.value("script_timeout")
     started = time.monotonic()

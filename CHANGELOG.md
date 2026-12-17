@@ -21,9 +21,53 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ## Unveröffentlicht
 
-**Kurz gesagt:** Diagramm-Assistent und Fehlerbehebungen nach 1.0.0
+**Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Daten einer Tabelle löschen:** In „Daten ansehen“ im Designer löschst du einen Eintrag mit
+  „Löschen“ in seiner Zeile (neben „Verlauf“). Für mehrere setzt du Haken vor die Einträge (oder
+  oben vor alle der Seite) und klickst „Ausgewählte löschen“. Darunter leert
+  „Alle Daten der Tabelle löschen“ eine ganze Tabelle auf einmal, z. B. nach einem Test; Aufbau,
+  Felder und Seiten bleiben. Das darf nur die Eigentümerin der App, und sie muss dafür den Namen der
+  Tabelle eintippen. Fotos, die danach nirgends mehr vorkommen, verschwinden mit.
+- **Seiten nur für Eigentümer:** Unter „Sichtbar für“ im Seiten-Designer gibt es den Haken „Nur
+  Eigentümer der App“. Dann sehen die Seite nur die Eigentümerin der App und Verwalter, auch keine
+  Mitbearbeiter, z. B. für eine Prüfseite. Umstellen dürfen das nur Eigentümerin und Verwalter.
+- **Seite wechseln im Designer:** Oben im Seiten-Designer wählst du jetzt direkt eine andere Seite
+  der App aus einer Liste. Mit ungespeicherten Änderungen fragt der Designer vorher, ob er
+  speichern, verwerfen oder dableiben soll.
+- **KI-Modelle je App:** In der App-Übersicht im Designer gibt es die Karte „KI-Modelle“. Dort
+  wählen Verwalter der App einen Anbieter (LiteLLM oder Bosch Model Farm), tragen den
+  API-Schlüssel der App ein und wählen Modelle aus der Liste des Anbieters oder tippen sie ein.
+  Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt. Im Baustein „KI-Chat“
+  wählt man das Modell dann aus einer Liste.
+- **KI-Chat:** Der neue Baustein „KI-Chat“ setzt ein Chatfenster auf eine Seite. Der Assistent
+  beantwortet Fragen und sieht dafür in den Tabellen der App nach, aber nur in denen, die du selbst
+  sehen darfst. Unter jeder Antwort steht, wo er nachgesehen hat. Ändern kann er nichts, und deine
+  Fragen werden nicht gespeichert.
+- **Hinweise für alle:** Steht ein Update oder eine Wartung an, siehst du das jetzt als Band
+  oben auf jeder Seite. Mit × blendest du eine Meldung für dich aus.
+- **Startseite:** Suche über alle Apps und Seiten (auch mit Strg+K), Favoriten per Stern,
+  „Zuletzt geöffnet“ und „Für mich zu tun“ mit den Einträgen, für die du eingetragen bist.
+- **Neues Feld „Person“:** Personen aus einer Liste mit Suche auswählen statt Namen abzutippen.
+- **Apps für die Linie:** Seiten lassen sich auf „Shopfloor“ stellen: alles groß, auch mit
+  Handschuhen bedienbar. Mit dem neuen Baustein „Scannen“ scannst du einen Code mit dem
+  Handscanner oder der Handy-Kamera und landest direkt im richtigen Eintrag oder Formular. Das
+  neue Feld „Foto“ öffnet am Handy die Kamera. Zum Ausprobieren: die Werks-Apps „Fehlerteile &
+  Sperrung“, „Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
+- **Vorschau zeigt deine Änderungen:** Der Knopf „Vorschau“ im Seiten-Designer öffnet die Seite
+  jetzt so, wie sie mit deinen noch nicht gespeicherten Änderungen aussieht, statt der gespeicherten
+  Seite. Ein Hinweis oben kennzeichnet die Vorschau; sie ist nur zum Ansehen und ändert keine Daten.
+- **Werte in Diagrammen ablesen:** Zeige mit der Maus auf einen Balken, ein Kreissegment oder
+  einen Punkt der Linie, und ein Kästchen zeigt Beschriftung und genauen Wert. Auf Tablet und
+  Handy genügt Tippen, mit der Tastatur Tab und die Pfeiltasten.
+- **Fehlerseite mit Kennung:** Geht etwas schief, zeigt der Baukasten eine Fehlerkennung. Nenne
+  sie bei deiner Meldung, dann findet der Betrieb den Fehler schnell. Ist es eingerichtet, gibt es
+  unten auf jeder Seite den Link „Problem melden“.
+- **Apps als Text:** Jede Version gibt es jetzt auch „als Text“ (`.baukasten`): eine Zeile je
+  Feld, eine je Einstellung, Skripte als normaler Code. Gut lesbar, gut für Git und Reviews, von
+  Hand änderbar. Solche Dateien lassen sich wie JSON-Dateien importieren und einspielen; Fehler
+  nennen Zeile und Spalte.
 - **Diagramm-Assistent:** Den Baustein „Spec-Chart“ stellst du jetzt per Klick ein: Diagrammart
   (Balken, Linie, Fläche, Punkte), X-Achse, Berechnung (Anzahl, Summe, Durchschnitt, Median,
   Minimum, Maximum), Wert und Reihenfolge. Die Spalten kommen aus der gewählten Tabelle oder
@@ -33,19 +77,179 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   deutlich vom Durchschnitt abweichen, nach oben wie nach unten. Bisher galt jeder Wert über der
   Schwellenwert-Linie als Ausreißer; im OEE-Cockpit, dessen Ziel bei 75 % liegt, waren deshalb
   alle Tage rot. Die Punkte sind außerdem wieder rund statt in die Breite gezogen.
+- **Mitbearbeiter aus einer Liste wählen:** Beim Einladen musst du den Benutzernamen nicht mehr
+  kennen. Tippe zwei Buchstaben von Name, Benutzername oder E-Mail und wähle die Person aus der
+  Liste. Angeboten werden nur Personen mit Designer-Recht.
+- **Daten ansehen:** Im Designer zeigt „Daten ansehen“ alle Einträge jeder Tabelle einer App,
+  ungefiltert, mit Suche nach Text oder Nummer (#12), 50 Einträge je Seite und Links zum Bearbeiten,
+  zum Verlauf und zum CSV-Export. Nur wer die App bearbeiten darf, sieht diese Seite.
+- **Sanfter Wechsel zwischen Hell und Dunkel:** Beim Umschalten breitet sich das neue
+  Erscheinungsbild als Kreis vom Knopf aus, statt hart umzuspringen. Mit „Bewegung reduzieren“ im
+  System wechselt es wie bisher sofort.
 
 ### Neu
+- Daten-Ansicht im Designer: Einträge auswählen und löschen
+  (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
+  Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren
+  (`POST /designer/<app>/daten/<tabelle>/leeren/`, nur `policy.VERWALTEN`, Feld `bestaetigung` muss
+  dem Tabellennamen entsprechen; ein zusammenfassender Protokolleintrag unter `audit.quiet()`).
+  Beides räumt danach Bilder der App weg, auf die kein Eintrag und keine Seite mehr zeigt
+  (`kern.rich.remove_unused_images`). Ereignisse `record.deleted` gehen wie bisher je Eintrag raus.
+  Hinweis in der Ansicht, wenn andere Tabellen auf die Tabelle verweisen.
+- Seiten „Nur Eigentümer“ (`Page.owner_only`, Migration 0033): `Page.user_can_view`/`visible_to`
+  lassen nur `App.user_can_manage` durch, damit gilt es über `policy` für Seite, Menü, Seitenlinks,
+  Einzelbausteine und Startseiten-Widgets. Im Designer liefern Arbeitsfläche, Vorschau, Entwurf
+  und Löschen für Mitbearbeiter 403. Schließt `public` aus. In Versionen (`owner_only`), Versions-Diff
+  und Textform (`nur-eigentümer: ja`, auch `nur-eigentuemer`); Einspielen durch Nicht-Verwalter
+  behält den Haken der bestehenden Seiten (`versions.keep_owner_only`).
+- Seitenwechsel im Seiten-Designer (`#page-switch`), mit Rückfrage bei ungespeicherten Änderungen;
+  `BaukastenDialog.confirm` kennt dafür einen dritten Knopf (`alt`, liefert `"alt"`).
+- KI-Modelle je App (`AppKiZugang`, Migration 0032, `builder/entwurf/ki_zugang.py`): Anbieter aus
+  `KI_LITELLM_*`/`KI_MODELFARM_*` (Adresse, Schutzklasse, Werkzeuge), API-Schlüssel mit Fernet
+  verschlüsselt (`builder/anbindung/geheim.py`, Schlüssel `KI_SCHLUESSEL_KEY` oder aus `SECRET_KEY`),
+  Modelle über `/v1/models` laden oder eintippen. Nur Verwalter der App; nicht in Versionen,
+  Export oder Duplikat. Modelle der App haben im KI-Chat Vorrang vor Verbindungen aus `/admin/`.
+- KI-Modelle als Verbindung (Art „KI-Modell“, Typ `openai`, `builder/anbindung/ki.py`): jede
+  OpenAI-kompatible Schnittstelle (LiteLLM, Azure über LiteLLM, interne Model Farm), Schlüssel als
+  `{secret:…}`, höchste Schutzklasse SC1–SC3, Freigabe je App, Prüfung über `/models`.
+- Baustein „KI-Chat“ (`builder/bausteine/chat/`): Schutzklasse der Daten ist Pflicht, lesende
+  Werkzeuge mit den Rechten der Person, höchstens 5 Werkzeug-Runden, Verlauf nur im Browser.
+  Neue Einstellungen `KI_ANFRAGEN_PRO_TAG` und `KI_TIMEOUT`, Kennzahlen `baukasten_ki_anfragen`
+  und `baukasten_ki_tokens` je App.
+- **Schritt-für-Schritt-Anleitungen für Entwickler** in `docs/anleitungen/`: Plugin, Baustein,
+  Feldtyp, Datenquelle, Werks-App, Datenmodell (Migration) und Release, je mit Voraussetzungen,
+  Befehlen, Prüfung und typischen Fehlern aus einem echten Probelauf. Dazu: Test
+  `test_feldtypen` meldet einen neuen Feldtyp ohne Namen in der Textform oder ohne API-Schema;
+  `uebersetzungen ergaenzen` sagt deutlich, dass neue Einträge noch übersetzt werden müssen;
+  OpenAPI nennt Foto und Person ausdrücklich (unverändert `string`); `plugins/*/dist/` wird nicht eingecheckt.
+- **API in Bruno importieren:** Die API-Seite einer App zeigt einen Import-Link
+  (`/a/<app>/api-doku/import/<token>/openapi.json`, 24 h gültig, signiert, gebunden an Person
+  und App, prüft die Rechte bei jedem Abruf). Bruno, Postman und Insomnia können die
+  Beschreibung so per Adresse importieren, ohne Schlüssel im Kopf. Die OpenAPI-Beschreibung ist
+  jetzt auch formal gültig: kein leeres `required`, keine leere `enum`, keine doppelten
+  Parameter (Feld „q“, „page“, „page_size“), eindeutige Schemanamen, keine Beispielwerte an
+  Filtern (Bruno setzte sie als aktiven Filter, die Liste blieb leer).
+- **Systemmeldungen:** Unter `/admin/` → Systemmeldungen (Modell `Announcement`, Migration 0029)
+  legen Verwalter eine Meldung für alle an, z. B. „Update heute 18 Uhr, kurze Unterbrechung“: Art
+  Information, Warnung oder Wartung, optional Link und Zeitfenster („Anzeigen ab/bis“). Sie
+  erscheint als schmales Band unter der Kopfzeile auf jeder Seite (Startseite, alle Apps, auf
+  Wunsch auch auf der Anmeldeseite), nicht in `/admin/`, API und MCP. Pro Person wegklickbar,
+  gemerkt im Browser; nach einer Änderung erscheint sie wieder. Die aktiven Meldungen liegen 60 s im
+  Cache, ein Signal leert ihn beim Speichern. Ohne Eintrag ändert sich nichts.
+- **Startseite:** Suche über Apps und Seiten mit Trefferliste (Pfeiltasten, Enter), **Strg+K**
+  von jeder Seite (`menu.js` → `/?suche`). **Favoriten** per Stern auf der Kachel und **Zuletzt
+  geöffnet** (Modell `AppUsage`, höchstens ein Schreibzugriff je Minute und Seite). **Für mich zu
+  tun:** offene Einträge, in denen die Person in einem Feld vom Typ „Person“ steht
+  (`builder/laufzeit/startseite.py`). Migration 0030.
+- **Feldtyp „Person“** (`person`, Textform `person`): Auswahl mit Suche (`personenwahl.js`, neue
+  Route `/a/<app>/personen.json`, nur mit Zugriff auf die App, ohne E-Mail-Adressen); gespeichert
+  wird der Benutzername, Listen zeigen den vollen Namen. Eingabe von Benutzername oder E-Mail wird
+  auf den Benutzernamen gebracht, unbekannte Personen werden abgelehnt.
+- **Nur lesen (Wartung):** Schalter unter `/admin/` → Einstellungen oder `READ_ONLY=1`
+  (`builder/kern/nur_lesen.py`). Ändernde Anfragen bekommen 503 mit `Retry-After` (API/MCP als
+  JSON), Hintergrund und Automatisierungen starten nichts Neues, alle sehen ein festes
+  Wartungs-Band. Superuser, An-/Abmelden und Sprache bleiben frei. Nur für Major-Updates,
+  Datenbank-Umzug, Rücksicherung; normale Updates brauchen ihn nicht.
+- **Shopfloor (Welle 1):** Seiten-Darstellung „Shopfloor“ (`Page.display`, Migration 0028) mit
+  großer Schrift und Touch-Flächen ab 52 px, auch für Formulare, die man von dort öffnet. Neuer
+  Baustein **„Scannen“** (`builder/bausteine/scan/`, Ansicht `/a/<app>/t/<tabelle>/scan/`):
+  Handscanner (Tastatur-Emulation) oder Handy-Kamera (`BarcodeDetector`), Eintrag öffnen oder
+  mit vorbelegtem Code anlegen, Verweise über den Namen. Neuer Feldtyp **„Foto“** (`photo`):
+  Kamera am Handy, Verkleinerung im Browser (`shopfloor.js`), Ablage als `Attachment`, über API
+  und Skripte als `data:image/…`. Format, Textform (`foto`, `darstellung: shopfloor`), KI-Designer
+  und Versionen kennen beides; ältere Stände bleiben „standard“.
+- Drei neue Werks-Apps: `gmd-fehlerteile`, `gmd-stundentafel`, `gmd-fahrzeugcheck`, mit
+  schematischen Beispielfotos (`beispiele/werk/bilder/`). `beispiel_werk` speichert Verweise jetzt
+  als Zahl wie das Formular; Listen und Karten der Werks-Apps zeigen dadurch den Namen statt „#id“.
+- **Tooltips in Diagrammen:** Balken-, Kreis-, Linien-, Verlaufs-, Streu-, Boxplot-, Heatmap-,
+  Histogramm- und Spezifikationsdiagramme sowie der Gantt-Plan zeigen Beschriftung, Wert (mit
+  Einheit) und ggf. Anteil beim Überfahren, beim Tippen (Touch) und per Tastatur (Fokus,
+  Pfeiltasten, Esc). Neues Skript `builder/static/builder/chart_tips.js`, Markup über
+  `data-tip`, `data-tip-value`, `data-tip-note`, `data-tip-group`. Das native `title` bleibt als
+  Rückfall ohne JavaScript.
+- Eigene 404-Seite im Baukasten-Design statt der nackten Standardseite; `/verwaltung/` führt zur Verwaltung unter `/admin/`.
+- **Redis darf ausfallen:** Ist der Cache nicht erreichbar, gilt jeder Zugriff als Fehltreffer
+  statt als Fehler (`builder/kern/cache.py`). Bisher konnte sich dann niemand anmelden, und
+  `migrate` brach beim Ausrollen ab. Nach einem Fehler fragt jeder Prozess Redis 10 Sekunden lang
+  nicht; neue Kennzahl `baukasten_cache_up`, Alarmvorschlag und Störfall 6.13 in `docs/BETRIEB.md`.
+  Solange Redis fehlt, zählen Anmeldesperre und API-Begrenzung nicht.
+- **Plugins mit einem Befehl:** `python manage.py plugin_neu <name>` legt unter `plugins/<name>/`
+  ein lauffähiges Plugin an (Entry Point, Baustein, Aktion, Skript-Funktion, Konformitätstest).
+  Anleitung „Ein Plugin in 15 Minuten“: `docs/PLUGINS.md`.
+- **Lokale Produktiv-Umgebung:** `k8s/lokal/plattform/plattform.ps1` richtet auf Docker Desktop
+  ingress-nginx, cert-manager mit eigener CA, Keycloak (Realm `baukasten`, Anmeldeseite im
+  Baukasten-Stil), Argo CD und Rancher ein, alle mit Anmeldung über Keycloak. Argo CD rollt den
+  Baukasten per GitOps aus `k8s/gitops-lokal` aus (https://baukasten.localhost). Nur für die
+  lokale Erprobung, ändert nichts am Produktivbetrieb.
+- **Fehler erkennen und melden:** Fehler 500 im Web-Teil gehen jetzt auch an den Alarmkanal
+  (`ALERT_CHANNEL`). Eine eigene Fehlerseite zeigt eine Fehlerkennung, die auch im Log und im
+  Alarm steht. Mit `PROBLEM_MELDEN_URL` (GitHub-Issue oder `mailto:`) gibt es in der Fußzeile
+  und auf der Fehlerseite den Link „Problem melden“ mit Version, Seite und Kennung. Dazu
+  Issue-Vorlagen unter `.github/ISSUE_TEMPLATE/` und Log-Zeilen mit Zeitstempel und Stufe.
+- **MariaDB als Datenquelle:** `pymysql` ist jetzt im Image, MySQL und MariaDB lassen sich ohne
+  eigenes Image anbinden (`DATASOURCE_<NAME>=mariadb://leser:…@host:3306/db`, auch `mysql://`).
+  Die Sitzung wird nur lesend geöffnet; trotzdem einen Benutzer nur mit Leserechten anlegen.
+  Das Zeitlimit (`QUERY_TIMEOUT`) gilt auch auf dem Datenbank-Server: Eine abgebrochene Abfrage
+  läuft dort nicht weiter.
+- Hell/Dunkel-Übergang (`theme.js`, `theme.css`): beim aktiven Umschalten eine View Transition mit
+  Kreis vom Knopf aus, ohne View Transitions eine kurze Farbüberblendung (`.theme-blende`). Beim
+  Laden, bei Wechseln aus anderen Tabs und bei `prefers-reduced-motion: reduce` keine Animation.
+- Textform für Apps (`builder/dsl/`, ADR 0014): `dsl.parse()` / `dsl.dump()` zwischen Text und
+  Versionsstand `baukasten-app/2`, Roundtrip-Test über alle Werks-Apps. Designer: Download
+  `?als=text`, Import und „Version einspielen“ nehmen `.baukasten` an. MCP-Designer: `text` statt
+  `definition` bei `validate_app`, `create_app`, `update_app`; `get_app` mit `as_text`; `guide`
+  enthält `text_syntax`. Neuer Befehl `manage.py textform export|pruefen|umwandeln|einspielen`.
+- `versions.diff()` vergleicht Seitenlayouts ohne Baustein-IDs (Einspielen aus Text oder Datei
+  zeigt keine Scheinänderungen mehr).
 - **Diagramm-Assistent im Designer:** Schreibt `props.spec` (Vega-Lite-Teilmenge) aus Feldern statt
   von Hand. Neuer Endpunkt `designer/<app>/abfrage/<slug>/spalten/` liefert die Spalten einer
   Datenbank-Abfrage mit erkanntem Typ (nur für Designer). Spec-Chart versteht jetzt
   `encoding.x.sort` (`ascending`, `descending`, `-y`, `y`, `null`) und zeigt höchstens 24 Gruppen.
+- **Personensuche beim Einladen:** `designer/<app>/personen.json?q=…` (`designer_people_search`,
+  `builder/entwurf/personen.py`) liefert bis zu 10 einladbare Konten (aktiv, Designer-Recht, bei
+  Automatisierungen Automatisierer, noch nicht dabei); jedes Wort muss auf Benutzername, Vor-,
+  Nachname oder E-Mail passen, ab 2 Zeichen. Nur für Eigentümerin und Admins der App (`VERWALTEN`),
+  sonst 403. Das Feld `username` bleibt, Freitext geht weiter (auch ohne JavaScript).
+- **Daten-Ansicht im Designer:** `designer/<app>/daten/?tabelle=<slug>` (`designer_data`), geschützt
+  mit `designer_required`. Wird nicht als Seite gespeichert, erscheint also nicht in Export,
+  Versionen oder Menü der App.
+- **Doku und Bildschirmfotos auf dem neuen Stand:** README, Handbuch (DE/EN), technische Doku,
+  Betriebshandbuch und Einarbeitung beschreiben die Funktionen seit 1.0.0; alle Bilder in
+  `docs/bilder/` sind neu aufgenommen (Startseite, Designer, Inventar, Planung, Woche, Cockpit,
+  Simulator in Hell und Dunkel), dazu neue Bilder für Shopfloor, Daten-Ansicht, Baustein-Galerie
+  und API-Seite. „Grenzen des jetzigen Stands“ nennt, was inzwischen lokal mit Keycloak, Ingress
+  und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Geändert
+- **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:
+  Kopfleiste „Zentrale Anmeldung“, Karte mit „Weiter zu <App>“ (Client-Name) und Hinweis zur
+  gemeinsamen Anmeldung. Farben, Schrift und Hell/Dunkel bleiben wie im Baukasten.
+- **Baustein-Galerie luftiger:** `/designer/bausteine/galerie/` zeigt jeden Baustein als eigene
+  Karte (Kopf mit Name und Schlüssel, Vorschaufläche, aufklappbare Einstellungen) in einem
+  Raster, das die Bildschirmbreite nutzt; Tabellen und Planungsansichten bekommen die ganze
+  Zeile. Gruppen als feste Leiste oben, dazu ein Suchfeld.
+- **`builder/` nach Bereichen geordnet:** Die 53 Module lagen flach in einem Ordner, jetzt in acht
+  Bereichen (`kern/`, `anbindung/`, `scripting/`, `bausteine/`, `appformat/`, `laufzeit/`,
+  `entwurf/`, `schnittstellen/`). `docs/MODULKARTE.md` sagt je Modul, wofür es da ist und wohin
+  neuer Code gehört; `tools/architektur_pruefen.py` (CI) hält Karte und Schichten aktuell. Kein
+  Verhalten ändert sich: alte Importpfade wie `builder.blocks` oder `builder.services` zeigen auf
+  dasselbe Modul am neuen Ort (`builder/alte_pfade.py`), Plugins und `extensions/` laufen
+  unverändert. `bausteinvertrag.json` liegt jetzt in `builder/bausteine/`.
 - **Spec-Chart sortiert standardmäßig aufsteigend nach X** (Zahlen nach Wert, sonst Text), wie
   Vega-Lite. Bisher galt die Reihenfolge der Daten; wer die behalten will, setzt `"sort": null`.
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **KI-Zugang löschte Seitenrechte:** `update_app` über MCP legte die Seiten neu an und verlor dabei
+  „Sichtbar für“ (Gruppen). `ai_designer.protect` übernimmt Gruppen, „Nur Eigentümer“ und
+  „öffentlich“ jetzt von den bestehenden Seiten; neue Seiten sind für alle mit App-Zugriff sichtbar.
+- **Designer-Vorschau zeigte die Live-Seite:** „Vorschau“ war ein Link auf die gespeicherte Seite.
+  Jetzt schickt der Designer Layout und Titel per POST an `designer/<app>/seite/<pk>/entwurf/`
+  (`designer_page_draft`, Bearbeitungsrecht nötig). Die Seite wird nur im Speicher geändert und mit
+  `inert`-Raster, ohne Seitenskripte und ohne Laufzeit-Skripte gerendert (`Cache-Control: no-store`).
+- **Verweise bleiben in ihrer Tabelle:** Namen verknüpfter Einträge (Listen, Karten, Pivot,
+  Gruppen, Einsatzplanung) werden nur noch in der Zieltabelle des Verweisfelds gesucht. Ein Verweis
+  auf die Nummer eines Eintrags aus einer anderen App zeigt dessen Namen nicht mehr an.
 - **Anomalien im Liniendiagramm:** Mit „Konfidenzband“ markiert der Baustein Werte außerhalb von
   Mittelwert ± 1,8σ auf beiden Seiten. Die Schwellenwert-Linie ist nur noch eine Linie (Ziel);
   feste Grenzen setzt die Regelkarte mit oberer und unterer Grenze. Die Punkte sind Striche der

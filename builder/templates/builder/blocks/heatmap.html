@@ -19,7 +19,7 @@
             <tr>
               <th scope="row">{{ row.label }}</th>
               {% for cell in row.cells %}
-                <td class="heat-cell {{ cell.css }}" title="{{ cell.title }}">
+                <td class="heat-cell {{ cell.css }}" title="{{ cell.title }}" data-tip="{{ cell.title }}">
                   {% if cell.href %}<a href="{{ cell.href }}" class="heat-link">{{ cell.value }}</a>{% else %}{{ cell.value }}{% endif %}
                 </td>
               {% endfor %}

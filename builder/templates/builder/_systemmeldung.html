@@ -1,0 +1,15 @@
+{% load i18n baukasten %}{% if systemmeldungen %}
+<div class="sysmeldungen" data-user="{{ user.get_username }}">
+  {% for m in systemmeldungen %}
+    <div class="sysmeldung sysmeldung-{{ m.kind }}" role="{% if m.kind == 'info' %}status{% else %}alert{% endif %}" data-sysmeldung="{{ m.key }}">
+      <span class="sysmeldung-icon" aria-hidden="true">{% if m.kind == "wartung" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>{% elif m.kind == "warnung" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>{% endif %}</span>
+      <p class="sysmeldung-text">
+        <span class="visually-hidden">{% if m.kind == "wartung" %}{% translate "Wartung" %}{% elif m.kind == "warnung" %}{% translate "Warnung" %}{% else %}{% translate "Information" %}{% endif %}: </span>{{ m.text }}
+        {% if m.link %}<a href="{{ m.link }}" target="_blank" rel="noopener">{% translate "Mehr erfahren" %}</a>{% endif %}
+      </p>
+      {% if m.dismissible %}<button type="button" class="sysmeldung-close" data-sysmeldung-close aria-label="{% translate 'Meldung ausblenden' %}" title="{% translate 'Meldung ausblenden' %}">×</button>{% endif %}
+    </div>
+  {% endfor %}
+</div>
+<script src="{% asset 'builder/systemmeldung.js' %}"></script>
+{% endif %}

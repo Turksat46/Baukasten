@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n baukasten %}
 <section class="card" id="mitbearbeiter">
       <h3>{% translate "Mitbearbeiter" %}</h3>
       {% if app.created_by %}
@@ -34,9 +34,13 @@
         {% if can_manage %}
           <form method="post" class="inline-form">
             {% csrf_token %}<input type="hidden" name="kind" value="share"><input type="hidden" name="action" value="add_user">
-            <input type="text" name="username" placeholder="{% translate 'Benutzername' %}" aria-label="{% translate 'Benutzername' %}" required>
+            <div class="person-picker" data-person-search="{% url 'designer_people_search' app.slug %}">
+              <input type="text" name="username" placeholder="{% translate 'Name, Benutzername oder E-Mail' %}" aria-label="{% translate 'Person suchen' %}" autocomplete="off" required>
+            </div>
             <button class="btn btn-secondary btn-small">{% translate "Einladen" %}</button>
           </form>
+          <p class="muted small">{% translate "Tippe mindestens zwei Buchstaben und wähle die Person aus der Liste. Vorgeschlagen werden nur Personen mit Designer-Recht." %}{% if oidc_enabled %} {% translate "Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung." %}{% endif %}</p>
+          <script src="{% asset 'builder/personenwahl.js' %}" defer></script>
         {% endif %}
 
         <h4 class="spaced">{% translate "Gruppen" %}</h4>

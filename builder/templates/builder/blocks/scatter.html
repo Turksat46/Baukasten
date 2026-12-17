@@ -28,8 +28,8 @@
             <line x1="{{ trend.x1 }}" y1="{{ trend.y1 }}" x2="{{ trend.x2 }}" y2="{{ trend.y2 }}" class="scatter-trend"/>
           {% endif %}
           {% for pt in points %}
-            <a href="{{ pt.href }}">
-              <circle cx="{{ pt.cx }}" cy="{{ pt.cy }}" r="{{ pt.r }}" class="scatter-dot seg-{{ pt.tone }}">
+            <a href="{{ pt.href }}" aria-label="{{ pt.title }}">
+              <circle cx="{{ pt.cx }}" cy="{{ pt.cy }}" r="{{ pt.r }}" class="scatter-dot seg-{{ pt.tone }}" data-tip="{{ pt.tip }}" data-tip-value="{{ pt.tip_value }}">
                 <title>{{ pt.title }}</title>
               </circle>
             </a>

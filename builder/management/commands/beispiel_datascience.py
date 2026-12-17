@@ -4,8 +4,8 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from builder import audit
-from builder.blocks import make_block
+from builder.kern import audit
+from builder.bausteine.blocks import make_block
 from builder.models import App, Entity, Field, Page, Record, Script
 
 SIMULATOR_SKRIPT = """# What-If-Simulator: berechnet Ausschuss-Prognose aus den Reglern der Tabelle „parameter“.

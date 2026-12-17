@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Baukasten{% endblock %}</title>
   <link rel="icon" href="{% static 'builder/logo.svg' %}" type="image/svg+xml">
-  <!-- Als App installieren (builder/pwa.py) -->
+  <!-- Als App installieren (builder/laufzeit/pwa.py) -->
   <link rel="manifest" href="{% url 'pwa_manifest' %}">
   <meta name="theme-color" content="#006c7a">
   <link rel="apple-touch-icon" href="{% static 'builder/app/apple-touch-icon.png' %}">
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="{% asset 'builder/style.css' %}">
   <script src="{% asset 'builder/transitions.js' %}"></script>
   <script src="{% asset 'builder/menu.js' %}" defer></script>
+  <script src="{% asset 'builder/chart_tips.js' %}" defer></script>
 </head>
 <body data-user="{{ user.get_username }}">
 {% include "builder/_splash.html" %}
@@ -52,6 +53,7 @@
       {% endif %}
     </div>
   </header>
+  {% include "builder/_systemmeldung.html" %}
   {% if messages %}
     <div class="messages" role="status">
       {% for message in messages %}<div class="msg msg-{{ message.tags }}">{{ message }}</div>{% endfor %}
@@ -61,6 +63,7 @@
   {% if user.is_authenticated and request.resolver_match.url_name|slice:":9" != "designer_" %}
     <footer class="site-footer">
       <a href="{% url 'about' %}" data-news="{{ latest_release }}">{% blocktranslate with version=baukasten_version %}Baukasten {{ version }}{% endblocktranslate %} · {% translate "Was ist neu?" %}<span class="news-dot" aria-hidden="true"></span></a>
+      {% if problem_melden_url %}<a class="problem-melden" href="{{ problem_melden_url }}" target="_blank" rel="noopener">{% translate "Problem melden" %}</a>{% endif %}
       <button type="button" class="link install-app" data-install hidden>{% translate "Als App installieren" %}</button>
     </footer>
     <dialog id="install-help" class="install-help">
@@ -79,6 +82,7 @@
   <script src="{% asset 'builder/progress.js' %}"></script>
   <script src="{% asset 'builder/tour.js' %}"></script>
   <script src="{% asset 'builder/pwa.js' %}" defer></script>
+  <script src="{% asset 'builder/shopfloor.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

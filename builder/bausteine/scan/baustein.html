@@ -1,0 +1,19 @@
+{% load i18n baukasten %}<section class="card scan-block">
+  {% if p.title %}<h3 data-slot="title">{{ p.title }}</h3>{% endif %}
+  <form class="scan-form" method="get" action="{{ action_url }}" data-scan>
+    <input type="hidden" name="feld" value="{{ field.key }}">
+    <input type="hidden" name="modus" value="{{ mode }}">
+    {% if p.create_unknown %}<input type="hidden" name="neu" value="1">{% endif %}
+    {% if p.prefill %}<input type="hidden" name="vorbelegung" value="{{ p.prefill }}">{% endif %}
+    {% if p.target_page %}<input type="hidden" name="seite" value="{{ p.target_page }}">{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="scan-field">
+      <span class="sr-only">{{ field_label }}</span>
+      <input type="text" name="code" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"
+             inputmode="text" enterkeyhint="go" placeholder="{{ placeholder }}" autofocus data-scan-input>
+    </label>
+    <button class="btn" type="submit">{% if mode == "new" %}{% translate "Anlegen" %}{% else %}{% translate "Öffnen" %}{% endif %}</button>
+    <button class="btn btn-secondary scan-camera" type="button" data-scan-camera hidden>{% translate "Kamera" %}</button>
+  </form>
+  <p class="muted small scan-hint">{% blocktranslate with field=field_label %}Handscanner: einfach scannen, Enter schickt ab. Gesucht wird im Feld „{{ field }}“.{% endblocktranslate %}</p>
+</section>

@@ -1,0 +1,22 @@
+{% load i18n baukasten %}<section class="card chat-block"{% if action_url and not not_ready %} data-widget="ki-chat" data-csrf="{{ csrf_token }}" data-action-url="{{ action_url }}"{% endif %}>
+  <div class="card-head">
+    <h3 data-slot="title">{{ p.title|tr }}</h3>
+    {% if model_name %}<span class="muted small chat-model" title="{% translate 'KI-Modell' %}">{{ model_name }}</span>{% endif %}
+  </div>
+  {% if not_ready %}
+    <p class="muted chat-not-ready">{{ not_ready }}</p>
+  {% else %}
+    <ol class="chat-log" data-chat-log aria-live="polite">
+      <li class="chat-msg chat-assistant">{{ p.greeting|default:_("Wie kann ich helfen?")|tr }}</li>
+    </ol>
+    <form class="chat-form" data-chat-form>
+      <label class="visually-hidden" for="chat-{{ bid }}">{% translate "Frage" %}</label>
+      <textarea id="chat-{{ bid }}" name="frage" rows="2" maxlength="4000" required placeholder="{{ p.placeholder|tr }}" data-chat-input{% if not action_url %} disabled{% endif %}></textarea>
+      <div class="chat-actions">
+        <button class="btn btn-secondary" type="button" data-chat-reset>{% translate "Neu beginnen" %}</button>
+        <button class="btn" type="submit"{% if not action_url %} disabled{% endif %}>{% translate "Senden" %}</button>
+      </div>
+    </form>
+    <p class="muted small chat-hint">{% translate "Antworten der KI können falsch sein. Der Verlauf bleibt nur in diesem Tab." %}</p>
+  {% endif %}
+</section>

@@ -8,9 +8,9 @@ from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, Entity, Field, Page, Record
-from ..services import HttpNotAllowed, http_request
+from ..anbindung.services import HttpNotAllowed, http_request
 from .base import Base, TestCase
 
 
@@ -28,7 +28,7 @@ class HttpTests(Base):
         ])
         payload = {"items": [{"nr": 1, "titel": "Drucker <defekt>"}, {"nr": 2, "titel": "VPN"}]}
         self.client.force_login(self.user)
-        with mock.patch("builder.blocks.http_json", return_value=payload) as fake:
+        with mock.patch("builder.bausteine.blocks.http_json", return_value=payload) as fake:
             response = self.client.get(reverse("page", args=["inventar", page.slug]))
         fake.assert_called_once()
         self.assertContains(response, "Drucker &lt;defekt&gt;")
@@ -424,7 +424,7 @@ class AutomationTests(TestCase):
         self.assertIn("timeout_minutes", form.errors)
 
     def test_normal_app_script_form_rejects_automation_triggers(self):
-        from ..forms import ScriptForm
+        from ..kern.forms import ScriptForm
         normal = App.objects.create(name="Normal")
         form = ScriptForm({"name": "x", "language": "python", "trigger": "continuous", "interval_minutes": 60,
                            "code": "pass"}, app=normal)
@@ -651,7 +651,7 @@ class AutomationTests(TestCase):
 
     def test_versions_keep_kind_and_import_needs_group(self):
         from datetime import time
-        from .. import versions
+        from ..appformat import versions
         self.script("print(1)", trigger="daily", daily_time=time(6, 30), timeout_minutes=45)
         data = versions.snapshot(self.app)
         self.assertEqual(data["app"]["kind"], "automation")

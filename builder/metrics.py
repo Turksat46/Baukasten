@@ -47,6 +47,10 @@ def collect():
         _line(name, value, help_text, labels, out, typed)
 
     gauge("baukasten_info", 1, "Version des Baukastens", {"version": settings.BAUKASTEN_VERSION})
+    from .kern.cache import erreichbar
+
+    gauge("baukasten_cache_up", erreichbar(),
+          "1, wenn der Cache (Redis) antwortet; bei 0 laufen Seiten ohne Cache weiter (kern/cache.py)")
     kinds = dict(App.objects.values_list("kind").annotate(n=Count("id")))
     for kind in (App.APP, App.AUTOMATION):
         gauge("baukasten_apps", kinds.get(kind, 0), "Anzahl Apps je Art", {"kind": kind})
@@ -85,6 +89,15 @@ def collect():
         state = -1 if conn.last_check_ok is None else int(conn.last_check_ok)
         gauge("baukasten_connection_up", state, "Verbindung zuletzt erreichbar (1), nicht (0), noch nicht geprüft (-1)",
               {"name": conn.name})
+    from .anbindung import ki
+
+    for slug, summe in sorted(ki.verbrauch().items()):
+        gauge("baukasten_ki_anfragen", summe["anfragen"],
+              "Beantwortete Fragen an KI-Modelle je App seit dem letzten Leeren des Caches (nie je Person)",
+              {"app": slug})
+        gauge("baukasten_ki_tokens", summe["tokens"],
+              "Verbrauchte Tokens der KI-Modelle je App seit dem letzten Leeren des Caches (nie je Person)",
+              {"app": slug})
     gauge("baukasten_datasource_sync_failed",
           DataQuery.objects.filter(sync_interval__gt=0, last_sync_ok=False).count(),
           "Abfragen, deren letzter Abgleich fehlschlug")

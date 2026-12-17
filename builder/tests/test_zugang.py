@@ -30,7 +30,7 @@ class KeycloakTests(TestCase):
     """Prüft die Zuordnung der Keycloak-Angaben. Der Login-Ablauf selbst braucht einen echten Keycloak."""
 
     def backend(self):
-        from ..auth import KeycloakBackend
+        from ..kern.auth import KeycloakBackend
         return KeycloakBackend()
 
     def claims(self, **extra):
@@ -94,7 +94,7 @@ class DefaultGroupTests(TestCase):
                        OIDC_OP_TOKEN_ENDPOINT="x", OIDC_OP_USER_ENDPOINT="x", OIDC_RP_CLIENT_ID="x",
                        OIDC_RP_CLIENT_SECRET="x", OIDC_RP_SIGN_ALGO="RS256", OIDC_OP_JWKS_ENDPOINT="x")
     def test_keycloak_sync_keeps_viewer(self):
-        from ..auth import KeycloakBackend
+        from ..kern.auth import KeycloakBackend
         user = KeycloakBackend().create_user({"preferred_username": "kc", "groups": ["/Labor"]})
         self.assertEqual(sorted(user.groups.values_list("name", flat=True)), ["Labor", "Viewer"])
 

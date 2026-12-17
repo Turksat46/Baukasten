@@ -4,15 +4,15 @@ Für jede Zelle gilt dreierlei zugleich: die erwartete Antwort aus der Tabelle u
 policy.darf() und das, was der echte Zugriffsweg (HTTP) tut. So fällt auf, wenn eine Ansicht an der
 Policy vorbei prüft oder die Policy etwas anderes sagt als die Oberfläche.
 
-Neue Zugriffswege: Aktion in builder/policy.py, Zeile in ERWARTET und ein Eintrag in _http().
+Neue Zugriffswege: Aktion in builder/kern/policy.py, Zeile in ERWARTET und ein Eintrag in _http().
 """
 import json
 
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.urls import reverse
 
-from .. import policy
-from ..blocks import make_block
+from ..kern import policy
+from ..bausteine.blocks import make_block
 from ..models import App, Entity, Field, Page, Record, Script
 from .base import TestCase
 

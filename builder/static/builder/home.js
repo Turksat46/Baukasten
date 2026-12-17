@@ -1,22 +1,129 @@
-// Startseite: Apps filtern und angepinnte Widgets asynchron nachladen.
+// Startseite: Suche über Apps und Seiten, Favoriten-Stern und angepinnte Widgets asynchron nachladen.
 (function () {
   var gettext = window.gettext || function (text) { return text; };
+  // Suche über Apps und Seiten: filtert die Kacheln und zeigt Treffer als Liste (Pfeiltasten, Enter).
+  // Strg+K oder „/“ springt ins Feld, von anderen Seiten aus über /?suche (menu.js).
   var input = document.getElementById("app-search");
   if (input) {
-    var tiles = document.querySelectorAll(".tiles .tile");
+    var tiles = document.querySelectorAll(".tiles .tile-wrap");
     var empty = document.getElementById("app-search-empty");
-    input.addEventListener("input", function () {
-      var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var list = document.getElementById("home-search-results");
+    var indexEl = document.getElementById("home-search-index");
+    var index = [];
+    try { index = JSON.parse(indexEl ? indexEl.textContent : "[]"); } catch (e) { index = []; }
+    var hits = [], active = -1;
+
+    function norm(text) { return (text || "").toLowerCase(); }
+    // Nur Pfade dieser Anwendung als Ziel (nie javascript: o. Ä.); der Index kommt vom Server
+    function safeUrl(url) {
+      url = String(url || "");
+      return /^\/(?![\/\\])/.test(url) ? new URL(url, window.location.origin).pathname : "/";
+    }
+    function words() { return norm(input.value).trim().split(/\s+/).filter(Boolean); }
+
+    function filterTiles(ws) {
       var shown = 0;
       tiles.forEach(function (tile) {
         var text = tile.getAttribute("data-search") || "";
-        var match = words.every(function (w) { return text.indexOf(w) !== -1; });
+        var match = ws.every(function (w) { return text.indexOf(w) !== -1; });
         tile.hidden = !match;
         if (match) shown++;
       });
       if (empty) empty.hidden = shown > 0;
+    }
+
+    function markText(el, text, ws) {
+      // Treffer hervorheben, ohne HTML aus den Daten zu übernehmen
+      var lower = norm(text), pos = 0, ranges = [];
+      ws.forEach(function (w) { var i = lower.indexOf(w); if (i !== -1) ranges.push([i, i + w.length]); });
+      ranges.sort(function (a, b) { return a[0] - b[0]; });
+      ranges.forEach(function (r) {
+        if (r[0] < pos) return;
+        el.appendChild(document.createTextNode(text.slice(pos, r[0])));
+        var m = document.createElement("mark"); m.textContent = text.slice(r[0], r[1]); el.appendChild(m);
+        pos = r[1];
+      });
+      el.appendChild(document.createTextNode(text.slice(pos)));
+    }
+
+    function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; }
+
+    function highlight(i) {
+      var opts = list.querySelectorAll("[role=option]");
+      opts.forEach(function (el, n) { el.setAttribute("aria-selected", n === i ? "true" : "false"); });
+      active = i;
+      if (opts[i]) { input.setAttribute("aria-activedescendant", opts[i].id); opts[i].scrollIntoView({block: "nearest"}); }
+    }
+
+    function render(ws) {
+      list.replaceChildren();
+      if (!ws.length) { close(); return; }
+      hits = index.filter(function (item) {
+        var hay = norm(item.t + " " + (item.a || "") + " " + (item.d || ""));
+        return ws.every(function (w) { return hay.indexOf(w) !== -1; });
+      }).sort(function (a, b) {  // Titel-Treffer und Apps zuerst
+        var at = ws.every(function (w) { return norm(a.t).indexOf(w) !== -1; }) ? 0 : 1;
+        var bt = ws.every(function (w) { return norm(b.t).indexOf(w) !== -1; }) ? 0 : 1;
+        return at - bt || (a.k === "app" ? 0 : 1) - (b.k === "app" ? 0 : 1);
+      }).slice(0, 12);
+      if (!hits.length) {
+        var li = document.createElement("li");
+        li.className = "home-search-empty muted small";
+        li.textContent = gettext("Nichts gefunden.");
+        list.appendChild(li);
+      }
+      hits.forEach(function (item, n) {
+        var li = document.createElement("li");
+        li.id = "home-hit-" + n; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+        var a = document.createElement("a"); a.href = safeUrl(item.u); a.tabIndex = -1;
+        var icon = document.createElement("span"); icon.className = "hit-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = item.i || "";
+        var text = document.createElement("span"); text.className = "hit-text";
+        var title = document.createElement("strong"); markText(title, item.t, ws); text.appendChild(title);
+        var sub = item.k === "seite" ? item.a : item.d;
+        if (sub) { var s = document.createElement("span"); s.className = "muted small"; s.textContent = sub; text.appendChild(s); }
+        var kind = document.createElement("span"); kind.className = "hit-kind badge";
+        kind.textContent = item.k === "app" ? gettext("App") : gettext("Seite");
+        a.append(icon, text, kind); li.appendChild(a); list.appendChild(li);
+      });
+      list.hidden = false; input.setAttribute("aria-expanded", "true");
+      highlight(hits.length ? 0 : -1);
+    }
+
+    input.addEventListener("input", function () { var ws = words(); filterTiles(ws); render(ws); });
+    input.addEventListener("focus", function () { if (input.value) render(words()); });
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowDown" && hits.length) { ev.preventDefault(); highlight((active + 1) % hits.length); }
+      else if (ev.key === "ArrowUp" && hits.length) { ev.preventDefault(); highlight((active - 1 + hits.length) % hits.length); }
+      else if (ev.key === "Enter" && active >= 0 && hits[active]) { ev.preventDefault(); window.location.assign(safeUrl(hits[active].u)); }
+      else if (ev.key === "Escape") { if (!list.hidden) { ev.preventDefault(); close(); } else { input.value = ""; filterTiles([]); } }
     });
+    document.addEventListener("click", function (ev) { if (!ev.target.closest("[data-home-search]")) close(); });
+    document.addEventListener("keydown", function (ev) {
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName || "")
+        || (document.activeElement && document.activeElement.isContentEditable);
+      if (((ev.ctrlKey || ev.metaKey) && norm(ev.key) === "k") || (ev.key === "/" && !typing)) {
+        ev.preventDefault(); input.focus(); input.select();
+      }
+    });
+    if (/[?&]suche\b/.test(window.location.search)) input.focus();
   }
+
+  // Stern auf der Kachel: ohne Neuladen umschalten (ohne JavaScript schickt das Formular ab)
+  document.querySelectorAll(".tile-fav-form").forEach(function (form) {
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var btn = form.querySelector("[data-fav]");
+      fetch(form.action, {method: "POST", body: new FormData(form), credentials: "same-origin",
+                          headers: {"Accept": "application/json"}})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) {
+          btn.classList.toggle("is-fav", data.favorite);
+          btn.setAttribute("aria-pressed", data.favorite ? "true" : "false");
+          btn.title = data.favorite ? gettext("Aus den Favoriten nehmen") : gettext("Zu den Favoriten");
+        })
+        .catch(function () { form.submit(); });
+    });
+  });
 
   function load(box, url, attempt) {
     fetch(url, {credentials: "same-origin"})

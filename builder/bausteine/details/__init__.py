@@ -5,7 +5,7 @@ Einstellungen (p.title, p.text, p.open).
 """
 from django.utils.translation import gettext_lazy as _
 
-from builder.blocks import register
+from builder.bausteine.blocks import register
 
 register(
     "details", _("Aufklappbereich"), "🔽",

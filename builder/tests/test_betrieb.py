@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import App, Entity, Field, Page, Record
 from .base import Base, TestCase
 
@@ -47,7 +47,7 @@ class AdminTests(Base):
     def test_all_admin_pages_open(self):
         from ..models import ApiKey
         ApiKey.issue(self.app, "k")
-        from ..versions import create_version
+        from ..appformat.versions import create_version
         create_version(self.app, self.admin)
         record = Record.objects.filter(entity=self.entity).first()
         urls = [reverse("admin:builder_app_change", args=[self.app.pk]),
@@ -147,7 +147,7 @@ class MetricsTests(TestCase):
 
 
 class AuditTests(Base):
-    """Änderungsprotokoll (builder/audit.py): wer hat wann was geändert, auf welchem Weg."""
+    """Änderungsprotokoll (builder/kern/audit.py): wer hat wann was geändert, auf welchem Weg."""
 
     def entries(self, **filters):
         from ..models import AuditEntry
@@ -217,7 +217,7 @@ class AuditTests(Base):
         self.assertIn("übernommen", self.entries(action="share")[-1].note)
 
     def test_mass_operations_are_summarized(self):
-        from .. import versions
+        from ..appformat import versions
         from ..models import AuditEntry
         version = versions.create_version(self.app, self.designer, "vorher")
         before = AuditEntry.objects.count()
@@ -240,7 +240,7 @@ class AuditTests(Base):
 
     def test_ai_access_is_named(self):
         from ..models import AuditEntry, DesignerToken
-        from ..mcp_designer import EXAMPLE
+        from ..schnittstellen.mcp_designer import EXAMPLE
         _obj, key = DesignerToken.issue(self.designer, "Claude")
         body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                 "params": {"name": "create_app", "arguments": {"definition": EXAMPLE}}}
@@ -278,7 +278,7 @@ class AuditTests(Base):
     def test_retention_and_read_only_admin(self):
         from datetime import timedelta
         from django.utils import timezone
-        from .. import audit
+        from ..kern import audit
         from ..admin import AuditEntryAdmin
         from ..models import AuditEntry
         old = audit.log("update", "app", app=self.app, label="alt")
@@ -300,7 +300,7 @@ class AuditTests(Base):
 
 
 class PlatformSettingsTests(TestCase):
-    """Fachliche Einstellungen unter /admin/ (builder/platform.py)."""
+    """Fachliche Einstellungen unter /admin/ (builder/kern/platform.py)."""
 
     def setUp(self):
         from django.core.cache import cache
@@ -310,7 +310,7 @@ class PlatformSettingsTests(TestCase):
 
     @override_settings(BAUKASTEN_PUBLIC_RATE=120)
     def test_database_value_wins_and_takes_effect_without_restart(self):
-        from .. import platform
+        from ..kern import platform
         from ..models import AuditEntry, PlatformSettings
         self.assertEqual(platform.value("public_rate"), 120)
         PlatformSettings.objects.create(public_rate=5)
@@ -533,7 +533,7 @@ class ComfortAndAlertingTests(TestCase):
         self.page = Page.objects.create(app=self.app, title="Übersicht", slug="uebersicht")
 
     def test_version_diff_and_app_clone(self):
-        from .. import versions
+        from ..appformat import versions
 
         v1 = versions.create_version(self.app, self.user, "Basis")
         Field.objects.create(entity=self.entity, label="Betrag", key="betrag", type=Field.DECIMAL, formula="preis * 2")
@@ -583,7 +583,8 @@ class ComfortAndAlertingTests(TestCase):
     def test_alert_channels_teams_email_and_api(self):
         from unittest.mock import MagicMock, patch
         from django.core import mail
-        from .. import alerts, platform
+        from ..anbindung import alerts
+        from ..kern import platform
         from ..models import PlatformSettings
 
         settings_row, _ = PlatformSettings.objects.get_or_create(pk=1)

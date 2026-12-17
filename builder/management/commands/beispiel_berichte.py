@@ -15,7 +15,7 @@ import zlib
 
 from django.core.management.base import BaseCommand
 
-from builder import ai_designer, versions
+from builder.appformat import ai_designer, versions
 from builder.models import ApiKey, App
 
 SLUG = "berichte"
@@ -111,7 +111,7 @@ class Command(BaseCommand):
         parser.add_argument("--schluessel", action="store_true", help="API-Schlüssel mit Schreibrecht ausgeben")
 
     def handle(self, *args, **options):
-        from builder import audit
+        from builder.kern import audit
 
         existing = App.objects.filter(slug=SLUG)
         if existing.exists():
@@ -137,7 +137,7 @@ class Command(BaseCommand):
 
     def _examples(self, app, entity):
         """Legt die Beispiele über denselben Weg ab wie der Eingang (Umwandlung, Bilder, Prüfung)."""
-        from builder.rich import split_report
+        from builder.kern.rich import split_report
         from builder.scripting.ops import save_record
 
         for payload in examples():

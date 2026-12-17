@@ -41,3 +41,15 @@
   var active = header.querySelector(".topnav a.active");
   if (active && active.scrollIntoView) active.scrollIntoView({block: "nearest", inline: "nearest"});
 })();
+
+/* Strg+K (Mac: ⌘K) von jeder Seite: zur Suche auf der Startseite. Dort übernimmt home.js. */
+(function () {
+  "use strict";
+  if (!document.body.dataset.user || document.getElementById("app-search")) return;
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key || "").toLowerCase() === "k") {
+      ev.preventDefault();
+      window.location.href = "/?suche";
+    }
+  });
+})();

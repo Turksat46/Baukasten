@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from builder.blocks import REGISTRY, designer_config
+from builder.bausteine.blocks import REGISTRY, designer_config
 from builder.models import App
 from builder.testing import render_baustein
 

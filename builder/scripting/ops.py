@@ -13,7 +13,7 @@ from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
 from django.utils.translation import gettext as _
 
-from .. import policy
+from ..kern import policy
 from ..models import Field, Record
 
 MAX_ROWS = 10000
@@ -55,7 +55,7 @@ def coerce(field, raw):
 
 def save_record(entity, payload, user=None, record=None, partial=False):
     """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld."""
-    from ..forms import RecordForm
+    from ..kern.forms import RecordForm
 
     if not isinstance(payload, dict):
         raise OpsError(_("Erwartet wird ein JSON-Objekt."))

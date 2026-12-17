@@ -1,0 +1,25 @@
+{% load baukasten i18n %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Fehler" %} – Baukasten</title>
+  <link rel="stylesheet" href="{% asset 'builder/theme.css' %}">
+  <link rel="stylesheet" href="{% asset 'builder/style.css' %}">
+</head>
+<body>
+{# Eigenständig (ohne base.html und Datenbank), weil gerade etwas kaputt ist: builder/alerts.py server_error #}
+<main class="container">
+<section class="error-page" aria-labelledby="error-title">
+  <p class="error-code" aria-hidden="true">500</p>
+  <h1 id="error-title">{% translate "Hier ist etwas schiefgegangen" %}</h1>
+  <p class="muted">{% translate "Der Fehler liegt bei uns, nicht bei dir. Versuch es gleich noch einmal." %}</p>
+  <p>{% blocktranslate %}Wenn es wieder passiert, nenne bei deiner Meldung die Fehlerkennung <strong>{{ kennung }}</strong> ({{ zeit }}).{% endblocktranslate %}</p>
+  <p class="error-actions">
+    {% if melden_url %}<a class="btn" href="{{ melden_url }}" target="_blank" rel="noopener">{% translate "Problem melden" %}</a>{% endif %}
+    <a class="btn {% if melden_url %}btn-secondary{% endif %}" href="/">{% translate "Zur Startseite" %}</a>
+  </p>
+</section>
+</main>
+</body>
+</html>

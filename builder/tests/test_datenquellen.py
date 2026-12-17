@@ -7,14 +7,14 @@ from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 
-from ..blocks import make_block
+from ..bausteine.blocks import make_block
 from ..models import Page
 from .base import Base, DataSourceBase, TestCase
 
 
 class DataSourceTests(DataSourceBase):
     def test_read_only_check(self):
-        from ..datasources import QueryError, check_read_only
+        from ..anbindung.datasources import QueryError, check_read_only
         check_read_only("SELECT * FROM teile WHERE name = 'delete' -- update\n")
         check_read_only("with x as (select 1) select * from x;")
         for sql in ("DELETE FROM teile", "SELECT 1; DROP TABLE teile", "WITH x AS (DELETE FROM teile RETURNING *) SELECT * FROM x",
@@ -23,7 +23,7 @@ class DataSourceTests(DataSourceBase):
                 check_read_only(sql)
 
     def test_param_conversion(self):
-        from ..datasources import convert_params
+        from ..anbindung.datasources import convert_params
         sql = "SELECT * FROM t WHERE a = :a AND b::text = ':nicht' AND c LIKE '%x' -- :kommentar\nAND d = :d"
         self.assertEqual(convert_params(sql, {"a": 1, "d": 2}, "qmark"),
                          ("SELECT * FROM t WHERE a = ? AND b::text = ':nicht' AND c LIKE '%x' -- :kommentar\nAND d = ?", [1, 2]))
@@ -35,7 +35,7 @@ class DataSourceTests(DataSourceBase):
         self.assertEqual(convert_params("SELECT :a", {"a": 1}, "named"), ("SELECT :a", {"a": 1}))
 
     def test_query_and_script_access(self):
-        from .. import datasources
+        from ..anbindung import datasources
         result = datasources.run("lager", "SELECT nr, bestand FROM teile WHERE bestand > :min ORDER BY nr", {"min": 50})
         self.assertEqual(result["rows"], [{"nr": "A1", "bestand": 120}, {"nr": "A2", "bestand": 80}])
         with self.assertRaises(datasources.QueryError):
@@ -93,7 +93,7 @@ class DataSourceTests(DataSourceBase):
     def test_sync_into_table(self):
         import sqlite3
 
-        from .. import datasources
+        from ..anbindung import datasources
         from ..models import DataQuery
         query = DataQuery.objects.create(app=self.app, name="Lagerteile", source="lager",
                                          sql="SELECT * FROM teile", key_column="nr")
@@ -146,7 +146,7 @@ class DatabricksTests(TestCase):
     """Ohne echten Databricks-Zugang: prüft, wie die Adresse an den Treiber übergeben wird."""
 
     def test_connection_parameters(self):
-        from .. import datasources
+        from ..anbindung import datasources
         url = "databricks://token:dapi%2Fgeheim@adb-123.azuredatabricks.net/sql/1.0/warehouses/abc?catalog=main&schema=werk"
         cursor = mock.MagicMock(description=[("linie",), ("stueck",)])
         cursor.fetchmany.return_value = [("L1", 120), ("L2", 95)]
@@ -165,7 +165,7 @@ class DatabricksTests(TestCase):
         connection.close.assert_called_once()
 
     def test_driver_error_is_readable_and_hides_token(self):
-        from .. import datasources
+        from ..anbindung import datasources
         url = "databricks://token:dapiGEHEIM@adb-1.azuredatabricks.net/sql/1.0/warehouses/x"
         with override_settings(BAUKASTEN_DATASOURCES={"dwh": url}), \
                 mock.patch("databricks.sql.connect", side_effect=RuntimeError("403 Forbidden for token dapiGEHEIM\nDetails")):
@@ -197,7 +197,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_limit_per_source_answers_busy_instead_of_blocking(self):
         import time
 
-        from .. import datasources
+        from ..anbindung import datasources
         with datasources.slot("lager", hold_seconds=30):
             started = time.monotonic()
             with self.assertRaises(datasources.QueryBusy):
@@ -207,14 +207,14 @@ class LoadProtectionTests(DataSourceBase):
 
     @override_settings(BAUKASTEN_QUERY_PARALLEL_BY_SOURCE={"lager": 2})
     def test_limit_per_source_can_be_set_individually(self):
-        from .. import datasources
+        from ..anbindung import datasources
         self.assertEqual(datasources.parallel_limit("lager"), 2)
         self.assertEqual(datasources.parallel_limit("andere"), 1)
 
     def test_identical_query_runs_only_once(self):
         from unittest import mock
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query(cache_seconds=60)
         with mock.patch.object(datasources, "_run", wraps=datasources._run) as spy:
             for _ in range(5):
@@ -224,7 +224,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_running_query_is_not_sent_twice(self):
         from django.core.cache import cache
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query(cache_seconds=0)
         first = datasources.run_saved(query)
         # Jemand anderes lädt gerade: der letzte Stand kommt sofort, ohne neue Abfrage.
@@ -238,7 +238,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_last_result_shown_when_source_fails(self):
         from unittest import mock
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query(cache_seconds=0)
         datasources.run_saved(query)
         with mock.patch.object(datasources, "_run", side_effect=datasources.QueryError("weg")):
@@ -249,7 +249,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_busy_block_asks_browser_to_retry(self):
         from unittest import mock
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query()
         page = Page.objects.create(app=self.app, title="Live", layout=[make_block("query", query=query.slug)])
         self.client.force_login(self.user)
@@ -262,7 +262,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_bridge_reports_busy_with_retry_after(self):
         from unittest import mock
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query()
         self.client.force_login(self.user)
         with mock.patch.object(datasources, "run_saved", side_effect=datasources.QueryBusy("ausgelastet")):
@@ -275,7 +275,7 @@ class LoadProtectionTests(DataSourceBase):
     def test_sync_uses_long_timeout(self):
         from unittest import mock
 
-        from .. import datasources
+        from ..anbindung import datasources
         query = self._query()
         with mock.patch.object(datasources, "_run", wraps=datasources._run) as spy:
             datasources.sync(query)
@@ -285,14 +285,14 @@ class LoadProtectionTests(DataSourceBase):
 @override_settings(BAUKASTEN_TABLEAU_HOSTS=["tableau.example.com"], BAUKASTEN_TABLEAU_CLIENT_ID="",
                    BAUKASTEN_TABLEAU_SECRET_ID="", BAUKASTEN_TABLEAU_SECRET_VALUE="")
 class TableauTests(Base):
-    """Baustein „Tableau-Ansicht“ (builder/tableau.py)."""
+    """Baustein „Tableau-Ansicht“ (builder/bausteine/tableau.py)."""
 
     URL = "https://tableau.example.com/views/Werke/Uebersicht"
 
     def render(self, user=None, query="", **props):
         from django.test import RequestFactory
 
-        from ..blocks import prep_tableau
+        from ..bausteine.blocks import prep_tableau
         request = RequestFactory().get("/" + query)
         request.user = user or self.user
         return prep_tableau(request, self.app, make_block("tableau", url=self.URL, **props))
@@ -306,7 +306,7 @@ class TableauTests(Base):
 
     def test_rejects_other_hosts_http_and_guests(self):
         from django.contrib.auth.models import AnonymousUser
-        from ..blocks import prep_tableau
+        from ..bausteine.blocks import prep_tableau
         from django.test import RequestFactory
         for url in ("https://boese.example.com/views/x", "http://tableau.example.com/views/x", "javascript:alert(1)"):
             request = RequestFactory().get("/")
@@ -319,7 +319,7 @@ class TableauTests(Base):
         import hashlib
         import hmac
 
-        from .. import tableau
+        from ..bausteine import tableau
         self.user.email = "max@example.com"
         self.user.save()
         with override_settings(BAUKASTEN_TABLEAU_CLIENT_ID="client-1", BAUKASTEN_TABLEAU_SECRET_ID="secret-1",

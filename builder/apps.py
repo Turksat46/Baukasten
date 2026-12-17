@@ -17,27 +17,33 @@ class BuilderConfig(AppConfig):
         from django.contrib.auth.signals import user_logged_in
         from django.db.models.signals import post_save
 
-        from . import accounts, audit, security  # noqa: F401  (security: Zählen fehlgeschlagener Anmeldungen)
+        from .kern import accounts, audit, security  # noqa: F401  (security: Zählen fehlgeschlagener Anmeldungen)
 
         post_save.connect(accounts.on_user_saved, sender=get_user_model(), dispatch_uid="baukasten-standardgruppen")
         user_logged_in.connect(accounts.on_login, dispatch_uid="baukasten-standardgruppen-login")
         audit.connect()  # Änderungsprotokoll
-        from . import events
+        from .anbindung import events
 
         events.connect()  # ausgehende Ereignisse (Outbox, Webhooks, EventSinks)
 
-        from . import platform
+        from .kern import platform
         from .models import PlatformSettings
 
         post_save.connect(platform.forget, sender=PlatformSettings, dispatch_uid="baukasten-einstellungen")
 
         from django.db.models.signals import post_delete
 
-        from . import about
+        from .laufzeit import about
         from .models import ReleaseNote
 
         post_save.connect(about.forget, sender=ReleaseNote, dispatch_uid="baukasten-release-notes")
         post_delete.connect(about.forget, sender=ReleaseNote, dispatch_uid="baukasten-release-notes-del")
+
+        from .laufzeit import meldungen
+        from .models import Announcement
+
+        post_save.connect(meldungen.forget, sender=Announcement, dispatch_uid="baukasten-systemmeldungen")
+        post_delete.connect(meldungen.forget, sender=Announcement, dispatch_uid="baukasten-systemmeldungen-del")
 
         from django.db.models.signals import post_migrate
 
@@ -48,7 +54,7 @@ class BuilderConfig(AppConfig):
         _register_checks()
         _compile_translations()
 
-        from . import plugins
+        from .anbindung import plugins
 
         plugins.load()
 

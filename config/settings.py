@@ -1,6 +1,7 @@
 """Einstellungen. Alles Umgebungsabhängige kommt aus Umgebungsvariablen (siehe README)."""
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -54,10 +55,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "builder.audit.AuditMiddleware",
+    "builder.kern.audit.AuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "builder.kern.nur_lesen.NurLesenMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "builder.security.SecurityHeadersMiddleware",
+    "builder.kern.security.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -74,7 +76,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "builder.context.shell",
+                "builder.laufzeit.context.shell",
             ],
         },
     },
@@ -109,7 +111,8 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3" and env_bool("
 REDIS_URL = os.environ.get("REDIS_URL", "")
 CACHE_BACKEND = os.environ.get("CACHE_BACKEND", "redis" if REDIS_URL else ("memory" if DEBUG else "database"))
 if CACHE_BACKEND == "redis":
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache",
+    # Ausfallsicher: ist Redis weg, gilt jeder Zugriff als Fehltreffer statt als Fehler (builder/kern/cache.py)
+    CACHES = {"default": {"BACKEND": "builder.kern.cache.AusfallsichererRedisCache",
                           "LOCATION": REDIS_URL, "KEY_PREFIX": "baukasten", "TIMEOUT": 300,
                           "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2}}}
 elif CACHE_BACKEND == "database":
@@ -137,7 +140,7 @@ BAUKASTEN_LOGIN_LOCK_MINUTES = int(os.environ.get("LOGIN_LOCK_MINUTES", "15"))
 # So viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2). Dann zählt für
 # Anmeldesperre und PUBLIC_RATE die Adresse aus X-Forwarded-For statt der des Ingress. 0 = REMOTE_ADDR.
 BAUKASTEN_PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "0"))
-# Content-Security-Policy: on | report-only | off (builder/security.py)
+# Content-Security-Policy: on | report-only | off (builder/kern/security.py)
 BAUKASTEN_CSP = os.environ.get("CSP", "on").strip().lower() or "on"
 # API: höchstens so viele Anfragen je Schlüssel und Minute, 0 = keine Grenze
 BAUKASTEN_API_RATE = int(os.environ.get("API_RATE", "600"))
@@ -204,6 +207,7 @@ OIDC_VERIFY_SSL = _oidc_verify_ssl()
 if OIDC_ENABLED:
     INSTALLED_APPS.append("mozilla_django_oidc")
     AUTHENTICATION_BACKENDS = [
+        # alter Pfad mit Absicht: Django merkt sich ihn in jeder Sitzung; ein neuer Name meldete alle ab
         "builder.auth.KeycloakBackend",
         "django.contrib.auth.backends.ModelBackend",
     ]
@@ -227,7 +231,7 @@ if OIDC_ENABLED:
     OIDC_RP_SIGN_ALGO = "RS256"
     OIDC_RP_SCOPES = os.environ.get("OIDC_SCOPES", "openid email profile")
     OIDC_STORE_ID_TOKEN = True
-    OIDC_OP_LOGOUT_URL_METHOD = "builder.auth.provider_logout"
+    OIDC_OP_LOGOUT_URL_METHOD = "builder.kern.auth.provider_logout"
     OIDC_TIMEOUT = 10
 
 # Skripte (siehe Handbuch, Abschnitt „Skripte“)
@@ -254,11 +258,35 @@ BAUKASTEN_AUDIT_RETENTION_DAYS = int(os.environ.get("AUDIT_RETENTION_DAYS", "365
 # KI-Zugang zum Designer (/mcp/designer/): Änderungen je persönlichem Schlüssel in 10 Minuten (0 = keine Grenze)
 BAUKASTEN_AI_WRITES = int(os.environ.get("AI_WRITES", "30"))
 
+# KI-Modelle (Verbindungen der Art „KI-Modell“, builder/anbindung/ki.py): Fragen je Person und Tag
+# an den Baustein „KI-Chat“ (0 = keine Grenze) und Gesamtzeit einer Antwort in Sekunden.
+# KI_TIMEOUT muss unter GUNICORN_TIMEOUT liegen.
+BAUKASTEN_KI_ANFRAGEN_PRO_TAG = int(os.environ.get("KI_ANFRAGEN_PRO_TAG", "200"))
+BAUKASTEN_KI_TIMEOUT = float(os.environ.get("KI_TIMEOUT", "45"))
+
+# KI-Anbieter, die App-Verwalter in ihrer App mit eigenem API-Schlüssel auswählen (Designer → App →
+# „KI-Modelle“). Je Anbieter: Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, höchste
+# Schutzklasse der Daten, die an ihn gehen dürfen, und ob seine Modelle Werkzeuge aufrufen können.
+# Ohne Adresse lässt sich der Anbieter nur mit eigener Adresse je App nutzen (Host in HTTP_ALLOWED_HOSTS).
+BAUKASTEN_KI_ANBIETER = {
+    key: {
+        "name": os.environ.get(f"KI_{prefix}_NAME", name),
+        "base_url": os.environ.get(f"KI_{prefix}_URL", "").strip().rstrip("/"),
+        "max_schutzklasse": os.environ.get(f"KI_{prefix}_SCHUTZKLASSE", "SC1").strip().upper(),
+        "tools": env_bool(f"KI_{prefix}_WERKZEUGE", True),
+    }
+    for key, prefix, name in (("litellm", "LITELLM", "LiteLLM"), ("modelfarm", "MODELFARM", "Bosch Model Farm"))
+}
+# API-Schlüssel der Apps liegen verschlüsselt in der Datenbank. Schlüssel dafür: KI_SCHLUESSEL_KEY
+# (beliebiger langer Text); ohne ihn wird er aus SECRET_KEY abgeleitet. Wer ihn ändert, muss die
+# API-Schlüssel der Apps neu eingeben.
+BAUKASTEN_KI_SCHLUESSEL_KEY = os.environ.get("KI_SCHLUESSEL_KEY", "") or SECRET_KEY
+
 # Öffentliche Seiten: höchstens so viele Anfragen von Gästen je Adresse und Minute (0 = keine Grenze).
 # Hinter einem Ingress teilen sich Gäste oft eine Adresse – dann großzügig wählen.
 BAUKASTEN_PUBLIC_RATE = int(os.environ.get("PUBLIC_RATE", "120"))
 
-# Externe Datenquellen unter Last (siehe builder/datasources.py und Handbuch „Skalierung“):
+# Externe Datenquellen unter Last (siehe builder/anbindung/datasources.py und Handbuch „Skalierung“):
 # Zeitlimit für Abfragen, auf die eine Seite wartet. Muss unter GUNICORN_TIMEOUT liegen.
 BAUKASTEN_QUERY_TIMEOUT = int(os.environ.get("QUERY_TIMEOUT", "25"))
 # Zeitlimit für das Spiegeln im Hintergrund (darf ein schlafendes Warehouse wecken).
@@ -276,8 +304,8 @@ BAUKASTEN_QUERY_WAIT = float(os.environ.get("QUERY_WAIT", "2"))
 # Bausteine mit Datenbank-Abfragen erst nach dem Seitenaufbau laden.
 BAUKASTEN_LAZY_QUERIES = env_bool("LAZY_QUERIES", True)
 
-# Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/datasources.py
-# Verbindungen unter /admin/ (builder/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
+# Externe Datenquellen: DATASOURCE_<NAME>=<adresse>, siehe builder/anbindung/datasources.py
+# Verbindungen unter /admin/ (builder/anbindung/connections.py): so oft prüft der Hintergrunddienst sie (0 = nie)
 BAUKASTEN_CONNECTION_CHECK_MINUTES = int(os.environ.get("CONNECTION_CHECK_MINUTES", "10"))
 BAUKASTEN_DATASOURCES = {
     key[len("DATASOURCE_"):].lower(): value
@@ -291,11 +319,16 @@ if DEBUG and DEMO_DATASOURCE_FILE.exists():
 
 # Web-Requests aus Bausteinen und Erweiterungen dürfen nur diese Hosts erreichen.
 BAUKASTEN_HTTP_ALLOWED_HOSTS = env_list("HTTP_ALLOWED_HOSTS")
+# Die Hosts der KI-Anbieter oben hat der Betrieb selbst eingetragen: Sie gelten als freigegeben.
+BAUKASTEN_HTTP_ALLOWED_HOSTS += [
+    host for host in (urlparse(a["base_url"]).hostname for a in BAUKASTEN_KI_ANBIETER.values() if a["base_url"])
+    if host and host not in BAUKASTEN_HTTP_ALLOWED_HOSTS
+]
 
 # Baustein „Einbettung“: Webseiten und Dashboards (Power BI, Grafana …) nur von diesen https-Hosts
 BAUKASTEN_EMBED_HOSTS = env_list("EMBED_HOSTS")
 
-# Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/tableau.py und Handbuch „Tableau“)
+# Tableau einbetten (Baustein „Tableau-Ansicht“, siehe builder/bausteine/tableau.py und Handbuch „Tableau“)
 BAUKASTEN_TABLEAU_HOSTS = env_list("TABLEAU_HOSTS")
 BAUKASTEN_TABLEAU_CLIENT_ID = os.environ.get("TABLEAU_CONNECTED_APP_CLIENT_ID", "")
 BAUKASTEN_TABLEAU_SECRET_ID = os.environ.get("TABLEAU_CONNECTED_APP_SECRET_ID", "")
@@ -307,12 +340,26 @@ BAUKASTEN_ALERT_CHANNEL = os.environ.get("ALERT_CHANNEL", "off").strip().lower()
 BAUKASTEN_ALERT_TARGET = os.environ.get("ALERT_TARGET", "").strip()
 BAUKASTEN_ALERT_AUTH_HEADER = os.environ.get("ALERT_AUTH_HEADER", "").strip()
 BAUKASTEN_ALERT_REPEAT_MINUTES = int(os.environ.get("ALERT_REPEAT_MINUTES", "60"))
+# Link „Problem melden“ in der Fußzeile und auf der Fehlerseite, z. B.
+# https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml oder mailto:it@firma.de. Leer = kein Link.
+BAUKASTEN_PROBLEM_MELDEN_URL = os.environ.get("PROBLEM_MELDEN_URL", "").strip()
+# Nur lesen (Wartung): alle sehen alles, speichern geht nicht, Hintergrund startet nichts Neues.
+# Auch unter /admin/ → Einstellungen schaltbar; die Umgebung ist der Standard. Für Major-Updates,
+# Datenbank-Umzug, Rücksicherung. Normale Updates brauchen das nicht (siehe BETRIEB.md).
+BAUKASTEN_READ_ONLY = env_bool("READ_ONLY")
+BAUKASTEN_READ_ONLY_TEXT = os.environ.get("READ_ONLY_TEXT", "").strip()
 BAUKASTEN_TABLEAU_USER_ATTRIBUTE = os.environ.get("TABLEAU_USER_ATTRIBUTE", "email")
 BAUKASTEN_HTTP_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "10"))
 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {"zeit": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "zeit"},
+        # Fehler 500 an den Alarmkanal (ALERT_CHANNEL), siehe builder/anbindung/alerts.py
+        "alarm": {"class": "builder.anbindung.alerts.WebFehlerHandler", "level": "ERROR"},
+    },
+    "loggers": {"django.request": {"handlers": ["alarm"], "level": "ERROR"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }

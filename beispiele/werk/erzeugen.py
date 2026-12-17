@@ -52,10 +52,12 @@ def f(label, key, type="text", choices=None, ref=None, required=False, formula="
     return out
 
 
-def b(type, width=12, name=None, **props):
+def b(type, width=12, name=None, refresh=None, **props):
     out = {"type": type, "width": width, "props": props}
     if name:
         out["name"] = name
+    if refresh:
+        out["refresh"] = refresh  # Sekunden, für Tafeln am Linien-Bildschirm
     return out
 
 
@@ -63,8 +65,10 @@ def t(name, slug, *fields):
     return {"name": name, "slug": slug, "fields": list(fields)}
 
 
-def page(title, slug, *layout, nav=True, public=False):
+def page(title, slug, *layout, nav=True, public=False, shopfloor=False):
     out = {"title": title, "slug": slug, "layout": list(layout)}
+    if shopfloor:
+        out["display"] = "shopfloor"
     if not nav:
         out["show_in_nav"] = False
     if public:
@@ -1295,6 +1299,297 @@ app("gmd-sfm", "Shopfloor-Management (SQDCP)", "📋", "Werksleiter · Abteilung
          jetzt="Liste mit Bedingung, mit Bearbeiten."),
      gap("buchstabentafel", "Die klassische SQDCP-Buchstabentafel (S/Q/D/C/P als Monatsraster) fehlt.")])
 
+# ================================================================ Shopfloor (Welle 1): Scannen, Foto, große Darstellung
+# Diese Apps laufen an Linien-PCs, Terminals mit Handscanner (Tastatur-Emulation) und am Handy.
+# Seiten mit shopfloor=True zeigen große Schrift und große Touch-Flächen.
+
+# ---------------------------------------------------------------- 21 Fehlerteile & Sperrung (Werker, Q-Prüfer, Meister)
+TEILE = ["Zahnstange", "Ritzel", "Lenkgetriebe", "Servoeinheit", "Spurstange"]
+TEIL_LINIE = {"Zahnstange": "ZS-1 Zahnstange", "Ritzel": "ZS-1 Zahnstange", "Lenkgetriebe": "LG-2 Lenkgetriebe",
+              "Servoeinheit": "EPS-3 Servoeinheit", "Spurstange": "VM-6 Ventilmontage"}
+FEHLERARTEN = [
+    ("Riss Verzahnung", "Oberfläche", "Zeichnung Zahnstange, Merkmal 14: rissfrei (Rissprüfung)", "Verzahnung"),
+    ("Durchmesser außer Toleranz", "Maß", "Zeichnung Zahnstange, Merkmal 3: Ø 24,00 ±0,01", "Lagersitz"),
+    ("Schlagstelle", "Oberfläche", "Sichtprüfanweisung Ritzel: keine Schlagstellen an Flanken", "Verzahnung"),
+    ("Lunker Gehäuse", "Material", "Zeichnung Gehäuse, Merkmal 22: Dichtfläche porenfrei", "Dichtfläche"),
+    ("Gewinde beschädigt", "Montage", "Prüfplan Lenkgetriebe, Merkmal 8: Gewinde lehrenhaltig", "Gewinde"),
+    ("Steckerpin verbogen", "Montage", "Prüfplan Servoeinheit, Merkmal 31: Pins gerade, Abstand 2,5 ±0,1", "Stecker"),
+    ("Endprüfung Lenkmoment NOK", "Funktion", "Prüfplan Endprüfung, Merkmal 5: Lenkmoment 1,2–1,8 Nm", "Gehäuse"),
+    ("Drehmoment Verschraubung NOK", "Montage", "Prüfplan Lenkgetriebe, Merkmal 11: 25 ±2 Nm", "Gewinde"),
+]
+FEHLER_STATUS = ["Offen", "Gesperrt", "Nacharbeit", "Verschrottet", "Sonderfreigabe", "Freigegeben"]
+FOTOS = {"Riss Verzahnung": "zahnstange-riss.jpg", "Schlagstelle": "ritzel-schlag.jpg",
+         "Lunker Gehäuse": "gehaeuse-lunker.jpg", "Steckerpin verbogen": "stecker-pin.jpg"}
+fehlerteile = []
+for _n in range(48):
+    art_i = R.choices(range(len(FEHLERARTEN)), [4, 6, 3, 3, 2, 3, 4, 5])[0]
+    art = FEHLERARTEN[art_i]
+    teil = {"Riss Verzahnung": "Zahnstange", "Durchmesser außer Toleranz": "Zahnstange", "Schlagstelle": "Ritzel",
+            "Lunker Gehäuse": "Lenkgetriebe", "Gewinde beschädigt": "Lenkgetriebe", "Steckerpin verbogen": "Servoeinheit",
+            "Endprüfung Lenkmoment NOK": "Lenkgetriebe", "Drehmoment Verschraubung NOK": "Spurstange"}[art[0]]
+    alter = -R.randint(0, 13)
+    status = (R.choices(FEHLER_STATUS, [5, 3, 2, 1, 0.5, 0.5])[0] if alter > -2
+              else R.choices(FEHLER_STATUS, [0.3, 1, 2, 3, 1, 3])[0])
+    eintrag = {"dmc": f"{teil[:2].upper()}26{R.randint(100000, 999999)}", "teil": teil, "linie": TEIL_LINIE[teil],
+               "station": f"Station {R.choice([10, 20, 30, 40, 50, 60])}", "fehlerart": f"#{art_i + 1}",
+               "fehlerort": art[3], "menge": R.choices([1, 1, 1, 2, 5, 12], [8, 4, 3, 2, 1, 1])[0],
+               "schicht": R.choice(SCHICHTEN), "gefunden": f"@{alter:+d}", "status": status}
+    if status not in ("Offen", "Gesperrt"):
+        eintrag["entscheid"] = person()
+    if art[0] in FOTOS and (alter > -5 or R.random() < 0.4):
+        eintrag["foto"] = "bild:" + FOTOS[art[0]]
+    fehlerteile.append(eintrag)
+sperrungen = []
+for i in range(1, 10):
+    teil = R.choice(TEILE)
+    status = R.choices(["Gesperrt", "In Klärung", "Freigegeben", "Verschrottet"], [3, 2, 3, 1])[0]
+    sperrungen.append({"nummer": f"SP-2612-{i:03d}", "teil": teil, "los": f"L{R.randint(2600, 2650)}-{R.randint(1, 9)}",
+                       "menge": R.choice([24, 48, 60, 120, 240, 480]),
+                       "lagerort": R.choice(["Sperrlager Halle 2", "An der Linie", "Zwischenlager", "Warenausgang"]),
+                       "grund": R.choice(["Verdacht Riss nach Härterei", "Durchmesser grenzwertig, SPC-Verletzung",
+                                          "Falsche Schraubencharge verbaut", "Endprüfung Fehlercode 217 gehäuft",
+                                          "Lieferant meldet Materialfehler"]),
+                       "gesperrt_am": days(-15, 0), "status": status, "verantwortlich": person()})
+app("gmd-fehlerteile", "Fehlerteile & Sperrung", "⛔", "Werker · Q-Prüfer · Meister", "mittel",
+    "Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto",
+    [t("Fehlerarten", "fehlerarten",
+       f("Fehlerart", "name", required=True),
+       f("Kategorie", "kategorie", "choice", ["Maß", "Oberfläche", "Funktion", "Montage", "Material"]),
+       f("Verletzte Anforderung", "anforderung", required=True),
+       f("Typischer Fehlerort", "ort")),
+     t("Fehlerteile", "fehlerteile",
+       f("Teile-ID (DMC)", "dmc", required=True),
+       f("Teil", "teil", "choice", TEILE, required=True),
+       f("Linie", "linie", "choice", LINIEN, required=True),
+       f("Station", "station"),
+       f("Fehlerart", "fehlerart", "reference", ref="fehlerarten", required=True),
+       f("Fehlerort", "fehlerort", "choice", ["Verzahnung", "Lagersitz", "Gewinde", "Gehäuse", "Dichtfläche", "Stecker"]),
+       f("Menge", "menge", "number"),
+       f("Foto", "foto", "photo"),
+       f("Schicht", "schicht", "choice", SCHICHTEN),
+       f("Gefunden am", "gefunden", "date", required=True),
+       f("Status", "status", "choice", FEHLER_STATUS),
+       f("Entscheid durch", "entscheid"),
+       f("Bemerkung", "bemerkung", "longtext", liste=False)),
+     t("Sperrungen", "sperrungen",
+       f("Sperr-Nr.", "nummer", required=True), f("Teil", "teil", "choice", TEILE),
+       f("Los / Charge", "los"), f("Menge", "menge", "number"),
+       f("Lagerort", "lagerort", "choice", ["Sperrlager Halle 2", "An der Linie", "Zwischenlager", "Warenausgang"]),
+       f("Grund", "grund", required=True), f("Gesperrt am", "gesperrt_am", "date"),
+       f("Status", "status", "choice", ["Gesperrt", "In Klärung", "Freigegeben", "Verschrottet"]),
+       f("Verantwortlich", "verantwortlich"))],
+    [page("Melden", "melden",
+          b("heading", text="Fehlerteil melden", subtitle="Teil scannen, Fehler wählen, Foto machen", level="1"),
+          b("scan", width=8, title="Teil scannen", entity="fehlerteile", field="dmc", mode="new",
+            prefill="gefunden=heute; status=Offen", placeholder="DMC scannen"),
+          b("stat", width=4, label="Heute gemeldet", entity="fehlerteile", where="Gefunden am = heute",
+            warn_at="5", alarm_at="10"),
+          b("cards", title="Heute gemeldet", entity="fehlerteile", where="Gefunden am = heute", page_size=8),
+          shopfloor=True),
+     page("Entscheiden", "entscheiden",
+          b("heading", text="Fehlerteile entscheiden", subtitle="Qualität: Nacharbeit, Verschrottung oder Sonderfreigabe", level="2"),
+          b("filter", entity="fehlerteile", field="linie", field2="teil", field3="gefunden"),
+          b("stat", width=4, label="Offen", entity="fehlerteile", where="Status = Offen", warn_at="3", alarm_at="8"),
+          b("stat", width=4, label="Gesperrt", entity="fehlerteile", where="Status = Gesperrt", warn_at="5", alarm_at="10"),
+          b("stat", width=4, label="Älter als 2 Tage und offen", entity="fehlerteile",
+            where="Status = Offen, Gesperrt\nGefunden am < heute-2", alarm_at="1"),
+          b("kanban", title="Nach Status", entity="fehlerteile", field="status", detail="fehlerart", limit=10),
+          b("table", entity="fehlerteile", title="Alle Fehlerteile", searchable=True, page_size=15)),
+     page("Sperrlager", "sperrlager",
+          b("heading", text="Sperrlager", level="2"),
+          b("stat", width=4, label="Gesperrte Lose", entity="sperrungen", where="Status = Gesperrt, In Klärung"),
+          b("stat", width=4, label="Gesperrte Teile", entity="sperrungen", aggregate="sum", field="menge",
+            where="Status = Gesperrt, In Klärung", unit="Stk."),
+          b("stat", width=4, label="Älteste Sperrung (Tage)", entity="sperrungen", aggregate="days_since",
+            field="gesperrt_am", where="Status = Gesperrt, In Klärung", warn_at="7", alarm_at="14"),
+          b("table", title="Offene Sperrungen", entity="sperrungen", where="Status = Gesperrt, In Klärung"),
+          b("form", width=6, entity="sperrungen", submit_label="Sperrung anlegen"),
+          b("table", width=6, title="Abgeschlossen", entity="sperrungen", where="Status = Freigegeben, Verschrottet",
+            page_size=8)),
+     page("Auswertung", "auswertung",
+          b("filter", entity="fehlerteile", field="linie", field2="gefunden"),
+          b("chart", width=6, label="Pareto: Fehlerteile nach Fehlerart (Stück)", entity="fehlerteile",
+            field="fehlerart", agg="sum", value_field="menge", pareto=True),
+          b("chart", width=6, label="Nach Linie (Stück)", entity="fehlerteile", field="linie", agg="sum",
+            value_field="menge"),
+          b("line", label="Fehlerteile je Tag", entity="fehlerteile", date_field="gefunden", period="day", count=14),
+          b("pivot", title="Fehlerort × Teil", entity="fehlerteile", row_field="fehlerort", col_field="teil"),
+          b("cards", title="Mit Foto", entity="fehlerteile", where="Foto ist nicht leer", page_size=6)),
+     page("Fehlerarten", "fehlerarten",
+          b("text", text="Jede Fehlerart nennt die Anforderung, gegen die sie verstößt (Zeichnung, Prüfplan, "
+                         "Merkmal). Ein Fehlerteil ohne belegte Anforderung lässt sich nicht sauber entscheiden."),
+          b("table", entity="fehlerarten"), b("form", entity="fehlerarten"))],
+    {"fehlerarten": [{"name": a, "kategorie": k, "anforderung": anf, "ort": ort} for a, k, anf, ort in FEHLERARTEN],
+     "fehlerteile": fehlerteile, "sperrungen": sperrungen},
+    [],
+    [gap("scannen", "Teile-ID von Hand abtippen; mit dem Handscanner landete der Code in irgendeinem Feld.",
+         jetzt="Baustein „Scannen“ im Modus „Neu anlegen“: DMC scannen öffnet das Formular mit Teile-ID, Datum und Status vorbelegt."),
+     gap("foto", "Foto des Fehlers nur per E-Mail an die Qualität oder als Bild im formatierten Text.",
+         jetzt="Feldtyp „Foto“: Am Handy öffnet sich die Kamera, große Fotos werden vor dem Hochladen verkleinert, Karten zeigen das Foto."),
+     gap("shopfloor_darstellung", "Formulare in Büro-Größe, an Linien-PCs mit Handschuhen kaum zu bedienen.",
+         jetzt="Seiten-Darstellung „Shopfloor“: große Schrift, Touch-Flächen ab 52 px, auch im Formular dahinter."),
+     gap("freigabe_rolle", "Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; "
+                           "ein Vier-Augen-Entscheid durch die Qualität fehlt (Plan: P7).")])
+
+# ---------------------------------------------------------------- 22 Stunden-Tafel (Linienführer, Meister)
+GRUENDE = ["Störung", "Material fehlt", "Qualität", "Rüsten", "Personal", "Sonstiges"]
+TAFEL_LINIEN = {"ZS-1 Zahnstange": 60, "LG-2 Lenkgetriebe": 45, "PR-4 Endprüfung": 90}
+STUNDEN = {"Früh": [f"{h:02d}:00" for h in range(6, 14)], "Spät": [f"{h:02d}:00" for h in range(14, 22)]}
+stundenwerte = []
+for tag in range(-5, 1):
+    for linie, soll in TAFEL_LINIEN.items():
+        for schicht, stunden in STUNDEN.items():
+            if tag == 0 and schicht == "Spät":
+                continue
+            for i, stunde in enumerate(stunden):
+                soll_h = soll // 2 if i == 3 else soll  # Pause in der 4. Stunde
+                faktor = R.choices([R.uniform(0.95, 1.04), R.uniform(0.6, 0.9), R.uniform(0.2, 0.55)], [10, 3, 1])[0]
+                ist = round(soll_h * faktor)
+                eintrag = {"linie": linie, "datum": f"@{tag:+d}", "schicht": schicht, "stunde": stunde,
+                           "soll": soll_h, "ist": ist}
+                if ist < soll_h * 0.95:
+                    eintrag["grund"] = R.choices(GRUENDE, [5, 3, 2, 2, 1, 1])[0]
+                stundenwerte.append(eintrag)
+app("gmd-stundentafel", "Stunden-Tafel (Soll/Ist)", "🕐", "Linienführer · Meister", "mittel",
+    "Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm",
+    [t("Stundenwerte", "stundenwerte",
+       f("Linie", "linie", "choice", list(TAFEL_LINIEN), required=True),
+       f("Datum", "datum", "date", required=True),
+       f("Schicht", "schicht", "choice", SCHICHTEN, required=True),
+       f("Stunde", "stunde", "choice", STUNDEN["Früh"] + STUNDEN["Spät"] + [f"{h:02d}:00" for h in (22, 23, 0, 1, 2, 3, 4, 5)],
+         required=True),
+       f("Soll (Stück)", "soll", "number", required=True),
+       f("Ist (Stück)", "ist", "number", required=True),
+       f("Differenz", "differenz", "number", formula="ist - soll", formular=False),
+       f("Erfüllung (%)", "erfuellung", "decimal", formula="round(ist / soll * 100, 1)", formular=False),
+       f("Grund bei Abweichung", "grund", "choice", GRUENDE),
+       f("Bemerkung", "bemerkung", liste=False))],
+    [page("Eintragen", "eintragen",
+          b("heading", text="Stunde eintragen", subtitle="Nach jeder Stunde: Ist-Stück und bei Abweichung den Grund",
+            level="1"),
+          b("form", width=6, entity="stundenwerte", submit_label="Stunde speichern"),
+          b("stat", width=3, label="Ist heute", entity="stundenwerte", aggregate="sum", field="ist",
+            where="Datum = heute", unit="Stk."),
+          b("stat", width=3, label="Erfüllung heute", entity="stundenwerte", aggregate="avg", field="erfuellung",
+            where="Datum = heute", unit="%", direction="lower_worse", warn_at="95", alarm_at="85"),
+          b("table", width=6, title="Heute", entity="stundenwerte", where="Datum = heute", page_size=10),
+          shopfloor=True),
+     page("Tafel", "tafel",
+          b("heading", text="Stunden-Tafel", subtitle="Heute je Linie · aktualisiert jede Minute", level="1"),
+          *[b("stat", width=4, label=li, entity="stundenwerte", aggregate="avg", field="erfuellung", unit="%",
+              where=f"Linie = {li}\nDatum = heute", direction="lower_worse", warn_at="95", alarm_at="85",
+              refresh=60) for li in TAFEL_LINIEN],
+          b("table", width=8, title="Stunden unter Soll (heute)", entity="stundenwerte",
+            where="Datum = heute\nDifferenz < 0", page_size=12, refresh=60),
+          b("chart", width=4, label="Fehlmenge heute nach Grund (Stück)", entity="stundenwerte", field="grund",
+            agg="sum", value_field="differenz", where="Datum = heute\nGrund bei Abweichung ist nicht leer", refresh=60),
+          shopfloor=True),
+     page("Auswertung", "auswertung",
+          b("filter", entity="stundenwerte", field="linie", field2="schicht", field3="datum"),
+          b("line", label="Ø Erfüllung je Tag (%)", entity="stundenwerte", date_field="datum", aggregate="avg",
+            field="erfuellung", period="day", count=14, unit="%", threshold="95"),
+          b("chart", width=6, label="Pareto: Fehlmenge nach Grund (Stück)", entity="stundenwerte", field="grund",
+            agg="sum", value_field="differenz", where="Grund bei Abweichung ist nicht leer", pareto=True),
+          b("pivot", width=6, title="Ø Erfüllung (%) Linie × Stunde", entity="stundenwerte", row_field="stunde",
+            col_field="linie", agg="avg", value_field="erfuellung"),
+          b("table", entity="stundenwerte", page_size=20, searchable=True))],
+    {"stundenwerte": stundenwerte},
+    [],
+    [gap("shopfloor_darstellung", "Eingabe am Linien-PC in Büro-Größe.",
+         jetzt="Seiten-Darstellung „Shopfloor“ für Eintragen und Tafel."),
+     gap("schichtkontext", "Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher "
+                           "Linie es steht, und Soll kommt nicht aus der Taktzeit (Plan: P6)."),
+     gap("tafel_modus", "Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel "
+                        "(Plan: P2).")])
+
+# ---------------------------------------------------------------- 23 Fahrzeug-Tagescheck (Staplerfahrer, Routenzug)
+FAHRZEUGE = [("STP-01", "Stapler", "Halle 2"), ("STP-02", "Stapler", "Halle 2"), ("STP-03", "Stapler", "Wareneingang"),
+             ("STP-04", "Stapler", "Versand"), ("RZ-01", "Routenzug", "Halle 2"), ("RZ-02", "Routenzug", "Halle 3"),
+             ("HW-01", "Elektro-Hubwagen", "Halle 3"), ("HW-02", "Elektro-Hubwagen", "Versand"),
+             ("KR-01", "Hallenkran", "Härterei")]
+checks = []
+for tag in range(-9, 1):
+    for i in range(1, len(FAHRZEUGE) + 1):
+        if R.random() < 0.12:
+            continue  # nicht gefahren oder Check vergessen
+        mangel = R.random() < 0.06
+        eintrag = {"fahrzeug": f"#{i}", "datum": f"@{tag:+d}", "schicht": R.choice(["Früh", "Spät"]),
+                   "fahrer": person(), "bremse": True, "hupe_licht": True, "gabel": True, "batterie": True,
+                   "reifen": True, "ergebnis": "In Ordnung"}
+        if mangel:
+            punkt = R.choice(["bremse", "hupe_licht", "gabel", "reifen"])
+            eintrag[punkt] = False
+            eintrag["mangel"] = {"bremse": "Bremse zieht einseitig", "hupe_licht": "Rundumleuchte ohne Funktion",
+                                 "gabel": "Gabelzinke verbogen", "reifen": "Reifen abgefahren"}[punkt]
+            eintrag["ergebnis"] = "Mangel – gesperrt" if punkt in ("bremse", "gabel") else "Mangel – fahrbereit"
+            if punkt == "gabel":
+                eintrag["foto"] = "bild:stapler-gabel.jpg"
+            if punkt == "reifen":
+                eintrag["foto"] = "bild:routenzug-reifen.jpg"
+        checks.append(eintrag)
+app("gmd-fahrzeugcheck", "Fahrzeug-Tagescheck", "🚜", "Staplerfahrer · Routenzugfahrer · Werkstatt", "einfach",
+    "Täglicher Check vor Fahrtbeginn per Scan am Fahrzeug, Mängel mit Foto, gesperrte Fahrzeuge",
+    [t("Fahrzeuge", "fahrzeuge",
+       f("Nummer", "nummer", required=True),
+       f("Art", "art", "choice", ["Stapler", "Routenzug", "Elektro-Hubwagen", "Hallenkran"]),
+       f("Bereich", "bereich", "choice", ["Halle 2", "Halle 3", "Wareneingang", "Versand", "Härterei"]),
+       f("Status", "status", "choice", ["Einsatzbereit", "Gesperrt", "In Reparatur"]),
+       f("Nächste UVV-Prüfung", "uvv", "date")),
+     t("Checks", "checks",
+       f("Fahrzeug", "fahrzeug", "reference", ref="fahrzeuge", required=True),
+       f("Datum", "datum", "date", required=True),
+       f("Schicht", "schicht", "choice", SCHICHTEN),
+       f("Fahrer/in", "fahrer"),
+       f("Bremse in Ordnung", "bremse", "bool", liste=False),
+       f("Hupe und Licht in Ordnung", "hupe_licht", "bool", liste=False),
+       f("Gabel, Kette, Anhängekupplung in Ordnung", "gabel", "bool", liste=False),
+       f("Batterie geladen, Kabel unbeschädigt", "batterie", "bool", liste=False),
+       f("Reifen in Ordnung", "reifen", "bool", liste=False),
+       f("Mangel", "mangel"),
+       f("Foto vom Mangel", "foto", "photo"),
+       f("Ergebnis", "ergebnis", "choice", ["In Ordnung", "Mangel – fahrbereit", "Mangel – gesperrt"], required=True))],
+    [page("Check", "check",
+          b("heading", text="Tagescheck vor Fahrtbeginn", subtitle="Code am Fahrzeug scannen oder Nummer eintippen",
+            level="1"),
+          b("scan", width=8, title="Fahrzeug scannen", entity="checks", field="fahrzeug", mode="new",
+            prefill="datum=heute; ergebnis=In Ordnung", placeholder="z. B. STP-01"),
+          b("stat", width=4, label="Gesperrte Fahrzeuge", entity="fahrzeuge", where="Status = Gesperrt, In Reparatur",
+            alarm_at="1"),
+          b("table", title="Checks heute", entity="checks", where="Datum = heute", page_size=12),
+          shopfloor=True),
+     page("Mängel", "maengel",
+          b("heading", text="Mängel und Sperrungen", subtitle="Für die Werkstatt", level="2"),
+          b("stat", width=4, label="Offene Mängel (7 Tage)", entity="checks",
+            where="Ergebnis != In Ordnung\nDatum >= heute-7", warn_at="1", alarm_at="3"),
+          b("stat", width=4, label="Einsatzbereit", entity="fahrzeuge", where="Status = Einsatzbereit"),
+          b("stat", width=4, label="UVV in 30 Tagen fällig", entity="fahrzeuge", where="Nächste UVV-Prüfung <= heute+30",
+            warn_at="1"),
+          b("cards", title="Mängel mit Foto", entity="checks", where="Ergebnis != In Ordnung\nFoto vom Mangel ist nicht leer",
+            page_size=6),
+          b("table", title="Alle Mängel", entity="checks", where="Ergebnis != In Ordnung"),
+          b("kanban", title="Fahrzeuge nach Status", entity="fahrzeuge", field="status", detail="bereich")),
+     page("Fahrzeuge", "fahrzeuge",
+          b("table", entity="fahrzeuge", searchable=True),
+          b("form", width=6, entity="fahrzeuge", submit_label="Fahrzeug anlegen"),
+          b("chart", width=6, label="Checks je Fahrzeug (14 Tage)", entity="checks", field="fahrzeug",
+            where="Datum >= heute-14"))],
+    {"fahrzeuge": [{"nummer": n, "art": a, "bereich": br, "status": "Einsatzbereit",
+                    "uvv": days(-20, 200)} for n, a, br in FAHRZEUGE],
+     "checks": checks},
+    [script("Fahrzeug sperren", """
+if record.get("ergebnis") == "Mangel – gesperrt" and record.get("fahrzeug"):
+    app.table("fahrzeuge").update(int(record["fahrzeug"]), status="Gesperrt")
+    message("Das Fahrzeug ist gesperrt. Die Werkstatt sieht den Mangel unter „Mängel“.")
+""", trigger="save", entity="checks")],
+    [gap("scannen", "Fahrzeug aus einer langen Liste wählen; der Code am Fahrzeug war nutzlos.",
+         jetzt="Baustein „Scannen“: Code oder Nummer am Fahrzeug scannen öffnet den Check mit Fahrzeug, Datum und "
+               "Ergebnis vorbelegt (Verweis über den Namen)."),
+     gap("foto", "Mangel nur als Text beschrieben.", jetzt="Feldtyp „Foto“ im Check, Karten mit Foto für die Werkstatt."),
+     gap("shopfloor_darstellung", "Kleine Häkchen, am Handy mit Handschuhen schwer zu treffen.",
+         jetzt="Seiten-Darstellung „Shopfloor“: große Häkchen und Schaltflächen, auch im Check-Formular."),
+     gap("checkliste_im_formular", "Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit "
+                                   "i. O./n. i. O./entfällt und Bemerkung je Punkt (Plan: P5).")])
+
 
 BAUSTEIN_NAMEN = {
     "kennzahl_bedingung": "Kennzahl mit fester Bedingung (z. B. nur offene, nur heute)",
@@ -1314,6 +1609,12 @@ BAUSTEIN_NAMEN = {
     "meilensteine": "Meilensteine im Zeitstrahl",
     "checkliste_im_formular": "Checkliste als Teil eines Formulars (Auditfragen)",
     "buchstabentafel": "SQDCP-Buchstabentafel als Monatsraster",
+    "scannen": "Code scannen (Handscanner, Kamera) und Eintrag öffnen oder anlegen",
+    "foto": "Foto als Feld (Kamera am Handy)",
+    "shopfloor_darstellung": "Große Darstellung für Linien-PC, Terminal und Handy",
+    "freigabe_rolle": "Statuswechsel nur durch eine Rolle (Vier-Augen-Freigabe)",
+    "schichtkontext": "Schicht, Linie und Station des Geräts vorbelegen",
+    "tafel_modus": "Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang)",
 }
 
 
@@ -1329,7 +1630,7 @@ def bericht():
               "python manage.py beispiel_werk --neu       # alle Apps mit Beispieldaten anlegen bzw. ersetzen",
               "python manage.py beispiel_werk --nur gmd-oee,gmd-sfm", "```", "",
               "## Fertige Datenbank", "",
-              "`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 20 Apps mit",
+              f"`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle {len(APPS)} Apps mit",
               "Beispieldaten und einen Verwalter `pruefer` ohne Passwort. Ansehen in PowerShell:", "",
               "```powershell", "$env:DEBUG = \"1\"",
               "$env:DATABASE_URL = \"sqlite:///$PWD/beispiele/werk/datenbank/werk.sqlite3\"",

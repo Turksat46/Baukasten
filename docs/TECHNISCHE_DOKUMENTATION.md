@@ -119,51 +119,28 @@ Token einer Connected App.
 ```
 baukasten/
 ├── config/                 Django-Projekt (settings, urls, wsgi)
-├── builder/                die eigentliche Anwendung
+├── builder/                die eigentliche Anwendung, nach Bereichen (jedes Modul: docs/MODULKARTE.md)
 │   ├── models.py           Datenmodell
-│   ├── urls.py             alle Routen
-│   ├── views.py            Laufzeit: Seiten, Formulare, Export, Skript-Aufrufe, Startseiten-Widgets
-│   ├── designer.py         Designer-Oberfläche (Apps, Klonen, Tabellen, Seiten, Skripte …)
-│   ├── blocks.py           Registry und Rendering der Seiten-Bausteine
-│   ├── datascience.py      Data-Science-Bausteine (Scatter, Boxplot, Heatmap, Histogramm/PSI, Spec-Chart)
-│   ├── alerts.py           Fehler-Alarmierung für Hintergrundarbeiten (Teams, E-Mail, API-Call)
-│   ├── forms.py            Formulare, auch dynamisch aus Feld-Definitionen
-│   ├── api.py, openapi.py  REST-API und OpenAPI-Spezifikation
-│   ├── mcp.py              MCP-Protokoll und Server je App
-│   ├── mcp_designer.py     MCP-Server für den Designer (KI baut Apps)
-│   ├── ai_designer.py      Prüfen, Schützen und Anwenden von KI-Definitionen
-│   ├── datasources.py      externe Datenbanken, Cache, Parallelitätsgrenzen
-│   ├── versions.py         Snapshots, Export und Import von Apps
-│   ├── audit.py            Änderungsprotokoll (Signale, Kontext je Eingang, Aufbewahrung)
-│   ├── platform.py         fachliche Einstellungen: Datenbank vor Umgebung, 30 s Cache
-│   ├── about.py            Seite „Über den Baukasten“, Release Notes
-│   ├── release_notes.py    Release Notes aus CHANGELOG.md: Abgleich nach migrate, Prüfung, GitHub-Release
-│   ├── pwa.py              als App installieren: Manifest, Service Worker (/sw.js), Offline-Seite
-│   ├── app_i18n.py         Übersetzung von App-Inhalten
-│   ├── auth.py, accounts.py  Keycloak-Backend, Standardgruppen
-│   ├── profile.py, help.py Profilseite, Handbuch in der Oberfläche
-│   ├── hooks.py            Erweiterungspunkte für extensions/
-│   ├── services.py         HTTP-Zugriffe mit Freigabeliste
-│   ├── sanitize.py         HTML-Bereinigung eigener Bausteine
-│   ├── tableau.py          Tableau-Einbettung (Connected App, JWT)
-│   ├── middleware.py       /healthz, Zurücksetzen der App-Übersetzungen
-│   ├── context.py          Template-Kontext (u. a. Begleiter der Einführung)
-│   ├── tutorial.py, tours.py  Einführung „Deine erste App“ und Führungen
-│   ├── admin.py            Verwaltung unter /admin/
-│   ├── scripting/
-│   │   ├── python.py       Start und Steuerung der Python-Sandbox
-│   │   ├── child.py        Kindprozess (importiert kein Django)
-│   │   ├── ops.py          Tabellenzugriff für Skripte und API
-│   │   ├── triggers.py     Auslöser normaler Apps
-│   │   ├── automation.py   ein Lauf einer Automatisierung
-│   │   ├── worker.py       Hintergrunddienst („Aufseher“)
-│   │   └── schedule.py     Zeitpläne
-│   ├── management/commands/  demo, beispiel_einwilligung, hintergrund, lokal_einrichten
+│   ├── hooks.py, sdk/      öffentliche Schnittstelle für extensions/ und Plugins
+│   ├── urls.py, apps.py, admin.py, middleware.py   Django-Verdrahtung
+│   ├── metrics.py, release_notes.py, doku.py       Betrieb
+│   ├── alte_pfade.py       alte Importpfade (vor 12/2026) zeigen auf die neuen Module
+│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, startseite, personen, meldungen, csv_import, pwa, profile …)
+│   ├── entwurf/            Designer (designer, galerie, personen, tutorial, tours)
+│   ├── schnittstellen/     REST-API, OpenAPI, MCP je App, MCP für den Designer
+│   ├── appformat/          Versionen, Export/Import, KI-Definitionen, Textform (versions, ai_designer, dsl/)
+│   ├── bausteine/          Register und alle Bausteine; neue je in einem Ordner (<name>/)
+│   ├── scripting/          Python-Sandbox, Auslöser, Automatisierungen, Hintergrunddienst
+│   ├── anbindung/          Datenquellen, Verbindungen, HTTP, Ereignisse, Alarme, Plugins
+│   ├── kern/               Rechte, Schutz, Protokoll, Einstellungen, Nur lesen, Cache, Anmeldung, Formulare
+│   ├── management/commands/  demo, beispiel_*, hintergrund, lokal_einrichten, plugin_neu, textform, doku …
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
 ├── extensions/             eigene Python-Erweiterungen (beispiel.py)
+├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md)
+├── beispiele/werk/         23 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
-├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop)
+├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
 └── docs/                   Dokumentation
 ```
 
@@ -284,6 +261,7 @@ erDiagram
         string title
         slug slug "eindeutig je App"
         bool public
+        string display "standard oder shopfloor"
         int version "Optimistic Locking (409)"
         json layout "Liste von Bausteinen"
     }
@@ -342,8 +320,13 @@ erDiagram
     }
 ```
 
-Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps) und
-die Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
+Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
+`Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
+`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“), `ReleaseNote` und
+`Announcement` (Release Notes und Systemmeldungen), `HomeWidget`, `AppUsage` (Favoriten und
+„Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
+`Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
+Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
 oder Tabelle gebunden sein, Abfragen an eine Tabelle, in die sie spiegeln; diese
 Verweise fehlen im Diagramm der Übersicht halber.
 
@@ -360,8 +343,10 @@ Verweise fehlen im Diagramm der Übersicht halber.
 
 ### Feldtypen
 
-`text`, `longtext`, `number`, `decimal`, `date`, `bool`, `choice`, `email`, `url`,
-`reference` (Verweis auf eine andere Tabelle der App).
+`text`, `longtext`, `html` (formatierter Text), `number`, `decimal`, `date`, `bool`, `choice`,
+`email`, `url`, `reference` (Verweis auf eine andere Tabelle der App), `photo` (Foto, abgelegt
+als `Attachment`, über API und Skripte als `data:image/…`) und `person` (Benutzername einer
+Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite).
 
 ---
 
@@ -380,8 +365,11 @@ Verweise fehlen im Diagramm der Übersicht halber.
 | 7 | `CommonMiddleware` | Host-Prüfung, Schrägstriche |
 | 8 | `CsrfViewMiddleware` | CSRF-Schutz (API und MCP sind ausgenommen, sie nutzen Schlüssel) |
 | 9 | `AuthenticationMiddleware` | angemeldete Person |
-| 10 | `MessageMiddleware` | Meldungen nach Aktionen |
-| 11 | `XFrameOptionsMiddleware` | kein Einbetten in fremde Seiten |
+| 10 | `AuditMiddleware` (`kern/audit.py`) | Kontext für das Änderungsprotokoll: Person oder Gast und Weg (Oberfläche, API, MCP …) |
+| 11 | `MessageMiddleware` | Meldungen nach Aktionen |
+| 12 | `NurLesenMiddleware` (`kern/nur_lesen.py`) | im Modus „Nur lesen“: ändernde Anfragen mit 503 und `Retry-After` ablehnen (Superuser, An-/Abmelden und Sprache bleiben frei) |
+| 13 | `XFrameOptionsMiddleware` | kein Einbetten in fremde Seiten |
+| 14 | `SecurityHeadersMiddleware` (`kern/security.py`) | Content-Security-Policy mit Nonce je Antwort |
 
 Welche Übersetzungen einer App gelten, setzen die Views selbst (`app_i18n.activate`),
 sobald klar ist, um welche App es geht.
@@ -390,13 +378,15 @@ sobald klar ist, um welche App es geht.
 
 | Präfix | Modul | Zweck |
 |---|---|---|
-| `/`, `/a/<app>/…` | `views.py` | Laufzeit: Seiten, Einträge, Export, Skripte, nachladende Bausteine |
-| `/designer/…` | `designer.py` | Apps, Tabellen, Felder, Seiten, Skripte, Abfragen, Versionen |
-| `/api/v1/<app>/…` | `api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
-| `/a/<app>/api-doku/…` | `views.py` | Dokumentation und Swagger je App |
-| `/mcp/<app>/` | `mcp.py` | MCP-Server je App |
-| `/mcp/designer/` | `mcp_designer.py` | MCP-Server für den Designer |
-| `/profil/`, `/hilfe/` | `profile.py`, `help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
+| `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Export, Skripte, nachladende Bausteine |
+| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“ |
+| `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
+| `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
+| `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
+| `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
+| `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
+| `/mcp/designer/` | `schnittstellen/mcp_designer.py` | MCP-Server für den Designer |
+| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
 | `/admin/` | Django Admin | Verwaltung, Daten je App |
 
 ### Seitenaufruf
@@ -436,7 +426,7 @@ Sandbox.
 
 ## 6. Berechtigungskonzept
 
-Alle Entscheidungen trifft `builder/policy.py` (`darf(user, aktion, objekt)`, ADR 0012).
+Alle Entscheidungen trifft `builder/kern/policy.py` (`darf(user, aktion, objekt)`, ADR 0012).
 Ansichten, Bausteine und Skript-Brücke prüfen nicht selbst; `tests/test_policy.py` hält eine
 Matrix aus Rollen und Zugriffswegen gegen die Policy und die echten Antworten.
 
@@ -478,7 +468,7 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | API-Schlüssel | `ApiKey` je App | lesen, optional schreiben; nur Tabellen mit `api_enabled` |
 | KI-Zugang | `DesignerToken` je Person | MCP-Designer mit den Rechten dieser Person |
 
-Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/auth.py`).
+Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern/auth.py`).
 
 ---
 
@@ -692,7 +682,8 @@ App-Tabelle, per Knopf oder alle `sync_interval` Minuten durch den Worker
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/api/v1/<app>/` | Beschreibung der App |
-| GET | `/api/v1/<app>/openapi.json` | OpenAPI-Spezifikation |
+| GET | `/api/v1/<app>/openapi.json` | OpenAPI-Spezifikation (OpenAPI 3.0, formal gültig) |
+| GET | `/a/<app>/api-doku/import/<token>/openapi.json` | dieselbe Spezifikation ohne Schlüssel für den Import in Bruno, Postman oder Insomnia: signiert, 24 h gültig, an Person und App gebunden, Rechte bei jedem Abruf geprüft |
 | GET, POST | `/api/v1/<app>/<tabelle>/` | Liste (Filter, Seiten) oder anlegen |
 | GET, PATCH, PUT, DELETE | `/api/v1/<app>/<tabelle>/<id>/` | einzelner Eintrag |
 | beliebig | `/api/v1/<app>/x/<name>/` | eigene Endpunkte aus `extensions/` |
@@ -769,6 +760,26 @@ einem neueren Format werden abgelehnt. Bei einer inkompatiblen Änderung: `FORMA
 erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die Tests
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
+
+### Textform (`dsl/`)
+
+Zweite Schreibweise desselben Stands, keine zweite Engine (ADR 0014). `dsl.parse()` macht aus Text
+genau das dict, das `snapshot()` liefert (`format: baukasten-app/2`); danach prüft und schreibt
+der vorhandene Weg (`upgrade()` → `apply()` bzw. `ai_designer.normalize()`). `dsl.dump()` schreibt
+einen Stand kanonisch zurück: feste Reihenfolge, 2 Leerzeichen, Standardwerte weggelassen,
+Baustein-IDs nur mit `ids=True`. `dsl.load()` nimmt JSON oder Text (erkennt `{` am Anfang).
+
+| Modul | Aufgabe |
+|---|---|
+| `dsl/syntax.py` | Schlüsselwörter (deutsch, ASCII-Schreibweisen), Werte, `\|`-Blöcke, Formatieren |
+| `dsl/parser.py` | Zeilen → Baum (Einrückung) → Stand; sammelt alle Fehler mit Zeile und Spalte |
+| `dsl/printer.py` | Stand → Text |
+
+Angebunden an: Designer (Import, „als Text“ herunterladen, Datei einspielen), MCP-Designer
+(`text` statt `definition`, `get_app` mit `as_text`), `manage.py textform`. Der Roundtrip
+`snapshot → Text → snapshot` läuft in `test_dsl` für alle Werks-Apps. Wer das Format ändert
+(neues Feld im Stand), muss `parser.py` und `printer.py` anfassen; der Roundtrip-Test schlägt
+sonst an. `versions.diff()` vergleicht Layouts ohne Baustein-IDs.
 
 ### Übersetzungen (`app_i18n.py`)
 
@@ -875,6 +886,8 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `ALERT_REPEAT_MINUTES` | `60` | derselbe Fehler höchstens einmal je Zeitraum (0 = jedes Mal) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `3`, `4`, `60` | Webserver |
 | `REDIS_PASSWORD` | – | Passwort für Redis aus `k8s/redis.yaml` |
+| `READ_ONLY`, `READ_ONLY_TEXT` | `0`, – | Modus „Nur lesen“ für Wartungen und Text des Wartungs-Bands (auch unter `/admin/` → Einstellungen) |
+| `PROBLEM_MELDEN_URL` | – | Ziel für „Problem melden“ (GitHub-Issue-Adresse oder `mailto:`); leer = kein Link |
 | `COOKIE_SECURE`, `LOG_LEVEL` | `true`, `INFO` | Sonstiges |
 
 ---
@@ -913,10 +926,10 @@ Im Einzelnen:
 | Modul | Aufgabe |
 |---|---|
 | `builder/sdk/` | öffentliche Schnittstelle für Plugins (`SDK_VERSION`), eingebautes Plugin (`builtin.py`), Konformitätstests (`testing.py`) |
-| `builder/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
-| `builder/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
-| `builder/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
-| `builder/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
+| `builder/anbindung/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
+| `builder/anbindung/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
+| `builder/anbindung/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
+| `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
 | `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
 
 ## 15. Entwicklung und Tests
@@ -957,7 +970,7 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
   mit Standardwert oder `null=True`. Entfernen oder Umbenennen frühestens eine Version später,
   wenn kein alter Pod mehr läuft. Die Migration läuft vor dem Ausrollen (Migrations-Job).
 - **Bausteine und Einstellungen nie entfernen oder umbenennen**, ohne die gespeicherten Seiten
-  per Datenmigration umzustellen. `builder/bausteinvertrag.json` hält alle ausgelieferten
+  per Datenmigration umzustellen. `builder/bausteine/bausteinvertrag.json` hält alle ausgelieferten
   Namen fest. Ein Test schlägt fehl, wenn einer fehlt. Neue trägt
   `python manage.py bausteinvertrag` ein.
 - **Neue Einstellungen brauchen einen Standardwert** (`default`): Alte Seiten und alte Tabs
@@ -980,14 +993,15 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
 
 ## Anhang: Baustein-Referenz
 
-Erzeugt aus `REGISTRY` in `builder/blocks.py` mit `python manage.py doku aktualisieren`; nicht von
+Erzeugt aus `REGISTRY` in `builder/bausteine/blocks.py` mit `python manage.py doku aktualisieren`; nicht von
 Hand ändern. Die Spalte „Einstellungen“ nennt die Schlüssel in `props`, die gespeicherte Seiten
-verwenden (siehe `builder/bausteinvertrag.json`). „Interaktiv“: Der Baustein nimmt Aktionen über
+verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: Der Baustein nimmt Aktionen über
 `/a/<app>/p/<seite>/b/<baustein>/aktion/` an.
 
 <!-- auto:baustein-referenz -->
 | Schlüssel | Baustein | Gruppe | Einstellungen | Interaktiv |
 |---|---|---|---|---|
+| `chat` | KI-Chat | Anbindung | `title`, `protection`, `model`, `instructions`, `read_data`, `tables`, `greeting`, `placeholder` | ja |
 | `embed` | Einbettung | Anbindung | `title`, `provider`, `url`, `height` |  |
 | `http` | Web-Request | Anbindung | `label`, `url`, `path`, `max_rows` |  |
 | `query` | Datenbank-Abfrage | Anbindung | `query`, `title`, `max_rows`, `show_time` |  |
@@ -1012,6 +1026,7 @@ verwenden (siehe `builder/bausteinvertrag.json`). „Interaktiv“: Der Baustein
 | `form` | Formular | Daten | `entity`, `submit_label` |  |
 | `related_list` | Unterliste | Daten | `title`, `entity`, `ref_field`, `param`, `show_add` |  |
 | `report_feed` | Berichte-Feed | Daten | `title`, `entity`, `field`, `title_field`, `source_field`, `page_size`, `where` |  |
+| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
 | `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |

@@ -78,7 +78,7 @@ class ClientAddressBehindIngressTests(Base):
 
     @override_settings(BAUKASTEN_PROXY_HOPS=1)
     def test_address_comes_from_last_forwarded_entry(self):
-        from ..security import client_ip
+        from ..kern.security import client_ip
 
         self.assertEqual(client_ip(self._request(self.INGRESS, "203.0.113.5")), "203.0.113.5")
         # Was die Person selbst mitschickt, steht links und zählt nicht.
@@ -88,7 +88,7 @@ class ClientAddressBehindIngressTests(Base):
 
     @override_settings(BAUKASTEN_PROXY_HOPS=2)
     def test_two_hops_skip_load_balancer_entry(self):
-        from ..security import client_ip
+        from ..kern.security import client_ip
 
         request = self._request(self.INGRESS, "1.2.3.4, 203.0.113.5, 10.2.0.1")
         self.assertEqual(client_ip(request), "203.0.113.5")
@@ -96,7 +96,7 @@ class ClientAddressBehindIngressTests(Base):
 
     @override_settings(BAUKASTEN_PROXY_HOPS=0)
     def test_without_hops_header_is_ignored(self):
-        from ..security import client_ip
+        from ..kern.security import client_ip
 
         self.assertEqual(client_ip(self._request(self.INGRESS, "203.0.113.5")), self.INGRESS)
 

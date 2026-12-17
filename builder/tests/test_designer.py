@@ -7,8 +7,8 @@ from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
 from .. import hooks
-from ..blocks import clean_layout, make_block
-from ..models import App, Entity, Field, Record
+from ..bausteine.blocks import clean_layout, make_block
+from ..models import App, AuditEntry, Entity, Field, Record
 from .base import BUILDER_DIR, Base, TestCase
 
 
@@ -160,6 +160,52 @@ class DesignerTests(Base):
         self.assertEqual(len(page.layout), 2)  # Vorschau speichert nichts
         self.client.force_login(self.user)
         self.assertEqual(self.client.post(url, "{}", content_type="application/json").status_code, 403)
+
+    def test_preview_button_shows_unsaved_draft_without_saving(self):
+        """Knopf „Vorschau“: ganze Seite im Entwurfsstand, nicht die gespeicherte Live-Seite."""
+        self.client.force_login(self.designer)
+        page = self.app.pages.get(slug="gerate")
+        saved_layout, saved_title, saved_version = page.layout, page.title, page.version
+        designer_html = self.client.get(reverse("designer_page", args=["inventar", page.pk])).content.decode()
+        url = reverse("designer_page_draft", args=["inventar", page.pk])
+        self.assertIn(f'action="{url}"', designer_html)
+        self.assertIn('target="_blank"', designer_html)
+        js = (BUILDER_DIR / "static" / "builder" / "designer.js").read_text(encoding="utf-8")
+        self.assertIn('draftForm.elements.layout.value = JSON.stringify(layout)', js)
+
+        layout = [{"id": "neu1", "type": "notice", "width": 12, "props": {"text": "Nur im Entwurf", "tone": "info"}},
+                  {"id": "neu2", "type": "form", "width": 6, "props": {"entity": self.entity.slug}}]
+        records = Record.objects.count()
+        response = self.client.post(url, {"layout": json.dumps(layout), "title": "Neuer Titel"})
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn("Nur im Entwurf", html)
+        self.assertIn("Neuer Titel", html)
+        self.assertIn("Vorschau aus dem Designer", html)
+        self.assertIn("noch nicht gespeichert", html)
+        self.assertIn('class="grid" inert', html)       # Formulare und Buttons nicht bedienbar
+        self.assertNotIn("bk-runtime", html)             # keine Seitenskripte, keine Aktionen
+        self.assertNotIn("Seite im Designer bearbeiten", html)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        page.refresh_from_db()
+        self.assertEqual((page.layout, page.title, page.version), (saved_layout, saved_title, saved_version))
+        self.assertEqual(Record.objects.count(), records)
+        live = self.client.get(reverse("page", args=["inventar", page.slug])).content.decode()
+        self.assertNotIn("Nur im Entwurf", live)         # Live-Seite unverändert
+
+        # Ohne Entwurf (GET, kein JavaScript): gespeicherter Stand, ebenfalls als Vorschau.
+        saved = self.client.get(url)
+        self.assertContains(saved, "im gespeicherten Stand")
+        self.assertNotContains(saved, "Nur im Entwurf")
+        self.assertEqual(self.client.post(url, {"layout": "kein json"}).status_code, 400)
+
+    def test_preview_button_needs_edit_rights(self):
+        page = self.app.pages.get(slug="gerate")
+        url = reverse("designer_page_draft", args=["inventar", page.pk])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(url, {"layout": "[]"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {"layout": "[]"}).status_code, 302)
 
     def test_clean_layout_rejects_non_list(self):
         with self.assertRaises(ValueError):
@@ -375,14 +421,15 @@ class CollaborationTests(Base):
 
 
 class TutorialTests(Base):
-    """Einführung „Deine erste App“ (builder/tutorial.py): einmal komplett durchspielen."""
+    """Einführung „Deine erste App“ (builder/entwurf/tutorial.py): einmal komplett durchspielen."""
 
     def coach(self):
         return self.client.get(reverse("designer_home")).context["coach"]
 
     def test_walkthrough_from_start_to_finish(self):
         from ..models import Script
-        from .. import tutorial, versions
+        from ..entwurf import tutorial
+        from ..appformat import versions
         self.client.force_login(self.designer)
         self.assertIsNone(self.coach())
         self.assertContains(self.client.get(reverse("designer_home")), "Einführung starten")
@@ -478,7 +525,7 @@ class FormatUpgradeTests(Base):
     }
 
     def test_old_format_is_upgraded_with_notes(self):
-        from .. import versions
+        from ..appformat import versions
         data, notes = versions.upgrade(self.OLD_FILE)
         self.assertEqual(data["format"], versions.FORMAT)
         self.assertEqual(data["app"]["kind"], "app")
@@ -497,7 +544,7 @@ class FormatUpgradeTests(Base):
         self.assertIn("baukasten_version", snapshot)
 
     def test_newer_or_foreign_files_are_rejected_clearly(self):
-        from .. import versions
+        from ..appformat import versions
         with self.assertRaisesMessage(versions.InvalidSnapshot, "neueren Version des Baukastens"):
             versions.upgrade({**self.OLD_FILE, "format": "baukasten-app/99"})
         with self.assertRaisesMessage(versions.InvalidSnapshot, "keine exportierte App"):
@@ -567,7 +614,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertEqual(cb_json.setting_specs(), [{"key": "limit", "label": "Limit", "default": "10", "type": "number"}])
 
     def test_sanitize_report_and_live_preview(self):
-        from ..sanitize import sanitize_html_report
+        from ..kern.sanitize import sanitize_html_report
 
         clean, warnings = sanitize_html_report('<div onclick="x()">Hi</div><script>alert(1)</script>')
         self.assertEqual(clean, "<div>Hi</div>")
@@ -593,7 +640,7 @@ class CustomBlockEnhancementTests(TestCase):
         self.assertTrue(data["warnings"])
 
     def test_hook_block_with_fields_and_props(self):
-        from ..blocks import all_types
+        from ..bausteine.blocks import all_types
 
         @hooks.block("test_props_block", label="Props-Test", fields=[{"key": "titel", "label": "Titel", "type": "text"}])
         def _test_block(request, app, props):
@@ -696,7 +743,7 @@ class BackwardCompatibilityTests(Base):
         self.assertNotContains(live, "block-unknown")
 
     def test_app_file_keeps_unknown_blocks_with_limits(self):
-        from ..versions import import_app, snapshot
+        from ..appformat.versions import import_app, snapshot
 
         page = self.stored_page()
         data = snapshot(self.app)
@@ -712,7 +759,7 @@ class BackwardCompatibilityTests(Base):
     def test_shipped_blocks_and_props_stay_registered(self):
         """Gespeicherte Seiten verweisen auf diese Namen. Neu: python manage.py bausteinvertrag.
         Entfernen oder Umbenennen nur mit Datenmigration für die Seiten und bewusst in der Datei."""
-        from ..blocks import CONTRACT_FILE, block_contract
+        from ..bausteine.blocks import CONTRACT_FILE, block_contract
 
         shipped = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
         current = block_contract()
@@ -846,6 +893,72 @@ class DataViewTests(Base):
         by_id = self.client.get(self.url, {"tabelle": "antraege", "q": f"#{self.antrag.pk}"})
         self.assertContains(by_id, "Sommerurlaub")
         self.assertContains(self.client.get(self.url, {"tabelle": "orte"}), "Lissabon")
+
+    def test_delete_selected_records(self):
+        self.client.force_login(self.designer)
+        other = Record.objects.create(entity=self.antraege, data={"grund": "Hochzeit"})
+        foreign = Record.objects.create(entity=self.orte, data={"ort": "Porto"})
+        url = reverse("designer_data_delete", args=["urlaub", "antraege"])
+        page = self.client.get(self.url + "?tabelle=antraege")
+        self.assertContains(page, f"Eintrag #{self.antrag.pk} endgültig löschen?")  # Löschen neben „Verlauf“
+        back = self.url + "?tabelle=antraege&q=urlaub"
+        response = self.client.post(url, {"ids": [self.antrag.pk, foreign.pk], "next": back})
+        self.assertRedirects(response, back, fetch_redirect_response=False)
+        self.assertFalse(Record.objects.filter(pk=self.antrag.pk).exists())
+        self.assertTrue(Record.objects.filter(pk=foreign.pk).exists())  # andere Tabelle bleibt unberührt
+        self.assertTrue(Record.objects.filter(pk=other.pk).exists())
+        self.assertTrue(AuditEntry.objects.filter(app=self.urlaub, action="delete", target_id=str(self.antrag.pk)).exists())
+        # fremde Rücksprungadresse wird ignoriert
+        response = self.client.post(url, {"ids": [other.pk], "next": "https://example.com/"})
+        self.assertRedirects(response, self.url + "?tabelle=antraege", fetch_redirect_response=False)
+        # Nicht eingeladene Designerin darf nichts löschen
+        keep = Record.objects.create(entity=self.antraege, data={"grund": "Kur"})
+        self.client.force_login(self.kollegin)
+        self.assertEqual(self.client.post(url, {"ids": [keep.pk]}).status_code, 403)
+        self.assertTrue(Record.objects.filter(pk=keep.pk).exists())
+
+    def test_clear_table_needs_owner_and_typed_name(self):
+        Record.objects.bulk_create([Record(entity=self.antraege, data={"grund": f"Antrag {i}"}) for i in range(5)])
+        url = reverse("designer_data_clear", args=["urlaub", "antraege"])
+        # Mitbearbeiterin sieht den Knopf nicht und darf nicht leeren
+        self.share("add_user", username="Kollegin")
+        self.client.force_login(self.kollegin)
+        page = self.client.get(self.url + "?tabelle=antraege")
+        self.assertNotContains(page, url)
+        self.assertContains(page, reverse("designer_data_delete", args=["urlaub", "antraege"]))
+        self.assertEqual(self.client.post(url, {"bestaetigung": "Anträge"}).status_code, 403)
+        self.assertEqual(self.antraege.records.count(), 6)
+        # Eigentümerin: falscher Name löscht nichts
+        self.client.force_login(self.designer)
+        page = self.client.get(self.url + "?tabelle=orte")
+        self.assertContains(page, "Anträge")  # Hinweis: Anträge verweisen auf Orte
+        self.assertContains(page, "ins Leere")
+        self.client.post(url, {"bestaetigung": "anträge"})
+        self.assertEqual(self.antraege.records.count(), 6)
+        response = self.client.post(url, {"bestaetigung": " Anträge "}, follow=True)
+        self.assertContains(response, "6 Einträge gelöscht.")
+        self.assertEqual(self.antraege.records.count(), 0)
+        self.assertEqual(self.orte.records.count(), 1)  # andere Tabelle bleibt
+        self.assertTrue(self.antraege.fields.exists())  # Aufbau bleibt
+        entries = AuditEntry.objects.filter(app=self.urlaub, target_type="record", action="delete")
+        self.assertEqual(entries.count(), 1)  # eine Zusammenfassung statt sechs Einträge
+        self.assertIn("6 Einträge", entries.get().note)
+
+    def test_clearing_removes_images_nobody_uses_anymore(self):
+        from ..kern.rich import store_image
+
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+        shared, only_here = store_image(self.urlaub, png), store_image(self.urlaub, png + b"1")
+        Field.objects.create(entity=self.antraege, label="Foto", key="foto", type="photo")
+        Record.objects.create(entity=self.antraege, data={"foto": shared})
+        Record.objects.create(entity=self.antraege, data={"foto": only_here})
+        Record.objects.create(entity=self.orte, data={"ort": "Faro", "bild": f'<img src="{shared}">'})
+        self.client.force_login(self.designer)
+        response = self.client.post(reverse("designer_data_clear", args=["urlaub", "antraege"]),
+                                    {"bestaetigung": "Anträge"}, follow=True)
+        self.assertContains(response, "1 Bild entfernt")
+        self.assertEqual(list(self.urlaub.attachments.values_list("sha256", flat=True)),
+                         [shared.rsplit("/", 1)[1].split(".")[0]])
 
     def test_query_count_does_not_grow_with_records(self):
         from django.db import connection
