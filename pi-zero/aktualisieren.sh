@@ -103,6 +103,12 @@ if [ "$(cat "$ZUSTAND/netz.env" 2>/dev/null)" != "$NETZ" ]; then
     fi
 fi
 
+# Caddyfile und Wartungsseite bei jedem Lauf prüfen (lädt Caddy nur bei Änderungen neu). So kommen
+# Änderungen an caddy.sh auch auf Pis, deren Update noch mit einer älteren Fassung dieses Skripts lief.
+if [ -n "$DOMAIN" ]; then
+    bash "$APP/pi-zero/caddy.sh" || echo "WARNUNG: Caddy-Konfiguration nicht aktualisiert (pi-zero/caddy.sh)." >&2
+fi
+
 # ---- 1. Neuen Stand holen und prüfen ----
 cd "$APP"
 git fetch --quiet origin "$BRANCH"
