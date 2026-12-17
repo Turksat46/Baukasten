@@ -107,6 +107,12 @@ Prüfen: `journalctl -u caddy -n 30` sollte „certificate obtained successfully
 Im Heimnetz leitet `http://hellgir.local/` auf die HTTPS-Adresse um (der Router muss Aufrufe der eigenen
 öffentlichen Adresse von innen zulassen, die FRITZ!Box kann das).
 
+**Wartungsseite:** Während eines Updates und solange die App nicht antwortet (Neustart), zeigt Caddy statt
+„Internal Server Error“ oder einer leeren Seite die Seite `pi-zero/wartung.html` („Gleich wieder da“, Status 503).
+Sie prüft alle 15 Sekunden und lädt die eigentliche Seite, sobald die App wieder da ist. `aktualisieren.sh`
+schaltet sie selbst ein und aus und bringt dabei auch das Caddyfile auf den neuesten Stand (`pi-zero/caddy.sh`).
+Von Hand: `sudo touch /var/lib/baukasten-www/wartung.aktiv` (an), `sudo rm /var/lib/baukasten-www/wartung.aktiv` (aus).
+
 Geht es nicht: Viele Kabel- und Glasfaseranschlüsse haben **DS-Lite** (keine eigene öffentliche IPv4-Adresse).
 Dann lassen sich Ports nicht von außen über IPv4 erreichen; Abhilfe sind IPv6 oder ein Tunnel wie Cloudflare Tunnel.
 

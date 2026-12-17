@@ -148,8 +148,20 @@ fi
 # ---- 2./3. Ausrollen ----
 VORHER=$(cat "$ZUSTAND/ausgerollt" 2>/dev/null || true)
 echo "==> Rolle $KURZ aus${VORHER:+ (bisher ${VORHER:0:7})}"
+# Wartungsseite (pi-zero/caddy.sh): Ab dem Austausch des Codes passt die laufende App nicht mehr zur
+# Datenbank. Bis die neue Version antwortet (oder die alte zurück ist), zeigt Caddy deshalb die
+# Wartungsseite statt „Internal Server Error“. Ohne DOMAIN (kein Caddy) wirkungslos.
+WARTUNG=/var/lib/baukasten-www/wartung.aktiv
+if [ -n "$DOMAIN" ] && [ -d "${WARTUNG%/*}" ]; then
+    touch "$WARTUNG"
+    trap 'rm -f "$WARTUNG"' EXIT
+fi
 db_sichern "$ZUSTAND/vor-update.sqlite3"
 git checkout --quiet --force --detach "$ZIEL"
+# Caddyfile und Wartungsseite auf den Stand des neuen Codes bringen
+if [ -n "$DOMAIN" ]; then
+    bash "$APP/pi-zero/caddy.sh" || echo "WARNUNG: Caddy-Konfiguration nicht aktualisiert (pi-zero/caddy.sh)." >&2
+fi
 
 if ausrollen; then
     if [ ! -f "$ZUSTAND/eingerichtet" ]; then

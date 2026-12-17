@@ -116,19 +116,8 @@ DOMAIN=$(. "$KONF/pi.env"; echo "${DOMAIN:-}")
 if [ -n "$DOMAIN" ]; then
     schritt "HTTPS für $DOMAIN (Caddy mit Let's-Encrypt-Zertifikat)"
     apt-get install -y -qq caddy >/dev/null || fehler "Caddy ließ sich nicht installieren (apt-get install caddy)."
-    cat >/etc/caddy/Caddyfile <<CADDY
-# Erzeugt von pi-zero/einrichten.sh – Änderungen dort machen.
-# Caddy holt und erneuert das Zertifikat selbst und leitet http:// auf https:// um.
-$DOMAIN {
-	encode gzip
-	reverse_proxy 127.0.0.1:8000
-}
-
-# Aufrufe im Heimnetz über den alten Namen ebenfalls auf HTTPS umleiten.
-http://$(hostname).local {
-	redir https://$DOMAIN{uri} permanent
-}
-CADDY
+    # Caddyfile und Wartungsseite (auch bei jedem Update von aktualisieren.sh)
+    bash "$APP/pi-zero/caddy.sh" || fehler "Caddy-Konfiguration fehlgeschlagen (pi-zero/caddy.sh)."
     # Die App verlangt dann ebenfalls HTTPS: sichere Cookies, Umleitung, HSTS (30 Tage).
     cat >"$KONF/https.env" <<HTTPS
 # Erzeugt von pi-zero/einrichten.sh (DOMAIN in pi.env), überschreibt baukasten.env.

@@ -88,6 +88,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Pi Zero: Wartungsseite statt „Internal Server Error“** (`pi-zero/wartung.html`, `pi-zero/caddy.sh`):
+  Mit `DOMAIN` zeigt Caddy während eines Updates (Merker `/var/lib/baukasten-www/wartung.aktiv`, setzt
+  `aktualisieren.sh` vom Austausch des Codes bis zum Start der neuen Version) und bei 502/504 eine Seite
+  im Baukasten-Stil mit Status 503, die sich von selbst neu lädt. Das Caddyfile schreibt jetzt `caddy.sh`
+  (geprüft mit `caddy validate`), auch bei jedem Update.
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren

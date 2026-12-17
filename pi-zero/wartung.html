@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Gleich wieder da – Baukasten</title>
+  <!-- Zeigt Caddy, solange ein Update läuft oder die App nicht antwortet (pi-zero/caddy.sh).
+       Alles in dieser Datei: während der Wartung liefert der Pi keine anderen Dateien aus. -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #eef0f2; --surface: #ffffff; --ink: #141b24; --muted: #566170; --line: #d6dbe2;
+      --accent: #006c7a; --accent-soft: #e2f1f2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1419; --surface: #182029; --ink: #e4e9ef; --muted: #9ba7b5; --line: #2f3a47;
+        --accent: #3eb2c1; --accent-soft: #143c43;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; padding: 24px;
+      background: var(--bg); color: var(--ink);
+      font: 16px/1.5 "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main {
+      width: 100%; max-width: 440px; padding: 36px 32px 28px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 32, .12);
+    }
+    .marke { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 28px; }
+    .marke svg { width: 28px; height: 28px; }
+    /* Die vier Bausteine des Logos setzen sich nacheinander neu zusammen */
+    .bauen { display: grid; grid-template-columns: repeat(2, 22px); gap: 6px; margin-bottom: 24px; }
+    .bauen span { width: 22px; height: 22px; border-radius: 5px; background: #7fb9bf; animation: setzen 2.4s ease-in-out infinite; }
+    .bauen span:nth-child(1) { background: var(--accent); }
+    .bauen span:nth-child(2) { animation-delay: .3s; }
+    .bauen span:nth-child(3) { animation-delay: .6s; }
+    .bauen span:nth-child(4) { background: #d98a1f; border-radius: 50%; animation-delay: .9s; }
+    @keyframes setzen {
+      0%, 100% { transform: none; opacity: 1; }
+      35% { transform: translateY(-6px); opacity: .45; }
+      60% { transform: none; opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bauen span { animation: none; } }
+    h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .status {
+      display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 10px 12px;
+      background: var(--accent-soft); border-radius: 8px; font-size: .9rem; color: var(--ink);
+    }
+    .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; animation: puls 1.6s ease-in-out infinite; }
+    @keyframes puls { 50% { opacity: .3; } }
+    @media (prefers-reduced-motion: reduce) { .punkt { animation: none; } }
+    button {
+      margin-top: 20px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 8px;
+      background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="marke">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="2" width="13" height="13" rx="3" fill="#006c7a"/>
+        <rect x="17" y="2" width="13" height="13" rx="3" fill="#7fb9bf"/>
+        <rect x="2" y="17" width="13" height="13" rx="3" fill="#7fb9bf"/>
+        <rect x="17" y="17" width="13" height="13" rx="6.5" fill="#d98a1f"/>
+      </svg>
+      Baukasten
+    </div>
+    <div class="bauen" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <h1>Gleich wieder da</h1>
+    <p>Der Baukasten bekommt gerade eine neue Version oder startet neu. Das dauert meist ein paar Minuten.</p>
+    <p>Deine Daten sind sicher. Diese Seite lädt sich von selbst neu, sobald alles wieder läuft.</p>
+    <div class="status" role="status"><span class="punkt"></span><span id="text">Prüfe gleich wieder …</span></div>
+    <button type="button" onclick="location.reload()">Jetzt neu laden</button>
+  </main>
+  <script>
+    // Alle 15 Sekunden nachsehen; antwortet die App wieder, die eigentliche Seite laden.
+    (function () {
+      var text = document.getElementById("text");
+      var versuche = 0;
+      function pruefen() {
+        versuche += 1;
+        fetch(location.href, {cache: "no-store", redirect: "manual"}).then(function (r) {
+          if (r.status !== 502 && r.status !== 503 && r.status !== 504) { location.reload(); return; }
+          text.textContent = "Noch nicht ganz fertig – " + versuche + ". Prüfung, nächste in 15 Sekunden.";
+        }).catch(function () {
+          text.textContent = "Keine Verbindung – nächste Prüfung in 15 Sekunden.";
+        });
+      }
+      setInterval(pruefen, 15000);
+    })();
+  </script>
+</body>
+</html>
