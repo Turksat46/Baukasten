@@ -93,6 +93,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `aktualisieren.sh` vom Austausch des Codes bis zum Start der neuen Version) und bei 502/504 eine Seite
   im Baukasten-Stil mit Status 503, die sich von selbst neu lädt. Das Caddyfile schreibt jetzt `caddy.sh`
   (geprüft mit `caddy validate`), auch bei jedem Update.
+- **Pi Zero: Beispiel-Apps ohne SSH:** Ändert sich `pi-zero/beispiele.stand`, installiert
+  `aktualisieren.sh` beim nächsten Lauf alle Beispiel-Apps (`demo`, `beispiel_*`).
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren

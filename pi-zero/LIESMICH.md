@@ -62,6 +62,10 @@ Ist das Repository privat: beim `git clone` ein Token in die Adresse schreiben
 
 ## Beispiel-Apps
 
+**Ohne SSH:** Die Zahl in `pi-zero/beispiele.stand` erhöhen und auf den Pi-Branch pushen. Nach dem Ausrollen
+installiert der nächste Lauf von `aktualisieren.sh` alle Beispiel-Apps unten (vorhandene bleiben).
+Zuschauen: `journalctl -fu baukasten-aktualisieren`.
+
 Jede Beispiel-App ist ein eigener Befehl und darf mehrmals laufen (vorhandene bleibt, `--neu` ersetzt sie):
 
 | App | Befehl |

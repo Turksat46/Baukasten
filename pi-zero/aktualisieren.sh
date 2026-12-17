@@ -109,6 +109,22 @@ if [ -n "$DOMAIN" ]; then
     bash "$APP/pi-zero/caddy.sh" || echo "WARNUNG: Caddy-Konfiguration nicht aktualisiert (pi-zero/caddy.sh)." >&2
 fi
 
+# ---- Beispiel-Apps auf Wunsch, ohne SSH ----
+# Ändert sich der Inhalt von pi-zero/beispiele.stand im ausgerollten Stand, installiert der nächste Lauf
+# alle Beispiel-Apps (vorhandene bleiben, wie bei den Befehlen ohne --neu). Fehler einzelner Apps
+# stoppen nichts; der Stand gilt danach als erledigt.
+STAND_DATEI="$APP/pi-zero/beispiele.stand"
+if [ -f "$STAND_DATEI" ] && [ -f "$ZUSTAND/ausgerollt" ] \
+    && [ "$(cat "$STAND_DATEI")" != "$(cat "$ZUSTAND/beispiele" 2>/dev/null)" ]; then
+    echo "==> Beispiel-Apps installieren (pi-zero/beispiele.stand; auf dem Pi Zero dauert das)"
+    for befehl in demo beispiel_einwilligung beispiel_einsatzplanung beispiel_berichte beispiel_datascience beispiel_werk; do
+        echo "--> $befehl"
+        manage baukasten "$befehl" || echo "WARNUNG: $befehl ist fehlgeschlagen." >&2
+    done
+    cat "$STAND_DATEI" >"$ZUSTAND/beispiele"
+    echo "==> Beispiel-Apps fertig"
+fi
+
 # ---- 1. Neuen Stand holen und prüfen ----
 cd "$APP"
 git fetch --quiet origin "$BRANCH"
