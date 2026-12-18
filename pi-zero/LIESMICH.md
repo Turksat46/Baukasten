@@ -8,15 +8,17 @@ Ab einem Pi Zero 2 W lieber die Kubernetes-Variante nehmen: [k8s/pi/LIESMICH.md]
 git push ──► GitHub: Tests (tests.yml) ──grün──┐
                                                ▼
 Pi: systemd-Timer alle 3 min ──► aktualisieren.sh ──► neuer Commit + Tests grün?
-      ──► DB sichern ──► git checkout ──► Pakete/Migration ──► Dienste neu starten
-      ──► startet nicht? ──► alter Code + alte Datenbank zurück
+      ──► neue Version in eigenem Ordner vorbereiten (alte läuft weiter)
+      ──► Migration ──► Umschalten ohne Unterbrechung
+      ──► startet nicht? ──► alte Version + alte Datenbank zurück
 ```
 
 Am Router muss nichts freigegeben werden: Der Pi fragt selbst bei GitHub nach.
 
 ## Was du erwarten kannst
 
-- Die erste Installation dauert 20–40 Minuten, jedes Update ein paar Minuten (die App ist dabei kurz weg).
+- Die erste Installation dauert 20–40 Minuten, jedes Update ein paar Minuten. Die App bleibt dabei
+  erreichbar (siehe [Updates ohne Unterbrechung](#updates-ohne-unterbrechung)).
 - Seiten brauchen oft ein bis mehrere Sekunden. Für dich und ein, zwei weitere Personen im Heimnetz reicht das.
 - **Nicht dabei:** Databricks als Datenquelle (braucht pandas/numpy, die es für ARMv6 nicht fertig gibt)
   und PostgreSQL-Datenquellen. Alles andere – Apps bauen, Tabellen, Seiten, Skripte, Automatisierungen – ist dabei.
@@ -54,11 +56,11 @@ Ist das Repository privat: beim `git clone` ein Token in die Adresse schreiben
 |---|---|
 | Zuschauen, was beim Ausrollen passiert | `journalctl -fu baukasten-aktualisieren` |
 | Sofort prüfen statt nach 3 Minuten | `sudo systemctl start baukasten-aktualisieren` |
-| Übersprungenen/fehlgeschlagenen Stand trotzdem installieren | `sudo ERZWINGEN=1 /opt/baukasten/app/pi-zero/aktualisieren.sh` |
+| Übersprungenen/fehlgeschlagenen Stand trotzdem installieren | `sudo ERZWINGEN=1 /opt/baukasten/aktuell/pi-zero/aktualisieren.sh` |
 | Logs der App | `journalctl -u baukasten-web -u baukasten-worker -f` |
 | Neu starten | `sudo systemctl restart baukasten-web baukasten-worker` |
 | Sicherung jetzt | `sudo systemctl start baukasten-sichern` (täglich 3:30, in `/var/backups/baukasten`) |
-| Befehle von `manage.py` ausführen | `sudo /opt/baukasten/app/pi-zero/manage.sh <befehl>` |
+| Befehle von `manage.py` ausführen | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh <befehl>` |
 
 ## Beispiel-Apps
 
@@ -70,12 +72,12 @@ Jede Beispiel-App ist ein eigener Befehl und darf mehrmals laufen (vorhandene bl
 
 | App | Befehl |
 |---|---|
-| Inventar (mit Beispiel-Datenquelle) | `sudo /opt/baukasten/app/pi-zero/manage.sh demo` |
-| Aufnahme-Einwilligung | `sudo /opt/baukasten/app/pi-zero/manage.sh beispiel_einwilligung` |
-| Personaleinsatz (Planung, Kanban) | `sudo /opt/baukasten/app/pi-zero/manage.sh beispiel_einsatzplanung` |
-| Agenten-Berichte | `sudo /opt/baukasten/app/pi-zero/manage.sh beispiel_berichte` |
-| Data Science & Model Monitoring | `sudo /opt/baukasten/app/pi-zero/manage.sh beispiel_datascience` |
-| Werks-Apps (20 Stück, auf dem Pi Zero langsam) | `sudo /opt/baukasten/app/pi-zero/manage.sh beispiel_werk` |
+| Inventar (mit Beispiel-Datenquelle) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh demo` |
+| Aufnahme-Einwilligung | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_einwilligung` |
+| Personaleinsatz (Planung, Kanban) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_einsatzplanung` |
+| Agenten-Berichte | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_berichte` |
+| Data Science & Model Monitoring | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_datascience` |
+| Werks-Apps (20 Stück, auf dem Pi Zero langsam) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_werk` |
 
 Die Inventar-Demo braucht in `/etc/baukasten/baukasten.env` diese zwei Zeilen (bei neuen Installationen
 schon drin), danach `sudo systemctl restart baukasten-web baukasten-worker`:
@@ -111,10 +113,12 @@ Prüfen: `journalctl -u caddy -n 30` sollte „certificate obtained successfully
 Im Heimnetz leitet `http://hellgir.local/` auf die HTTPS-Adresse um (der Router muss Aufrufe der eigenen
 öffentlichen Adresse von innen zulassen, die FRITZ!Box kann das).
 
-**Wartungsseite:** Während eines Updates und solange die App nicht antwortet (Neustart), zeigt Caddy statt
-„Internal Server Error“ oder einer leeren Seite die Seite `pi-zero/wartung.html` („Gleich wieder da“, Status 503).
-Sie prüft alle 15 Sekunden und lädt die eigentliche Seite, sobald die App wieder da ist. `aktualisieren.sh`
-schaltet sie selbst ein und aus und bringt dabei auch das Caddyfile auf den neuesten Stand (`pi-zero/caddy.sh`).
+**Wartungsseite:** Antwortet die App länger als eine Minute nicht, zeigt Caddy statt „Internal Server Error“
+oder einer leeren Seite die Seite `pi-zero/wartung.html` („Gleich wieder da“, Status 503). Kürzere Pausen
+(Neustart des Webservers) überbrückt Caddy, indem er die Anfrage festhält. Sie prüft alle 15 Sekunden und
+lädt die eigentliche Seite, sobald die App wieder da ist. `aktualisieren.sh` schaltet sie nur noch ein, wenn
+eine Migration nicht zur laufenden Version passt oder ein Update zurückgerollt wird, und bringt bei jedem Lauf
+auch das Caddyfile auf den neuesten Stand (`pi-zero/caddy.sh`).
 Von Hand: `sudo touch /var/lib/baukasten-www/wartung.aktiv` (an), `sudo rm /var/lib/baukasten-www/wartung.aktiv` (aus).
 
 Geht es nicht: Viele Kabel- und Glasfaseranschlüsse haben **DS-Lite** (keine eigene öffentliche IPv4-Adresse).
@@ -122,12 +126,55 @@ Dann lassen sich Ports nicht von außen über IPv4 erreichen; Abhilfe sind IPv6 
 
 Wieder ausschalten: `DOMAIN=` leeren und `einrichten.sh` erneut ausführen.
 
+## Updates ohne Unterbrechung
+
+`aktualisieren.sh` baut jede neue Version in einem eigenen Ordner auf, während die alte weiterläuft:
+
+| Ordner | Inhalt |
+|---|---|
+| `/opt/baukasten/app` | Git-Klon, holt neue Stände (läuft nicht selbst) |
+| `/opt/baukasten/versionen/<zeit>-<commit>` | je Version ein Ordner; die laufende und die vorherige bleiben |
+| `/opt/baukasten/aktuell` | Verweis auf die laufende Version, aus ihm starten alle Dienste |
+| `/opt/baukasten/venvs/<stand>` | Python-Umgebung je Stand der `requirements`-Dateien |
+
+1. **Vorbereiten:** Code auspacken, Python-Pakete (nur wenn sich die `requirements`-Dateien geändert haben, dann
+   in einer Kopie der Umgebung), statische Dateien. Schlägt etwas fehl, merkt die laufende Version nichts davon.
+2. **Migration**, während die alte Version weiterläuft. Entfernt oder benennt eine Migration Spalten oder
+   Tabellen um (`Remove field`, `Delete model`, `Rename …`, `RunSQL`), fände die alte Version sie nicht mehr:
+   Dann zeigt Caddy bis zum Umschalten die Wartungsseite. Migrationen deshalb möglichst rückwärtskompatibel
+   halten (erst hinzufügen, entfernen in einem späteren Update).
+3. **Umschalten:** `aktuell` zeigt auf den neuen Ordner. gunicorn startet zusätzlich einen Worker, der die neue
+   Version lädt (Signal `TTIN`), und beendet den alten erst, wenn der neue bereit ist (`TTOU`). Anfragen laufen
+   dabei ohne Pause weiter. Bereit meldet sich ein Worker mit einer Datei in `/run/baukasten-web`
+   (`post_worker_init` in `gunicorn.conf.py`).
+   Haben sich Python-Pakete oder Dienst-Einstellungen geändert, startet der Webserver stattdessen neu; Caddy
+   hält Anfragen dann bis zu einer Minute fest.
+4. **Kommt die neue Version nicht hoch:** `aktuell` wieder auf die alte Version, Datenbank auf den Stand vor
+   der Migration (Änderungen aus den Minuten dazwischen gehen dabei verloren), Commit überspringen.
+
+Von Hand auf die vorherige Version zurück (Ordner mit `ls /opt/baukasten/versionen` nachsehen):
+
+```bash
+sudo ln -sfn /opt/baukasten/versionen/<ordner> /opt/baukasten/aktuell
+```
+
+```bash
+sudo systemctl restart baukasten-web baukasten-worker
+```
+
+**Updates pausiert:** Starten die Dienste nach einer Änderung ihrer Einstellungen (`pi-zero/dienste.sh`) nicht,
+stellt `aktualisieren.sh` die alten wieder her, die bisherige Version läuft weiter, und Updates pausieren
+(`journalctl -u baukasten-aktualisieren` zeigt den Grund). Nach dem Beheben:
+`sudo rm /var/lib/baukasten/umstellung-fehlgeschlagen`.
+
 ## Einstellungen
 
 - `/etc/baukasten/pi.env` – Repository, Zweig (`BRANCH`), `TESTS_ABWARTEN`, `GITHUB_TOKEN`, `EXTRA_HOSTS`
 - `/etc/baukasten/baukasten.env` – Umgebung der App: `SECRET_KEY`, Verwalter, gunicorn, Zeitlimits, eigene
   Werte (z. B. `OIDC_ISSUER=…`). Ohne Leerzeichen und Anführungszeichen. Danach Dienste neu starten.
 - Daten: `/var/lib/baukasten/baukasten.sqlite3`
+- Dienste (systemd) schreibt `pi-zero/dienste.sh`, bei jedem Update; eigene Änderungen an
+  `/etc/systemd/system/baukasten-*.service` überschreibt es.
 
 Die Adresse (`ALLOWED_HOSTS`) setzt `aktualisieren.sh` selbst aus Hostname und IP, auch wenn sich die IP ändert.
 

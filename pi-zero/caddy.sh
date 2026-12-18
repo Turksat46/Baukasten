@@ -5,7 +5,8 @@
 #
 # Wartungsseite (wartung.html): Caddy zeigt sie mit Status 503,
 #   - solange /var/lib/baukasten-www/wartung.aktiv existiert (setzt aktualisieren.sh während des Updates),
-#   - wenn die App nicht antwortet (502/504, z. B. beim Neustart).
+#   - wenn die App länger als eine Minute nicht antwortet (502/504). Kürzere Pausen, etwa beim Neustart
+#     des Webservers, überbrückt Caddy: Er hält die Anfrage fest und versucht es jede Sekunde wieder.
 # Fehler 500 der App selbst zeigt die App mit ihrer eigenen Seite (builder/templates/500.html).
 #
 # Von Hand ein- und ausschalten:
@@ -14,7 +15,7 @@
 set -euo pipefail
 
 KONF=/etc/baukasten
-APP=/opt/baukasten/app
+HIER=$(cd "$(dirname "$0")" && pwd)
 WWW=/var/lib/baukasten-www   # für Caddy lesbar (anders als /var/lib/baukasten)
 
 # shellcheck source=/dev/null
@@ -24,8 +25,8 @@ command -v caddy >/dev/null || { echo "Caddy fehlt: einrichten.sh ausführen." >
 
 install -d -m 755 "$WWW"
 geaendert=
-if ! cmp -s "$APP/pi-zero/wartung.html" "$WWW/wartung.html"; then
-    install -m 644 "$APP/pi-zero/wartung.html" "$WWW/wartung.html"
+if ! cmp -s "$HIER/wartung.html" "$WWW/wartung.html"; then
+    install -m 644 "$HIER/wartung.html" "$WWW/wartung.html"
     geaendert=1
 fi
 
@@ -43,7 +44,11 @@ $DOMAIN {
 	}
 	route {
 		error @wartung 503
-		reverse_proxy 127.0.0.1:8000
+		# Neustart des Webservers: Anfrage festhalten und erneut versuchen statt Fehlerseite
+		reverse_proxy 127.0.0.1:8000 {
+			lb_try_duration 60s
+			lb_try_interval 1s
+		}
 	}
 
 	# App nicht erreichbar (Neustart, Update) oder Wartung: Wartungsseite mit dem Fehlerstatus

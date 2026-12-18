@@ -11,10 +11,12 @@
 #   sudo /opt/baukasten/app/pi-zero/einrichten.sh
 #
 # Darf beliebig oft laufen; Vorhandenes (Passwörter, Einstellungen, Daten) bleibt erhalten.
+# Später auch so aufrufbar: sudo /opt/baukasten/aktuell/pi-zero/einrichten.sh
 set -euo pipefail
 
 BASIS=/opt/baukasten
-APP=$BASIS/app
+APP=$BASIS/app            # Git-Klon (holt neue Stände)
+AKTUELL=$BASIS/aktuell    # Verweis auf die laufende Version (aktualisieren.sh)
 VENV=$BASIS/venv
 KONF=/etc/baukasten
 ZUSTAND=/var/lib/baukasten
@@ -25,7 +27,7 @@ fehler() { printf '\n\033[31mFEHLER: %s\033[0m\n' "$*" >&2; exit 1; }
 
 # ---- Voraussetzungen ----
 [ "$(id -u)" = 0 ] || fehler "Bitte mit sudo starten."
-[ "$HIER" = "$APP/pi-zero" ] || fehler "Das Repository muss unter $APP liegen (git clone … $APP)."
+[ -d "$APP/.git" ] || fehler "Das Repository muss unter $APP liegen (git clone … $APP)."
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' \
     || fehler "Python $(python3 -V 2>&1 | cut -d' ' -f2) ist zu alt (Django braucht 3.12+). Bitte Raspberry Pi OS Lite auf Basis von Debian 13 „Trixie“ installieren (Raspberry Pi Imager)."
 
@@ -51,6 +53,12 @@ id baukasten >/dev/null 2>&1 || useradd --system --home-dir "$ZUSTAND" --shell /
 install -d -o baukasten -g baukasten -m 750 "$ZUSTAND"
 install -d -o root -g baukasten -m 750 "$KONF"
 [ -d "$VENV" ] || python3 -m venv --system-site-packages "$VENV"
+# Bis zum ersten Ausrollen laufen die Dienste aus dem Git-Klon (aktualisieren.sh legt danach je Version
+# einen Ordner unter $BASIS/versionen an und lässt „aktuell“ darauf zeigen).
+if [ ! -L "$AKTUELL" ]; then
+    [ -e "$APP/.venv" ] || ln -sfn "$VENV" "$APP/.venv"
+    ln -sfn "$APP" "$AKTUELL"
+fi
 
 # ---- Einstellungen und Zugangsdaten ----
 schritt "Einstellungen in $KONF"
@@ -117,7 +125,7 @@ if [ -n "$DOMAIN" ]; then
     schritt "HTTPS für $DOMAIN (Caddy mit Let's-Encrypt-Zertifikat)"
     apt-get install -y -qq caddy >/dev/null || fehler "Caddy ließ sich nicht installieren (apt-get install caddy)."
     # Caddyfile und Wartungsseite (auch bei jedem Update von aktualisieren.sh)
-    bash "$APP/pi-zero/caddy.sh" || fehler "Caddy-Konfiguration fehlgeschlagen (pi-zero/caddy.sh)."
+    bash "$HIER/caddy.sh" || fehler "Caddy-Konfiguration fehlgeschlagen (pi-zero/caddy.sh)."
     # Die App verlangt dann ebenfalls HTTPS: sichere Cookies, Umleitung, HSTS (30 Tage).
     cat >"$KONF/https.env" <<HTTPS
 # Erzeugt von pi-zero/einrichten.sh (DOMAIN in pi.env), überschreibt baukasten.env.
@@ -125,16 +133,8 @@ COOKIE_SECURE=true
 SECURE_SSL_REDIRECT=true
 SECURE_HSTS_SECONDS=2592000
 HTTPS
-    BIND=127.0.0.1:8000
 else
     : >"$KONF/https.env"
-    # [::] nimmt unter Linux IPv6 und IPv4 an (bindv6only=0). Wichtig, wenn Rechner im Heimnetz den Pi
-    # nur über IPv6 erreichen. Ohne IPv6 nur IPv4.
-    if [ -f /proc/net/if_inet6 ] && [ "$(cat /proc/sys/net/ipv6/bindv6only 2>/dev/null)" = 0 ]; then
-        BIND="[::]:80"
-    else
-        BIND=0.0.0.0:80
-    fi
     if systemctl is-active --quiet caddy 2>/dev/null; then systemctl disable --now caddy >/dev/null; fi
 fi
 chown root:baukasten "$KONF/https.env"
@@ -142,101 +142,15 @@ chmod 640 "$KONF/https.env"
 
 # ---- Dienste ----
 schritt "Dienste einrichten"
-chmod +x "$APP/pi-zero/"*.sh
-cat >/etc/systemd/system/baukasten-web.service <<EOF
-[Unit]
-Description=Baukasten (Webserver)
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=baukasten
-Group=baukasten
-WorkingDirectory=$APP
-EnvironmentFile=$KONF/baukasten.env
-EnvironmentFile=-$KONF/https.env
-EnvironmentFile=-$ZUSTAND/netz.env
-# Port 80 ohne root
-AmbientCapabilities=CAP_NET_BIND_SERVICE
-ExecStart=$VENV/bin/gunicorn config.wsgi:application --config gunicorn.conf.py --bind $BIND
-Restart=always
-RestartSec=10
-TimeoutStartSec=5min
-NoNewPrivileges=true
-ProtectSystem=full
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
-cat >/etc/systemd/system/baukasten-worker.service <<EOF
-[Unit]
-Description=Baukasten (Hintergrunddienst: Automatisierungen, Zeitpläne)
-After=baukasten-web.service
-
-[Service]
-User=baukasten
-Group=baukasten
-WorkingDirectory=$APP
-EnvironmentFile=$KONF/baukasten.env
-EnvironmentFile=-$KONF/https.env
-EnvironmentFile=-$ZUSTAND/netz.env
-ExecStart=$VENV/bin/python manage.py hintergrund --dauerhaft
-Restart=always
-RestartSec=30
-TimeoutStopSec=45
-NoNewPrivileges=true
-ProtectSystem=full
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
-cat >/etc/systemd/system/baukasten-aktualisieren.service <<EOF
-[Unit]
-Description=Baukasten: neuesten Stand von GitHub ausrollen
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=$APP/pi-zero/aktualisieren.sh
-TimeoutStartSec=2h
-EOF
-cat >/etc/systemd/system/baukasten-aktualisieren.timer <<EOF
-[Unit]
-Description=Baukasten: alle drei Minuten auf neue Version prüfen
-
-[Timer]
-OnBootSec=3min
-OnUnitInactiveSec=3min
-
-[Install]
-WantedBy=timers.target
-EOF
-cat >/etc/systemd/system/baukasten-sichern.service <<EOF
-[Unit]
-Description=Baukasten: Datenbank sichern
-
-[Service]
-Type=oneshot
-ExecStart=$APP/pi-zero/sichern.sh
-EOF
-cat >/etc/systemd/system/baukasten-sichern.timer <<EOF
-[Unit]
-Description=Baukasten: tägliche Sicherung
-
-[Timer]
-OnCalendar=*-*-* 03:30
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-systemctl daemon-reload
+chmod +x "$HIER/"*.sh
+# Webserver, Hintergrund, Ausrollen, Sicherung (auch bei jedem Update von aktualisieren.sh)
+bash "$HIER/dienste.sh"
 systemctl enable baukasten-web baukasten-worker >/dev/null
 # Bestehende Installation: geänderte Dienst-Einstellungen (z. B. Port, HTTPS) sofort übernehmen.
-[ -f "$ZUSTAND/ausgerollt" ] && systemctl restart baukasten-web baukasten-worker
+if [ -f "$ZUSTAND/ausgerollt" ]; then
+    systemctl restart baukasten-web baukasten-worker
+    rm -f "$ZUSTAND/neustart-noetig"
+fi
 # Caddy erst jetzt starten: vorher kann gunicorn noch Port 80 belegen.
 if [ -n "$DOMAIN" ]; then
     systemctl enable caddy >/dev/null
@@ -254,7 +168,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=$APP/pi-zero/dyndns.sh
+ExecStart=$AKTUELL/pi-zero/dyndns.sh
 EOF
     cat >/etc/systemd/system/baukasten-dyndns.timer <<EOF
 [Unit]

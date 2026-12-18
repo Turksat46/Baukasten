@@ -28,3 +28,24 @@ max_requests_jitter = min(200, max(1, max_requests // 10))
 accesslog = "-"
 errorlog = "-"
 loglevel = os.environ.get("LOG_LEVEL", "info").lower()
+
+# Bereit-Meldung für den Versionswechsel ohne Unterbrechung (pi-zero/aktualisieren.sh): Ist
+# GUNICORN_BEREIT_DIR gesetzt, legt jeder Worker dort nach dem Laden der App eine Datei mit seiner PID
+# an und entfernt sie beim Beenden. Ohne die Variable (Container, Kubernetes) passiert nichts.
+_BEREIT_DIR = os.environ.get("GUNICORN_BEREIT_DIR", "")
+
+
+def post_worker_init(worker):
+    if _BEREIT_DIR:
+        try:
+            open(os.path.join(_BEREIT_DIR, str(worker.pid)), "w").close()
+        except OSError as exc:
+            worker.log.warning("Bereit-Datei nicht geschrieben: %s", exc)
+
+
+def worker_exit(server, worker):
+    if _BEREIT_DIR:
+        try:
+            os.remove(os.path.join(_BEREIT_DIR, str(worker.pid)))
+        except OSError:
+            pass

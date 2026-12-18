@@ -95,6 +95,16 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Pi Zero: Updates ohne Unterbrechung** (`pi-zero/aktualisieren.sh`, neu `pi-zero/dienste.sh`): Jede
+  Version bekommt einen eigenen Ordner (`/opt/baukasten/versionen/…`), die Dienste laufen über den Verweis
+  `/opt/baukasten/aktuell`. Pakete (in einer Kopie der Python-Umgebung unter `/opt/baukasten/venvs/`),
+  statische Dateien und Migration laufen, während die alte Version weiterläuft. Zum Umschalten startet
+  gunicorn einen Worker mit der neuen Version (`TTIN`) und beendet den alten erst, wenn der neue bereit ist
+  (`TTOU`; Bereit-Meldung per `post_worker_init` in `gunicorn.conf.py`, nur mit `GUNICORN_BEREIT_DIR`).
+  Wartungsseite nur noch bei Migrationen, die Spalten oder Tabellen entfernen oder umbenennen. Neustarts
+  (geänderte Pakete) überbrückt Caddy mit `lb_try_duration 60s`. Bestehende Pis stellen sich beim ersten
+  Lauf selbst um; starten die Dienste mit den neuen Einstellungen nicht, kommen die alten zurück und
+  Updates pausieren.
 - **Pi Zero: Wartungsseite statt „Internal Server Error“** (`pi-zero/wartung.html`, `pi-zero/caddy.sh`):
   Mit `DOMAIN` zeigt Caddy während eines Updates (Merker `/var/lib/baukasten-www/wartung.aktiv`, setzt
   `aktualisieren.sh` vom Austausch des Codes bis zum Start der neuen Version) und bei 502/504 eine Seite
