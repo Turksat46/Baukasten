@@ -951,6 +951,63 @@ class HomePageEnhancementTests(TestCase):
         self.assertFalse(HomeWidget.objects.filter(pk=widget.pk).exists())
 
 
+class HomeDesignerActionsTests(TestCase):
+    """Startseite für Designer: Anlege-Fenster „Neue App bauen“ und „Weiterbearbeiten: ‹App›“."""
+
+    def setUp(self):
+        self.designer = User.objects.create_user("bauer", password="x", is_staff=True)
+        self.other = User.objects.create_user("andere", password="x", is_staff=True)
+        self.viewer = User.objects.create_user("leserin", password="x")
+
+    def test_new_app_dialog_posts_to_designer_and_redirects_into_new_app(self):
+        self.client.force_login(self.designer)
+        res = self.client.get(reverse("home"))
+        self.assertContains(res, 'id="new-app-sheet"')
+        self.assertContains(res, f'action="{reverse("designer_home")}"')
+        self.assertContains(res, "builder/home.js")  # auch ohne Apps, sonst öffnet sich das Fenster nicht
+        self.assertNotContains(res, "Zum Designer")
+        self.assertNotContains(res, "Weiterbearbeiten")  # noch nichts bearbeitet
+        created = self.client.post(reverse("designer_home"), {"name": "Urlaubsplan", "icon": "🌴", "description": ""})
+        app = App.objects.get(name="Urlaubsplan")
+        self.assertRedirects(created, reverse("designer_app", args=[app.slug]), fetch_redirect_response=False)
+
+    def test_new_app_dialog_error_falls_back_to_designer_form(self):
+        self.client.force_login(self.designer)
+        res = self.client.post(reverse("designer_home"), {"name": "", "icon": "🌴"})
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'id="neu-anlegen"')
+        self.assertFalse(App.objects.exists())
+
+    def test_continue_shows_last_app_changed_in_designer(self):
+        self.client.force_login(self.designer)
+        self.client.post(reverse("designer_home"), {"name": "Erste", "icon": "1️⃣", "description": ""})
+        self.client.post(reverse("designer_home"), {"name": "Zweite", "icon": "2️⃣", "description": ""})
+        res = self.client.get(reverse("home"))
+        second = App.objects.get(name="Zweite")
+        self.assertContains(res, "Weiterbearbeiten: Zweite")
+        self.assertContains(res, f'href="{reverse("designer_app", args=[second.slug])}"')
+
+    def test_continue_only_for_own_editable_apps(self):
+        from ..kern import audit
+
+        foreign = App.objects.create(name="Fremd", slug="fremd", created_by=self.other)
+        with audit.context(user=self.designer, via="designer"):
+            foreign.description = "geändert"
+            foreign.save()  # z. B. früher Mitbearbeiter, heute nicht mehr
+        self.client.force_login(self.designer)
+        self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")
+        foreign.editors.add(self.designer)
+        self.assertContains(self.client.get(reverse("home")), "Weiterbearbeiten: Fremd")
+        foreign.delete()
+        self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")
+
+    def test_viewer_sees_no_designer_actions(self):
+        self.client.force_login(self.viewer)
+        res = self.client.get(reverse("home"))
+        self.assertNotContains(res, "new-app-sheet")
+        self.assertNotContains(res, "Neue App bauen")
+
+
 class DataScienceBlocksTests(TestCase):
     """Tests für Data-Science-Visualisierungen: Scatter, Boxplot, Heatmap, Spec-Chart, Band/Anomalien, Tableau-Selection & Demo."""
 

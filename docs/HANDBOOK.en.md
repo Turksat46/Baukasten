@@ -117,9 +117,9 @@ As an example you build an app for leave requests. You need the "Designer"
 permission (see [Permissions](#permissions)). Prefer to be guided directly in the
 interface? Start the [guided introduction](#guided-introduction-your-first-app).
 
-**1. Create the app (1 minute).** Open "Designer" in the top right. Under "Neue
-App" (new app) enter the name *Leave* and an icon, for example 🌴, then
-"Anlegen" (create). You land on the app overview with three numbered boxes.
+**1. Create the app (1 minute).** On the start page click "Neue App bauen" (build
+new app), or open "Designer" in the top right and use "Neu anlegen" (create new).
+Enter the name *Leave* and an icon, for example 🌴, then "App anlegen" (create app). You land on the app overview with three numbered boxes.
 
 **2. Define the data (5 minutes).** In the box "1 Data: tables" create the table
 *Requests*. It automatically gets the field "Bezeichnung" (name). On the right,
@@ -185,6 +185,13 @@ badge when scripts or data syncs failed.
 - **Favourites:** the star at the top right of a tile marks the app as a favourite; favourites
   come first.
 - **Recently opened:** the last five apps you used, each with the page you opened last.
+- **For designers:** **"Neue App bauen"** (build new app) opens a small window right on the start
+  page: enter name, icon and description, "App anlegen" (create app), and you land in the new app in
+  the designer. Automations and apps from a file are still created on the designer overview (link
+  in the window). **"Weiterbearbeiten: ‹App›"** (continue editing) takes you straight to the app you
+  last changed in the designer (last 90 days, only apps you may still edit). Merely opening an app
+  does not count. If you have not changed anything yet, the button is missing. The full designer
+  overview is reachable via "Designer" in the top bar.
 - **For me to do:** entries where you are in a field of type **Person** that are still open. An
   entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
   "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
@@ -2346,7 +2353,8 @@ up. Drafts are visible to superusers only.
 about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
 admin start page). A notice has a type (information, warning, maintenance), an optional
 link and an optional time window: empty "show from" means now, empty "show until" means
-until someone switches it off. It appears as a narrow band below the header on every
+until someone switches it off. It appears as a prominent band below the header (type as heading, icon in a coloured
+circle; warnings and maintenance are more strongly tinted) on every
 page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
 with × (remembered in the browser); if you change the text, it shows again. For
 maintenance nobody should miss, untick "dismissible". The "status" column shows whether
