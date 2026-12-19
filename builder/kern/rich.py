@@ -369,7 +369,6 @@ def report_from_payload(payload):
 
 
 _HEADING_OPEN = re.compile(r"<h[1-6]", re.IGNORECASE)
-_HEADING_OPEN_AT_START = re.compile(r"\s*<h[1-6]", re.IGNORECASE)
 _HEADING_CLOSE = re.compile(r"</h[1-6]>", re.IGNORECASE)
 
 
@@ -379,7 +378,9 @@ def _heading(html, at_start=False):
     Bewusst ohne einen Ausdruck wie „<h[1-6][^>]*>(.*?)</h[1-6]>“: Der läuft auf Eingaben mit vielen
     „<h1“ ohne „>“ quadratisch lange (ReDoS, CodeQL). Ergebnis ist dasselbe: Das erste „<hN“ mit
     einem „>“ danach, Inhalt bis zum ersten schließenden Tag."""
-    start = (_HEADING_OPEN_AT_START.match if at_start else _HEADING_OPEN.search)(html)
+    # Führende Leerzeichen ohne „\s*“ im Ausdruck überspringen: Auch das liefe bei vielen Leerzeichen
+    # quadratisch lange (CodeQL).
+    start = _HEADING_OPEN.match(html, len(html) - len(html.lstrip())) if at_start else _HEADING_OPEN.search(html)
     if start is None:
         return None
     gt = html.find(">", start.end())
