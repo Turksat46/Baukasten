@@ -207,7 +207,7 @@ def home(request):
         from ..entwurf.designer import new_app_initial
         from ..kern.forms import NewAppForm
 
-        new_app_form = NewAppForm(initial=new_app_initial(request.user))
+        new_app_form = NewAppForm(initial=new_app_initial(request.user), user=request.user)
         continue_app = startseite.weiter_bearbeiten(request.user)
 
     hour = timezone.localtime().hour

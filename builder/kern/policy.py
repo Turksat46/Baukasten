@@ -32,6 +32,8 @@ TEAM_ANLEGEN = "team_anlegen"      # neues Team (Gruppe, die im Baukasten gepfle
 BENUTZEN = "benutzen"              # Seiten der App öffnen (ohne Gäste-Zugang)
 BEARBEITEN = "bearbeiten"          # im Designer ändern; sieht und darf in der App alles
 VERWALTEN = "verwalten"            # Mitbearbeiter verwalten, App löschen
+EINSTUFEN = "einstufen"            # Schutzklasse und Data Owner setzen (Rechtekonzept Schritt 2)
+SC3_EINSTUFEN = "sc3_einstufen"    # auf SC3 hochstufen bzw. neu als SC3 anlegen; App darf ungespeichert sein
 
 # Seite
 SEHEN = "sehen"
@@ -90,8 +92,11 @@ def _app(user, action, app):
         return mitglied(user, app)
     if action == BEARBEITEN:
         return _angemeldet(user) and app.user_can_edit(user)
-    if action == VERWALTEN:
+    if action in (VERWALTEN, EINSTUFEN):
         return _angemeldet(user) and app.user_can_manage(user)
+    if action == SC3_EINSTUFEN:
+        # Rechtekonzept §3.1: SC3 nur durch Admins (Superuser), nicht durch Designer mit Staff-Status.
+        return _angemeldet(user) and user.is_superuser and can_design(user)
     raise ValueError(f"Unbekannte Aktion {action!r} für eine App")
 
 

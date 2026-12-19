@@ -826,6 +826,28 @@ Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag. Die Anmeldung lässt Tea
   kommt die Person dadurch **nicht** ins Team. Ins Team kommt man nur über die Team-Seite.
 - Im Profil steht bei jeder Gruppe, die ein Team ist, „Team“.
 
+### Schutzklasse und Data Owner
+
+Jede App hat eine **Schutzklasse** (SC1, SC2 oder SC3) und einen **Data Owner**: die Person aus dem
+Fachbereich, die für die Daten und dafür, wer sie sieht, verantwortlich ist. Das kann die
+Eigentümerin selbst sein. Beides steht im Designer der App in der Karte **Schutzklasse und Data
+Owner**. Noch ohne Regeln: Die Schutzklasse wird festgehalten und angezeigt, sie sperrt nichts.
+Was später je Klasse gilt, steht im [Rechtekonzept](RECHTE_UND_SCHUTZKLASSEN.md).
+
+- **Neue Apps:** Beim Anlegen (Designer und Fenster „Neue App bauen“ auf der Startseite) ist die
+  Schutzklasse Pflicht, vorausgewählt ist **SC2**.
+- **Bestehende Apps** stehen auf SC1 und zeigen „Bitte einstufen“, bis jemand die Einstufung
+  speichert. Importierte Apps übernehmen die Schutzklasse aus der Datei und zeigen ebenfalls
+  „Bitte einstufen“; ein Duplikat übernimmt Einstufung und Data Owner des Originals.
+- **Wirksame Schutzklasse:** das Maximum aus der Einstufung der App und den
+  [Datenquellen](#daten-aus-datenbanken-und-databricks), die ihre Abfragen nutzen. Wer eine
+  SC2-Quelle einbindet, macht die App damit zu SC2; die Karte zeigt, welche Quelle sie erhöht.
+- **Wer ändert:** Eigentümerin und Verwalter (wie bei den Mitbearbeitern). Auf **SC3** stufen nur
+  Verwalter (Superuser) hoch. **Herunterstufen** geht nur mit Begründung; sie steht im
+  Änderungsprotokoll.
+- Versionen und Exporte enthalten die Schutzklasse, den Data Owner nicht. Eine Version
+  wiederherstellen oder einen Stand einspielen ändert die Schutzklasse nicht.
+
 ### Übersetzungen
 
 Eine App baust du in einer Sprache, der Quellsprache (Deutsch). Für jede weitere
@@ -2310,6 +2332,11 @@ Werkzeuge aufrufen kann. Der Host muss in `HTTP_ALLOWED_HOSTS` stehen. Die Prüf
 `/models` auf. Mehrere Modelle mit unterschiedlicher Schutzklasse sind möglich, z. B. LiteLLM
 bis SC2 und die interne Model Farm bis SC3. Genutzt werden sie vom Baustein [KI-Chat](#ki-chat).
 
+**Schutzklasse einer Datenquelle:** Jede Verbindung der Art „Datenquelle“ hat unter „Freigabe“ eine
+Schutzklasse (Standard SC1, Maschinendaten mindestens SC2). Apps, deren Abfragen die Quelle nutzen,
+haben mindestens diese Schutzklasse ([Schutzklasse und Data Owner](#schutzklasse-und-data-owner)).
+Für KI-Modelle gilt stattdessen die höchste Schutzklasse in den Einstellungen.
+
 ### Hintergrundarbeiten
 
 Der **Hintergrunddienst** `python manage.py hintergrund --dauerhaft` startet,
@@ -2393,7 +2420,8 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen, Teams anlegen |
 | Team-Verantwortliche und Vertretung | Mitglieder ihres [Teams](#teams) pflegen; Verantwortliche zusätzlich umbenennen, weitergeben, löschen |
 | Automatisierer | zusätzlich [Automatisierungen](#automatisierungen) anlegen und bearbeiten (echtes Python im Hintergrund) |
-| Verwalter (Superuser) | zusätzlich alle Apps im Designer und `/admin/`: Benutzer, Gruppen, alle Daten |
+| Eigentümerin einer App | zusätzlich Mitbearbeiter verwalten, App löschen, [Schutzklasse und Data Owner](#schutzklasse-und-data-owner) setzen (SC3 nur Verwalter) |
+| Verwalter (Superuser) | zusätzlich alle Apps im Designer und `/admin/`: Benutzer, Gruppen, alle Daten; Apps auf SC3 hochstufen |
 
 Designer ist, wer in Keycloak die Designer-Rolle hat, oder lokal das Recht
 „Darf Apps im Designer bearbeiten“ bzw. den Mitarbeiter-Status. Konten mit

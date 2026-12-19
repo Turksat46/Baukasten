@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Schutzklasse und Data Owner:** Jede App hat jetzt eine Schutzklasse (SC1, SC2, SC3) und einen
+  Data Owner, die fachlich verantwortliche Person. Beim Anlegen einer App ist die Schutzklasse
+  Pflicht (vorausgewählt SC2); bestehende Apps zeigen im Designer „Bitte einstufen“. Nutzt eine App
+  eine Datenquelle mit höherer Schutzklasse, gilt die höhere. Noch ohne Regeln: Die Schutzklasse
+  sperrt nichts. Auf SC3 stufen nur Verwalter hoch, Herunterstufen braucht eine Begründung.
 - **Teams:** Gruppen, deren Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag bei der IT.
   Designer legen ein Team unter „Teams“ an und sind dafür verantwortlich; Verantwortliche und
   ihre Vertretung fügen Personen hinzu oder entfernen sie. Teams wählt ihr überall aus, wo heute
@@ -108,6 +113,20 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Schutzklasse und Data Owner (Rechtekonzept Schritt 2):** Migration 0035, nur neue Spalten mit
+  `db_default`: `App.schutzklasse` (SC1), `App.eingestuft` (False, Hinweis „Bitte einstufen“),
+  `App.data_owner` (optional), `Connection.schutzklasse` (SC1, nur für Datenquellen, setzt der Betrieb
+  unter `/admin/`). `App.wirksame_schutzklasse` = Maximum aus Einstufung und den Datenquellen der
+  gespeicherten Abfragen. Konstanten und Rang (`SCHUTZKLASSEN`, `schutzklasse_rang`,
+  `hoechste_schutzklasse`) liegen jetzt in `builder/models.py`; `ki.SCHUTZKLASSEN` und `ki.rang`
+  bleiben als Namen. `NewAppForm` hat das Pflichtfeld Schutzklasse (SC3 nur mit `SC3_EINSTUFEN`).
+  Neue Policy-Aktionen `EINSTUFEN` (wer die App verwaltet) und `SC3_EINSTUFEN` (nur Superuser), mit
+  Zeilen im Matrix-Test. Karte im Designer (`builder/entwurf/einstufung.py`); Herunterstufen nur mit
+  Begründung, ein `AuditEntry` mit Begründung als Hinweis. Das Änderungsprotokoll erfasst die neuen
+  Felder auch bei Änderungen unter `/admin/`. App-Format: `app.schutzklasse` in Versionen, Export
+  und Textform (`schutzklasse: SC2`), optional, ohne neue Formatversion; Import übernimmt sie (ohne
+  Angabe SC1) und zeigt „Bitte einstufen“, Wiederherstellen ändert sie nicht. Der Baustein KI-Chat
+  nutzt weiter seine eigene Angabe.
 - **Teams (Rechtekonzept Schritt 1, ADR 0017):** neues Modell `GroupInfo` (Migration 0034, nur
   neue Tabelle) mit OneToOne zur Django-Gruppe: Herkunft `idp` oder `team` (später `regel`),
   verantwortliche Person, Vertretung. Gruppen ohne Datensatz gelten als IdP, für bestehende
@@ -267,6 +286,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Rückwärtskompatibel bei Updates
+- **Schutzklasse und alte Pods:** Migration 0035 fügt nur Spalten mit Standardwert in der Datenbank
+  hinzu; ältere Pods legen Apps weiter an (SC1, „Bitte einstufen“) und ignorieren `schutzklasse` in
+  App-Dateien. Ein Formular „Neue App“ aus einer alten Seite ohne Schutzklasse zeigt beim neuen Pod
+  den Hinweis „Pflichtfeld“ und lässt sich gleich erneut absenden.
 - **Teams und alte Pods:** Ein Pod mit älterem Stand (auch ein Rückschritt auf 1.0.0) kennt Teams
   nicht. Meldet sich eine Person dort an, ersetzt er alle Gruppen durch die aus Keycloak und
   **löscht damit ihre Team-Mitgliedschaften**; schickt Keycloak eine Gruppe mit dem Namen eines

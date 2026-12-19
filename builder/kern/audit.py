@@ -191,7 +191,7 @@ def _tracked():
     from ..models import ApiKey, App, DataQuery, DesignerToken, Entity, Field, Page, PlatformSettings, Script
 
     return {
-        App: (["name", "description", "icon", "published", "kind"], "app",
+        App: (["name", "description", "icon", "published", "kind", "schutzklasse", "eingestuft", "data_owner_id"], "app",
               lambda o: o.name, lambda o: o, lambda o: ""),
         Entity: (["name", "allow_create", "allow_edit", "allow_delete", "api_enabled"], "entity",
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),

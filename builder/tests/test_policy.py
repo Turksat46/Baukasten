@@ -35,6 +35,9 @@ ERWARTET = {
     (policy.EXPORTIEREN, "meldungen"): {"controller", "designer"},
     (policy.BENUTZEN, "app"): {"werker", "controller", "leitung", "designer"},
     (policy.BEARBEITEN, "app"): {"designer"},
+    # Einstufung (Rechtekonzept Schritt 2): wer die App verwaltet; SC3 nur Superuser (test_admin_stuft_auf_sc3)
+    (policy.EINSTUFEN, "app"): {"designer"},
+    (policy.SC3_EINSTUFEN, "app"): set(),
     (policy.AUSFUEHREN, "skript_oeffentlich"): set(ROLLEN),
     (policy.AUSFUEHREN, "skript_intern"): {"werker", "controller", "leitung", "designer"},
     # Teams (Rechtekonzept §2.3): anlegen dürfen Designer, pflegen Verantwortliche (hier „leitung“),
@@ -144,6 +147,14 @@ class RechteMatrixTests(TestCase):
             return self._ok(self.client.get(reverse("api_docs", args=["werk"])))
         if action == policy.BEARBEITEN:
             return self._ok(self.client.get(reverse("designer_app", args=["werk"])))
+        if action in (policy.EINSTUFEN, policy.SC3_EINSTUFEN):
+            wanted = "SC3" if action == policy.SC3_EINSTUFEN else obj.schutzklasse
+            response = self.client.post(reverse("designer_app_einstufung", args=["werk"]),
+                                        {"schutzklasse": wanted, "data_owner": ""})
+            if response.status_code == 403 or (response.status_code == 302 and "/login/" in response["Location"]):
+                return False
+            # erlaubt heißt: gespeichert; ein abgelehnter Wert führt mit Fehlermeldung zurück, ohne zu speichern
+            return response.status_code == 302 and App.objects.get(pk=obj.pk).schutzklasse == wanted
         return None  # Skripte: Ausführen startet einen Kindprozess, hier nur die Policy
 
     @staticmethod
@@ -179,6 +190,11 @@ class RechteMatrixTests(TestCase):
         self.assertTrue(policy.darf(admin, policy.TEAM_VERWALTEN, self._obj("team")))
         self.assertFalse(policy.darf(admin, policy.MITGLIEDER_PFLEGEN, self._obj("gruppe_idp")))
         self.assertIn(self.objects["team"], policy.pflegbare_teams(admin))
+
+    def test_admin_stuft_auf_sc3(self):
+        admin = User.objects.create_superuser("verwalter", password="x")
+        self.assertTrue(policy.darf(admin, policy.EINSTUFEN, self._obj("app")))
+        self.assertTrue(policy.darf(admin, policy.SC3_EINSTUFEN, self._obj("app")))
 
     def test_team_lists_follow_policy(self):
         for rolle in ROLLEN:

@@ -131,8 +131,10 @@ def home(request):
     is_auto = request.method == "POST" and "auto-name" in request.POST
     if is_auto and not automator:
         raise PermissionDenied
-    form = NewAppForm(request.POST if request.method == "POST" and not is_auto else None, initial=initial)
-    auto_form = NewAppForm(request.POST if is_auto else None, prefix="auto", initial={"icon": "⚙️"}) if automator else None
+    form = NewAppForm(request.POST if request.method == "POST" and not is_auto else None, initial=initial,
+                      user=request.user)
+    auto_form = NewAppForm(request.POST if is_auto else None, prefix="auto", initial={"icon": "⚙️"},
+                           user=request.user) if automator else None
     if is_auto and auto_form.is_valid():
         app = auto_form.save(commit=False)
         app.kind = App.AUTOMATION
@@ -293,7 +295,7 @@ def app_detail(request, app):
                 key_form = ApiKeyForm(prefix="key")
     entities = list(app.entities.prefetch_related("fields"))
     api_entity = next((e for e in entities if e.api_enabled), None)
-    from . import ki_zugang
+    from . import einstufung, ki_zugang
 
     extra = ki_zugang.karte(app, request.user)
     if app.is_automation:
@@ -305,7 +307,7 @@ def app_detail(request, app):
         for v in version_list:
             v.changes = versions.diff(current_snap, v.snapshot)
     return render(request, "designer/automation.html" if app.is_automation else "designer/app.html", {
-        **extra,
+        **extra, **einstufung.karte(app, request.user),
         "audit_recent": recent_audit(app),
         "app": app, "form": form, "entity_form": entity_form, "page_form": page_form,
         "entities": entities, "pages": app.pages.all(),
@@ -397,6 +399,9 @@ def app_clone(request, app):
     snap = versions.snapshot(source)
     copy_name = _("%(name)s (Kopie)") % {"name": source.name}
     cloned = versions.import_app(snap, request.user, name_override=copy_name)
+    if source.eingestuft or source.data_owner_id:  # die Kopie hält dieselben Daten wie das Original
+        cloned.eingestuft, cloned.data_owner_id = source.eingestuft, source.data_owner_id
+        cloned.save(update_fields=["eingestuft", "data_owner"])
     messages.success(
         request,
         _("App „%(name)s“ wurde als Entwurf dupliziert (ohne Datensätze).") % {"name": cloned.name},
