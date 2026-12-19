@@ -7708,3 +7708,7 @@ msgstr "To confirm, type the table's name: <strong>%(name)s</strong>"
 #: builder/templates/designer/data.html
 msgid "Eintrag #%(number)s endgültig löschen?"
 msgstr "Permanently delete entry #%(number)s?"
+
+#: builder/anbindung/datasources.py
+msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
+msgstr "The query failed. The details are in the server log."
