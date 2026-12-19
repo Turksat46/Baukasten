@@ -53,8 +53,9 @@ def coerce(field, raw):
     return raw
 
 
-def save_record(entity, payload, user=None, record=None, partial=False):
-    """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld."""
+def check_record(entity, payload, record=None, partial=False):
+    """Prüft wie das Formular, ohne zu speichern. Gibt das gültige Formular zurück, sonst OpsError
+    mit den Fehlern je Feld (z. B. für Vorschläge des KI-Chats, die die Person erst bestätigt)."""
     from ..kern.forms import RecordForm
 
     if not isinstance(payload, dict):
@@ -67,7 +68,12 @@ def save_record(entity, payload, user=None, record=None, partial=False):
     form = RecordForm(entity, data, record=record)
     if not form.is_valid():
         raise OpsError(_("Die Daten sind ungültig."), fields=form.errors.get_json_data())
-    return form.save(user)
+    return form
+
+
+def save_record(entity, payload, user=None, record=None, partial=False):
+    """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld."""
+    return check_record(entity, payload, record, partial).save(user)
 
 
 class TableOps:

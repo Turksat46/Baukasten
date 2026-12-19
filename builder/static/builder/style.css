@@ -1250,6 +1250,18 @@ input[type="range"]:disabled { cursor: default; opacity: .6; }
 .chat-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
 .chat-hint { margin: .5rem 0 0; }
 .chat-model { margin-left: auto; }
+.chat-proposal { align-self: stretch; max-width: none; white-space: normal; background: var(--surface); border: 1px solid var(--accent); }
+.chat-proposal-title { display: block; margin-bottom: .4rem; }
+.chat-proposal-rows { border-collapse: collapse; width: 100%; }
+.chat-proposal-rows th, .chat-proposal-rows td { text-align: left; vertical-align: top; padding: .2rem .5rem .2rem 0; }
+.chat-proposal-rows th { font-weight: 600; white-space: nowrap; color: var(--muted); width: 1%; padding-right: 1.2rem; }
+.chat-proposal-rows .chat-old { color: var(--muted); text-decoration: line-through; }
+.chat-proposal-rows .chat-arrow { color: var(--muted); width: 1%; }
+.chat-proposal-status { margin: .4rem 0 0; }
+.chat-proposal-status:empty { display: none; }
+.chat-proposal-error { color: var(--danger); }
+.chat-proposal-saved { border-color: var(--line); }
+.chat-proposal-discarded { border-color: var(--line); opacity: .7; }
 
 /* ---------- Filterleiste ---------- */
 .filter-block { padding-bottom: .7rem; }
