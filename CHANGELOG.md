@@ -107,8 +107,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   schreiben nach der Rechteprüfung einen `AuditEntry` mit `action="export"` (Ziel `entity`, `query`
   bzw. `audit`, Hinweis „Filter: …“ aus `audit.filter_note()`). Keine Zeilenzahl, damit der
   gestreamte Export nicht doppelt teuer wird. Protokoll-Ansicht: `?bereich=export`; „Aufbau“
-  blendet Exporte aus. Keine Migration (`action` ist ein freies Feld). Lesen über API und MCP wird
-  weiterhin nicht erfasst (Leseprotokoll, Schritt 5 im Rechtekonzept). Siehe Nachtrag in ADR 0010.
+  blendet Exporte aus, „Weiterbearbeiten“ auf der Startseite zählt sie nicht als Änderung. Keine
+  Migration (`action` ist ein freies Feld). Lesen über API und MCP wird weiterhin nicht erfasst (Leseprotokoll, Schritt 5 im Rechtekonzept). Siehe Nachtrag in ADR 0010.
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren

@@ -12,7 +12,7 @@ from django.urls import reverse
 from .. import hooks
 from ..bausteine.blocks import REGISTRY, clean_layout, make_block
 from ..management.commands.demo import months_ago
-from ..models import App, Entity, Field, Page, Record
+from ..models import App, AuditEntry, Entity, Field, Page, Record
 from .base import BUILDER_DIR, Base, TestCase
 
 
@@ -997,6 +997,11 @@ class HomeDesignerActionsTests(TestCase):
         self.client.force_login(self.designer)
         self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")
         foreign.editors.add(self.designer)
+        self.assertContains(self.client.get(reverse("home")), "Weiterbearbeiten: Fremd")
+        # Ein Export (z. B. des Protokolls im Designer) ist Lesen und zählt nicht als Bearbeiten
+        reader = App.objects.create(name="Nur gelesen", slug="nur-gelesen", created_by=self.designer)
+        self.client.get(reverse("designer_audit", args=[reader.slug]) + "?format=csv")
+        self.assertTrue(AuditEntry.objects.filter(app=reader, action="export", via="designer").exists())
         self.assertContains(self.client.get(reverse("home")), "Weiterbearbeiten: Fremd")
         foreign.delete()
         self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")
