@@ -29,6 +29,15 @@ class Command(BaseCommand):
                                  "derselbe Schlüssel höchstens einmal je ALERT_REPEAT_MINUTES, auch bei anderem Titel")
 
     def handle(self, *args, **options):
+        # Exit-Code immer 0, auch wenn Datenbank, Cache oder Standardeingabe gerade nicht wollen:
+        # Der Befehl läuft oft genau dann, wenn schon etwas kaputt ist (z. B. nach einem
+        # fehlgeschlagenen Update), und darf das aufrufende Skript nicht zusätzlich abbrechen.
+        try:
+            self._alarm(options)
+        except Exception as exc:  # noqa: BLE001
+            self.stdout.write(f"Alarm nicht gesendet: {type(exc).__name__}: {exc}")
+
+    def _alarm(self, options):
         text = options["text"]
         if text == "-":
             text = sys.stdin.read()

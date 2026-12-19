@@ -204,8 +204,11 @@ journalctl -u baukasten -n 50 | python manage.py alarm --titel "Dienst startet n
 `--text -` liest den Text von der Standardeingabe, `--quelle` setzt die Quelle (Standard `befehl`).
 Der Wiederholungsschutz gilt wie oben für Quelle und Titel; mit `--schluessel` zählt nur der
 Schlüssel, derselbe Fehler meldet sich dann auch mit wechselndem Titel höchstens einmal je
-`ALERT_REPEAT_MINUTES`. Ohne eingerichteten Kanal schreibt der Befehl nur einen Hinweis. Er endet
-immer mit Exit-Code 0, damit das aufrufende Skript nicht am Alarm scheitert.
+`ALERT_REPEAT_MINUTES`. Der Schutz merkt sich gesendete Alarme im gemeinsamen Zwischenspeicher
+(Datenbank oder Redis); mit `CACHE_BACKEND=memory` vergisst jeder Aufruf ihn wieder, dann meldet
+der Befehl jedes Mal. Ohne eingerichteten Kanal schreibt der Befehl nur einen Hinweis. Er endet
+immer mit Exit-Code 0, auch wenn die Datenbank nicht erreichbar ist, damit das aufrufende Skript
+nicht am Alarm scheitert.
 
 **Fehler 500 im Web-Teil** gehen über denselben Kanal (Quelle `web`, Titel „Fehler 500 auf
 <Pfad>“, derselbe Pfad höchstens einmal je `ALERT_REPEAT_MINUTES`). Die Fehlerseite zeigt eine

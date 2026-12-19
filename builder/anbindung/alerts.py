@@ -47,7 +47,12 @@ def notify_failure(source, title, details, app=None, key=None):
     if repeat > 0:
         merkmal = f"schluessel|{key}" if key else f"{source}|{title}|{app_slug}"
         digest = hashlib.sha256(merkmal.encode()).hexdigest()[:32]
-        if not cache.add(f"baukasten-alarm-{digest}", 1, timeout=repeat * 60):
+        try:
+            neu = cache.add(f"baukasten-alarm-{digest}", 1, timeout=repeat * 60)
+        except Exception as exc:  # noqa: BLE001 - Cache weg (z. B. Datenbank-Cache ohne Datenbank): lieber senden
+            log.warning("Alarmierung: Wiederholungsschutz nicht prüfbar: %s", exc)
+            neu = True
+        if not neu:
             return False
     from . import plugins
     from ..sdk import Alert

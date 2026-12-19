@@ -631,6 +631,12 @@ class ComfortAndAlertingTests(TestCase):
 class AlarmBefehlTests(TestCase):
     """python manage.py alarm: Alarm von außen auslösen (z. B. aus einem Update-Skript)."""
 
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+
     def _run(self, *args):
         from io import StringIO
 
@@ -670,3 +676,25 @@ class AlarmBefehlTests(TestCase):
             self.assertIn("nicht gesendet", out)
             self._run("--titel", "Anderer Titel", "--schluessel", "anderer-fehler")
             self.assertEqual(post.call_count, 2)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook")
+    def test_endet_auch_bei_datenbankfehler_ohne_ausnahme(self):
+        from unittest.mock import patch
+
+        from django.db import OperationalError
+
+        with patch("builder.kern.platform.value", side_effect=OperationalError("keine Datenbank")):
+            out = self._run("--titel", "Update fehlgeschlagen")
+        self.assertIn("nicht gesendet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook",
+                       BAUKASTEN_ALERT_REPEAT_MINUTES=60)
+    def test_cache_fehler_verhindert_alarm_nicht(self):
+        from unittest.mock import MagicMock, patch
+
+        with patch("builder.anbindung.alerts.cache.add", side_effect=OSError("Cache weg")), \
+                patch("builder.sdk.builtin.requests.post") as post:
+            post.return_value = MagicMock(status_code=200)
+            out = self._run("--titel", "Update fehlgeschlagen")
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("gesendet", out)
