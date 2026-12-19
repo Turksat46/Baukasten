@@ -12,6 +12,8 @@ import json
 import string
 import sys
 import types
+import unittest
+import warnings
 from unittest import mock
 
 from RestrictedPython import compile_restricted
@@ -50,6 +52,16 @@ class SandboxTestCase(TestCase):
         glob = child._globals(context or {})
         exec(compiled, glob)  # Test der Sandbox: Code wurde mit RestrictedPython übersetzt  # nosec B102
         return glob
+
+    def run_main(self, code, answers=(), **context):
+        """main() im Modus „restricted“ mit einer Kontextzeile wie vom Elternprozess."""
+        context.update(code=code)
+        child._in = io.StringIO("".join(json.dumps(line) + "\n" for line in (context, *answers)))
+        # main() ruft warnings.simplefilter("ignore") auf; im Testprozess darf das nicht für alle
+        # folgenden Tests desselben Workers gelten.
+        with warnings.catch_warnings():
+            child.main()
+        return self.sent()[-1]
 
     def assert_blocked(self, code, *errors):
         """Das Skript scheitert schon beim Übersetzen oder spätestens beim Ausführen."""
@@ -310,14 +322,6 @@ class ProtocolTests(SandboxTestCase):
 
 
 class MainTests(SandboxTestCase):
-    """main() im Modus „restricted“ mit einer Kontextzeile wie vom Elternprozess."""
-
-    def run_main(self, code, answers=(), **context):
-        context.update(code=code)
-        child._in = io.StringIO("".join(json.dumps(line) + "\n" for line in (context, *answers)))
-        child.main()
-        return self.sent()[-1]
-
     def test_successful_run_returns_log_ui_and_record(self):
         result = self.run_main("print('hi')\nui.set('a', value=1)\nrecord['x'] = 2\nsession['n'] = 1",
                                record={"id": 1}, session={"alt": True})
@@ -358,3 +362,20 @@ class MainTests(SandboxTestCase):
                                max_calls=2)
         self.assertEqual((result["ok"], result["line"]), (False, 2))
         self.assertIn("höchstens 2", result["error"])
+
+
+class KnownGapTests(SandboxTestCase):
+    """Bekannte Lücken der Sandbox, festgehalten, aber nicht hier behoben (child.py braucht nach
+    ADR 0002 eine zweite Prüfung). Wird eine Lücke geschlossen, meldet unittest „unexpected success“:
+    dann expectedFailure entfernen."""
+
+    @unittest.expectedFailure
+    def test_functools_update_wrapper_cannot_copy_module_globals(self):
+        # functools ist erlaubt und kommt als Kopie mit echten Funktionen. update_wrapper liest und
+        # schreibt Attribute mit dem echten getattr/setattr, an safer_getattr und _write_ vorbei:
+        # updated=("__globals__",) kopiert die Modul-Globals von child.py (os, sys, echte Builtins)
+        # in die Globals des Skripts. Danach ist z. B. os.system erreichbar.
+        result = self.run_main("import functools\ndef f():\n    pass\n"
+                               "functools.update_wrapper(f, message, assigned=(), "
+                               "updated=('__globals__',))\nx = os.name\n")
+        self.assertFalse(result["ok"], "Skript erreicht das Modul os über functools.update_wrapper")
