@@ -32,6 +32,7 @@ import contextlib
 import secrets
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import time
@@ -47,6 +48,8 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
 from ..sdk import DataSourceDriver
+
+logger = logging.getLogger(__name__)
 
 LIVE_LIMIT = 2000
 SYNC_LIMIT = 50000
@@ -64,6 +67,20 @@ FORBIDDEN = re.compile(
 
 class QueryError(Exception):
     pass
+
+
+class QueryDriverError(QueryError):
+    """Meldung des Datenbanktreibers (Verbindung, SQL). Kann Hostnamen, Tabellen oder Spalten nennen;
+    Personen, die die App nur benutzen, bekommen sie deshalb nicht zu sehen (siehe public_message)."""
+
+
+def public_message(exc, show_details):
+    """Text eines QueryError für eine Antwort. Treibermeldungen nur mit show_details, sonst ein fester
+    Text; die Einzelheiten stehen dann im Protokoll (CodeQL: stack-trace-exposure)."""
+    if show_details or not isinstance(exc, QueryDriverError):
+        return str(exc)
+    logger.warning("Abfrage fehlgeschlagen: %s", exc)
+    return _("Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers.")
 
 
 class QueryBusy(QueryError):
@@ -446,7 +463,7 @@ def _run(url, sql, params, limit, timeout):
     except QueryError:
         raise
     except Exception as exc:  # Verbindungsfehler: Host, Zugang, Netzwerk
-        raise QueryError(_("Keine Verbindung zur Datenquelle: %(message)s")
+        raise QueryDriverError(_("Keine Verbindung zur Datenquelle: %(message)s")
                          % {"message": _clean_message(exc, url)}) from exc
     try:
         statement, values = convert_params(sql, params, paramstyle)
@@ -463,7 +480,7 @@ def _run(url, sql, params, limit, timeout):
     except QueryError:
         raise
     except Exception as exc:  # Treiberfehler verständlich weitergeben, ohne Zugangsdaten
-        raise QueryError(_("Die Datenbank meldet: %(message)s") % {"message": _clean_message(exc, url)}) from exc
+        raise QueryDriverError(_("Die Datenbank meldet: %(message)s") % {"message": _clean_message(exc, url)}) from exc
     finally:
         try:
             conn.close()

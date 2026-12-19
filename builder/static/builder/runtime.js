@@ -101,13 +101,16 @@
 
   function ensureFrame() {
     if (frameReady) return frameReady;
+    // Nur eine Adresse dieses Servers laden (die Konfiguration kommt aus dem DOM; CodeQL js/xss-through-dom).
+    var src = new URL(String(cfg.sandbox || ""), window.location.href);
+    if (src.origin !== window.location.origin) return Promise.reject(new Error("sandbox"));
     frameReady = new Promise(function (resolve) {
       frame = document.createElement("iframe");
       frame.setAttribute("sandbox", "allow-scripts");
       frame.setAttribute("aria-hidden", "true");
       frame.tabIndex = -1;
       frame.style.display = "none";
-      frame.src = cfg.sandbox;
+      frame.src = src.href;
       window.addEventListener("message", function onReady(e) {
         if (e.source === frame.contentWindow && e.data && e.data.type === "ready") {
           window.removeEventListener("message", onReady);

@@ -2080,7 +2080,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
-| `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal). Alarm von außen, z. B. aus einem Update-Skript: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, siehe [Betrieb](BETRIEB.md#5-überwachung-und-alarme) |
 | `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
 | `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
 | `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
@@ -2160,6 +2160,10 @@ Zum Ausprobieren der Kubernetes-Installation auf dem eigenen Rechner:
 
 Das Skript baut das Image, legt beim ersten Lauf Zufalls-Zugangsdaten an,
 startet PostgreSQL im Cluster, migriert, rollt aus und legt das Konto `admin` an.
+Bei späteren Läufen bleibt die Datenbank in Betrieb; stehen Migrationen an, sichert
+das Skript sie vorher nach `k8s\lokal\sicherungen\`. Fehlt `geheim.env`, obwohl es
+die Datenbank schon gibt, bricht es ab, statt neue Zugangsdaten anzulegen
+(Abhilfe im Betriebshandbuch, Abschnitt 3).
 Ohne `-OhneBeispiele` versucht es zusätzlich, die Beispiel-Apps anzulegen; die
 Inventar-Demo kann im Cluster ihre Beispiel-Datenquelle nicht schreiben, daher
 bricht das Skript dann am Ende ab. Die Einwilligungs-App legst du danach so an:
@@ -2306,7 +2310,10 @@ gebraucht werden. Jede Abfrage hat ein Zeitlimit: 25 Sekunden für Seiten
 begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 Zeilen begrenzt, gespiegelte auf 50.000.
 
 Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
-Abfragen kann jede Person sehen, die die App benutzen darf.
+Abfragen kann jede Person sehen, die die App benutzen darf. Meldet die Datenbank
+einen Fehler (Verbindung, SQL), sehen den Wortlaut im CSV-Export und in
+JavaScript-Skripten nur Personen, die die App bearbeiten dürfen; alle anderen lesen
+„Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im Server-Protokoll.
 
 ### Verbindungen
 

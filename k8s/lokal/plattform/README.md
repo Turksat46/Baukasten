@@ -50,6 +50,19 @@ powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\ausrollen.ps1
 Das Skript baut `baukasten:<commit>` aus einem sauberen Abzug von main, trägt den Tag in die Argo-CD-Application
 ein (`kustomize.images`) und wartet, bis Migration und neue Pods durch sind. Ist das Image schon gebaut, geht es
 in Sekunden. Es hebt die zwei vorigen Images für ein Zurückrollen auf und löscht ältere.
+Bevor es das Image wechselt, sichert es die Datenbank des GitOps-Baukastens
+(`k8s\lokal\sicherung.ps1 -Ziel gitops -OhneProbe`, Datei unter `k8s\lokal\sicherungen\gitops-<zeit>.dump`);
+schlägt die Sicherung fehl, rollt es nicht aus.
+
+## Sichern
+
+```powershell
+powershell -ExecutionPolicy Bypass -File k8s\lokal\sicherung.ps1 -Ziel alle      # Baukasten, GitOps-Baukasten, Keycloak
+powershell -ExecutionPolicy Bypass -File k8s\lokal\sicherung.ps1 -Ziel keycloak
+```
+
+Je Ziel bleiben die neuesten 20 Sicherungen liegen (`-Behalten`). Zurückspielen, auch Keycloak (vorher auf
+0 Pods skalieren): `docs/BETRIEB.md`, Abschnitt 4.2.
 `plattform.ps1` setzt die Application zurück auf `baukasten:lokal`; danach einmal `ausrollen.ps1` laufen lassen.
 
 ## So hängt es zusammen

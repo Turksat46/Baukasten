@@ -8012,3 +8012,7 @@ msgstr "raises the protection class"
 #: builder/entwurf/einstufung.py
 msgid "Einstufung nicht gespeichert: %(fehler)s"
 msgstr "Classification not saved: %(fehler)s"
+
+#: builder/anbindung/datasources.py
+msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
+msgstr "The query failed. The details are in the server log."
