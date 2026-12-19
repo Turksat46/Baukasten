@@ -11,6 +11,9 @@ Massenvorgänge (App oder Tabelle löschen, Tabelle leeren, Version wiederherste
 einer Datenquelle) erzeugen einen zusammenfassenden Eintrag statt tausender einzelner:
 Der Aufrufer schaltet die Einzelerfassung mit quiet() ab und protokolliert selbst.
 
+CSV-Exporte (Tabelle, Abfrage, Protokoll) schreiben je einen Eintrag „exportiert“ mit den aktiven
+Filtern als Hinweis. Lesen über API und MCP wird nicht erfasst (das wäre ein Leseprotokoll).
+
 Nicht erfasst: Änderungen per QuerySet.update()/bulk_*() außerhalb der genannten Stellen und
 direkt in der Datenbank. Der Zustand laufender Skripte (Sperren, Lebenszeichen) ist keine
 Änderung im Sinne des Protokolls.
@@ -35,7 +38,7 @@ VIA_LABELS = {
 ACTION_LABELS = {
     "create": _("angelegt"), "update": _("geändert"), "delete": _("gelöscht"), "restore": _("wiederhergestellt"),
     "import": _("importiert"), "sync": _("abgeglichen"), "share": _("Freigabe"), "start": _("gestartet"),
-    "stop": _("gestoppt"),
+    "stop": _("gestoppt"), "export": _("exportiert"),
 }
 
 
@@ -123,6 +126,15 @@ def log(action, target_type, *, app=None, target_id="", label="", scope="", chan
         target_id=str(target_id or "")[:40], target_label=str(label or "")[:200], scope=scope[:50],
         changes=changes or {}, note=str(note or "")[:300],
     )
+
+
+def filter_note(params, ignore=()):
+    """Aktive Filter einer Anfrage als Hinweis, z. B. „Filter: werk=S, q=Monitor“.
+
+    Für Exporte: Die Zahl der Zeilen steht bewusst nicht im Protokoll, sie ist beim Streamen
+    vorher nicht bekannt und eine eigene Zählung würde den Export doppelt so teuer machen."""
+    parts = [f"{key}={str(value)[:60]}" for key, value in params.items() if key not in ignore and value not in ("", None)]
+    return "Filter: " + ", ".join(parts) if parts else "ohne Filter"
 
 
 # ---------- Einträge der Apps ----------

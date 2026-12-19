@@ -15,6 +15,7 @@
       <a href="?q={{ query|urlencode }}"{% if not area %} class="current" aria-current="true"{% endif %}>{% translate "Alles" %}</a>
       <a href="?bereich=daten&amp;q={{ query|urlencode }}"{% if area == "daten" %} class="current" aria-current="true"{% endif %}>{% translate "Einträge" %}</a>
       <a href="?bereich=aufbau&amp;q={{ query|urlencode }}"{% if area == "aufbau" %} class="current" aria-current="true"{% endif %}>{% translate "Aufbau der App" %}</a>
+      <a href="?bereich=export&amp;q={{ query|urlencode }}"{% if area == "export" %} class="current" aria-current="true"{% endif %}>{% translate "Exporte" %}</a>
     </div>
     {% if area %}<input type="hidden" name="bereich" value="{{ area }}">{% endif %}
     {% if record_id %}<input type="hidden" name="eintrag" value="{{ record_id }}">{% endif %}
