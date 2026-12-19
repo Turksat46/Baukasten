@@ -967,7 +967,7 @@ class HomeDesignerActionsTests(TestCase):
         self.assertContains(res, "builder/home.js")  # auch ohne Apps, sonst öffnet sich das Fenster nicht
         self.assertNotContains(res, "Zum Designer")
         self.assertNotContains(res, "Weiterbearbeiten")  # noch nichts bearbeitet
-        created = self.client.post(reverse("designer_home"), {"name": "Urlaubsplan", "icon": "🌴", "description": ""})
+        created = self.client.post(reverse("designer_home"), {"name": "Urlaubsplan", "icon": "🌴", "description": "", "schutzklasse": "SC2"})
         app = App.objects.get(name="Urlaubsplan")
         self.assertRedirects(created, reverse("designer_app", args=[app.slug]), fetch_redirect_response=False)
 
@@ -980,8 +980,8 @@ class HomeDesignerActionsTests(TestCase):
 
     def test_continue_shows_last_app_changed_in_designer(self):
         self.client.force_login(self.designer)
-        self.client.post(reverse("designer_home"), {"name": "Erste", "icon": "1️⃣", "description": ""})
-        self.client.post(reverse("designer_home"), {"name": "Zweite", "icon": "2️⃣", "description": ""})
+        self.client.post(reverse("designer_home"), {"name": "Erste", "icon": "1️⃣", "description": "", "schutzklasse": "SC1"})
+        self.client.post(reverse("designer_home"), {"name": "Zweite", "icon": "2️⃣", "description": "", "schutzklasse": "SC2"})
         res = self.client.get(reverse("home"))
         second = App.objects.get(name="Zweite")
         self.assertContains(res, "Weiterbearbeiten: Zweite")

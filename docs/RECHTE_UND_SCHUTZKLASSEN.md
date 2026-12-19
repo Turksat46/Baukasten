@@ -1,7 +1,8 @@
 # Rechte und Schutzklassen: Konzept
 
 > Status: **Vorschlag**, Stand 2026-12-10. Noch nichts davon ist umgesetzt, außer was unter
-> „Heute“ steht und was im Schrittplan als umgesetzt markiert ist (Schritt 1: Teams, ADR 0017). Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
+> „Heute“ steht und was im Schrittplan als umgesetzt markiert ist (Schritt 1: Teams, ADR 0017;
+> Schritt 2: Schutzklasse und Data Owner, noch ohne Regeln). Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
 > Richtlinie zur Informationsklassifizierung abgeglichen sind (markiert mit ⚠️ Annahme).
 
 ## Worum es geht
@@ -49,8 +50,9 @@ Zugriffswege.
    kommen**: genau das Problem mit oneIdm.
 2. **„Leer = alle“** bei App, Seite und Tabelle. Für SC2/SC3 ist das gefährlich, weil ein
    vergessenes Feld die App für alle öffnet.
-3. Es gibt **keine Einstufung** (Schutzklasse) und **keinen fachlich Verantwortlichen** (Data
-   Owner) an der App, nur eine technische Eigentümerin.
+3. ~~Es gibt **keine Einstufung** (Schutzklasse) und **keinen fachlich Verantwortlichen** (Data
+   Owner) an der App, nur eine technische Eigentümerin.~~ Seit Schritt 2 vorhanden (`App.schutzklasse`,
+   `App.data_owner`, `Connection.schutzklasse`), noch ohne Regeln.
 4. **Lesezugriffe werden nicht protokolliert**, nur Änderungen und (seit Dezember 2026) die
    CSV-Exporte der Oberfläche und des Designers. Lesen über API und MCP fehlt noch.
 5. **API-Schlüssel gehören zur App, nicht zu einer Person.** Wer damit liest, ist im Protokoll
@@ -233,7 +235,7 @@ Jeder Schritt ist für sich nützlich und bricht nichts. Reihenfolge nach Nutzen
 |---|---|---|---|
 | 0 | **Mit der Richtlinie abgleichen:** Tabelle 3.2 durchgehen, ⚠️ auflösen. oneIdm-Anträge für die 5 Gruppen stellen. | – | Gespräch |
 | 1 | **Teams:** Feld „Herkunft“ an Gruppen, `sync_groups` lässt Teams stehen, Team-Seite im Baukasten (Mitglieder pflegen, protokolliert). **Umgesetzt** (`GroupInfo`, `/teams/`, ADR 0017). | Nein, bestehende Gruppen bleiben IdP | klein–mittel |
-| 2 | **Schutzklasse + Data Owner** an App und Verbindung, wirksame Klasse, Hinweis „bitte einstufen“, Pflicht bei neuen Apps. Noch ohne Regeln. | Nein, Bestand = SC1 | klein |
+| 2 | **Schutzklasse + Data Owner** an App und Verbindung, wirksame Klasse, Hinweis „bitte einstufen“, Pflicht bei neuen Apps. Noch ohne Regeln. **Umgesetzt** (`App.schutzklasse`, `App.eingestuft`, `App.data_owner`, `Connection.schutzklasse`, `App.wirksame_schutzklasse`; Policy `EINSTUFEN`, `SC3_EINSTUFEN`; Karte im Designer). Offen aus §3.1: Vorschau „was danach nicht mehr geht“ beim Hochstufen (kommt mit Schritt 3). | Nein, Bestand = SC1 | klein |
 | 3 | **Regeln SC2** in der Policy: keine Gäste, „leer = alle“ gesperrt, Export protokolliert. Hochstufen zeigt vorher, was wegfällt. | Nur für Apps, die jemand auf SC2 stellt | mittel |
 | 4 | **Regelgruppen** aus Claims (Werk, Abteilung), Keycloak-Attribut-Mapper. | Nein | klein–mittel |
 | 5 | **SC3:** MFA über `acr`, Gruppe `Baukasten-SC3`, Lese-Protokoll, kurze Sitzungen, keine API-Schlüssel/Webhooks, `BAUKASTEN_MAX_SCHUTZKLASSE`. | Nur SC3-Apps | mittel–groß |
@@ -253,3 +255,6 @@ Maschinendaten (SC2). SC3 (5–7) lohnt sich, sobald die erste SC3-App konkret a
 4. Wer ist bei Maschinendaten Data Owner: der Fachbereich der App oder der Betreiber der Quelle?
 5. Muss der Baukasten Lesezugriffe auch bei SC2 protokollieren?
 6. Unterstützt der Keycloak (bzw. das AD dahinter) MFA, und welcher `acr`-Wert steht dafür?
+7. Folgefrage aus Schritt 2: Soll der Baustein KI-Chat statt seiner eigenen Angabe „Schutzklasse der
+   Daten“ die wirksame Schutzklasse der App nutzen (oder mindestens diese)? Bisher bewusst nicht
+   umgestellt.

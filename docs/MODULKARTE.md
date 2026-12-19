@@ -153,6 +153,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |
 | `builder/entwurf/ki_zugang.py` | KI-Modelle einer App: Anbieter, API-Schlüssel, Modelle laden oder eintippen |
+| `builder/entwurf/einstufung.py` | Schutzklasse und Data Owner einer App setzen (Rechtekonzept Schritt 2) |
 | `builder/entwurf/personen.py` | Personensuche beim Einladen von Mitbearbeitern |
 | `builder/schnittstellen/api.py` | REST-API je App |
 | `builder/schnittstellen/openapi.py` | OpenAPI-Beschreibung |

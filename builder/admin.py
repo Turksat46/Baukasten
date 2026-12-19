@@ -127,12 +127,14 @@ class VersionInline(admin.TabularInline):
 
 @admin.register(App)
 class AppAdmin(admin.ModelAdmin):
-    list_display = ["title", "published", "n_tables", "n_records", "n_pages", "n_scripts", "n_keys", "links"]
-    list_filter = ["published"]
+    list_display = ["title", "published", "schutzklasse", "eingestuft", "n_tables", "n_records", "n_pages", "n_scripts",
+                    "n_keys", "links"]
+    list_filter = ["published", "schutzklasse", "eingestuft"]
     search_fields = ["name", "slug", "description"]
     readonly_fields = ["slug", "created_at", "links"]
-    fields = ["name", "slug", "description", "icon", "published", "groups",
+    fields = ["name", "slug", "description", "icon", "published", "groups", "schutzklasse", "eingestuft", "data_owner",
               "created_by", "editors", "editor_groups", "created_at", "links"]
+    autocomplete_fields = ["data_owner"]
     filter_horizontal = ["groups", "editors", "editor_groups"]
     inlines = [EntityInline, PageInline, ScriptInline, QueryInline, ApiKeyInline, VersionInline]
 
@@ -565,8 +567,8 @@ class ConnectionAdmin(admin.ModelAdmin):
     """Verbindungen (builder/anbindung/connections.py). Das Formular für die Einstellungen entsteht aus dem
     settings_schema des Treibers; Passwörter nur als {secret:NAME}, nie im Klartext."""
 
-    list_display = ["name", "kind", "type", "active", "last_check_ok", "last_check_at"]
-    list_filter = ["kind", "active", "last_check_ok"]
+    list_display = ["name", "kind", "type", "schutzklasse", "active", "last_check_ok", "last_check_at"]
+    list_filter = ["kind", "schutzklasse", "active", "last_check_ok"]
     readonly_fields = ["last_check_at", "last_check_ok", "last_check_message"]
     filter_horizontal = ["apps"]
     actions = ["check_now"]
@@ -596,7 +598,7 @@ class ConnectionAdmin(admin.ModelAdmin):
         from .anbindung import plugins
 
         # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
-        kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
+        kwargs["fields"] = ["name", "kind", "type", "description", "active", "schutzklasse", "apps"]
         form = super().get_form(request, obj, **kwargs)
         from .anbindung import ki
 
@@ -622,7 +624,9 @@ class ConnectionAdmin(admin.ModelAdmin):
             (_("Einstellungen"), {"fields": settings_keys,
                                   "description": _("Passwörter und Schlüssel nur als {secret:NAME}; der Wert kommt "
                                                    "aus der Umgebungsvariable CONNECTION_SECRET_NAME.")}),
-            (_("Freigabe"), {"fields": ["apps"]}),
+            (_("Freigabe"), {"fields": ["schutzklasse", "apps"],
+                             "description": _("Die Schutzklasse gilt nur für Datenquellen; KI-Modelle haben ihre "
+                                              "Grenze in den Einstellungen (Höchste Schutzklasse).")}),
             (_("Prüfung"), {"fields": ["last_check_at", "last_check_ok", "last_check_message"]}),
         ]
 

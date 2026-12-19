@@ -804,6 +804,29 @@ whose members you maintain yourselves in Baukasten, without a request. Sign-in l
   person does **not** join the team. The only way into a team is the team page.
 - In the profile, every group that is a team is marked "Team".
 
+### Protection class and data owner
+
+Every app has a **protection class** (SC1, SC2 or SC3) and a **data owner**: the person from the
+business side who is responsible for the data and for who sees it. This can be the owner of the app
+herself. Both are shown in the app's Designer in the card **Protection class and data owner**. No
+rules yet: the protection class is recorded and displayed, it does not block anything. What will
+apply per class later is described in the [permissions concept](RECHTE_UND_SCHUTZKLASSEN.md) (German).
+
+- **New apps:** when creating an app (Designer and the "Build a new app" dialog on the home page)
+  the protection class is required, **SC2** is preselected.
+- **Existing apps** are SC1 and show "Please classify" until someone saves the classification.
+  Imported apps take the protection class from the file and also show "Please classify"; a copy
+  keeps the classification and data owner of the original.
+- **Effective protection class:** the maximum of the app's own classification and the
+  [data sources](#data-from-databases-and-databricks) its queries or scripts
+  (`db.query("source", …)`) use. Adding an SC2 source makes
+  the app SC2; the card shows which source raises it.
+- **Who changes it:** the owner and administrators (as with co-editors). Only administrators
+  (superusers) can raise an app to **SC3**. **Downgrading** requires a reason, which is recorded in
+  the audit log.
+- Versions and exports contain the protection class, not the data owner. Restoring a version or
+  loading a definition does not change the protection class.
+
 ### Translating an app
 
 You build an app in one language, the source language (German). For every other
@@ -2262,6 +2285,11 @@ be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models wit
 protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
 The [AI chat](#ai-chat) block uses them.
 
+**Protection class of a data source:** every connection of kind "Datenquelle" has a protection class
+under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
+least this protection class ([Protection class and data owner](#protection-class-and-data-owner)).
+AI models use the highest protection class in their settings instead.
+
 ### Background work
 
 The **background service** `python manage.py hintergrund --dauerhaft` starts,
@@ -2343,7 +2371,8 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Designers | edit their own apps and apps they were invited to; create new apps and custom blocks, create teams |
 | Team owners and deputies | maintain the members of their [team](#teams); owners additionally rename, hand over, delete |
 | Automators | additionally create and edit [automations](#automations) (real Python in the background) |
-| Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data |
+| Owner of an app | additionally manage co-editors, delete the app, set [protection class and data owner](#protection-class-and-data-owner) (SC3 only administrators) |
+| Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data; raise apps to SC3 |
 
 A designer is whoever has the designer role in Keycloak, or locally the
 permission "May edit apps in the Designer" or staff status. Staff accounts also

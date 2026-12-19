@@ -7893,6 +7893,126 @@ msgstr "Who may do what?"
 msgid "z. B. Instandhaltung Linie 3"
 msgstr "e.g. Maintenance line 3"
 
+#: builder/admin.py
+msgid "Die Schutzklasse gilt nur für Datenquellen; KI-Modelle haben ihre Grenze in den Einstellungen (Höchste Schutzklasse)."
+msgstr "The protection class applies to data sources only; AI models have their limit in the settings (highest protection class)."
+
+#: builder/entwurf/einstufung.py
+msgid "Auf SC3 stufen nur Admins hoch. Bitte einen Admin darum bitten."
+msgstr "Only administrators can raise an app to SC3. Please ask an administrator."
+
+#: builder/entwurf/einstufung.py
+msgid "Begründung"
+msgstr "Reason"
+
+#: builder/entwurf/einstufung.py
+msgid "Benutzername der Person aus dem Fachbereich, die für die Daten verantwortlich ist. Kann die Eigentümerin sein."
+msgstr "User name of the person from the business side who is responsible for the data. Can be the owner."
+
+#: builder/entwurf/einstufung.py builder/models.py builder/templates/designer/_einstufung.html
+msgid "Data Owner"
+msgstr "Data owner"
+
+#: builder/entwurf/einstufung.py
+msgid "Einstufung gespeichert: %(sc)s."
+msgstr "Classification saved: %(sc)s."
+
+#: builder/entwurf/einstufung.py
+msgid "Nichts geändert."
+msgstr "Nothing changed."
+
+#: builder/entwurf/einstufung.py
+msgid "Pflicht beim Herunterstufen; steht im Änderungsprotokoll."
+msgstr "Required when downgrading; recorded in the audit log."
+
+#: builder/entwurf/einstufung.py builder/models.py
+msgid "Schutzklasse"
+msgstr "Protection class"
+
+#: builder/entwurf/einstufung.py
+msgid "Zum Herunterstufen von %(alt)s auf %(neu)s bitte eine Begründung angeben."
+msgstr "Please give a reason for downgrading from %(alt)s to %(neu)s."
+
+#: builder/kern/forms.py
+msgid "Genutzte Datenquellen können die Schutzklasse erhöhen."
+msgstr "Data sources in use can raise the protection class."
+
+#: builder/kern/forms.py
+msgid "SC3 stellt ein Admin ein. Genutzte Datenquellen können die Schutzklasse erhöhen."
+msgstr "SC3 is set by an administrator. Data sources in use can raise the protection class."
+
+#: builder/models.py
+msgid "Eingestuft"
+msgstr "Classified"
+
+#: builder/models.py
+msgid "Fachlich verantwortlich für die Daten und dafür, wer sie sieht. Kann die Eigentümerin sein."
+msgstr "Responsible on the business side for the data and for who sees it. Can be the owner."
+
+#: builder/models.py
+msgid "Nein: Die Schutzklasse wurde noch nicht bewusst gewählt (ältere oder importierte App)."
+msgstr "No: the protection class has not been chosen deliberately yet (older or imported app)."
+
+#: builder/models.py
+msgid "Nur für Datenquellen: Schutzklasse der Daten aus dieser Quelle, Maschinendaten mindestens SC2. Apps, die die Quelle nutzen, haben mindestens diese Schutzklasse."
+msgstr "Data sources only: protection class of the data from this source, machine data at least SC2. Apps that use the source have at least this protection class."
+
+#: builder/models.py
+msgid "Wie schutzbedürftig die Daten der App sind. Genutzte Datenquellen können sie erhöhen."
+msgstr "How sensitive the app's data is. Data sources in use can raise it."
+
+#: builder/templates/designer/_einstufung.html
+msgid "Auf SC3 stufen nur Admins hoch."
+msgstr "Only administrators can raise an app to SC3."
+
+#: builder/templates/designer/_einstufung.html builder/templates/designer/app.html builder/templates/designer/automation.html
+msgid "Bitte einstufen"
+msgstr "Please classify"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Das übernimmt die Eigentümerin der App."
+msgstr "The owner of the app does this."
+
+#: builder/templates/designer/_einstufung.html
+msgid "Datenquelle %(name)s"
+msgstr "Data source %(name)s"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Eingestuft als"
+msgstr "Classified as"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Einstufung speichern"
+msgstr "Save classification"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Für diese App wurde noch keine Schutzklasse gewählt. Bis dahin gilt %(sc)s."
+msgstr "No protection class has been chosen for this app yet. Until then, %(sc)s applies."
+
+#: builder/templates/designer/_einstufung.html
+msgid "Schutzklasse und Data Owner"
+msgstr "Protection class and data owner"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Wie schutzbedürftig die Daten der App sind und wer fachlich für sie verantwortlich ist. Noch ohne Regeln: Die Einstufung sperrt nichts."
+msgstr "How sensitive the app's data is and who is responsible for it on the business side. No rules yet: the classification does not block anything."
+
+#: builder/templates/designer/_einstufung.html
+msgid "Wirksam"
+msgstr "Effective"
+
+#: builder/templates/designer/_einstufung.html
+msgid "Wirksame Schutzklasse: das Maximum aus der Einstufung der App und den genutzten Datenquellen"
+msgstr "Effective protection class: the maximum of the app's classification and the data sources in use"
+
+#: builder/templates/designer/_einstufung.html
+msgid "erhöht die Schutzklasse"
+msgstr "raises the protection class"
+
+#: builder/entwurf/einstufung.py
+msgid "Einstufung nicht gespeichert: %(fehler)s"
+msgstr "Classification not saved: %(fehler)s"
+
 #: builder/anbindung/datasources.py
 msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
 msgstr "The query failed. The details are in the server log."

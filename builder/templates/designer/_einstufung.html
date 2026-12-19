@@ -1,0 +1,35 @@
+{% load i18n baukasten %}
+<section class="card" id="schutzklasse">
+  <h3>{% translate "Schutzklasse und Data Owner" %} <span class="badge" title="{% translate 'Wirksame Schutzklasse: das Maximum aus der Einstufung der App und den genutzten Datenquellen' %}">{{ wirksame_schutzklasse }}</span></h3>
+  {% if not app.eingestuft %}
+    <div class="notice notice-warning" role="status">
+      <strong class="notice-title">{% translate "Bitte einstufen" %}</strong>
+      <span>{% blocktranslate with sc=app.schutzklasse %}Für diese App wurde noch keine Schutzklasse gewählt. Bis dahin gilt {{ sc }}.{% endblocktranslate %}{% if not einstufen_darf %} {% translate "Das übernimmt die Eigentümerin der App." %}{% endif %}</span>
+    </div>
+  {% endif %}
+  <p class="muted small">{% translate "Wie schutzbedürftig die Daten der App sind und wer fachlich für sie verantwortlich ist. Noch ohne Regeln: Die Einstufung sperrt nichts." %}</p>
+  <dl class="facts">
+    <div><dt>{% translate "Eingestuft als" %}</dt><dd>{{ app.schutzklasse }}</dd></div>
+    {% for q in schutzklasse_quellen %}
+      <div><dt>{% blocktranslate with name=q.name %}Datenquelle {{ name }}{% endblocktranslate %}</dt><dd>{{ q.schutzklasse }}{% if q.hebt %} <span class="badge badge-warn">{% translate "erhöht die Schutzklasse" %}</span>{% endif %}</dd></div>
+    {% endfor %}
+    <div><dt>{% translate "Wirksam" %}</dt><dd>{{ wirksame_schutzklasse }}</dd></div>
+    <div><dt>{% translate "Data Owner" %}</dt><dd>{% if app.data_owner %}{{ app.data_owner.get_full_name|default:app.data_owner.get_username }}{% else %}–{% endif %}</dd></div>
+  </dl>
+  {% if einstufung_form %}
+    <form method="post" action="{% url 'designer_app_einstufung' app.slug %}" class="form spaced-top">
+      {% csrf_token %}
+      <div>{{ einstufung_form.schutzklasse.label_tag }}{{ einstufung_form.schutzklasse }}
+        {% if not sc3_darf %}<p class="muted small">{% translate "Auf SC3 stufen nur Admins hoch." %}</p>{% endif %}</div>
+      <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=data_owner]">
+        {{ einstufung_form.data_owner.label_tag }}
+        <input id="{{ einstufung_form.data_owner.id_for_label }}" type="text" name="data_owner" value="{{ einstufung_form.data_owner.value|default:'' }}" autocomplete="off" maxlength="150">
+        <p class="muted small">{{ einstufung_form.data_owner.help_text }}</p>
+      </div>
+      <div>{{ einstufung_form.begruendung.label_tag }}{{ einstufung_form.begruendung }}
+        <p class="muted small">{{ einstufung_form.begruendung.help_text }}</p></div>
+      <button class="btn btn-secondary">{% translate "Einstufung speichern" %}</button>
+    </form>
+    <script src="{% asset 'builder/personenwahl.js' %}" defer></script>
+  {% endif %}
+</section>

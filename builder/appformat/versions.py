@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
 from ..bausteine.blocks import clean_layout
-from ..models import App, AppVersion, DataQuery, Entity, Field, Page, Script
+from ..models import SC1, App, AppVersion, DataQuery, Entity, Field, Page, Script, schutzklasse_rang
 
 FORMAT_PREFIX = "baukasten-app/"
 FORMAT_VERSION = 2
@@ -37,7 +37,7 @@ def snapshot(app):
         "format": FORMAT,
         "baukasten_version": settings.BAUKASTEN_VERSION,
         "app": {"name": app.name, "description": app.description, "icon": app.icon,
-                "translations": app.translations or {}, "kind": app.kind},
+                "translations": app.translations or {}, "kind": app.kind, "schutzklasse": app.schutzklasse},
         "entities": [
             {
                 "slug": e.slug, "name": e.name, "allow_create": e.allow_create,
@@ -178,6 +178,7 @@ def _apply_snapshot(app, data):
     data, _notes = upgrade(data)
     try:
         meta, entities, pages = data["app"], data["entities"], data["pages"]
+        # app.schutzklasse bleibt: Einstufung ist kein Aufbau. Wiederherstellen oder Einspielen stuft nie herab.
         app.name = _text(meta.get("name"), 80) or app.name
         app.description = _text(meta.get("description"), 200)
         app.icon = _text(meta.get("icon"), 8)
@@ -320,9 +321,13 @@ def import_app(data, user=None, name_override=None):
         raise AutomationNotAllowed(_("Die Datei enthält eine Automatisierung. Importieren dürfen das nur Mitglieder der Gruppe „Automatisierer“."))
     from ..kern import audit
 
+    # Schutzklasse aus der Datei übernehmen (nie niedriger als dort), aber als „bitte einstufen“ markieren:
+    # Wer importiert, hat sie nicht selbst gewählt. Den Data Owner gibt es nur in dieser Umgebung.
+    schutzklasse = str(data["app"].get("schutzklasse") or "").strip().upper()
     with audit.quiet():  # eine Zusammenfassung „importiert“ statt Einzeleinträgen
         app = App.objects.create(name=_text(data["app"].get("name"), 80) or "Importierte App", kind=kind,
-                                 created_by=user if user and user.is_authenticated else None)
+                                 created_by=user if user and user.is_authenticated else None,
+                                 schutzklasse=schutzklasse if schutzklasse_rang(schutzklasse) else SC1)
     apply(app, data)
     from ..kern import audit
 
