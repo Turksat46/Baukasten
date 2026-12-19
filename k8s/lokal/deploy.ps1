@@ -8,9 +8,11 @@
 # Was passiert:
 #   1. Prüfen, ob Kubernetes läuft (Kontext docker-desktop)
 #   2. Beim ersten Mal Zugangsdaten mit Zufallswerten in k8s\lokal\geheim.env anlegen
+#      (nie, wenn die Datenbank schon existiert: dann bricht das Skript mit einem Hinweis ab)
 #   3. Image baukasten:lokal bauen
 #   4. PostgreSQL, Baukasten und Hintergrunddienst einspielen (Namespace "baukasten")
-#   5. Datenbank migrieren, neue Version ausrollen
+#   5. Datenbank sichern, falls Migrationen anstehen (k8s\lokal\sicherungen\), dann migrieren
+#      und die neue Version ausrollen. Die Datenbank selbst läuft dabei ohne Neustart weiter.
 #   6. Verwalter-Konto und Beispiel-Apps anlegen, falls sie fehlen
 # Ein Protokoll des letzten Laufs steht in k8s\lokal\letzter-lauf.log.
 #
@@ -41,6 +43,27 @@ function Diagnose {
         K -n baukasten logs -l app=$app --tail=40 --all-containers
     }
 }
+# Stehen Migrationen an? $true, $false oder $null (nicht feststellbar, dann vorsichtshalber sichern).
+# Fragt "migrate --plan" im neu gebauten Image: Nur das kennt die neuen Migrationen.
+function MigrationenAnstehend {
+    K -n baukasten delete job baukasten-migrate-plan --ignore-not-found
+    $yaml = (Get-Content k8s/migrate-job.yaml -Raw) -replace 'image: \S+', 'image: baukasten:lokal' `
+        -replace '(?m)^  name: baukasten-migrate(?=\r?$)', '  name: baukasten-migrate-plan' `
+        -replace 'backoffLimit: \d+', 'backoffLimit: 0' `
+        -replace 'command: \[.*\]', 'command: ["python", "manage.py", "migrate", "--plan"]'
+    $yaml | kubectl -n baukasten apply -f - 2>&1 | Out-Host
+    if ($LASTEXITCODE -ne 0) { return $null }
+    $ende = (Get-Date).AddSeconds(180)
+    do {
+        Start-Sleep -Seconds 3
+        $stand = kubectl -n baukasten get job baukasten-migrate-plan -o jsonpath="{.status.succeeded}/{.status.failed}"
+    } until (($stand -match '^[1-9]') -or ($stand -match '/[1-9]') -or ((Get-Date) -gt $ende))
+    $log = (kubectl -n baukasten logs job/baukasten-migrate-plan 2>&1 | Out-String).Trim()
+    K -n baukasten delete job baukasten-migrate-plan --ignore-not-found
+    Write-Host $log
+    if ($stand -notmatch '^[1-9]') { return $null }
+    return -not ($log -match 'No planned migration operations')
+}
 function Zufall([int]$bytes) {
     $puffer = New-Object byte[] $bytes
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($puffer)
@@ -53,8 +76,22 @@ try {
     K config use-context docker-desktop; Pruefe "Kontext docker-desktop (ist Kubernetes in Docker Desktop eingeschaltet?)"
     K get nodes; Pruefe "Kubernetes ist nicht erreichbar"
 
+    # Gab es die Datenbank schon vor diesem Lauf? Nur dann gibt es vor der Migration etwas zu sichern.
+    $dbVorher = kubectl -n baukasten get pod -l app=baukasten-db -o name 2>$null
+
     $geheim = Join-Path $hier "geheim.env"
     if (-not (Test-Path $geheim)) {
+        # Neue Zufallswerte passen nicht zu einer bestehenden Datenbank: PostgreSQL übernimmt
+        # POSTGRES_PASSWORD nur beim allerersten Start auf leerem Volume. Danach käme die App
+        # nicht mehr hinein. Deshalb nur anlegen, wenn es noch kein Volume baukasten-db gibt.
+        $pvc = kubectl -n baukasten get pvc baukasten-db --ignore-not-found -o name
+        Pruefe "Suche nach einer bestehenden Datenbank (PVC baukasten-db)"
+        if ($pvc) {
+            throw ("k8s\lokal\geheim.env fehlt, die Datenbank (PVC baukasten-db im Namespace baukasten) gibt es aber schon. " +
+                "Neue Zufalls-Zugangsdaten wuerden nicht zum Passwort in der Datenbank passen, deshalb legt das Skript keine an. " +
+                "geheim.env aus einer Kopie zuruecklegen oder aus dem Secret baukasten-secret wiederherstellen " +
+                "(docs\BETRIEB.md, Abschnitt 3, 'Zugangsdaten der lokalen Datenbank').")
+        }
         Schritt "Zugangsdaten anlegen (k8s\lokal\geheim.env)"
         $db = Zufall 16
         $zeilen = @(
@@ -113,9 +150,28 @@ try {
     }
 
     Schritt "Auf die Datenbank warten"
-    # Neu starten, damit der Pod die aktuellen Zugangsdaten bekommt.
-    K -n baukasten rollout restart deploy/baukasten-db
+    # Kein Neustart der Datenbank: Er unterbrach jede App bei jedem Update, und neue Zugangsdaten
+    # übernimmt PostgreSQL ohnehin nicht (siehe oben). Nur warten, bis sie bereit ist.
     K -n baukasten rollout status deploy/baukasten-db --timeout=240s; Pruefe "Start der Datenbank"
+
+    Schritt "Datenbank sichern (falls Migrationen anstehen)"
+    if (-not $dbVorher) {
+        Write-Host "Neue Datenbank, nichts zu sichern."
+    } else {
+        $anstehend = MigrationenAnstehend
+        if ($anstehend -eq $false) {
+            Write-Host "Keine Migrationen ausstehend, keine Sicherung noetig."
+        } else {
+            if ($null -eq $anstehend) { Write-Host "Ob Migrationen anstehen, war nicht festzustellen: vorsichtshalber sichern." -ForegroundColor Yellow }
+            try {
+                $dateien = & (Join-Path $hier "sicherung.ps1") -Ziel baukasten -OhneProbe
+            } catch {
+                throw "Die Sicherung vor der Migration ist fehlgeschlagen, es wird nicht migriert: $_"
+            }
+            if (-not $dateien) { throw "Die Sicherung vor der Migration hat keine Datei erzeugt, es wird nicht migriert." }
+            Write-Host "Sicherung vor der Migration: $($dateien -join ', ')" -ForegroundColor Green
+        }
+    }
 
     Schritt "Datenbank migrieren"
     kubectl -n baukasten delete job baukasten-migrate --ignore-not-found | Out-Null

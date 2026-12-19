@@ -35,3 +35,19 @@ aufgerufen werden muss, bekommt früher oder später Lücken.
 - Verworfen: ein Paket wie django-simple-history (Kopie jeder Tabelle, passt nicht zu einem
   JSON-Modell mit vielen Apps in einer Tabelle) und Trigger in der Datenbank (kennen weder
   Person noch Weg).
+
+## Nachtrag 2026-12-19: CSV-Exporte
+
+Das Rechtekonzept ([RECHTE_UND_SCHUTZKLASSEN.md](../RECHTE_UND_SCHUTZKLASSEN.md), 3.4) verlangt
+ein Exportprotokoll ab SC2 und schließt es für SC1 nicht aus. Deshalb gilt es für alle Apps:
+
+- Die CSV-Exporte (Tabelle `entity_export`, Abfrage `query_export`, Export des Protokolls im
+  Designer) rufen nach der Rechteprüfung selbst `audit.log("export", …)` auf. Ein Signal gibt es
+  dafür nicht, weil nichts gespeichert wird.
+- Als Hinweis stehen die aktiven Filter der Anfrage (`audit.filter_note()`), **nicht** die Zahl
+  der Zeilen: Die Exporte streamen, die Zahl ist vorher nicht bekannt, und eine eigene Zählung
+  würde große Exporte (Lasttest: 50.000 Einträge in 1,8 s) doppelt so teuer machen.
+- `action="export"` passt in das bestehende Feld (`max_length=12`, keine Choices); keine
+  Migration, alte Pods zeigen den Eintrag mit dem Rohwert „export“.
+- Lesen über API und MCP bleibt draußen. Das wäre ein Leseprotokoll (SC3, Schritt 5 des
+  Rechtekonzepts) und braucht eine eigene Entscheidung zu Menge und Aufbewahrung.

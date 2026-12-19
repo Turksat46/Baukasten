@@ -1005,6 +1005,10 @@ html:not([data-theme="light"]):not([data-theme="dark"]) .theme-toggle .i-auto { 
 .create-card .tab-panel > p { margin-top: 0; }
 .new-app-form .name-icon { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .6rem; }
 .new-app-form .icon-field input { text-align: center; }
+/* Schutzklasse als Auswahl nebeneinander (neue App, Karte „Schutzklasse“ im Designer) */
+.form div:has(> div > label > input[type=radio]) { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; }
+.form div:has(> label > input[type=radio]) label { display: flex; align-items: center; gap: .4rem; font-weight: 400; margin: 0; }
+.form input[type=radio] { width: auto; margin: 0; accent-color: var(--accent); }
 .ai-hint { margin: .8rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); }
 .setup-examples summary { cursor: pointer; margin: .6rem 0 .3rem; }
 

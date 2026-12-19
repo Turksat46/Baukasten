@@ -21,9 +21,23 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ## Unveröffentlicht
 
-**Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
+**Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Schutzklasse und Data Owner:** Jede App hat jetzt eine Schutzklasse (SC1, SC2, SC3) und einen
+  Data Owner, die fachlich verantwortliche Person. Beim Anlegen einer App ist die Schutzklasse
+  Pflicht (vorausgewählt SC2); bestehende Apps zeigen im Designer „Bitte einstufen“. Nutzt eine App
+  eine Datenquelle mit höherer Schutzklasse, gilt die höhere. Noch ohne Regeln: Die Schutzklasse
+  sperrt nichts. Auf SC3 stufen nur Verwalter hoch, Herunterstufen braucht eine Begründung.
+- **Teams:** Gruppen, deren Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag bei der IT.
+  Designer legen ein Team unter „Teams“ an und sind dafür verantwortlich; Verantwortliche und
+  ihre Vertretung fügen Personen hinzu oder entfernen sie. Teams wählt ihr überall aus, wo heute
+  Gruppen gewählt werden (App, Seite, Tabelle, Mitbearbeiter). Die Anmeldung über Keycloak lässt
+  Teams stehen, und jede Änderung steht im Änderungsprotokoll.
+- **CSV-Exporte im Änderungsprotokoll:** Lädt jemand eine Tabelle, eine Abfrage oder das
+  Protokoll selbst als CSV herunter, steht das jetzt im Änderungsprotokoll der App („exportiert“),
+  mit Person, Zeit und den Filtern, die dabei aktiv waren. Der neue Bereich „Exporte“ in der
+  Protokoll-Ansicht zeigt nur diese Einträge.
 - **Startseite für Designer:** „Neue App bauen“ öffnet jetzt ein Anlege-Fenster direkt auf der
   Startseite und führt danach gleich in die neue App. Statt „Zum Designer“ (führte auf dieselbe
   Seite wie „Neue App bauen“) steht dort „Weiterbearbeiten: ‹App›“ mit der App, die du zuletzt im
@@ -99,6 +113,45 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Schutzklasse und Data Owner (Rechtekonzept Schritt 2):** Migration 0035, nur neue Spalten mit
+  `db_default`: `App.schutzklasse` (SC1), `App.eingestuft` (False, Hinweis „Bitte einstufen“),
+  `App.data_owner` (optional), `Connection.schutzklasse` (SC1, nur für Datenquellen, setzt der Betrieb
+  unter `/admin/`). `App.wirksame_schutzklasse` = Maximum aus Einstufung und den Datenquellen der
+  gespeicherten Abfragen und Skripte (`db.query("quelle", …)`, Name als Zeichenkette im Code). Konstanten und Rang (`SCHUTZKLASSEN`, `schutzklasse_rang`,
+  `hoechste_schutzklasse`) liegen jetzt in `builder/models.py`; `ki.SCHUTZKLASSEN` und `ki.rang`
+  bleiben als Namen. `NewAppForm` hat das Pflichtfeld Schutzklasse (SC3 nur mit `SC3_EINSTUFEN`).
+  Neue Policy-Aktionen `EINSTUFEN` (wer die App verwaltet) und `SC3_EINSTUFEN` (nur Superuser), mit
+  Zeilen im Matrix-Test. Karte im Designer (`builder/entwurf/einstufung.py`); Herunterstufen nur mit
+  Begründung, ein `AuditEntry` mit Begründung als Hinweis. Das Änderungsprotokoll erfasst die neuen
+  Felder auch bei Änderungen unter `/admin/`. App-Format: `app.schutzklasse` in Versionen, Export
+  und Textform (`schutzklasse: SC2`), optional, ohne neue Formatversion; Import übernimmt sie (ohne
+  Angabe SC1) und zeigt „Bitte einstufen“, Wiederherstellen ändert sie nicht. Der Baustein KI-Chat
+  nutzt weiter seine eigene Angabe.
+- **Teams (Rechtekonzept Schritt 1, ADR 0017):** neues Modell `GroupInfo` (Migration 0034, nur
+  neue Tabelle) mit OneToOne zur Django-Gruppe: Herkunft `idp` oder `team` (später `regel`),
+  verantwortliche Person, Vertretung. Gruppen ohne Datensatz gelten als IdP, für bestehende
+  Installationen ändert sich nichts. `KeycloakBackend.sync_groups` ersetzt nur noch IdP-Gruppen und
+  behält Team-Mitgliedschaften; eine IdP-Gruppe mit dem Namen eines Teams wird übergangen
+  (Warnung im Log), niemand kommt so ins Team. Team-Seiten unter `/teams/` und `/teams/<id>/`
+  (`builder/laufzeit/teams.py`), Personensuche `/teams/personen.json`. Rechte in der Policy:
+  `TEAM_ANLEGEN` (Designer), `MITGLIEDER_PFLEGEN` (Verantwortliche, Vertretung, Verwalter),
+  `TEAM_VERWALTEN` (Verantwortliche, Verwalter), Zeilen im Matrix-Test. Jede Änderung schreibt
+  einen `AuditEntry` mit `action="share"`, Ziel `team`. Löschen nur, wenn das Team nirgends als
+  Recht eingetragen ist. Verwaltung: `/admin/` → Herkunft der Gruppen. Teams dürfen nicht
+  „Baukasten-Designer“, „Automatisierer“ oder wie eine Standardgruppe heißen (auch wenn es die
+  Gruppe noch nicht gibt); ein Team mit solchem Namen bekommt weder das Designer-Recht noch beim
+  Login automatisch Mitglieder.
+- **Exportprotokoll:** `entity_export`, `query_export` und der CSV-Export des Änderungsprotokolls
+  schreiben nach der Rechteprüfung einen `AuditEntry` mit `action="export"` (Ziel `entity`, `query`
+  bzw. `audit`, Hinweis „Filter: …“ aus `audit.filter_note()`). Keine Zeilenzahl, damit der
+  gestreamte Export nicht doppelt teuer wird. Protokoll-Ansicht: `?bereich=export`; „Aufbau“
+  blendet Exporte aus, „Weiterbearbeiten“ auf der Startseite zählt sie nicht als Änderung. Keine
+  Migration (`action` ist ein freies Feld). Lesen über API und MCP wird weiterhin nicht erfasst (Leseprotokoll, Schritt 5 im Rechtekonzept). Siehe Nachtrag in ADR 0010.
+- Befehl `python manage.py alarm --titel … [--text …|-] [--quelle …] [--schluessel …]` löst die
+  Alarmierung (`ALERT_CHANNEL`/`ALERT_TARGET`) von außen aus, z. B. aus einem Update-Skript. Ohne
+  Kanal passiert nichts; Exit-Code immer 0, auch ohne Datenbank. Wiederholungsschutz über `ALERT_REPEAT_MINUTES`, mit
+  `--schluessel` über einen eigenen Schlüssel (`alerts.notify_failure(..., key=…)`, optional).
+  Ein nicht erreichbarer Zwischenspeicher verhindert den Alarm nicht mehr (`notify_failure` sendet dann).
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren
@@ -237,7 +290,33 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und API-Seite. „Grenzen des jetzigen Stands“ nennt, was inzwischen lokal mit Keycloak, Ingress
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
+### Rückwärtskompatibel bei Updates
+- **Schutzklasse und alte Pods:** Migration 0035 fügt nur Spalten mit Standardwert in der Datenbank
+  hinzu; ältere Pods legen Apps weiter an (SC1, „Bitte einstufen“) und ignorieren `schutzklasse` in
+  App-Dateien. Ein Formular „Neue App“ aus einer alten Seite ohne Schutzklasse zeigt beim neuen Pod
+  den Hinweis „Pflichtfeld“ und lässt sich gleich erneut absenden.
+- **Teams und alte Pods:** Ein Pod mit älterem Stand (auch ein Rückschritt auf 1.0.0) kennt Teams
+  nicht. Meldet sich eine Person dort an, ersetzt er alle Gruppen durch die aus Keycloak und
+  **löscht damit ihre Team-Mitgliedschaften**; schickt Keycloak eine Gruppe mit dem Namen eines
+  Teams, nimmt er die Person sogar ins Team auf. Das Ausrollen kurz halten; nach einem Rückschritt
+  die Team-Mitglieder neu eintragen (Protokoll unter `/admin/` → Änderungsprotokoll, Ziel „team“).
+  Die Tabelle von Migration 0034 stört die alte Version nicht. Siehe docs/RELEASES.md, Abschnitt 9.
+
 ### Geändert
+- **Lokales Ausrollen ohne Datenbank-Neustart, mit Sicherung vorher:** `k8s/lokal/deploy.ps1`
+  startet die Datenbank nicht mehr bei jedem Lauf neu (`rollout restart deploy/baukasten-db`
+  entfällt, nur noch `rollout status`), Apps bleiben während des Updates erreichbar. Vor dem
+  Migrieren prüft es mit `migrate --plan` im neuen Image (Job `baukasten-migrate-plan`), ob
+  Migrationen anstehen, und sichert dann mit `sicherung.ps1 -OhneProbe`; schlägt die Sicherung
+  fehl, wird nicht migriert. Fehlt `geheim.env`, obwohl der PVC `baukasten-db` existiert, bricht
+  es ab, statt neue Zufalls-Zugangsdaten anzulegen. `k8s/lokal/plattform/ausrollen.ps1` sichert
+  den GitOps-Baukasten vor jedem Image-Wechsel.
+- **`k8s/lokal/sicherung.ps1` für alle lokalen Datenbanken:** `-Ziel baukasten|gitops|keycloak|alle`
+  (Standard `baukasten` wie bisher; bei `alle` wird übersprungen, was fehlt, ein nicht
+  erreichbares Kubernetes endet aber mit Fehler), Dateinamen mit
+  Präfix je Ziel, Probe für Keycloak über `realm`/`user_entity`, immer Kontext `docker-desktop`,
+  Aufbewahrung `-Behalten 20` je Ziel. Rücksicherung von Keycloak und bewusster Wechsel des
+  Datenbank-Passworts in `docs/BETRIEB.md`.
 - **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:
   Kopfleiste „Zentrale Anmeldung“, Karte mit „Weiter zu <App>“ (Client-Name) und Hinweis zur
   gemeinsamen Anmeldung. Farben, Schrift und Hell/Dunkel bleiben wie im Baukasten.
@@ -274,6 +353,43 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Veralteter Entwurf unter „Was ist neu“:** Nach einem Release blieb der Entwurf „Unveröffentlicht“
   in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
   `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.
+- **Handbuch (DE/EN), „Grenzen“:** Dort stand, Skripte würden beim gleichzeitigen Bearbeiten ohne
+  Warnung überschrieben. Der Skript-Editor (Apps und Automatisierungen) prüft aber wie der
+  Seiten-Designer den Stand (`expected_version`, `409 Conflict`); das Handbuch sagt das jetzt.
+
+### Sicherheit
+- **Django 6.1.4** (vorher 6.1.3) und **cryptography 51.0.1** (vorher 50.0.2, Versionsgrenze in
+  `requirements.in` jetzt `<52`): Sicherheitsupdates über Dependabot, in der Lockdatei seit dem
+  2026-12-09. Für Apps und Betrieb ändert sich nichts.
+
+### Rückwärtskompatibel bei Updates
+- **Neue Pflichtfelder mit Standardwert in der Datenbank:** `Page.display` (0028) und
+  `Page.owner_only` (0033) haben jetzt auch einen `db_default` (Migration 0036, nur
+  `ALTER … SET DEFAULT`, keine Daten ändern sich). Vorher kannte nur Django den Standardwert:
+  Ein alter Pod (1.0.0), der während des Rolling Updates eine Seite anlegt (neue Seite, App
+  duplizieren, Version einspielen), lässt die Spalten weg und scheiterte an `NOT NULL`. Ebenso
+  `PlatformSettings.read_only_text` (0030): 1.0.0 legt die Einstellungen unter `/admin/` an, falls
+  es noch keine gibt.
+- **Rückweg auf 1.0.0 und „Nur Eigentümer“:** 1.0.0 kennt den Haken nicht. Nach einem Rückschritt
+  sind solche Seiten wieder für alle sichtbar, die die App benutzen dürfen (und für alle
+  Mitbearbeiter); die Gruppen der Seite gelten dann wieder. Eine Migration kann das nicht lösen,
+  weil der alte Code die Spalte nicht liest. Vor dem Rückweg betroffene Seiten prüfen und, wenn
+  nötig, unter `/admin/` → Seiten eine Gruppe ohne Mitglieder bei „Sichtbar für Gruppen“ setzen;
+  die neue Version beachtet Gruppen bei „Nur Eigentümer“ ohnehin nicht. Ablauf:
+  `docs/RELEASES.md`, Abschnitt 9.
+
+### Sicherheit
+- **CodeQL-Meldungen abgearbeitet:**
+  - ReDoS: `rich.title_from_html`, `split_report` und `_inline` suchen Überschriften und Absätze
+    ohne Ausdrücke mit verschachtelten Quantoren; viele „<h1“ ohne „>“ in einem Bericht kosten
+    keine quadratische Laufzeit mehr. Ergebnis unverändert.
+  - Weiterleitungen: `tutorial_stop` prüft `next` auch auf https bei https-Seiten; „Neu beginnen“
+    im CSV-Import übernimmt `next` nur, wenn es eine Adresse dieses Servers ist, und kodiert es.
+  - Meldungen des Datenbanktreibers (Verbindung, SQL) sehen in der Skript-Brücke und im CSV-Export
+    einer Abfrage nur Personen, die die App bearbeiten dürfen; alle anderen bekommen einen festen
+    Text, die Einzelheiten stehen im Server-Protokoll (`builder.anbindung.datasources`, WARNING).
+    Eigene Meldungen des Baukastens (z. B. fehlender Parameter) bleiben für alle sichtbar.
+  - `runtime.js` lädt die Skript-Sandbox nur von einer Adresse desselben Ursprungs.
 
 ## 1.0.0 – 2026-12-07
 

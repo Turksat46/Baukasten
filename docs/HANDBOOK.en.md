@@ -747,7 +747,7 @@ In the app's settings:
   a draft and visible only to its designers.
 - **Groups:** without a selection, all signed-in users may use the app. With a
   selection, only members of those groups. With Keycloak, the groups come from
-  there.
+  there; [teams](#teams) you maintain yourselves in Baukasten and select here the same way.
 
 ### Owners and co-editors
 
@@ -775,6 +775,57 @@ Whoever creates an app is its **owner**. In the app's Designer, section
 - Administrators change the owner under `/admin/` → Apps.
 
 ![Inviting co-editors: picker with search](bilder/mitbearbeiter-auswahl.png)
+
+### Teams
+
+Groups from Keycloak (oneIdm) can only be changed by IT, and Baukasten takes them over again on
+every sign-in. For fine-grained permissions within an app there are therefore **teams**: groups
+whose members you maintain yourselves in Baukasten, without a request. Sign-in leaves teams alone.
+
+- **Create:** designers under **Teams** (Designer home page or `/teams/`), with a name and a short
+  description. Whoever creates a team is **responsible** for it. A team cannot take the name of a
+  group that already exists (including one from Keycloak), nor the names of the groups with a
+  special role ("Baukasten-Designer", "Automatisierer", default groups such as "Viewer").
+- **Maintain members:** the responsible person, their **deputy** and administrators. Type two
+  letters and pick the person from the list; people who have never signed in appear only after
+  their first sign-in.
+- **Rename, hand over, delete:** only the responsible person and administrators. The deputy only
+  maintains members. If the responsible person has left, administrators set a new one under
+  `/admin/` → Group origins.
+- **Use:** a team is a group like any other. Select it wherever groups are selected: the app's
+  groups, "Visible to" of a page, read and write groups of a table, co-editor group. The team page
+  shows where the team has permissions.
+- **Deleting** is only possible once the team is no longer used anywhere. Otherwise an app shared
+  only with the team would suddenly be open to everyone.
+- **Audit log:** every change (member added or removed, responsible person changed, renamed,
+  deleted) is recorded as "share" in the audit log; the team page shows the latest entries, all of
+  them are under `/admin/` → Audit log.
+- **Same name in Keycloak:** if Keycloak sends a group with exactly the same name as a team, the
+  person does **not** join the team. The only way into a team is the team page.
+- In the profile, every group that is a team is marked "Team".
+
+### Protection class and data owner
+
+Every app has a **protection class** (SC1, SC2 or SC3) and a **data owner**: the person from the
+business side who is responsible for the data and for who sees it. This can be the owner of the app
+herself. Both are shown in the app's Designer in the card **Protection class and data owner**. No
+rules yet: the protection class is recorded and displayed, it does not block anything. What will
+apply per class later is described in the [permissions concept](RECHTE_UND_SCHUTZKLASSEN.md) (German).
+
+- **New apps:** when creating an app (Designer and the "Build a new app" dialog on the home page)
+  the protection class is required, **SC2** is preselected.
+- **Existing apps** are SC1 and show "Please classify" until someone saves the classification.
+  Imported apps take the protection class from the file and also show "Please classify"; a copy
+  keeps the classification and data owner of the original.
+- **Effective protection class:** the maximum of the app's own classification and the
+  [data sources](#data-from-databases-and-databricks) its queries or scripts
+  (`db.query("source", …)`) use. Adding an SC2 source makes
+  the app SC2; the card shows which source raises it.
+- **Who changes it:** the owner and administrators (as with co-editors). Only administrators
+  (superusers) can raise an app to **SC3**. **Downgrading** requires a reason, which is recorded in
+  the audit log.
+- Versions and exports contain the protection class, not the data owner. Restoring a version or
+  loading a definition does not change the protection class.
 
 ### Translating an app
 
@@ -917,16 +968,21 @@ server, an AI access, the AI chat, a script, an automation or `/admin/`.
 | Automations started or stopped | by whom, via button, webhook or MCP |
 | Version restored, app imported, AI change, sync with a data source | **one** summarising entry, not one per field or row |
 | Table or app deleted | one entry (for tables with the number of entries); the app's name stays in the log |
+| CSV export of a table, a query or the log itself | "exportiert", who and when, plus the active filters (e.g. `Filter: geraete.kategorie=IT`); the number of rows is not recorded |
 
 The **person** is the account; **with** names an API key, AI access or script, and guests
 appear as "Gast". If an "after saving" script changes an entry, both the person *and* the
 script are recorded.
 
 **Viewing:** In the app's Designer, card "Änderungsprotokoll" → "Ganzes Protokoll". There you
-can filter by entries or structure, search, and download everything as CSV. In an entry's
+can filter by entries, structure or exports, search, and download everything as CSV (this
+download is logged as well). In an entry's
 form, "Verlauf" shows its latest changes. Both are visible only to people who may edit the
 app. Administrators find the log of all apps, including deleted ones, under `/admin/` →
 Änderungsprotokoll. It cannot be changed or deleted there.
+
+Reading through the API or the MCP server is **not** logged, only CSV exports from the
+interface and the Designer.
 
 **Retention:** The log contains changed values, i.e. personal data too. Entries are deleted
 after `AUDIT_RETENTION_DAYS` days (default 365, `0` = never). Agree on the period with your
@@ -1972,7 +2028,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_CHANNEL` | alerting on background failures: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
-| `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time). Alert from outside, e.g. from an update script: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, see [Operations](BETRIEB.md#5-überwachung-und-alarme) |
 | `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
 | `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
@@ -2052,6 +2108,10 @@ To try the Kubernetes installation on your own computer:
 
 The script builds the image, creates random credentials on the first run, starts
 PostgreSQL in the cluster, migrates, rolls out and creates the admin account.
+On later runs the database keeps running; if migrations are pending, the script
+backs it up first to `k8s\lokal\sicherungen\`. If `geheim.env` is missing although
+the database already exists, it stops instead of creating new credentials
+(see the operations manual, docs/BETRIEB.md, section 3).
 Without `-OhneBeispiele` it also tries to create the example apps; the inventory
 demo cannot write its example data source in the cluster, so the script stops
 at the end. Create the consent example app afterwards with:
@@ -2195,7 +2255,10 @@ seconds for pages (`QUERY_TIMEOUT`), 300 seconds for mirroring
 additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 
 All designers can use all data sources. The results of saved queries can be seen
-by everyone who may use the app.
+by everyone who may use the app. If the database reports an error (connection,
+SQL), only people who may edit the app see its wording in the CSV export and in
+JavaScript scripts; everyone else reads "The query failed", the details are in
+the server log.
 
 ### Connections
 
@@ -2221,6 +2284,11 @@ protection class** (`SC1`, `SC2` or `SC3`) and whether the model can call tools.
 be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models with different
 protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
 The [AI chat](#ai-chat) block uses them.
+
+**Protection class of a data source:** every connection of kind "Datenquelle" has a protection class
+under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
+least this protection class ([Protection class and data owner](#protection-class-and-data-owner)).
+AI models use the highest protection class in their settings instead.
 
 ### Background work
 
@@ -2281,7 +2349,8 @@ the client.
 
 On the first login the user is created. Name, email, groups and the designer
 role are taken from Keycloak on **every** login; whoever loses the role there
-also loses it here on the next login. A local account with a password is never
+also loses it here on the next login. [Teams](#teams) stay untouched, even if Keycloak sends a
+group of the same name. A local account with a password is never
 taken over by a Keycloak account of the same name.
 
 **Other providers.** `OIDC_PROVIDER=entra` for Microsoft Entra ID (issuer
@@ -2299,9 +2368,11 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Who | May |
 |---|---|
 | Users | use published apps that are shared with everyone or with one of their groups; within them the pages visible to everyone or to one of their groups ([Who sees a page](#who-sees-a-page)) and the tables they may read or change ([table permissions](#who-reads-and-changes-a-table)); public pages need no sign-in at all |
-| Designers | edit their own apps and apps they were invited to; create new apps and custom blocks |
+| Designers | edit their own apps and apps they were invited to; create new apps and custom blocks, create teams |
+| Team owners and deputies | maintain the members of their [team](#teams); owners additionally rename, hand over, delete |
 | Automators | additionally create and edit [automations](#automations) (real Python in the background) |
-| Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data |
+| Owner of an app | additionally manage co-editors, delete the app, set [protection class and data owner](#protection-class-and-data-owner) (SC3 only administrators) |
+| Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data; raise apps to SC3 |
 
 A designer is whoever has the designer role in Keycloak, or locally the
 permission "May edit apps in the Designer" or staff status. Staff accounts also
@@ -2579,9 +2650,11 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Permissions** apply per app, per table (read and change by group) and per
   page (visibility by group), not per entry or field. In the Designer there is
   only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
-- **Concurrent editing:** pages in the page designer check their version on save
-  (`409 Conflict`) and warn before overwriting concurrent changes. Scripts still
-  save last-write-wins without a warning.
+- **Concurrent editing:** pages in the page designer and scripts in the script editor
+  (apps and automations) check their state on save (`409 Conflict`). If someone else
+  has saved in the meantime, nothing is overwritten: the Designer reports a conflict
+  and asks you to reload; your version is still in the editor so you can carry it
+  over. Nothing is merged.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
