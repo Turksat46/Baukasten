@@ -2739,9 +2739,11 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
-- **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer prüfen beim Speichern
-  die Version (`409 Conflict`) und warnen, falls jemand anderes inzwischen gespeichert
-  hat. Bei Skripten gilt weiterhin die zuletzt gespeicherte Fassung ohne Warnung.
+- **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer und Skripte im Skript-Editor
+  (Apps und Automatisierungen) prüfen beim Speichern den Stand (`409 Conflict`). Hat jemand
+  anderes inzwischen gespeichert, wird nichts überschrieben: Der Designer meldet einen
+  Konflikt und bittet ums Neuladen; deine Fassung steht noch im Editor, damit du sie
+  übernehmen kannst. Zusammengeführt wird nichts.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.

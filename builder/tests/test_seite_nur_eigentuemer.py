@@ -3,12 +3,13 @@
 import json
 
 from django.contrib.auth.models import Group, Permission, User
+from django.db import connection
 from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
 from ..bausteine.blocks import make_block
 from ..kern import policy
-from ..models import App, AuditEntry, Page
+from ..models import App, AuditEntry, Page, PlatformSettings
 from .base import TestCase
 
 
@@ -131,3 +132,32 @@ class NurEigentuemerTests(TestCase):
         pruefen = self.app.pages.get(slug="pruefen")
         self.assertTrue(pruefen.owner_only)
         self.assertEqual(list(pruefen.groups.values_list("name", flat=True)), ["Team"])
+
+    def test_old_pod_can_still_create_pages(self):
+        # Rolling Update: Ein Pod aus 1.0.0 kennt display und owner_only nicht und lässt die Spalten
+        # beim INSERT weg. Der Standardwert in der Datenbank (Migration 0036) füllt sie.
+        table = connection.ops.quote_name(Page._meta.db_table)
+        cols = ["app_id", "title", "slug", "show_in_nav", "order", "layout", "public", "version"]
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {table} ({', '.join(connection.ops.quote_name(c) for c in cols)}) "
+                f"VALUES ({', '.join(['%s'] * len(cols))})",
+                [self.app.pk, "Alt", "alt", True, 9, "[]", False, 1],
+            )
+        page = Page.objects.get(app=self.app, slug="alt")
+        self.assertFalse(page.owner_only)
+        self.assertEqual(page.display, Page.STANDARD)
+
+    def test_old_pod_can_still_create_platform_settings(self):
+        # 1.0.0 legt die Einstellungen unter /admin/ per get_or_create an und kennt read_only_text
+        # (0030) nicht. Der Standardwert in der Datenbank (Migration 0036) füllt die Spalte.
+        PlatformSettings.objects.all().delete()
+        table = connection.ops.quote_name(PlatformSettings._meta.db_table)
+        cols = ["id", "updated_at", "alert_channel", "alert_target", "alert_auth_header"]
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {table} ({', '.join(connection.ops.quote_name(c) for c in cols)}) "
+                f"VALUES ({', '.join(['%s'] * len(cols))})",
+                [1, "2026-12-19 12:00:00", "", "", ""],
+            )
+        self.assertEqual(PlatformSettings.objects.get(pk=1).read_only_text, "")

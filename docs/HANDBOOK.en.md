@@ -2650,9 +2650,11 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Permissions** apply per app, per table (read and change by group) and per
   page (visibility by group), not per entry or field. In the Designer there is
   only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
-- **Concurrent editing:** pages in the page designer check their version on save
-  (`409 Conflict`) and warn before overwriting concurrent changes. Scripts still
-  save last-write-wins without a warning.
+- **Concurrent editing:** pages in the page designer and scripts in the script editor
+  (apps and automations) check their state on save (`409 Conflict`). If someone else
+  has saved in the meantime, nothing is overwritten: the Designer reports a conflict
+  and asks you to reload; your version is still in the editor so you can carry it
+  over. Nothing is merged.
 - **Versions** are only created at the push of a button and contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
