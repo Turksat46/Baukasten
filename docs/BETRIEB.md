@@ -91,6 +91,50 @@ Lokal erledigt das alles `k8s\lokal\deploy.ps1 -OhneBeispiele`. In der lokalen P
 mit Argo CD (`k8s/lokal/plattform/`) rollt `k8s\lokal\plattform\ausrollen.ps1` den Stand per
 GitOps aus `k8s/gitops-lokal` aus (Einzelheiten: `k8s/lokal/plattform/README.md`).
 
+**Lokal ohne Unterbrechung, mit Sicherung vorher:**
+
+- `deploy.ps1` startet die Datenbank nicht mehr neu, sondern wartet nur, bis sie bereit ist. Apps
+  bleiben während des Updates erreichbar; Web und Hintergrunddienst werden wie bisher nacheinander
+  getauscht.
+- Vor „Datenbank migrieren“ fragt `deploy.ps1` im neuen Image `manage.py migrate --plan` (Job
+  `baukasten-migrate-plan`). Stehen Migrationen an, sichert es zuerst mit
+  `sicherung.ps1 -Ziel baukasten -OhneProbe` und schreibt den Dateinamen ins Protokoll
+  (`k8s\lokal\letzter-lauf.log`). Lässt sich der Plan nicht ermitteln, sichert es vorsichtshalber.
+  Schlägt die Sicherung fehl, bricht es ab, **ohne** zu migrieren. Beim ersten Lauf (noch keine
+  Datenbank) entfällt die Sicherung.
+- `ausrollen.ps1` sichert die Datenbank des GitOps-Baukastens (`-Ziel gitops`), bevor es Argo CD
+  das neue Image gibt, und zwar immer, wenn sich das Image ändert: Ob Migrationen anstehen, weiß
+  erst der Sync-Hook von Argo CD. Schlägt die Sicherung fehl, bleibt alles beim alten Stand.
+
+**Zugangsdaten der lokalen Datenbank:** `k8s\lokal\geheim.env` entsteht nur beim allerersten Lauf.
+Fehlt die Datei, die Datenbank (PVC `baukasten-db`) gibt es aber schon, bricht `deploy.ps1` mit
+einem Hinweis ab, statt neue Zufallswerte anzulegen: PostgreSQL übernimmt `POSTGRES_PASSWORD` nur
+beim ersten Start auf leerem Volume, neue Werte würden die App aussperren. Dann die Datei aus einer
+Kopie zurücklegen oder aus dem Secret im Cluster neu schreiben (enthält Passwörter, nicht ins Repository):
+
+```powershell
+$s = (kubectl -n baukasten get secret baukasten-secret -o json | Out-String) | ConvertFrom-Json
+$zeilen = $s.data.PSObject.Properties | ForEach-Object { "$($_.Name)=" + [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_.Value)) }
+# Voller Pfad: .NET schreibt relative Pfade nicht in den aktuellen PowerShell-Ordner.
+[IO.File]::WriteAllText((Join-Path (Get-Location) "k8s\lokal\geheim.env"), (($zeilen -join "`n") + "`n"))
+```
+
+**Datenbank-Passwort bewusst wechseln** (lokal; in der Produktion über die Secret-Verwaltung):
+erst in der Datenbank, dann im Secret, dann ausrollen.
+
+1. Neues Passwort in der Datenbank setzen:
+   `kubectl -n baukasten exec deploy/baukasten-db -- psql -U baukasten -d baukasten -c "ALTER USER baukasten PASSWORD 'neu'"`
+2. In `k8s\lokal\geheim.env` `POSTGRES_PASSWORD` **und** das Passwort in `DATABASE_URL` ändern.
+3. `deploy.ps1 -OhneBeispiele` laufen lassen: Es spielt das Secret ein und tauscht Web und
+   Hintergrunddienst. Bis dahin melden die alten Pods Datenbankfehler, deshalb Schritte 1–3 direkt
+   hintereinander. Die Datenbank selbst muss nicht neu starten.
+
+Im GitOps-Baukasten (`baukasten-gitops`) und bei Keycloak (`keycloak-db`, Benutzer `keycloak`) geht
+es genauso, nur kommt das Secret aus `k8s\lokal\plattform\zugaenge.env`: nach `ALTER USER` dort
+`BAUKASTEN_GITOPS_DB_PASSWORD` bzw. `KEYCLOAK_DB_PASSWORD` ändern und `plattform.ps1` laufen lassen,
+das spielt `baukasten-secret` bzw. `keycloak-geheim` neu ein. Danach Web und Hintergrunddienst bzw.
+`deploy/keycloak` mit `kubectl rollout restart` neu starten.
+
 **Zurück auf die alte Version:** `kubectl -n baukasten rollout undo deploy/baukasten` und
 dasselbe für `deploy/baukasten-worker`. Hat die neue Version Migrationen mitgebracht,
 die Daten verändern, vorher die Sicherung von vor dem Einspielen bereithalten
@@ -127,7 +171,20 @@ powershell -ExecutionPolicy Bypass -File k8s\lokal\sicherung.ps1
 ```
 
 Das Skript legt die Sicherung unter `k8s\lokal\sicherungen\` ab und macht sofort eine
-Probe (siehe 4.3).
+Probe (siehe 4.3). Es arbeitet immer gegen den Kontext `docker-desktop`.
+
+| Schalter | Wirkung |
+|---|---|
+| `-Ziel baukasten` (Standard) | Baukasten von `deploy.ps1`, Namespace `baukasten`, Dateien `baukasten-<zeit>.dump` |
+| `-Ziel gitops` | GitOps-Baukasten von Argo CD, Namespace `baukasten-gitops`, Dateien `gitops-<zeit>.dump` |
+| `-Ziel keycloak` | Keycloak der Plattform, Namespace `keycloak` (Pod `keycloak-db`), Dateien `keycloak-<zeit>.dump` |
+| `-Ziel alle` | alle drei; was nicht eingerichtet ist, wird übersprungen |
+| `-OhneProbe` | nur sichern, ohne Probe-Wiederherstellung |
+| `-Behalten 20` | so viele Sicherungen bleiben je Ziel liegen; ältere Dateien desselben Ziels löscht das Skript (andere Dateien im Ordner nie) |
+
+Die Probe vergleicht beim Baukasten die wichtigsten Tabellen (`builder_app`, `builder_record`,
+`auth_user` …), bei Keycloak `realm` und `user_entity`. `deploy.ps1` und `ausrollen.ps1` sichern
+vor Migrationen von selbst (Abschnitt 3); eine regelmäßige Sicherung ersetzt das nicht.
 
 ### 4.2 Zurückspielen (überschreibt die Datenbank)
 
@@ -150,6 +207,21 @@ Vorher eine Systemmeldung „Wartung“ anlegen (Abschnitt 3), damit alle Besche
    kubectl -n baukasten scale deploy/baukasten --replicas=2
    kubectl -n baukasten scale deploy/baukasten-worker --replicas=1
    ```
+
+**Keycloak zurückspielen** (lokal): Keycloak vorher anhalten, sonst schreibt es während des
+Einspielens weiter und hält Verbindungen offen.
+
+```
+kubectl -n keycloak scale deploy/keycloak --replicas=0
+kubectl -n keycloak cp k8s/lokal/sicherungen/keycloak-….dump keycloak-db-…:/tmp/keycloak.dump
+kubectl -n keycloak exec deploy/keycloak-db -- pg_restore -U keycloak -d keycloak --clean --if-exists --no-owner /tmp/keycloak.dump
+kubectl -n keycloak scale deploy/keycloak --replicas=1
+```
+
+Danach melden sich alle über Keycloak neu an (Argo CD, Rancher, GitOps-Baukasten). Den
+GitOps-Baukasten (`-Ziel gitops`) wie oben zurückspielen, nur mit Namespace `baukasten-gitops`;
+vorher in Argo CD die automatische Synchronisation pausieren, sonst skaliert Argo CD die Pods
+gleich wieder hoch.
 
 **Nur eine App ist kaputt** (z. B. Seiten versehentlich gelöscht)? Dafür braucht es
 keine Sicherung: Im Designer unter „Versionen“ den alten Stand wiederherstellen. Versionen

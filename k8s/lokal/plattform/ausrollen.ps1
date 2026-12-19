@@ -5,6 +5,8 @@
 # und die Pods blieben beim alten Image. Deshalb bekommt jedes Image den Commit als Tag
 # (baukasten:<sha>), und das Skript trägt ihn in die Argo-CD-Application ein. Argo CD sieht die
 # Änderung, migriert (Sync-Hook) und tauscht die Pods ohne Ausfall.
+# Vorher sichert es die Datenbank des GitOps-Baukastens (k8s\lokal\sicherung.ps1 -Ziel gitops);
+# schlägt das fehl, bleibt alles beim alten Stand.
 #
 # Aufruf im Baukasten-Ordner:
 #     powershell -ExecutionPolicy Bypass -File k8s\lokal\plattform\ausrollen.ps1
@@ -40,6 +42,25 @@ if ($LASTEXITCODE -ne 0) {
     }
 } else {
     Schritt "Image $image gibt es schon"
+}
+
+# Sichern, bevor Argo CD migriert. Immer, wenn sich das Image ändert und es die Datenbank schon gibt:
+# Ob Migrationen anstehen, weiß erst der Sync-Hook von Argo CD; die Sicherung dauert lokal Sekunden.
+$bisher = kubectl -n baukasten-gitops get deploy baukasten -o jsonpath='{.spec.template.spec.containers[0].image}' 2>$null
+$dbPod = kubectl -n baukasten-gitops get pod -l app=baukasten-db -o name 2>$null
+if ($bisher -eq $image) {
+    Schritt "Image laeuft schon, keine Sicherung noetig"
+} elseif (-not $dbPod) {
+    Schritt "Noch keine Datenbank im Namespace baukasten-gitops, nichts zu sichern"
+} else {
+    Schritt "Datenbank sichern (vor der Migration)"
+    try {
+        $dateien = & (Join-Path $PSScriptRoot "..\sicherung.ps1") -Ziel gitops -OhneProbe
+    } catch {
+        throw "Die Sicherung ist fehlgeschlagen, es wird nicht ausgerollt: $_"
+    }
+    if (-not $dateien) { throw "Die Sicherung hat keine Datei erzeugt, es wird nicht ausgerollt." }
+    Write-Host "Sicherung: $($dateien -join ', ')"
 }
 
 Schritt "Argo CD auf $image setzen"

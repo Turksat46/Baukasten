@@ -243,6 +243,20 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Geändert
+- **Lokales Ausrollen ohne Datenbank-Neustart, mit Sicherung vorher:** `k8s/lokal/deploy.ps1`
+  startet die Datenbank nicht mehr bei jedem Lauf neu (`rollout restart deploy/baukasten-db`
+  entfällt, nur noch `rollout status`), Apps bleiben während des Updates erreichbar. Vor dem
+  Migrieren prüft es mit `migrate --plan` im neuen Image (Job `baukasten-migrate-plan`), ob
+  Migrationen anstehen, und sichert dann mit `sicherung.ps1 -OhneProbe`; schlägt die Sicherung
+  fehl, wird nicht migriert. Fehlt `geheim.env`, obwohl der PVC `baukasten-db` existiert, bricht
+  es ab, statt neue Zufalls-Zugangsdaten anzulegen. `k8s/lokal/plattform/ausrollen.ps1` sichert
+  den GitOps-Baukasten vor jedem Image-Wechsel.
+- **`k8s/lokal/sicherung.ps1` für alle lokalen Datenbanken:** `-Ziel baukasten|gitops|keycloak|alle`
+  (Standard `baukasten` wie bisher; bei `alle` wird übersprungen, was fehlt, ein nicht
+  erreichbares Kubernetes endet aber mit Fehler), Dateinamen mit
+  Präfix je Ziel, Probe für Keycloak über `realm`/`user_entity`, immer Kontext `docker-desktop`,
+  Aufbewahrung `-Behalten 20` je Ziel. Rücksicherung von Keycloak und bewusster Wechsel des
+  Datenbank-Passworts in `docs/BETRIEB.md`.
 - **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:
   Kopfleiste „Zentrale Anmeldung“, Karte mit „Weiter zu <App>“ (Client-Name) und Hinweis zur
   gemeinsamen Anmeldung. Farben, Schrift und Hell/Dunkel bleiben wie im Baukasten.

@@ -2104,6 +2104,10 @@ Zum Ausprobieren der Kubernetes-Installation auf dem eigenen Rechner:
 
 Das Skript baut das Image, legt beim ersten Lauf Zufalls-Zugangsdaten an,
 startet PostgreSQL im Cluster, migriert, rollt aus und legt das Konto `admin` an.
+Bei späteren Läufen bleibt die Datenbank in Betrieb; stehen Migrationen an, sichert
+das Skript sie vorher nach `k8s\lokal\sicherungen\`. Fehlt `geheim.env`, obwohl es
+die Datenbank schon gibt, bricht es ab, statt neue Zugangsdaten anzulegen
+(Abhilfe im Betriebshandbuch, Abschnitt 3).
 Ohne `-OhneBeispiele` versucht es zusätzlich, die Beispiel-Apps anzulegen; die
 Inventar-Demo kann im Cluster ihre Beispiel-Datenquelle nicht schreiben, daher
 bricht das Skript dann am Ende ab. Die Einwilligungs-App legst du danach so an:
