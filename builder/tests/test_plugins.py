@@ -245,11 +245,12 @@ class ConnectionTests(PluginTestCase):
         self.assertContains(response, "Ordner mit CSV-Dateien")
         response = self.client.post(f"/admin/builder/connection/{self.conn.pk}/change/", {
             "name": "listen", "kind": "datenquelle", "type": "csv", "description": "", "active": "on",
-            "s_ordner": "/neu/ordner",
+            "s_ordner": "/neu/ordner", "schutzklasse": "SC2",
         })
         self.assertEqual(response.status_code, 302)
         self.conn.refresh_from_db()
         self.assertEqual(self.conn.settings, {"ordner": "/neu/ordner"})
+        self.assertEqual(self.conn.schutzklasse, "SC2")  # setzt der Betrieb (Rechtekonzept Schritt 2)
 
     def test_communication_matrix_lists_hosts_without_secrets(self):
         import io

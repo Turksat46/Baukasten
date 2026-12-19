@@ -32,7 +32,7 @@ class UnicodeJSONEncoder(DjangoJSONEncoder):
 
 RESERVED_APP_SLUGS = {
     "bausteine", "import", "designer", "admin", "oidc", "api", "mcp",
-    "healthz", "readyz", "metrics", "login", "logout", "profil", "hilfe", "ueber", "offline",
+    "healthz", "readyz", "metrics", "login", "logout", "profil", "hilfe", "ueber", "offline", "teams",
 }  # Adressen, die keine App belegen darf
 RESERVED_RESOURCE_SLUGS = {"neu"}
 
@@ -44,6 +44,25 @@ def unique_slug(queryset, base, field="slug", sep="-", reserved=RESERVED_RESOURC
         slug = f"{base}{sep}{i}"
         i += 1
     return slug
+
+
+# Schutzklassen (Rechtekonzept §3.1, docs/RECHTE_UND_SCHUTZKLASSEN.md): SC1 < SC2 < SC3. Gemeinsam für Apps,
+# Datenquellen und KI-Modelle (builder/anbindung/ki.py nutzt dieselben Konstanten).
+SC1, SC2, SC3 = "SC1", "SC2", "SC3"
+SCHUTZKLASSEN = (SC1, SC2, SC3)
+SCHUTZKLASSE_CHOICES = [(SC1, "SC1"), (SC2, "SC2"), (SC3, "SC3")]
+
+
+def schutzklasse_rang(schutzklasse):
+    """SC1 → 1 … SC3 → 3, Unbekanntes → 0."""
+    text = str(schutzklasse or "").strip().upper()
+    return SCHUTZKLASSEN.index(text) + 1 if text in SCHUTZKLASSEN else 0
+
+
+def hoechste_schutzklasse(*schutzklassen):
+    """Die strengste der genannten Schutzklassen; Unbekanntes zählt nicht, ohne Angabe SC1."""
+    rang = max((schutzklasse_rang(sc) for sc in schutzklassen), default=0)
+    return SCHUTZKLASSEN[rang - 1] if rang else SC1
 
 
 def can_design(user):
@@ -92,6 +111,18 @@ class App(models.Model):
     # Übersetzungen der Inhalte: {"en": {"Quelltext": "Übersetzung"}}, siehe builder/kern/app_i18n.py
     translations = models.JSONField(default=dict, blank=True, encoder=UnicodeJSONEncoder)
     kind = models.CharField(_("Art"), max_length=12, choices=KINDS, default=APP)
+    # Einstufung (Rechtekonzept Schritt 2, noch ohne Regeln): Schutzklasse der App und fachlich
+    # Verantwortliche/r. Ältere Apps stehen auf SC1 mit eingestuft=False („bitte einstufen“).
+    schutzklasse = models.CharField(
+        _("Schutzklasse"), max_length=3, choices=SCHUTZKLASSE_CHOICES, default=SC1, db_default=SC1,
+        help_text=_("Wie schutzbedürftig die Daten der App sind. Genutzte Datenquellen können sie erhöhen."))
+    eingestuft = models.BooleanField(
+        _("Eingestuft"), default=False, db_default=False,
+        help_text=_("Nein: Die Schutzklasse wurde noch nicht bewusst gewählt (ältere oder importierte App)."))
+    data_owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="data_owner_apps",
+        verbose_name=_("Data Owner"),
+        help_text=_("Fachlich verantwortlich für die Daten und dafür, wer sie sieht. Kann die Eigentümerin sein."))
 
     class Meta:
         verbose_name = _("App")
@@ -157,6 +188,26 @@ class App(models.Model):
     @property
     def home_page(self):
         return self.pages.order_by("order", "id").first()
+
+    def genutzte_datenquellen(self):
+        """Verbindungen der Art Datenquelle, die diese App nutzt: in gespeicherten Abfragen und in Skripten
+        (db.query("name", …)). Im Skript zählt der Name als Zeichenkette im Code; das erkennt im Zweifel
+        eine Quelle zu viel, aber keine zu wenig, wenn der Name im Code steht."""
+        quellen = Connection.objects.filter(kind=Connection.DATASOURCE)
+        namen = set(self.queries.values_list("source", flat=True))
+        code = "\n".join(c for c in self.scripts.values_list("code", flat=True) if c)
+        if code:
+            for name in quellen.exclude(name__in=namen).values_list("name", flat=True):
+                if re.search(r"""(['"])%s\1""" % re.escape(name), code):
+                    namen.add(name)
+        return quellen.filter(name__in=namen)
+
+    @property
+    def wirksame_schutzklasse(self):
+        """Maximum aus eigener Einstufung und allen genutzten Datenquellen (Rechtekonzept §3.1).
+        Wer eine SC2-Quelle einbindet, macht die App damit zu SC2."""
+        quellen = self.genutzte_datenquellen().values_list("schutzklasse", flat=True) if self.pk else []
+        return hoechste_schutzklasse(self.schutzklasse, *quellen)
 
     def public_reach(self):
         """Was Gäste ohne Anmeldung auslösen dürfen: Skripte der Buttons und Tabellen der
@@ -1168,6 +1219,11 @@ class Connection(models.Model):
     last_check_at = models.DateTimeField(_("Zuletzt geprüft"), null=True, blank=True)
     last_check_ok = models.BooleanField(_("Erreichbar"), null=True, blank=True)
     last_check_message = models.CharField(_("Ergebnis der Prüfung"), max_length=500, blank=True)
+    # Nur für Datenquellen; KI-Modelle haben ihre Grenze in den Einstellungen (max_schutzklasse).
+    schutzklasse = models.CharField(
+        _("Schutzklasse"), max_length=3, choices=SCHUTZKLASSE_CHOICES, default=SC1, db_default=SC1,
+        help_text=_("Nur für Datenquellen: Schutzklasse der Daten aus dieser Quelle, Maschinendaten mindestens SC2. "
+                    "Apps, die die Quelle nutzen, haben mindestens diese Schutzklasse."))
 
     class Meta:
         verbose_name = _("Verbindung")
@@ -1265,3 +1321,44 @@ class Delivery(models.Model):
         verbose_name = _("Zustellung")
         verbose_name_plural = _("Zustellungen")
         ordering = ["id"]
+
+
+class GroupInfo(models.Model):
+    """Herkunft einer Django-Gruppe und, bei Teams, wer sie pflegt (Rechtekonzept §2.3, ADR 0017).
+
+    - IdP: Mitglieder kommen bei jeder Anmeldung aus Keycloak/oneIdm (builder/kern/auth.py).
+    - Team: Mitglieder pflegen die verantwortliche Person und ihre Vertretung im Baukasten
+      (builder/laufzeit/teams.py). Die Anmeldung lässt sie stehen.
+
+    Eine Gruppe ohne Datensatz gilt als IdP. So bleiben alle Gruppen von vor dieser Funktion, was sie
+    waren, und neue Gruppen aus Keycloak brauchen keinen Datensatz. Teams sind gewöhnliche Gruppen:
+    Überall, wo Gruppen gewählt werden (App, Seite, Tabelle, Mitbearbeiter), sind sie wählbar."""
+
+    IDP, TEAM = "idp", "team"
+    ORIGINS = [(IDP, _("Anmeldung (IdP)")), (TEAM, _("Team"))]  # später: Regel
+
+    group = models.OneToOneField(Group, related_name="info", on_delete=models.CASCADE)
+    origin = models.CharField(_("Herkunft"), max_length=10, choices=ORIGINS, default=IDP, db_index=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("Verantwortlich"), null=True, blank=True,
+                              related_name="teams_verantwortlich", on_delete=models.SET_NULL)
+    deputy = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("Vertretung"), null=True, blank=True,
+                               related_name="teams_vertretung", on_delete=models.SET_NULL)
+    description = models.CharField(_("Beschreibung"), max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Herkunft einer Gruppe")
+        verbose_name_plural = _("Herkunft der Gruppen")
+        ordering = ["group__name"]
+
+    def __str__(self):
+        return f"{self.group.name} ({self.get_origin_display()})"
+
+    @property
+    def is_team(self):
+        return self.origin == self.TEAM
+
+    @classmethod
+    def team_ids(cls):
+        """Primärschlüssel aller Gruppen, die Teams sind."""
+        return set(cls.objects.filter(origin=cls.TEAM).values_list("group_id", flat=True))

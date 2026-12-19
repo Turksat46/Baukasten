@@ -24,11 +24,12 @@
       </dl>
       <h4 class="spaced">{% translate "Gruppen" %}</h4>
       {% if groups %}
-        <p class="tag-list">{% for group in groups %}<span class="badge">{{ group.name }}{% if group.name in default_groups %} · {% translate "Standard" %}{% endif %}</span> {% endfor %}</p>
+        <p class="tag-list">{% for group in groups %}<span class="badge">{{ group.name }}{% if group.name in default_groups %} · {% translate "Standard" %}{% endif %}{% if group.pk in team_ids %} · {% translate "Team" %}{% endif %}</span> {% endfor %}</p>
       {% else %}
         <p class="empty">{% translate "Keine Gruppe." %}</p>
       {% endif %}
-      <p class="muted small">{% translate "Gruppen legen fest, welche Apps du siehst. Mit Firmenkonto kommen sie bei jeder Anmeldung aus Keycloak." %}</p>
+      <p class="muted small">{% translate "Gruppen legen fest, welche Apps du siehst. Mit Firmenkonto kommen sie bei jeder Anmeldung aus Keycloak." %} {% translate "Teams pflegt die verantwortliche Person im Baukasten, sie bleiben bei der Anmeldung erhalten." %}</p>
+      {% if teams_link %}<p><a class="btn btn-secondary btn-small" href="{% url 'teams' %}">{% translate "Teams verwalten" %}</a></p>{% endif %}
     </section>
 
     <section class="card">

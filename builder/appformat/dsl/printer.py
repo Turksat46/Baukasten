@@ -26,6 +26,8 @@ def _app(meta, out):
         out += format_attribute("beschreibung", meta["description"], 2)
     if meta.get("kind", "app") != "app":
         out += format_attribute("art", KIND_NAMES.get(meta["kind"], meta["kind"]), 2)
+    if meta.get("schutzklasse"):
+        out += format_attribute("schutzklasse", meta["schutzklasse"], 2)
     if meta.get("translations"):
         out += format_attribute("übersetzungen", meta["translations"], 2)
 

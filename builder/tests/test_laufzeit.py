@@ -12,7 +12,7 @@ from django.urls import reverse
 from .. import hooks
 from ..bausteine.blocks import REGISTRY, clean_layout, make_block
 from ..management.commands.demo import months_ago
-from ..models import App, Entity, Field, Page, Record
+from ..models import App, AuditEntry, Entity, Field, Page, Record
 from .base import BUILDER_DIR, Base, TestCase
 
 
@@ -967,7 +967,7 @@ class HomeDesignerActionsTests(TestCase):
         self.assertContains(res, "builder/home.js")  # auch ohne Apps, sonst öffnet sich das Fenster nicht
         self.assertNotContains(res, "Zum Designer")
         self.assertNotContains(res, "Weiterbearbeiten")  # noch nichts bearbeitet
-        created = self.client.post(reverse("designer_home"), {"name": "Urlaubsplan", "icon": "🌴", "description": ""})
+        created = self.client.post(reverse("designer_home"), {"name": "Urlaubsplan", "icon": "🌴", "description": "", "schutzklasse": "SC2"})
         app = App.objects.get(name="Urlaubsplan")
         self.assertRedirects(created, reverse("designer_app", args=[app.slug]), fetch_redirect_response=False)
 
@@ -980,8 +980,8 @@ class HomeDesignerActionsTests(TestCase):
 
     def test_continue_shows_last_app_changed_in_designer(self):
         self.client.force_login(self.designer)
-        self.client.post(reverse("designer_home"), {"name": "Erste", "icon": "1️⃣", "description": ""})
-        self.client.post(reverse("designer_home"), {"name": "Zweite", "icon": "2️⃣", "description": ""})
+        self.client.post(reverse("designer_home"), {"name": "Erste", "icon": "1️⃣", "description": "", "schutzklasse": "SC1"})
+        self.client.post(reverse("designer_home"), {"name": "Zweite", "icon": "2️⃣", "description": "", "schutzklasse": "SC2"})
         res = self.client.get(reverse("home"))
         second = App.objects.get(name="Zweite")
         self.assertContains(res, "Weiterbearbeiten: Zweite")
@@ -997,6 +997,11 @@ class HomeDesignerActionsTests(TestCase):
         self.client.force_login(self.designer)
         self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")
         foreign.editors.add(self.designer)
+        self.assertContains(self.client.get(reverse("home")), "Weiterbearbeiten: Fremd")
+        # Ein Export (z. B. des Protokolls im Designer) ist Lesen und zählt nicht als Bearbeiten
+        reader = App.objects.create(name="Nur gelesen", slug="nur-gelesen", created_by=self.designer)
+        self.client.get(reverse("designer_audit", args=[reader.slug]) + "?format=csv")
+        self.assertTrue(AuditEntry.objects.filter(app=reader, action="export", via="designer").exists())
         self.assertContains(self.client.get(reverse("home")), "Weiterbearbeiten: Fremd")
         foreign.delete()
         self.assertNotContains(self.client.get(reverse("home")), "Weiterbearbeiten")

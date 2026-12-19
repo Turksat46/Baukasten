@@ -19,7 +19,7 @@ class DesignerTests(Base):
 
     def test_build_app_from_data_model(self):
         self.client.force_login(self.designer)
-        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴", "schutzklasse": "SC2"})
         app = App.objects.get(slug="urlaub")
         self.assertEqual(app.pages.count(), 1)
 
@@ -337,7 +337,7 @@ class CollaborationTests(Base):
         self.kollegin = User.objects.create_user("kollegin", password="x")
         self.kollegin.user_permissions.add(Permission.objects.get(codename="design_apps"))
         self.client.force_login(self.designer)
-        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴", "schutzklasse": "SC2"})
         self.urlaub = App.objects.get(slug="urlaub")
         self.client.force_login(self.kollegin)
 
@@ -440,7 +440,7 @@ class TutorialTests(Base):
         self.assertEqual(page.context["coach"]["number"], 1)
         self.assertEqual(page.context["form"].initial, {"name": "Urlaub", "icon": "🌴"})
         self.assertContains(page, 'id="coach"')
-        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴", "schutzklasse": "SC2"})
         app = App.objects.get(slug="urlaub")
         # 2: Tabelle
         self.assertEqual(self.coach()["number"], 2)
@@ -851,7 +851,7 @@ class DataViewTests(Base):
         self.kollegin = User.objects.create_user("kollegin", password="x")
         self.kollegin.user_permissions.add(Permission.objects.get(codename="design_apps"))
         self.client.force_login(self.designer)
-        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴"})
+        self.client.post(reverse("designer_home"), {"name": "Urlaub", "description": "", "icon": "🌴", "schutzklasse": "SC2"})
         self.urlaub = App.objects.get(slug="urlaub")
         self.orte = Entity.objects.create(app=self.urlaub, name="Orte", slug="orte")
         Field.objects.create(entity=self.orte, label="Ort", key="ort")
