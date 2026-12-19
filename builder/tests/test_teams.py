@@ -42,6 +42,18 @@ class LoginKeepsTeamsTests(TestCase):
         self.assertEqual(sorted(user.groups.values_list("name", flat=True)), ["Labor", "Viewer"])
         self.assertEqual(Group.objects.filter(name="Linie 3").count(), 1)
 
+    def test_team_mit_namen_einer_sondergruppe_bekommt_keine_rechte(self):
+        """Gibt es „Baukasten-Designer“ oder eine Standardgruppe noch nicht (frische Installation) und
+        heißt ein Team so (z. B. über /admin/), darf es weder das Designer-Recht bekommen noch beim
+        Login alle Personen aufnehmen."""
+        Group.objects.filter(name="Viewer").delete()
+        designer = team("Baukasten-Designer")
+        viewer = team("Viewer")
+        user = self.backend().create_user({**self.claims(["Labor"]), "roles": ["baukasten-designer"]})
+        self.assertFalse(designer.group.permissions.filter(codename="design_apps").exists())
+        self.assertFalse(user.groups.filter(pk__in=[designer.group_id, viewer.group_id]).exists())
+        self.assertFalse(User.objects.get(pk=user.pk).has_perm("builder.design_apps"))
+
     def test_bestehende_gruppen_gelten_als_idp(self):
         """Ohne GroupInfo (alles von vor dieser Funktion) und mit Herkunft IdP: wie bisher ersetzt."""
         alt = Group.objects.create(name="Alt")
@@ -75,6 +87,7 @@ class TeamPageTests(TestCase):
         self.assertContains(self.client.get(self.url()), "Linie 3")
         self.client.post(self.url(), {"action": "add_member", "username": "werker"})
         self.assertTrue(self.member.groups.filter(pk=self.info.group_id).exists())
+        self.assertEqual(self.client.post(self.url(), {"action": "remove_member", "user": "x"}).status_code, 302)
         self.client.post(self.url(), {"action": "remove_member", "user": self.member.pk})
         self.assertFalse(self.member.groups.filter(pk=self.info.group_id).exists())
         notes = list(self.entries().order_by("id").values_list("note", flat=True))
@@ -128,6 +141,13 @@ class TeamPageTests(TestCase):
         self.assertEqual((created.origin, created.owner), (GroupInfo.TEAM, self.designer))
         self.assertTrue(AuditEntry.objects.filter(target_type="team", target_id=str(created.group_id),
                                                   note="Team angelegt").exists())
+        for reserved in ("Baukasten-Designer", "automatisierer", "Viewer"):
+            Group.objects.filter(name__iexact=reserved).delete()  # auch wenn es die Gruppe noch nicht gibt
+            self.client.post(reverse("teams"), {"name": reserved})
+            self.assertFalse(GroupInfo.objects.filter(group__name__iexact=reserved).exists(), reserved)
+        self.client.force_login(self.owner)
+        self.client.post(self.url(), {"action": "settings", "name": "Baukasten-Designer", "owner": "chefin"})
+        self.assertEqual(Group.objects.get(pk=self.info.group_id).name, "Linie 3")
         self.client.force_login(self.member)
         self.assertEqual(self.client.post(reverse("teams"), {"name": "Heimlich"}).status_code, 403)
 

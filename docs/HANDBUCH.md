@@ -806,7 +806,8 @@ Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag. Die Anmeldung lässt Tea
 
 - **Anlegen:** Designer unter **Teams** (Designer-Startseite oder `/teams/`), mit Name und kurzer
   Beschreibung. Wer anlegt, ist **verantwortlich**. Den Namen einer Gruppe, die es schon gibt
-  (auch aus Keycloak), kann ein Team nicht bekommen.
+  (auch aus Keycloak), kann ein Team nicht bekommen, ebenso wenig die Namen der Gruppen mit
+  Sonderrolle („Baukasten-Designer“, „Automatisierer“, Standardgruppen wie „Viewer“).
 - **Mitglieder pflegen:** die verantwortliche Person, ihre **Vertretung** und Verwalter. Zwei
   Buchstaben tippen und die Person aus der Liste wählen; wer sich noch nie angemeldet hat,
   erscheint erst nach der ersten Anmeldung.

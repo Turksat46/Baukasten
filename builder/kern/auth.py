@@ -117,6 +117,7 @@ class KeycloakBackend(OIDCAuthenticationBackend):
         groups = [Group.objects.get_or_create(name=name)[0] for name in sorted(names)]
         kept = list(user.groups.filter(pk__in=team_ids)) if team_ids else []
         user.groups.set(groups + kept)
-        designer = Group.objects.filter(name=DESIGNER_GROUP).first()
+        # Nie einem Team das Designer-Recht geben (ein Team gleichen Namens bliebe sonst ein Hintertürchen).
+        designer = Group.objects.filter(name=DESIGNER_GROUP).exclude(pk__in=team_ids).first()
         if designer:
             designer.permissions.add(Permission.objects.get(codename="design_apps"))

@@ -10,7 +10,12 @@ from django.contrib.auth.models import Group
 
 
 def default_groups():
-    return [Group.objects.get_or_create(name=name[:150])[0] for name in settings.DEFAULT_USER_GROUPS]
+    """Standardgruppen; ein Team gleichen Namens zählt nicht (sonst käme jede Person beim Login ins Team)."""
+    from ..models import GroupInfo
+
+    groups = [Group.objects.get_or_create(name=name[:150])[0] for name in settings.DEFAULT_USER_GROUPS]
+    team_ids = GroupInfo.team_ids() if groups else set()
+    return [group for group in groups if group.pk not in team_ids]
 
 
 def add_default_groups(user):

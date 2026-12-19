@@ -118,7 +118,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `TEAM_ANLEGEN` (Designer), `MITGLIEDER_PFLEGEN` (Verantwortliche, Vertretung, Verwalter),
   `TEAM_VERWALTEN` (Verantwortliche, Verwalter), Zeilen im Matrix-Test. Jede Änderung schreibt
   einen `AuditEntry` mit `action="share"`, Ziel `team`. Löschen nur, wenn das Team nirgends als
-  Recht eingetragen ist. Verwaltung: `/admin/` → Herkunft der Gruppen.
+  Recht eingetragen ist. Verwaltung: `/admin/` → Herkunft der Gruppen. Teams dürfen nicht
+  „Baukasten-Designer“, „Automatisierer“ oder wie eine Standardgruppe heißen (auch wenn es die
+  Gruppe noch nicht gibt); ein Team mit solchem Namen bekommt weder das Designer-Recht noch beim
+  Login automatisch Mitglieder.
 - **Exportprotokoll:** `entity_export`, `query_export` und der CSV-Export des Änderungsprotokolls
   schreiben nach der Rechteprüfung einen `AuditEntry` mit `action="export"` (Ziel `entity`, `query`
   bzw. `audit`, Hinweis „Filter: …“ aus `audit.filter_note()`). Keine Zeilenzahl, damit der

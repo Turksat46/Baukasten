@@ -8,6 +8,7 @@ der IT. Ein Team ist eine gewöhnliche Django-Gruppe mit einem GroupInfo-Datensa
 Wer was darf, entscheidet builder/kern/policy.py (TEAM_ANLEGEN, MITGLIEDER_PFLEGEN,
 TEAM_VERWALTEN). Jede Änderung landet als „Freigabe“ (share) im Änderungsprotokoll.
 """
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
@@ -52,6 +53,22 @@ def verwendung(group, limit=10):
     return found[:limit]
 
 
+def reservierte_namen():
+    """Namen, die ein Team nie tragen darf (klein geschrieben): Gruppen mit Sonderrolle, die es auf
+    einer frischen Installation oft noch nicht gibt. Ein Team „Baukasten-Designer“ bekäme sonst beim
+    nächsten Login das Designer-Recht, ein Team mit dem Namen einer Standardgruppe jede Person."""
+    from ..kern.auth import DESIGNER_GROUP
+
+    names = {DESIGNER_GROUP, "Automatisierer", *settings.DEFAULT_USER_GROUPS}
+    return {name[:MAX_NAME].lower() for name in names}
+
+
+def _name_belegt(name, exclude_pk=None):
+    if name.lower() in reservierte_namen():
+        return True
+    return Group.objects.filter(name__iexact=name).exclude(pk=exclude_pk).exists()
+
+
 def _search_allowed(user):
     return policy.darf(user, policy.TEAM_ANLEGEN) or policy.pflegbare_teams(user).exists()
 
@@ -66,7 +83,7 @@ def team_list(request):
         name = " ".join(request.POST.get("name", "").split())[:MAX_NAME]
         if not name:
             messages.error(request, _("Bitte einen Namen eingeben."))
-        elif Group.objects.filter(name__iexact=name).exists():
+        elif _name_belegt(name):
             # Auch Gruppen aus der Anmeldung: Ein Team darf nie eine IdP-Gruppe übernehmen.
             messages.error(request, _("Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen.")
                            % {"name": name})
@@ -120,7 +137,8 @@ def _team_action(request, info, can_manage):
             messages.success(request, _("%(name)s ist jetzt im Team.") % {"name": _anzeige(user)})
         return None
     if action == "remove_member":
-        for user in group.user_set.filter(pk=request.POST.get("user")):
+        user_pk = request.POST.get("user", "")
+        for user in group.user_set.filter(pk=int(user_pk)) if user_pk.isdigit() else ():
             user.groups.remove(group)
             _log(info, f"Mitglied entfernt: {user.get_username()}")
             messages.success(request, _("%(name)s ist nicht mehr im Team.") % {"name": _anzeige(user)})
@@ -149,7 +167,7 @@ def _settings(request, info):
     changes = {}
     name = " ".join(request.POST.get("name", "").split())[:MAX_NAME]
     if name and name != group.name:
-        if Group.objects.filter(name__iexact=name).exclude(pk=group.pk).exists():
+        if _name_belegt(name, exclude_pk=group.pk):
             messages.error(request, _("Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen.")
                            % {"name": name})
             return None

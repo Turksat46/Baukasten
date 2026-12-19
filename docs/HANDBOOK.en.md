@@ -784,7 +784,8 @@ whose members you maintain yourselves in Baukasten, without a request. Sign-in l
 
 - **Create:** designers under **Teams** (Designer home page or `/teams/`), with a name and a short
   description. Whoever creates a team is **responsible** for it. A team cannot take the name of a
-  group that already exists (including one from Keycloak).
+  group that already exists (including one from Keycloak), nor the names of the groups with a
+  special role ("Baukasten-Designer", "Automatisierer", default groups such as "Viewer").
 - **Maintain members:** the responsible person, their **deputy** and administrators. Type two
   letters and pick the person from the list; people who have never signed in appear only after
   their first sign-in.
