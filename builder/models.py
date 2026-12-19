@@ -32,7 +32,7 @@ class UnicodeJSONEncoder(DjangoJSONEncoder):
 
 RESERVED_APP_SLUGS = {
     "bausteine", "import", "designer", "admin", "oidc", "api", "mcp",
-    "healthz", "readyz", "metrics", "login", "logout", "profil", "hilfe", "ueber", "offline",
+    "healthz", "readyz", "metrics", "login", "logout", "profil", "hilfe", "ueber", "offline", "teams",
 }  # Adressen, die keine App belegen darf
 RESERVED_RESOURCE_SLUGS = {"neu"}
 
@@ -1262,3 +1262,44 @@ class Delivery(models.Model):
         verbose_name = _("Zustellung")
         verbose_name_plural = _("Zustellungen")
         ordering = ["id"]
+
+
+class GroupInfo(models.Model):
+    """Herkunft einer Django-Gruppe und, bei Teams, wer sie pflegt (Rechtekonzept §2.3, ADR 0017).
+
+    - IdP: Mitglieder kommen bei jeder Anmeldung aus Keycloak/oneIdm (builder/kern/auth.py).
+    - Team: Mitglieder pflegen die verantwortliche Person und ihre Vertretung im Baukasten
+      (builder/laufzeit/teams.py). Die Anmeldung lässt sie stehen.
+
+    Eine Gruppe ohne Datensatz gilt als IdP. So bleiben alle Gruppen von vor dieser Funktion, was sie
+    waren, und neue Gruppen aus Keycloak brauchen keinen Datensatz. Teams sind gewöhnliche Gruppen:
+    Überall, wo Gruppen gewählt werden (App, Seite, Tabelle, Mitbearbeiter), sind sie wählbar."""
+
+    IDP, TEAM = "idp", "team"
+    ORIGINS = [(IDP, _("Anmeldung (IdP)")), (TEAM, _("Team"))]  # später: Regel
+
+    group = models.OneToOneField(Group, related_name="info", on_delete=models.CASCADE)
+    origin = models.CharField(_("Herkunft"), max_length=10, choices=ORIGINS, default=IDP, db_index=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("Verantwortlich"), null=True, blank=True,
+                              related_name="teams_verantwortlich", on_delete=models.SET_NULL)
+    deputy = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("Vertretung"), null=True, blank=True,
+                               related_name="teams_vertretung", on_delete=models.SET_NULL)
+    description = models.CharField(_("Beschreibung"), max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Herkunft einer Gruppe")
+        verbose_name_plural = _("Herkunft der Gruppen")
+        ordering = ["group__name"]
+
+    def __str__(self):
+        return f"{self.group.name} ({self.get_origin_display()})"
+
+    @property
+    def is_team(self):
+        return self.origin == self.TEAM
+
+    @classmethod
+    def team_ids(cls):
+        """Primärschlüssel aller Gruppen, die Teams sind."""
+        return set(cls.objects.filter(origin=cls.TEAM).values_list("group_id", flat=True))

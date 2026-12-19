@@ -1,7 +1,7 @@
 # Rechte und Schutzklassen: Konzept
 
 > Status: **Vorschlag**, Stand 2026-12-10. Noch nichts davon ist umgesetzt, außer was unter
-> „Heute“ steht. Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
+> „Heute“ steht und was im Schrittplan als umgesetzt markiert ist (Schritt 1: Teams, ADR 0017). Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
 > Richtlinie zur Informationsklassifizierung abgeglichen sind (markiert mit ⚠️ Annahme).
 
 ## Worum es geht
@@ -232,7 +232,7 @@ Jeder Schritt ist für sich nützlich und bricht nichts. Reihenfolge nach Nutzen
 | # | Schritt | Bricht etwas? | Aufwand |
 |---|---|---|---|
 | 0 | **Mit der Richtlinie abgleichen:** Tabelle 3.2 durchgehen, ⚠️ auflösen. oneIdm-Anträge für die 5 Gruppen stellen. | – | Gespräch |
-| 1 | **Teams:** Feld „Herkunft“ an Gruppen, `sync_groups` lässt Teams stehen, Team-Seite im Baukasten (Mitglieder pflegen, protokolliert). | Nein, bestehende Gruppen bleiben IdP | klein–mittel |
+| 1 | **Teams:** Feld „Herkunft“ an Gruppen, `sync_groups` lässt Teams stehen, Team-Seite im Baukasten (Mitglieder pflegen, protokolliert). **Umgesetzt** (`GroupInfo`, `/teams/`, ADR 0017). | Nein, bestehende Gruppen bleiben IdP | klein–mittel |
 | 2 | **Schutzklasse + Data Owner** an App und Verbindung, wirksame Klasse, Hinweis „bitte einstufen“, Pflicht bei neuen Apps. Noch ohne Regeln. | Nein, Bestand = SC1 | klein |
 | 3 | **Regeln SC2** in der Policy: keine Gäste, „leer = alle“ gesperrt, Export protokolliert. Hochstufen zeigt vorher, was wegfällt. | Nur für Apps, die jemand auf SC2 stellt | mittel |
 | 4 | **Regelgruppen** aus Claims (Werk, Abteilung), Keycloak-Attribut-Mapper. | Nein | klein–mittel |

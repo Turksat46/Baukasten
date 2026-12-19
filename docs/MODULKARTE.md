@@ -146,6 +146,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/context.py` | Template-Kontext |
 | `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |
 | `builder/laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
+| `builder/laufzeit/teams.py` | Teams: Gruppen, die der Baukasten pflegt (Mitglieder, Verantwortliche, Protokoll) |
 | `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |

@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Teams:** Gruppen, deren Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag bei der IT.
+  Designer legen ein Team unter „Teams“ an und sind dafür verantwortlich; Verantwortliche und
+  ihre Vertretung fügen Personen hinzu oder entfernen sie. Teams wählt ihr überall aus, wo heute
+  Gruppen gewählt werden (App, Seite, Tabelle, Mitbearbeiter). Die Anmeldung über Keycloak lässt
+  Teams stehen, und jede Änderung steht im Änderungsprotokoll.
 - **CSV-Exporte im Änderungsprotokoll:** Lädt jemand eine Tabelle, eine Abfrage oder das
   Protokoll selbst als CSV herunter, steht das jetzt im Änderungsprotokoll der App („exportiert“),
   mit Person, Zeit und den Filtern, die dabei aktiv waren. Der neue Bereich „Exporte“ in der
@@ -103,6 +108,17 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Teams (Rechtekonzept Schritt 1, ADR 0017):** neues Modell `GroupInfo` (Migration 0034, nur
+  neue Tabelle) mit OneToOne zur Django-Gruppe: Herkunft `idp` oder `team` (später `regel`),
+  verantwortliche Person, Vertretung. Gruppen ohne Datensatz gelten als IdP, für bestehende
+  Installationen ändert sich nichts. `KeycloakBackend.sync_groups` ersetzt nur noch IdP-Gruppen und
+  behält Team-Mitgliedschaften; eine IdP-Gruppe mit dem Namen eines Teams wird übergangen
+  (Warnung im Log), niemand kommt so ins Team. Team-Seiten unter `/teams/` und `/teams/<id>/`
+  (`builder/laufzeit/teams.py`), Personensuche `/teams/personen.json`. Rechte in der Policy:
+  `TEAM_ANLEGEN` (Designer), `MITGLIEDER_PFLEGEN` (Verantwortliche, Vertretung, Verwalter),
+  `TEAM_VERWALTEN` (Verantwortliche, Verwalter), Zeilen im Matrix-Test. Jede Änderung schreibt
+  einen `AuditEntry` mit `action="share"`, Ziel `team`. Löschen nur, wenn das Team nirgends als
+  Recht eingetragen ist. Verwaltung: `/admin/` → Herkunft der Gruppen.
 - **Exportprotokoll:** `entity_export`, `query_export` und der CSV-Export des Änderungsprotokolls
   schreiben nach der Rechteprüfung einen `AuditEntry` mit `action="export"` (Ziel `entity`, `query`
   bzw. `audit`, Hinweis „Filter: …“ aus `audit.filter_note()`). Keine Zeilenzahl, damit der
@@ -246,6 +262,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Simulator in Hell und Dunkel), dazu neue Bilder für Shopfloor, Daten-Ansicht, Baustein-Galerie
   und API-Seite. „Grenzen des jetzigen Stands“ nennt, was inzwischen lokal mit Keycloak, Ingress
   und TLS sowie mit MySQL/MariaDB geprüft ist.
+
+### Rückwärtskompatibel bei Updates
+- **Teams und alte Pods:** Ein Pod mit älterem Stand (auch ein Rückschritt auf 1.0.0) kennt Teams
+  nicht. Meldet sich eine Person dort an, ersetzt er alle Gruppen durch die aus Keycloak und
+  **löscht damit ihre Team-Mitgliedschaften**; schickt Keycloak eine Gruppe mit dem Namen eines
+  Teams, nimmt er die Person sogar ins Team auf. Das Ausrollen kurz halten; nach einem Rückschritt
+  die Team-Mitglieder neu eintragen (Protokoll unter `/admin/` → Änderungsprotokoll, Ziel „team“).
+  Die Tabelle von Migration 0034 stört die alte Version nicht. Siehe docs/RELEASES.md, Abschnitt 9.
 
 ### Geändert
 - **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:

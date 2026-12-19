@@ -267,6 +267,15 @@ Datenmigration Inhalte kaputtgemacht hat: Sicherung von vor dem Release zurücks
 ([`BETRIEB.md`](BETRIEB.md), Abschnitt 4.2). Das verliert alle Eingaben seit dem Release und braucht
 deshalb die Freigabe.
 
+**Teams nach einem Rückschritt.** Versionen vor den Teams (z. B. 1.0.0) kennen keine Gruppen, die
+der Baukasten selbst pflegt. Sie ersetzen bei jeder Anmeldung alle Gruppen einer Person durch die
+aus Keycloak: Wer sich auf der alten Version anmeldet, **verliert seine Team-Mitgliedschaften**,
+und eine Keycloak-Gruppe mit dem Namen eines Teams nimmt die Person ins Team auf. Dasselbe gilt
+für alte Pods während des Ausrollens. Nach dem Rückschritt deshalb Team-Verantwortliche
+informieren und die Mitglieder anhand des Änderungsprotokolls (`/admin/` → Änderungsprotokoll,
+Ziel „team“) neu eintragen; die Tabelle `builder_groupinfo` bleibt erhalten und gilt nach dem
+nächsten Update wieder.
+
 Danach: Nutzer informieren, Fehler als Pull Request beheben, als Hotfix oder mit dem nächsten Release
 erneut ausliefern, kurzer Rückblick (was lief schief, wie verhindern wir das künftig?).
 

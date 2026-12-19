@@ -20,7 +20,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
 from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
-                     Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
+                     GroupInfo, Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
 admin.site.site_title = "Baukasten"
@@ -493,6 +493,32 @@ class AuditEntryAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False  # gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS
+
+
+@admin.register(GroupInfo)
+class GroupInfoAdmin(admin.ModelAdmin):
+    """Herkunft der Gruppen und Verantwortliche der Teams (builder/laufzeit/teams.py).
+
+    Gruppen ohne Eintrag gelten als IdP. Hier hilft ein Verwalter aus, wenn die verantwortliche
+    Person eines Teams gegangen ist. Mitglieder pflegt man auf der Team-Seite (/teams/)."""
+
+    list_display = ["group", "origin", "owner", "deputy", "created_at"]
+    list_filter = ["origin"]
+    list_select_related = ["group", "owner", "deputy"]
+    search_fields = ["group__name", "owner__username", "deputy__username"]
+    autocomplete_fields = ["owner", "deputy"]
+    raw_id_fields = ["group"]
+
+    def save_model(self, request, obj, form, change):
+        from .kern import audit
+
+        super().save_model(request, obj, form, change)
+        changes = {}
+        for name in form.changed_data:
+            value = form.cleaned_data.get(name)
+            changes[name] = [None, value.get_username() if hasattr(value, "get_username") else str(value or "")]
+        audit.log("share", "team", target_id=obj.group_id, label=obj.group.name, note="in der Verwaltung geändert",
+                  changes=changes)
 
 
 @admin.register(DesignerToken)

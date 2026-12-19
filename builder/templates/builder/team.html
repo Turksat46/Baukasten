@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load i18n baukasten %}
+{% block title %}{{ team.name }} – {% translate "Teams" %} – Baukasten{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="small"><a href="{% url 'teams' %}">← {% translate "Teams" %}</a></p>
+    <h1>{{ team.name }}</h1>
+    <p class="subtitle">{% if info.description %}{{ info.description }} · {% endif %}{% translate "Team" %} · {% translate "Verantwortlich:" %} {% if info.owner %}{{ info.owner.get_full_name|default:info.owner.get_username }}{% else %}–{% endif %}{% if info.deputy %} · {% translate "Vertretung:" %} {{ info.deputy.get_full_name|default:info.deputy.get_username }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col col-8">
+    <section class="card" id="mitglieder">
+      <h3>{% translate "Mitglieder" %} ({{ members|length }})</h3>
+      {% if members %}
+        <table><tbody>
+          {% for person in members %}
+            <tr>
+              <td>{{ person.get_full_name|default:person.get_username }} <code class="key">{{ person.get_username }}</code></td>
+              <td class="row-actions">
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="user" value="{{ person.pk }}"><button class="link danger">{% translate "Entfernen" %}</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody></table>
+      {% else %}
+        <p class="empty">{% translate "Noch keine Mitglieder." %}</p>
+      {% endif %}
+      <form method="post" class="inline-form">
+        {% csrf_token %}<input type="hidden" name="action" value="add_member">
+        <div class="person-picker" data-person-search="{% url 'team_people_search' %}">
+          <input type="text" name="username" placeholder="{% translate 'Name, Benutzername oder E-Mail' %}" aria-label="{% translate 'Person suchen' %}" autocomplete="off" required>
+        </div>
+        <button class="btn btn-secondary btn-small">{% translate "Hinzufügen" %}</button>
+      </form>
+      <p class="muted small">{% translate "Tippe mindestens zwei Buchstaben und wähle die Person aus der Liste. Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung." %}</p>
+    </section>
+
+    <section class="card" id="verwendung">
+      <h3>{% translate "Wo das Team Rechte hat" %}</h3>
+      {% if usage %}
+        <ul class="plain small">{% for line in usage %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="muted small">{% translate "Noch nirgends. Wähle das Team in einer App, einer Seite oder einer Tabelle aus, wo heute Gruppen gewählt werden." %}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col col-4">
+    {% if can_manage %}
+    <section class="card" id="einstellungen">
+      <h3>{% translate "Einstellungen" %}</h3>
+      <form method="post" class="form">
+        {% csrf_token %}<input type="hidden" name="action" value="settings">
+        <div><label for="team-name">{% translate "Name" %}</label><input id="team-name" type="text" name="name" maxlength="150" value="{{ team.name }}" required></div>
+        <div><label for="team-desc">{% translate "Beschreibung" %}</label><input id="team-desc" type="text" name="description" maxlength="300" value="{{ info.description }}"></div>
+        <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=owner]">
+          <label for="team-owner">{% translate "Verantwortlich" %}</label>
+          <input id="team-owner" type="text" name="owner" value="{{ info.owner.get_username|default:'' }}" autocomplete="off" required>
+        </div>
+        <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=deputy]">
+          <label for="team-deputy">{% translate "Vertretung" %}</label>
+          <input id="team-deputy" type="text" name="deputy" value="{{ info.deputy.get_username|default:'' }}" autocomplete="off">
+        </div>
+        <button class="btn btn-secondary">{% translate "Speichern" %}</button>
+      </form>
+      <p class="muted small">{% translate "Löschen geht erst, wenn das Team nirgends mehr als Recht eingetragen ist. Sonst stünde eine App plötzlich allen offen." %}</p>
+      <p class="muted small">{% translate "Die Vertretung pflegt Mitglieder, darf das Team aber nicht umbenennen, weitergeben oder löschen." %}</p>
+      <form method="post" data-confirm="{% blocktranslate with name=team.name %}Team „{{ name }}“ endgültig löschen?{% endblocktranslate %}">
+        {% csrf_token %}<input type="hidden" name="action" value="delete"><button class="link danger">{% translate "Team löschen" %}</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card" id="protokoll">
+      <h3>{% translate "Änderungsprotokoll" %}</h3>
+      {% if history %}
+        <ul class="plain small audit-recent">
+          {% for e in history %}
+            <li><span class="muted">{{ e.created_at|date:"SHORT_DATETIME_FORMAT" }}</span> · {{ e.who }} · {{ e.note }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted small">{% translate "Noch keine Änderungen protokolliert." %}</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<script src="{% asset 'builder/personenwahl.js' %}" defer></script>
+{% endblock %}

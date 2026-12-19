@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Teams" %} – Baukasten{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% translate "Teams" %}</h1>
+    <p class="subtitle">{% translate "Gruppen, deren Mitglieder ihr selbst im Baukasten pflegt. Die Anmeldung über Keycloak lässt sie stehen." %}</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col col-8">
+    <section class="card">
+      <h3>{% translate "Meine Teams" %}</h3>
+      {% if teams %}
+        <div class="table-wrap">
+        <table class="compact-table">
+          <thead><tr><th>{% translate "Team" %}</th><th>{% translate "Verantwortlich" %}</th><th>{% translate "Vertretung" %}</th><th>{% translate "Mitglieder" %}</th></tr></thead>
+          <tbody>
+            {% for info in teams %}
+              <tr>
+                <td><a href="{% url 'team' info.pk %}">{{ info.group.name }}</a>{% if info.description %}<br><span class="muted small">{{ info.description }}</span>{% endif %}</td>
+                <td>{% if info.owner %}{{ info.owner.get_full_name|default:info.owner.get_username }}{% if info.owner == user %} ({% translate "du" %}){% endif %}{% else %}–{% endif %}</td>
+                <td>{% if info.deputy %}{{ info.deputy.get_full_name|default:info.deputy.get_username }}{% if info.deputy == user %} ({% translate "du" %}){% endif %}{% else %}–{% endif %}</td>
+                <td>{{ info.group.user_set.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="empty">{% translate "Du bist für kein Team verantwortlich und vertrittst keins." %}</p>
+      {% endif %}
+    </section>
+  </div>
+  <div class="col col-4">
+    {% if can_create %}
+    <section class="card" id="neues-team">
+      <h3>{% translate "Neues Team" %}</h3>
+      <form method="post" class="form">
+        {% csrf_token %}
+        <div><label for="team-name">{% translate "Name" %}</label><input id="team-name" type="text" name="name" maxlength="150" required placeholder="{% translate 'z. B. Instandhaltung Linie 3' %}"></div>
+        <div><label for="team-desc">{% translate "Beschreibung" %}</label><input id="team-desc" type="text" name="description" maxlength="300"></div>
+        <button class="btn">{% translate "Anlegen" %}</button>
+      </form>
+      <p class="muted small">{% translate "Du wirst verantwortlich für das Team. Danach lässt es sich überall auswählen, wo Gruppen gewählt werden: App, Seite, Tabelle, Mitbearbeiter." %}</p>
+    </section>
+    {% endif %}
+    <section class="card">
+      <h3>{% translate "Wer darf was?" %}</h3>
+      <ul class="plain small">
+        <li>{% translate "Anlegen: Designer." %}</li>
+        <li>{% translate "Mitglieder pflegen: verantwortliche Person, Vertretung, Verwalter." %}</li>
+        <li>{% translate "Umbenennen, weitergeben, löschen: verantwortliche Person und Verwalter." %}</li>
+      </ul>
+      <p class="muted small">{% translate "Jede Änderung steht im Änderungsprotokoll." %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
