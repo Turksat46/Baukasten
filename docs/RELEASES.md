@@ -233,6 +233,11 @@ Damit jedes Release zurückgedreht werden kann, gilt **„erweitern, dann aufrä
 
 - **Erlaubt in einem Release:** neue Tabellen, neue Spalten mit Standardwert oder `null`, neue
   Indizes, neue Zuordnungen (wie die Gruppen bei Seiten- und Tabellenrechten).
+- **Neue Pflichtfelder bekommen `db_default`,** nicht nur `default`: `default` kennt nur Django,
+  in der Datenbank steht dann kein Standardwert. Ein alter Pod, der das Feld nicht kennt, lässt die
+  Spalte beim Anlegen weg und scheitert an `NOT NULL` – während des Rolling Updates und nach einem
+  Rückweg. Beispiel: `Page.display` und `Page.owner_only` (Migration 0034). Prüfen mit
+  `python manage.py sqlmigrate builder <nummer>`: In der Spaltendefinition muss `DEFAULT` stehen.
 - **Nicht im selben Release** wie der Code, der sie nicht mehr braucht: Spalten oder Tabellen löschen
   oder umbenennen, Typen ändern, Pflichtfelder ohne Standardwert. Erst ein Release, das die alte
   Spalte nicht mehr benutzt; frühestens im **nächsten** Release die Spalte entfernen.
@@ -261,6 +266,22 @@ kubectl -n baukasten rollout undo deploy/baukasten
 kubectl -n baukasten rollout undo deploy/baukasten-worker
 kubectl -n baukasten rollout status deploy/baukasten
 ```
+
+**Vorher: Rechte, die die vorige Version nicht kennt.** Neue Spalten bleiben beim Rückweg stehen,
+aber der alte Code liest sie nicht. Das betrifft vor allem Seiten mit „Nur Eigentümer der App“
+(`Page.owner_only`, nach 1.0.0): Unter 1.0.0 sieht sie wieder jede Person, die die App benutzen darf,
+und jeder Mitbearbeiter; es gelten nur die Gruppen der Seite. Eine Migration kann das nicht
+verhindern. Deshalb vor `rollout undo` auf 1.0.0:
+
+```
+kubectl -n baukasten exec deploy/baukasten -- python manage.py shell -c "from builder.models import Page; print(list(Page.objects.filter(owner_only=True).values_list('app__slug', 'slug')))"
+```
+
+Für jede genannte Seite mit der Eigentümerin klären, ob sie kurzzeitig für alle sichtbar sein darf.
+Wenn nicht: unter `/admin/` → Seiten bei „Sichtbar für Gruppen“ eine Gruppe ohne Mitglieder setzen
+(z. B. „Rückweg gesperrt“). Dann sehen sie unter 1.0.0 nur noch Eigentümerin und Mitbearbeiter;
+die neue Version beachtet Gruppen bei „Nur Eigentümer“ nicht, nach dem erneuten Ausrollen die
+Gruppe wieder entfernen.
 
 Dank Abschnitt 8 läuft die vorige Version mit der migrierten Datenbank weiter. Nur wenn eine
 Datenmigration Inhalte kaputtgemacht hat: Sicherung von vor dem Release zurückspielen
@@ -363,7 +384,10 @@ In der Testumgebung nach dem Ausrollen, mit den Testkonten:
 - [ ] Alle Pflicht-Checks auf dem Release-Tag grün.
 - [ ] GitHub-Release ist angelegt, Release Notes sind verständlich.
 - [ ] Smoke-Test in Test bestanden, fachliche Abnahme ohne offene Fehler.
-- [ ] Migrationen in Test gelaufen; Dauer bekannt; Rückweg möglich (Abschnitt 8).
+- [ ] Migrationen in Test gelaufen; Dauer bekannt; Rückweg möglich (Abschnitt 8). Neue
+      Pflichtfelder haben `db_default` (`sqlmigrate` zeigt `DEFAULT`).
+- [ ] Rückweg und Rechte besprochen: Was sieht nach einem Rückschritt wer? Bei 1.1.0 → 1.0.0:
+      Seiten „Nur Eigentümer“ werden für alle App-Nutzer sichtbar (Abschnitt 9).
 - [ ] Keine Sperrzeit, Betrieb und Release-Verantwortliche/r im Fenster erreichbar.
 - [ ] Sicherung der letzten Nacht ist vorhanden.
 - [ ] Bei Major-Release: Ankündigung ist zwei Wochen vorher raus.

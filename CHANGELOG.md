@@ -21,7 +21,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ## Unveröffentlicht
 
-**Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
+**Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
 - **Startseite für Designer:** „Neue App bauen“ öffnet jetzt ein Anlege-Fenster direkt auf der
@@ -274,6 +274,28 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Veralteter Entwurf unter „Was ist neu“:** Nach einem Release blieb der Entwurf „Unveröffentlicht“
   in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
   `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.
+- **Handbuch (DE/EN), „Grenzen“:** Dort stand, Skripte würden beim gleichzeitigen Bearbeiten ohne
+  Warnung überschrieben. Der Skript-Editor (Apps und Automatisierungen) prüft aber wie der
+  Seiten-Designer den Stand (`expected_version`, `409 Conflict`); das Handbuch sagt das jetzt.
+
+### Sicherheit
+- **Django 6.1.4** (vorher 6.1.3) und **cryptography 51.0.1** (vorher 50.0.2, Versionsgrenze in
+  `requirements.in` jetzt `<52`): Sicherheitsupdates über Dependabot, in der Lockdatei seit dem
+  2026-12-09. Für Apps und Betrieb ändert sich nichts.
+
+### Rückwärtskompatibel bei Updates
+- **Neue Pflichtfelder mit Standardwert in der Datenbank:** `Page.display` (0028) und
+  `Page.owner_only` (0033) haben jetzt auch einen `db_default` (Migration 0034, nur
+  `ALTER … SET DEFAULT`, keine Daten ändern sich). Vorher kannte nur Django den Standardwert:
+  Ein alter Pod (1.0.0), der während des Rolling Updates eine Seite anlegt (neue Seite, App
+  duplizieren, Version einspielen), lässt die Spalten weg und scheiterte an `NOT NULL`.
+- **Rückweg auf 1.0.0 und „Nur Eigentümer“:** 1.0.0 kennt den Haken nicht. Nach einem Rückschritt
+  sind solche Seiten wieder für alle sichtbar, die die App benutzen dürfen (und für alle
+  Mitbearbeiter); die Gruppen der Seite gelten dann wieder. Eine Migration kann das nicht lösen,
+  weil der alte Code die Spalte nicht liest. Vor dem Rückweg betroffene Seiten prüfen und, wenn
+  nötig, unter `/admin/` → Seiten eine Gruppe ohne Mitglieder bei „Sichtbar für Gruppen“ setzen;
+  die neue Version beachtet Gruppen bei „Nur Eigentümer“ ohnehin nicht. Ablauf:
+  `docs/RELEASES.md`, Abschnitt 9.
 
 ## 1.0.0 – 2026-12-07
 

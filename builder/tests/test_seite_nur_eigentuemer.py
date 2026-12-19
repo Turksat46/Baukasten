@@ -3,6 +3,7 @@
 import json
 
 from django.contrib.auth.models import Group, Permission, User
+from django.db import connection
 from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
@@ -131,3 +132,18 @@ class NurEigentuemerTests(TestCase):
         pruefen = self.app.pages.get(slug="pruefen")
         self.assertTrue(pruefen.owner_only)
         self.assertEqual(list(pruefen.groups.values_list("name", flat=True)), ["Team"])
+
+    def test_old_pod_can_still_create_pages(self):
+        # Rolling Update: Ein Pod aus 1.0.0 kennt display und owner_only nicht und lässt die Spalten
+        # beim INSERT weg. Der Standardwert in der Datenbank (Migration 0034) füllt sie.
+        table = connection.ops.quote_name(Page._meta.db_table)
+        cols = ["app_id", "title", "slug", "show_in_nav", "order", "layout", "public", "version"]
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {table} ({', '.join(connection.ops.quote_name(c) for c in cols)}) "
+                f"VALUES ({', '.join(['%s'] * len(cols))})",
+                [self.app.pk, "Alt", "alt", True, 9, "[]", False, 1],
+            )
+        page = Page.objects.get(app=self.app, slug="alt")
+        self.assertFalse(page.owner_only)
+        self.assertEqual(page.display, Page.STANDARD)

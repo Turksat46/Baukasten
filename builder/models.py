@@ -501,7 +501,9 @@ class Page(models.Model):
     # Shopfloor: große Schrift und große Touch-Flächen für Linien-PCs, Terminals und Handys.
     STANDARD, SHOPFLOOR = "standard", "shopfloor"
     DISPLAYS = [(STANDARD, _("Standard")), (SHOPFLOOR, _("Shopfloor (groß, für Touch)"))]
-    display = models.CharField(_("Darstellung"), max_length=12, choices=DISPLAYS, default=STANDARD)
+    # db_default: Alte Pods (ohne dieses Feld) legen beim Rolling Update weiter Seiten an.
+    display = models.CharField(_("Darstellung"), max_length=12, choices=DISPLAYS, default=STANDARD,
+                               db_default=STANDARD)
     # Wer die Seite sehen darf, innerhalb der App. Leer: alle, die die App benutzen dürfen.
     # Schützt die Seite (Menü, Aufruf, Bausteine, Widgets), nicht die Tabellen dahinter.
     groups = models.ManyToManyField(
@@ -511,7 +513,7 @@ class Page(models.Model):
     # Nur Eigentümer/in der App und Verwalter (z. B. eine Prüf- oder Admin-Seite). Geht vor den
     # Gruppen und schließt „Ohne Anmeldung erreichbar“ aus; Mitbearbeiter sehen die Seite nicht.
     owner_only = models.BooleanField(
-        _("Nur Eigentümer der App"), default=False,
+        _("Nur Eigentümer der App"), default=False, db_default=False,
         help_text=_("Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter."),
     )
 
