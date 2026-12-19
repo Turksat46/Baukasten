@@ -626,3 +626,47 @@ class ComfortAndAlertingTests(TestCase):
             self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer geheim-123")
             self.assertEqual(mock_post.call_args.kwargs["json"]["event"], "baukasten.failure")
             self.assertEqual(mock_post.call_args.kwargs["json"]["app"], "produktion")
+
+
+class AlarmBefehlTests(TestCase):
+    """python manage.py alarm: Alarm von außen auslösen (z. B. aus einem Update-Skript)."""
+
+    def _run(self, *args):
+        from io import StringIO
+
+        out = StringIO()
+        call_command("alarm", *args, stdout=out)
+        return out.getvalue()
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="off", BAUKASTEN_ALERT_TARGET="")
+    def test_ohne_kanal_passiert_nichts(self):
+        from unittest.mock import patch
+
+        with patch("builder.anbindung.alerts.notify_failure") as notify:
+            out = self._run("--titel", "Update fehlgeschlagen", "--text", "git pull: Konflikt")
+        notify.assert_not_called()
+        self.assertIn("Kein Alarm-Kanal eingerichtet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook")
+    def test_mit_kanal_wird_alarmiert(self):
+        from unittest.mock import patch
+
+        with patch("builder.anbindung.alerts.notify_failure", return_value=True) as notify:
+            out = self._run("--titel", "Update fehlgeschlagen", "--text", "git pull: Konflikt",
+                            "--schluessel", "update-pi")
+        notify.assert_called_once_with("befehl", "Update fehlgeschlagen", "git pull: Konflikt", key="update-pi")
+        self.assertIn("gesendet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook",
+                       BAUKASTEN_ALERT_REPEAT_MINUTES=60)
+    def test_gleicher_schluessel_nur_einmal(self):
+        from unittest.mock import MagicMock, patch
+
+        with patch("builder.sdk.builtin.requests.post") as post:
+            post.return_value = MagicMock(status_code=200)
+            self._run("--titel", "Update fehlgeschlagen", "--schluessel", "update-pi")
+            out = self._run("--titel", "Anderer Titel", "--schluessel", "update-pi")
+            self.assertEqual(post.call_count, 1)
+            self.assertIn("nicht gesendet", out)
+            self._run("--titel", "Anderer Titel", "--schluessel", "anderer-fehler")
+            self.assertEqual(post.call_count, 2)

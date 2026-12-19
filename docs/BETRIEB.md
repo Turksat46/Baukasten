@@ -193,6 +193,20 @@ Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgeb
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer <Token>`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler (Quelle, Titel, App) höchstens einmal in dieser Zeit; Standard `60`, `0` = jedes Mal |
 
+**Alarm von außen auslösen:** Skripte außerhalb des Baukastens (z. B. ein Update-Skript) melden
+sich über denselben Kanal mit
+
+```
+python manage.py alarm --titel "Update fehlgeschlagen" --text "git pull: Konflikt" --schluessel update
+journalctl -u baukasten -n 50 | python manage.py alarm --titel "Dienst startet nicht" --text -
+```
+
+`--text -` liest den Text von der Standardeingabe, `--quelle` setzt die Quelle (Standard `befehl`).
+Der Wiederholungsschutz gilt wie oben für Quelle und Titel; mit `--schluessel` zählt nur der
+Schlüssel, derselbe Fehler meldet sich dann auch mit wechselndem Titel höchstens einmal je
+`ALERT_REPEAT_MINUTES`. Ohne eingerichteten Kanal schreibt der Befehl nur einen Hinweis. Er endet
+immer mit Exit-Code 0, damit das aufrufende Skript nicht am Alarm scheitert.
+
 **Fehler 500 im Web-Teil** gehen über denselben Kanal (Quelle `web`, Titel „Fehler 500 auf
 <Pfad>“, derselbe Pfad höchstens einmal je `ALERT_REPEAT_MINUTES`). Die Fehlerseite zeigt eine
 **Fehlerkennung** (8 Zeichen) mit Uhrzeit; dieselbe Kennung steht im Alarm und im Log
