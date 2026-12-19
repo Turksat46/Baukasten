@@ -469,7 +469,8 @@ def script_bridge(request, app):
         response["Retry-After"] = "3"
         return response
     except datasources.QueryError as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+        message = datasources.public_message(exc, darf(request.user, BEARBEITEN, app))
+        return JsonResponse({"error": message}, status=400)
     except TypeError:
         return JsonResponse({"error": _("Ungültige Daten.")}, status=400)
     return JsonResponse({"error": _("Unbekannte Anfrage.")}, status=400)
@@ -736,7 +737,8 @@ def query_export(request, app, query):
     try:
         res = datasources.run_saved(dq, params)
     except datasources.QueryError as exc:
-        return HttpResponse(str(exc), status=400, content_type="text/plain; charset=utf-8")
+        message = datasources.public_message(exc, darf(request.user, BEARBEITEN, app))
+        return HttpResponse(message, status=400, content_type="text/plain; charset=utf-8")
     writer = csv.writer(_Echo(), delimiter=";")
     columns = res["columns"]
 
