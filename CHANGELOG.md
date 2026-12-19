@@ -247,7 +247,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   es ab, statt neue Zufalls-Zugangsdaten anzulegen. `k8s/lokal/plattform/ausrollen.ps1` sichert
   den GitOps-Baukasten vor jedem Image-Wechsel.
 - **`k8s/lokal/sicherung.ps1` für alle lokalen Datenbanken:** `-Ziel baukasten|gitops|keycloak|alle`
-  (Standard `baukasten` wie bisher; bei `alle` wird übersprungen, was fehlt), Dateinamen mit
+  (Standard `baukasten` wie bisher; bei `alle` wird übersprungen, was fehlt, ein nicht
+  erreichbares Kubernetes endet aber mit Fehler), Dateinamen mit
   Präfix je Ziel, Probe für Keycloak über `realm`/`user_entity`, immer Kontext `docker-desktop`,
   Aufbewahrung `-Behalten 20` je Ziel. Rücksicherung von Keycloak und bewusster Wechsel des
   Datenbank-Passworts in `docs/BETRIEB.md`.

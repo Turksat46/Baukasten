@@ -47,6 +47,9 @@ function Kube { & kubectl --context docker-desktop @args }
 function Sichern($z) {
     $ns = $z.Ns
     $pod = Kube -n $ns get pod -l "app=$($z.App)" --field-selector=status.phase=Running -o jsonpath="{.items[0].metadata.name}" 2>$null
+    # Fehlender Namespace ergibt eine leere Liste (Exit-Code 0); ein Fehler heißt: Cluster nicht erreichbar.
+    # Das darf bei -Ziel alle nicht als „übersprungen“ durchgehen.
+    if ($LASTEXITCODE -ne 0) { throw "kubectl ist fehlgeschlagen ($($z.Praefix), Exit-Code $LASTEXITCODE): Läuft Kubernetes in Docker Desktop?" }
     if (-not $pod) { return $null }
     $name = $z.Praefix + "-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".dump"
     $pfad = Join-Path $ordner $name

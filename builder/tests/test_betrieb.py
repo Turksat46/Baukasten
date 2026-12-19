@@ -691,6 +691,18 @@ class LokaleAusrollskripteTests(TestCase):
         # Verschiedene Präfixe: Das Aufräumen eines Ziels löscht nie Dateien eines anderen.
         self.assertEqual(len({z["Praefix"] for z in ziele.values()}), 3)
 
+    def test_sicherung_ueberspringt_nur_fehlende_pods_nicht_einen_unerreichbaren_cluster(self):
+        # Bei -Ziel alle darf ein nicht erreichbares Kubernetes nicht als "übersprungen" durchgehen.
+        skript = self.lesen("sicherung.ps1")
+        suche = skript.index("--field-selector=status.phase=Running")
+        pruefung = skript.index("if ($LASTEXITCODE -ne 0)", suche)
+        self.assertLess(pruefung, skript.index("if (-not $pod) { return $null }", suche))
+
+    def test_betrieb_schreibt_geheim_env_mit_vollem_pfad(self):
+        # [IO.File] löst relative Pfade gegen den Prozessordner auf, nicht gegen den PowerShell-Ordner.
+        betrieb = (self.LOKAL.parents[1] / "docs" / "BETRIEB.md").read_text(encoding="utf-8")
+        self.assertNotIn('WriteAllText("k8s', betrieb)
+
     def test_powershell_kann_die_skripte_lesen(self):
         import shutil
         import subprocess

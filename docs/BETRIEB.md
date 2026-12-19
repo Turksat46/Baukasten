@@ -115,7 +115,8 @@ Kopie zur체cklegen oder aus dem Secret im Cluster neu schreiben (enth채lt Passw�
 ```powershell
 $s = (kubectl -n baukasten get secret baukasten-secret -o json | Out-String) | ConvertFrom-Json
 $zeilen = $s.data.PSObject.Properties | ForEach-Object { "$($_.Name)=" + [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_.Value)) }
-[IO.File]::WriteAllText("k8s\lokal\geheim.env", (($zeilen -join "`n") + "`n"))
+# Voller Pfad: .NET schreibt relative Pfade nicht in den aktuellen PowerShell-Ordner.
+[IO.File]::WriteAllText((Join-Path (Get-Location) "k8s\lokal\geheim.env"), (($zeilen -join "`n") + "`n"))
 ```
 
 **Datenbank-Passwort bewusst wechseln** (lokal; in der Produktion 체ber die Secret-Verwaltung):
@@ -129,9 +130,10 @@ erst in der Datenbank, dann im Secret, dann ausrollen.
    hintereinander. Die Datenbank selbst muss nicht neu starten.
 
 Im GitOps-Baukasten (`baukasten-gitops`) und bei Keycloak (`keycloak-db`, Benutzer `keycloak`) geht
-es genauso; dort steht das Passwort im Secret `baukasten-secret` bzw. `keycloak-geheim`
-(`KEYCLOAK_DB_PASSWORD`) und in `k8s\lokal\plattform\zugaenge.env`; danach die Pods mit
-`kubectl rollout restart` neu starten.
+es genauso, nur kommt das Secret aus `k8s\lokal\plattform\zugaenge.env`: nach `ALTER USER` dort
+`BAUKASTEN_GITOPS_DB_PASSWORD` bzw. `KEYCLOAK_DB_PASSWORD` 채ndern und `plattform.ps1` laufen lassen,
+das spielt `baukasten-secret` bzw. `keycloak-geheim` neu ein. Danach Web und Hintergrunddienst bzw.
+`deploy/keycloak` mit `kubectl rollout restart` neu starten.
 
 **Zur체ck auf die alte Version:** `kubectl -n baukasten rollout undo deploy/baukasten` und
 dasselbe f체r `deploy/baukasten-worker`. Hat die neue Version Migrationen mitgebracht,
