@@ -99,6 +99,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- Befehl `python manage.py alarm --titel … [--text …|-] [--quelle …] [--schluessel …]` löst die
+  Alarmierung (`ALERT_CHANNEL`/`ALERT_TARGET`) von außen aus, z. B. aus einem Update-Skript. Ohne
+  Kanal passiert nichts; Exit-Code immer 0, auch ohne Datenbank. Wiederholungsschutz über `ALERT_REPEAT_MINUTES`, mit
+  `--schluessel` über einen eigenen Schlüssel (`alerts.notify_failure(..., key=…)`, optional).
+  Ein nicht erreichbarer Zwischenspeicher verhindert den Alarm nicht mehr (`notify_failure` sendet dann).
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren
