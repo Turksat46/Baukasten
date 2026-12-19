@@ -11,6 +11,9 @@ Massenvorgänge (App oder Tabelle löschen, Tabelle leeren, Version wiederherste
 einer Datenquelle) erzeugen einen zusammenfassenden Eintrag statt tausender einzelner:
 Der Aufrufer schaltet die Einzelerfassung mit quiet() ab und protokolliert selbst.
 
+CSV-Exporte (Tabelle, Abfrage, Protokoll) schreiben je einen Eintrag „exportiert“ mit den aktiven
+Filtern als Hinweis. Lesen über API und MCP wird nicht erfasst (das wäre ein Leseprotokoll).
+
 Nicht erfasst: Änderungen per QuerySet.update()/bulk_*() außerhalb der genannten Stellen und
 direkt in der Datenbank. Der Zustand laufender Skripte (Sperren, Lebenszeichen) ist keine
 Änderung im Sinne des Protokolls.
@@ -35,7 +38,7 @@ VIA_LABELS = {
 ACTION_LABELS = {
     "create": _("angelegt"), "update": _("geändert"), "delete": _("gelöscht"), "restore": _("wiederhergestellt"),
     "import": _("importiert"), "sync": _("abgeglichen"), "share": _("Freigabe"), "start": _("gestartet"),
-    "stop": _("gestoppt"),
+    "stop": _("gestoppt"), "export": _("exportiert"),
 }
 
 
@@ -125,6 +128,15 @@ def log(action, target_type, *, app=None, target_id="", label="", scope="", chan
     )
 
 
+def filter_note(params, ignore=()):
+    """Aktive Filter einer Anfrage als Hinweis, z. B. „Filter: werk=S, q=Monitor“.
+
+    Für Exporte: Die Zahl der Zeilen steht bewusst nicht im Protokoll, sie ist beim Streamen
+    vorher nicht bekannt und eine eigene Zählung würde den Export doppelt so teuer machen."""
+    parts = [f"{key}={str(value)[:60]}" for key, value in params.items() if key not in ignore and value not in ("", None)]
+    return "Filter: " + ", ".join(parts) if parts else "ohne Filter"
+
+
 # ---------- Einträge der Apps ----------
 
 def _record_app(record):
@@ -179,7 +191,7 @@ def _tracked():
     from ..models import ApiKey, App, DataQuery, DesignerToken, Entity, Field, Page, PlatformSettings, Script
 
     return {
-        App: (["name", "description", "icon", "published", "kind"], "app",
+        App: (["name", "description", "icon", "published", "kind", "schutzklasse", "eingestuft", "data_owner_id"], "app",
               lambda o: o.name, lambda o: o, lambda o: ""),
         Entity: (["name", "allow_create", "allow_edit", "allow_delete", "api_enabled"], "entity",
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),

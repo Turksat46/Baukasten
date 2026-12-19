@@ -6,6 +6,7 @@
     <div class="icon-field">{{ f.icon.errors }}{{ f.icon.label_tag }}{{ f.icon }}</div>
   </div>
   <div>{{ f.description.errors }}{{ f.description.label_tag }}{{ f.description }}</div>
+  {% if f.schutzklasse %}<div class="new-app-schutzklasse">{{ f.schutzklasse.errors }}{{ f.schutzklasse.label_tag }}{{ f.schutzklasse }}<p class="muted small">{{ f.schutzklasse.help_text }}</p></div>{% endif %}
   {% if show_cancel %}<div class="form-actions">
     <button type="button" class="btn btn-secondary" data-new-app-close>{% translate "Abbrechen" %}</button>
   {% endif %}<button class="btn">{% if button %}{{ button }}{% else %}{% translate "Anlegen" %}{% endif %}</button>{% if show_cancel %}

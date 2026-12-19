@@ -20,7 +20,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
 from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
-                     Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
+                     GroupInfo, Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
 admin.site.site_title = "Baukasten"
@@ -127,12 +127,14 @@ class VersionInline(admin.TabularInline):
 
 @admin.register(App)
 class AppAdmin(admin.ModelAdmin):
-    list_display = ["title", "published", "n_tables", "n_records", "n_pages", "n_scripts", "n_keys", "links"]
-    list_filter = ["published"]
+    list_display = ["title", "published", "schutzklasse", "eingestuft", "n_tables", "n_records", "n_pages", "n_scripts",
+                    "n_keys", "links"]
+    list_filter = ["published", "schutzklasse", "eingestuft"]
     search_fields = ["name", "slug", "description"]
     readonly_fields = ["slug", "created_at", "links"]
-    fields = ["name", "slug", "description", "icon", "published", "groups",
+    fields = ["name", "slug", "description", "icon", "published", "groups", "schutzklasse", "eingestuft", "data_owner",
               "created_by", "editors", "editor_groups", "created_at", "links"]
+    autocomplete_fields = ["data_owner"]
     filter_horizontal = ["groups", "editors", "editor_groups"]
     inlines = [EntityInline, PageInline, ScriptInline, QueryInline, ApiKeyInline, VersionInline]
 
@@ -495,6 +497,32 @@ class AuditEntryAdmin(admin.ModelAdmin):
         return False  # gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS
 
 
+@admin.register(GroupInfo)
+class GroupInfoAdmin(admin.ModelAdmin):
+    """Herkunft der Gruppen und Verantwortliche der Teams (builder/laufzeit/teams.py).
+
+    Gruppen ohne Eintrag gelten als IdP. Hier hilft ein Verwalter aus, wenn die verantwortliche
+    Person eines Teams gegangen ist. Mitglieder pflegt man auf der Team-Seite (/teams/)."""
+
+    list_display = ["group", "origin", "owner", "deputy", "created_at"]
+    list_filter = ["origin"]
+    list_select_related = ["group", "owner", "deputy"]
+    search_fields = ["group__name", "owner__username", "deputy__username"]
+    autocomplete_fields = ["owner", "deputy"]
+    raw_id_fields = ["group"]
+
+    def save_model(self, request, obj, form, change):
+        from .kern import audit
+
+        super().save_model(request, obj, form, change)
+        changes = {}
+        for name in form.changed_data:
+            value = form.cleaned_data.get(name)
+            changes[name] = [None, value.get_username() if hasattr(value, "get_username") else str(value or "")]
+        audit.log("share", "team", target_id=obj.group_id, label=obj.group.name, note="in der Verwaltung geändert",
+                  changes=changes)
+
+
 @admin.register(DesignerToken)
 class DesignerTokenAdmin(admin.ModelAdmin):
     """KI-Zugänge zum Designer: Verwalter können fremde Zugänge im Notfall löschen."""
@@ -539,8 +567,8 @@ class ConnectionAdmin(admin.ModelAdmin):
     """Verbindungen (builder/anbindung/connections.py). Das Formular für die Einstellungen entsteht aus dem
     settings_schema des Treibers; Passwörter nur als {secret:NAME}, nie im Klartext."""
 
-    list_display = ["name", "kind", "type", "active", "last_check_ok", "last_check_at"]
-    list_filter = ["kind", "active", "last_check_ok"]
+    list_display = ["name", "kind", "type", "schutzklasse", "active", "last_check_ok", "last_check_at"]
+    list_filter = ["kind", "schutzklasse", "active", "last_check_ok"]
     readonly_fields = ["last_check_at", "last_check_ok", "last_check_message"]
     filter_horizontal = ["apps"]
     actions = ["check_now"]
@@ -570,7 +598,7 @@ class ConnectionAdmin(admin.ModelAdmin):
         from .anbindung import plugins
 
         # Nur Modellfelder an die Formular-Fabrik; die Felder aus dem Schema kommen danach dazu.
-        kwargs["fields"] = ["name", "kind", "type", "description", "active", "apps"]
+        kwargs["fields"] = ["name", "kind", "type", "description", "active", "schutzklasse", "apps"]
         form = super().get_form(request, obj, **kwargs)
         from .anbindung import ki
 
@@ -596,7 +624,9 @@ class ConnectionAdmin(admin.ModelAdmin):
             (_("Einstellungen"), {"fields": settings_keys,
                                   "description": _("Passwörter und Schlüssel nur als {secret:NAME}; der Wert kommt "
                                                    "aus der Umgebungsvariable CONNECTION_SECRET_NAME.")}),
-            (_("Freigabe"), {"fields": ["apps"]}),
+            (_("Freigabe"), {"fields": ["schutzklasse", "apps"],
+                             "description": _("Die Schutzklasse gilt nur für Datenquellen; KI-Modelle haben ihre "
+                                              "Grenze in den Einstellungen (Höchste Schutzklasse).")}),
             (_("Prüfung"), {"fields": ["last_check_at", "last_check_ok", "last_check_message"]}),
         ]
 

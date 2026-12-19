@@ -17,19 +17,23 @@ Begriffe:
   steht (Formulare, Buttons; siehe App.public_reach).
 """
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 
-from ..models import App, Entity, Page, Script, can_automate, can_design
+from ..models import App, Entity, GroupInfo, Page, Script, can_automate, can_design
 
 # ---------- Aktionen ----------
 
 # ohne Objekt (obj=None)
 DESIGNEN = "designen"              # Designer öffnen, Apps anlegen
 AUTOMATISIEREN = "automatisieren"  # Automatisierungen mit echtem Python
+TEAM_ANLEGEN = "team_anlegen"      # neues Team (Gruppe, die im Baukasten gepflegt wird)
 
 # App
 BENUTZEN = "benutzen"              # Seiten der App öffnen (ohne Gäste-Zugang)
 BEARBEITEN = "bearbeiten"          # im Designer ändern; sieht und darf in der App alles
 VERWALTEN = "verwalten"            # Mitbearbeiter verwalten, App löschen
+EINSTUFEN = "einstufen"            # Schutzklasse und Data Owner setzen (Rechtekonzept Schritt 2)
+SC3_EINSTUFEN = "sc3_einstufen"    # auf SC3 hochstufen bzw. neu als SC3 anlegen; App darf ungespeichert sein
 
 # Seite
 SEHEN = "sehen"
@@ -45,6 +49,10 @@ IMPORTIEREN = "importieren"        # CSV-Import
 
 # Skript (Button)
 AUSFUEHREN = "ausfuehren"
+
+# Team (GroupInfo mit Herkunft „Team“; Gruppen aus dem IdP pflegt das IdP, hier niemand)
+MITGLIEDER_PFLEGEN = "mitglieder_pflegen"  # Personen hinzufügen und entfernen
+TEAM_VERWALTEN = "team_verwalten"          # Name, Verantwortliche/r, Vertretung ändern; Team löschen
 
 
 # ---------- Fakten ----------
@@ -84,8 +92,11 @@ def _app(user, action, app):
         return mitglied(user, app)
     if action == BEARBEITEN:
         return _angemeldet(user) and app.user_can_edit(user)
-    if action == VERWALTEN:
+    if action in (VERWALTEN, EINSTUFEN):
         return _angemeldet(user) and app.user_can_manage(user)
+    if action == SC3_EINSTUFEN:
+        # Rechtekonzept §3.1: SC3 nur durch Admins (Superuser), nicht durch Designer mit Staff-Status.
+        return _angemeldet(user) and user.is_superuser and can_design(user)
     raise ValueError(f"Unbekannte Aktion {action!r} für eine App")
 
 
@@ -130,6 +141,17 @@ def _skript(user, action, script):
     return _gast_erreicht(app) and script.slug in _oeffentlich(app)[0]
 
 
+def _team(user, action, info):
+    if action not in (MITGLIEDER_PFLEGEN, TEAM_VERWALTEN):
+        raise ValueError(f"Unbekannte Aktion {action!r} für ein Team")
+    if not (_angemeldet(user) and info.is_team):
+        return False
+    if user.is_superuser or (info.owner_id is not None and info.owner_id == user.pk):
+        return True
+    # Die Vertretung pflegt Mitglieder, gibt das Team aber nicht weiter und löscht es nicht.
+    return action == MITGLIEDER_PFLEGEN and info.deputy_id is not None and info.deputy_id == user.pk
+
+
 def darf(user, action, obj=None):
     """True, wenn user die Aktion an obj ausführen darf. Unbekannte Kombinationen sind ein
     Programmierfehler (ValueError), kein stilles Nein."""
@@ -138,6 +160,8 @@ def darf(user, action, obj=None):
             return _angemeldet(user) and can_design(user)
         if action == AUTOMATISIEREN:
             return _angemeldet(user) and can_automate(user)
+        if action == TEAM_ANLEGEN:
+            return _angemeldet(user) and can_design(user)
         raise ValueError(f"Aktion {action!r} braucht ein Objekt")
     if isinstance(obj, Entity):
         return _tabelle(user, action, obj)
@@ -147,6 +171,8 @@ def darf(user, action, obj=None):
         return _app(user, action, obj)
     if isinstance(obj, Script):
         return _skript(user, action, obj)
+    if isinstance(obj, GroupInfo):
+        return _team(user, action, obj)
     raise ValueError(f"Für {type(obj).__name__} gibt es keine Rechte")
 
 
@@ -163,3 +189,14 @@ def sichtbare_seiten(user, app, queryset=None):
     if not mitglied(user, app):
         return pages.filter(public=True) if _gast_erreicht(app) else pages.none()
     return Page.visible_to(app, user, pages)
+
+
+def pflegbare_teams(user):
+    """Teams, deren Mitglieder user pflegen darf, als QuerySet (Teamliste, Profil).
+    Gleiche Regel wie darf(user, MITGLIEDER_PFLEGEN, team), nur für viele Teams auf einmal."""
+    teams = GroupInfo.objects.filter(origin=GroupInfo.TEAM).select_related("group", "owner", "deputy")
+    if not _angemeldet(user):
+        return teams.none()
+    if user.is_superuser:
+        return teams
+    return teams.filter(Q(owner=user) | Q(deputy=user))

@@ -263,9 +263,31 @@ class AppForm(forms.ModelForm):
 
 
 class NewAppForm(forms.ModelForm):
+    """Neue App oder Automatisierung. Die Schutzklasse ist Pflicht (Rechtekonzept §3.1), vorausgewählt SC2;
+    SC3 nur für Admins (policy.SC3_EINSTUFEN). Ohne user (ältere Aufrufer) gibt es SC3 nicht zur Auswahl."""
+
     class Meta:
         model = App
-        fields = ["name", "description", "icon"]
+        fields = ["name", "description", "icon", "schutzklasse"]
+        widgets = {"schutzklasse": forms.RadioSelect}
+
+    def __init__(self, *args, user=None, **kwargs):
+        from . import policy
+        from ..models import SC2, SC3, SCHUTZKLASSE_CHOICES
+
+        super().__init__(*args, **kwargs)
+        field = self.fields["schutzklasse"]
+        field.required = True
+        field.initial = SC2  # Vorschlag; self.initial (z. B. aus der Einführung) bleibt unverändert
+        if user is None or not policy.darf(user, policy.SC3_EINSTUFEN, self.instance):
+            field.choices = [c for c in SCHUTZKLASSE_CHOICES if c[0] != SC3]
+            field.help_text = _("SC3 stellt ein Admin ein. Genutzte Datenquellen können die Schutzklasse erhöhen.")
+        else:
+            field.help_text = _("Genutzte Datenquellen können die Schutzklasse erhöhen.")
+
+    def save(self, commit=True):
+        self.instance.eingestuft = True  # bewusst gewählt
+        return super().save(commit)
 
 
 class EntityForm(forms.ModelForm):

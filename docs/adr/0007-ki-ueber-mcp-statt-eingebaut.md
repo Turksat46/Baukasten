@@ -2,6 +2,11 @@
 
 Status: angenommen · Datum: 2026-11-17
 
+> **Ergänzt:** Seit #84 gibt es den KI-Chat-Baustein (Modelle als Verbindung, Anbieter
+> austauschbar, Schutzklasse je Anbieter durch den Betrieb); Schreiben nach Bestätigung siehe
+> [ADR 0016](0016-ki-chat-schreibt-nur-nach-bestaetigung.md) (PR #89). Die MCP-Server bleiben wie
+> unten beschrieben.
+
 ## Kontext
 
 Apps sollen sich mit KI bauen und benutzen lassen. Ein eingebauter Assistent bräuchte

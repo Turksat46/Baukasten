@@ -469,6 +469,11 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | KI-Zugang | `DesignerToken` je Person | MCP-Designer mit den Rechten dieser Person |
 
 Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern/auth.py`).
+`sync_groups` ersetzt dabei nur Gruppen aus dem IdP. **Teams** (`GroupInfo.origin = "team"`,
+`builder/laufzeit/teams.py`, ADR 0017) pflegen Verantwortliche und Vertretung im Baukasten; die
+Anmeldung behält sie und übergeht IdP-Gruppen mit dem Namen eines Teams. Gruppen ohne
+`GroupInfo` gelten als IdP. Rechte: `TEAM_ANLEGEN`, `MITGLIEDER_PFLEGEN`, `TEAM_VERWALTEN` in der
+Policy.
 
 ---
 
@@ -846,7 +851,8 @@ sequenceDiagram
 ```
 
 Lokal mit Docker Desktop erledigt das `k8s\lokal\deploy.ps1 -OhneBeispiele` (Kustomize,
-eigene PostgreSQL); danach unter http://localhost:8080 erreichbar.
+eigene PostgreSQL, die beim Update weiterläuft; vor anstehenden Migrationen sichert es sie);
+danach unter http://localhost:8080 erreichbar.
 
 ### Kapazität
 
@@ -969,6 +975,15 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
 - **Migrationen nur erweitern** (expand/contract): Spalten und Tabellen hinzufügen, neue Felder
   mit Standardwert oder `null=True`. Entfernen oder Umbenennen frühestens eine Version später,
   wenn kein alter Pod mehr läuft. Die Migration läuft vor dem Ausrollen (Migrations-Job).
+- **Neue Pflichtfelder mit `db_default`:** `default=…` allein setzt Django beim Speichern, in der
+  Datenbank hat die Spalte dann keinen Standardwert. Ein alter Pod kennt das Feld nicht, lässt
+  die Spalte im `INSERT` weg und scheitert an `NOT NULL`. Deshalb `default=X, db_default=X`
+  (Beispiel `Page.display`, `Page.owner_only`, `PlatformSettings.read_only_text`, Migration 0036;
+  Tests `test_old_pod_can_still_create_pages` und `…_platform_settings`). Prüfen mit `python manage.py sqlmigrate builder <nummer>`.
+- **Neue Rechte überleben keinen Rückweg:** Eine Spalte, die die alte Version nicht liest, schützt
+  nach einem Rückschritt nichts mehr (z. B. „Nur Eigentümer“ unter 1.0.0). Solche Fälle im
+  CHANGELOG unter „Rückwärtskompatibel bei Updates“ und im Go/No-Go nennen
+  ([RELEASES.md](RELEASES.md), Abschnitt 9).
 - **Bausteine und Einstellungen nie entfernen oder umbenennen**, ohne die gespeicherten Seiten
   per Datenmigration umzustellen. `builder/bausteine/bausteinvertrag.json` hält alle ausgelieferten
   Namen fest. Ein Test schlägt fehl, wenn einer fehlt. Neue trägt

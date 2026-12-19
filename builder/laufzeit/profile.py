@@ -10,7 +10,9 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from ..models import ApiKey, App, CustomBlock, DataQuery, DesignerToken, Script, ScriptRun, TourSeen, can_design
+from ..kern import policy
+from ..models import (ApiKey, App, CustomBlock, DataQuery, DesignerToken, GroupInfo, Script, ScriptRun, TourSeen,
+                      can_design)
 
 
 @login_required
@@ -26,6 +28,8 @@ def profile(request):
         "designer": designer,
         "local_account": user.has_usable_password(),
         "groups": user.groups.order_by("name"),
+        "team_ids": GroupInfo.team_ids(),
+        "teams_link": policy.darf(user, policy.TEAM_ANLEGEN) or policy.pflegbare_teams(user).exists(),
         "default_groups": settings.DEFAULT_USER_GROUPS,
         "usable_apps": usable,
         "own_apps": App.objects.filter(created_by=user).annotate(
