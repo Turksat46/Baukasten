@@ -7717,6 +7717,182 @@ msgstr "exported"
 msgid "Exporte"
 msgstr "Exports"
 
+#: builder/laufzeit/teams.py
+msgid "%(field)s: Es gibt kein aktives Konto „%(name)s“."
+msgstr "%(field)s: there is no active account “%(name)s”."
+
+#: builder/laufzeit/teams.py
+msgid "%(name)s ist jetzt im Team."
+msgstr "%(name)s is now in the team."
+
+#: builder/laufzeit/teams.py
+msgid "%(name)s ist nicht mehr im Team."
+msgstr "%(name)s is no longer in the team."
+
+#: builder/laufzeit/teams.py
+msgid "%(name)s ist schon im Team."
+msgstr "%(name)s is already in the team."
+
+#: builder/laufzeit/teams.py
+msgid "Bitte einen Namen eingeben."
+msgstr "Please enter a name."
+
+#: builder/laufzeit/teams.py
+msgid "Das Team ist noch als Recht eingetragen und lässt sich deshalb nicht löschen. Erst dort entfernen: %(where)s"
+msgstr "The team is still used for permissions and therefore cannot be deleted. Remove it there first: %(where)s"
+
+#: builder/laufzeit/teams.py
+msgid "Ein Team braucht eine verantwortliche Person."
+msgstr "A team needs a responsible person."
+
+#: builder/laufzeit/teams.py
+msgid "Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen."
+msgstr "A group “%(name)s” already exists. Please choose another name."
+
+#: builder/laufzeit/teams.py
+msgid "Es gibt kein aktives Konto „%(name)s“."
+msgstr "There is no active account “%(name)s”."
+
+#: builder/laufzeit/teams.py
+msgid "Team „%(name)s“ angelegt. Du bist dafür verantwortlich."
+msgstr "Team “%(name)s” created. You are responsible for it."
+
+#: builder/laufzeit/teams.py
+msgid "Team „%(name)s“ gelöscht."
+msgstr "Team “%(name)s” deleted."
+
+#: builder/laufzeit/teams.py builder/models.py builder/templates/builder/team.html
+msgid "Verantwortlich"
+msgstr "Responsible"
+
+#: builder/laufzeit/teams.py
+msgid "Verantwortliche Person und Vertretung müssen verschiedene Personen sein."
+msgstr "The responsible person and the deputy must be different people."
+
+#: builder/laufzeit/teams.py builder/models.py builder/templates/builder/team.html
+msgid "Vertretung"
+msgstr "Deputy"
+
+#: builder/models.py
+msgid "Anmeldung (IdP)"
+msgstr "Sign-in (IdP)"
+
+#: builder/models.py
+msgid "Herkunft"
+msgstr "Origin"
+
+#: builder/models.py
+msgid "Herkunft der Gruppen"
+msgstr "Group origins"
+
+#: builder/models.py
+msgid "Herkunft einer Gruppe"
+msgstr "Group origin"
+
+#: builder/models.py builder/templates/builder/profile.html builder/templates/builder/team.html
+msgid "Team"
+msgstr "Team"
+
+#: builder/templates/builder/profile.html
+msgid "Teams pflegt die verantwortliche Person im Baukasten, sie bleiben bei der Anmeldung erhalten."
+msgstr "Teams are maintained by their responsible person in Baukasten and are kept on sign-in."
+
+#: builder/templates/builder/profile.html
+msgid "Teams verwalten"
+msgstr "Manage teams"
+
+#: builder/templates/builder/team.html
+msgid "Die Vertretung pflegt Mitglieder, darf das Team aber nicht umbenennen, weitergeben oder löschen."
+msgstr "The deputy maintains members but may not rename, hand over or delete the team."
+
+#: builder/templates/builder/team.html
+msgid "Löschen geht erst, wenn das Team nirgends mehr als Recht eingetragen ist. Sonst stünde eine App plötzlich allen offen."
+msgstr "Deleting is only possible once the team is no longer used for permissions anywhere. Otherwise an app would suddenly be open to everyone."
+
+#: builder/templates/builder/team.html builder/templates/builder/teams.html
+msgid "Mitglieder"
+msgstr "Members"
+
+#: builder/templates/builder/team.html
+msgid "Noch keine Mitglieder."
+msgstr "No members yet."
+
+#: builder/templates/builder/team.html
+msgid "Noch nirgends. Wähle das Team in einer App, einer Seite oder einer Tabelle aus, wo heute Gruppen gewählt werden."
+msgstr "Nowhere yet. Select the team in an app, a page or a table wherever groups are selected."
+
+#: builder/templates/builder/team.html
+msgid "Team löschen"
+msgstr "Delete team"
+
+#: builder/templates/builder/team.html
+msgid "Team „%(name)s“ endgültig löschen?"
+msgstr "Permanently delete team “%(name)s”?"
+
+#: builder/templates/builder/team.html builder/templates/builder/teams.html builder/templates/designer/home.html
+msgid "Teams"
+msgstr "Teams"
+
+#: builder/templates/builder/team.html
+msgid "Tippe mindestens zwei Buchstaben und wähle die Person aus der Liste. Wer sich noch nie im Baukasten angemeldet hat, erscheint erst nach der ersten Anmeldung."
+msgstr "Type at least two letters and pick the person from the list. People who have never signed in to Baukasten appear only after their first sign-in."
+
+#: builder/templates/builder/team.html
+msgid "Verantwortlich:"
+msgstr "Responsible:"
+
+#: builder/templates/builder/team.html
+msgid "Vertretung:"
+msgstr "Deputy:"
+
+#: builder/templates/builder/team.html
+msgid "Wo das Team Rechte hat"
+msgstr "Where the team has permissions"
+
+#: builder/templates/builder/teams.html
+msgid "Anlegen: Designer."
+msgstr "Create: designers."
+
+#: builder/templates/builder/teams.html
+msgid "Du bist für kein Team verantwortlich und vertrittst keins."
+msgstr "You are not responsible for any team and are not a deputy for one."
+
+#: builder/templates/builder/teams.html
+msgid "Du wirst verantwortlich für das Team. Danach lässt es sich überall auswählen, wo Gruppen gewählt werden: App, Seite, Tabelle, Mitbearbeiter."
+msgstr "You become responsible for the team. It can then be selected wherever groups are selected: app, page, table, co-editors."
+
+#: builder/templates/builder/teams.html
+msgid "Gruppen, deren Mitglieder ihr selbst im Baukasten pflegt. Die Anmeldung über Keycloak lässt sie stehen."
+msgstr "Groups whose members you maintain yourselves in Baukasten. Sign-in via Keycloak leaves them alone."
+
+#: builder/templates/builder/teams.html
+msgid "Jede Änderung steht im Änderungsprotokoll."
+msgstr "Every change is recorded in the audit log."
+
+#: builder/templates/builder/teams.html
+msgid "Meine Teams"
+msgstr "My teams"
+
+#: builder/templates/builder/teams.html
+msgid "Mitglieder pflegen: verantwortliche Person, Vertretung, Verwalter."
+msgstr "Maintain members: responsible person, deputy, administrators."
+
+#: builder/templates/builder/teams.html
+msgid "Neues Team"
+msgstr "New team"
+
+#: builder/templates/builder/teams.html
+msgid "Umbenennen, weitergeben, löschen: verantwortliche Person und Verwalter."
+msgstr "Rename, hand over, delete: responsible person and administrators."
+
+#: builder/templates/builder/teams.html
+msgid "Wer darf was?"
+msgstr "Who may do what?"
+
+#: builder/templates/builder/teams.html
+msgid "z. B. Instandhaltung Linie 3"
+msgstr "e.g. Maintenance line 3"
+
 #: builder/anbindung/datasources.py
 msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
 msgstr "The query failed. The details are in the server log."

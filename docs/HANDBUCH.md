@@ -769,7 +769,7 @@ In den Einstellungen der App:
   Entwurf und nur für Designer sichtbar.
 - **Gruppen:** Ohne Auswahl dürfen alle angemeldeten Nutzer die App verwenden.
   Mit Auswahl nur Mitglieder dieser Gruppen. Mit Keycloak kommen die Gruppen
-  von dort.
+  von dort; [Teams](#teams) pflegt ihr selbst im Baukasten und wählt sie hier genauso aus.
 
 ### Eigentümer und Mitbearbeiter
 
@@ -797,6 +797,34 @@ App, Abschnitt „Mitbearbeiter“:
 - Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
 
 ![Mitbearbeiter einladen: Auswahlliste mit Suche](bilder/mitbearbeiter-auswahl.png)
+
+### Teams
+
+Gruppen aus Keycloak (oneIdm) ändert nur die IT, und der Baukasten übernimmt sie bei jeder
+Anmeldung neu. Für feine Rechte in einer App gibt es deshalb **Teams**: Gruppen, deren
+Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag. Die Anmeldung lässt Teams stehen.
+
+- **Anlegen:** Designer unter **Teams** (Designer-Startseite oder `/teams/`), mit Name und kurzer
+  Beschreibung. Wer anlegt, ist **verantwortlich**. Den Namen einer Gruppe, die es schon gibt
+  (auch aus Keycloak), kann ein Team nicht bekommen, ebenso wenig die Namen der Gruppen mit
+  Sonderrolle („Baukasten-Designer“, „Automatisierer“, Standardgruppen wie „Viewer“).
+- **Mitglieder pflegen:** die verantwortliche Person, ihre **Vertretung** und Verwalter. Zwei
+  Buchstaben tippen und die Person aus der Liste wählen; wer sich noch nie angemeldet hat,
+  erscheint erst nach der ersten Anmeldung.
+- **Umbenennen, weitergeben, löschen:** nur die verantwortliche Person und Verwalter. Die
+  Vertretung pflegt nur Mitglieder. Ist die verantwortliche Person gegangen, setzen Verwalter
+  unter `/admin/` → Herkunft der Gruppen eine neue ein.
+- **Verwenden:** Ein Team ist eine Gruppe wie jede andere. Ihr wählt es überall, wo Gruppen
+  gewählt werden: Gruppen der App, „Sichtbar für“ einer Seite, Lese- und Schreibgruppen einer
+  Tabelle, Mitbearbeiter-Gruppe. Die Team-Seite zeigt, wo das Team Rechte hat.
+- **Löschen** geht erst, wenn das Team nirgends mehr eingetragen ist. Sonst wäre eine App, die
+  nur für das Team freigegeben war, plötzlich für alle offen.
+- **Protokoll:** Jede Änderung (Mitglied hinzugefügt oder entfernt, Verantwortliche gewechselt,
+  umbenannt, gelöscht) steht als „Freigabe“ im Änderungsprotokoll; die letzten Einträge zeigt die
+  Team-Seite, alle stehen unter `/admin/` → Änderungsprotokoll.
+- **Gleicher Name in Keycloak:** Schickt Keycloak eine Gruppe, die genauso heißt wie ein Team,
+  kommt die Person dadurch **nicht** ins Team. Ins Team kommt man nur über die Team-Seite.
+- Im Profil steht bei jeder Gruppe, die ein Team ist, „Team“.
 
 ### Übersetzungen
 
@@ -2350,7 +2378,8 @@ dem Client.
 
 Beim ersten Login wird der Nutzer angelegt. Name, E-Mail, Gruppen und die
 Designer-Rolle werden bei **jedem** Login aus Keycloak übernommen; wer die Rolle
-dort verliert, verliert sie beim nächsten Login auch hier. Ein lokales Konto mit
+dort verliert, verliert sie beim nächsten Login auch hier. [Teams](#teams) bleiben dabei
+unberührt, auch wenn Keycloak eine gleichnamige Gruppe schickt. Ein lokales Konto mit
 Passwort wird nie von einem gleichnamigen Keycloak-Konto übernommen.
 
 **Andere Anbieter.** `OIDC_PROVIDER=entra` für Microsoft Entra ID (Issuer
@@ -2368,7 +2397,8 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Wer | Darf |
 |---|---|
 | Nutzer | veröffentlichte Apps verwenden, die für alle oder für eine seiner Gruppen freigegeben sind; darin die Seiten, die für alle oder für eine seiner Gruppen sichtbar sind ([Wer eine Seite sieht](#wer-eine-seite-sieht)) und die Tabellen, die sie lesen oder ändern dürfen ([Tabellenrechte](#wer-eine-tabelle-liest-und-ändert)); öffentliche Seiten brauchen gar keine Anmeldung |
-| Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen |
+| Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen, Teams anlegen |
+| Team-Verantwortliche und Vertretung | Mitglieder ihres [Teams](#teams) pflegen; Verantwortliche zusätzlich umbenennen, weitergeben, löschen |
 | Automatisierer | zusätzlich [Automatisierungen](#automatisierungen) anlegen und bearbeiten (echtes Python im Hintergrund) |
 | Verwalter (Superuser) | zusätzlich alle Apps im Designer und `/admin/`: Benutzer, Gruppen, alle Daten |
 

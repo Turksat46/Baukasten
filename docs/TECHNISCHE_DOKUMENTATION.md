@@ -469,6 +469,11 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | KI-Zugang | `DesignerToken` je Person | MCP-Designer mit den Rechten dieser Person |
 
 Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern/auth.py`).
+`sync_groups` ersetzt dabei nur Gruppen aus dem IdP. **Teams** (`GroupInfo.origin = "team"`,
+`builder/laufzeit/teams.py`, ADR 0017) pflegen Verantwortliche und Vertretung im Baukasten; die
+Anmeldung behält sie und übergeht IdP-Gruppen mit dem Namen eines Teams. Gruppen ohne
+`GroupInfo` gelten als IdP. Rechte: `TEAM_ANLEGEN`, `MITGLIEDER_PFLEGEN`, `TEAM_VERWALTEN` in der
+Policy.
 
 ---
 

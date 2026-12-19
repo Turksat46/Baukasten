@@ -13,7 +13,7 @@ from django.urls import reverse
 
 from ..kern import policy
 from ..bausteine.blocks import make_block
-from ..models import App, Entity, Field, Page, Record, Script
+from ..models import App, Entity, Field, GroupInfo, Page, Record, Script
 from .base import TestCase
 
 ROLLEN = ["gast", "fremd", "werker", "controller", "leitung", "designer"]
@@ -37,6 +37,13 @@ ERWARTET = {
     (policy.BEARBEITEN, "app"): {"designer"},
     (policy.AUSFUEHREN, "skript_oeffentlich"): set(ROLLEN),
     (policy.AUSFUEHREN, "skript_intern"): {"werker", "controller", "leitung", "designer"},
+    # Teams (Rechtekonzept §2.3): anlegen dürfen Designer, pflegen Verantwortliche (hier „leitung“),
+    # Vertretung („werker“) und Verwalter (test_admin_pflegt_teams); Gruppen aus dem IdP niemand.
+    (policy.TEAM_ANLEGEN, None): {"designer"},
+    (policy.MITGLIEDER_PFLEGEN, "team"): {"leitung", "werker"},
+    (policy.TEAM_VERWALTEN, "team"): {"leitung"},
+    (policy.MITGLIEDER_PFLEGEN, "gruppe_idp"): set(),
+    (policy.TEAM_VERWALTEN, "gruppe_idp"): set(),
 }
 
 
@@ -70,7 +77,10 @@ class RechteMatrixTests(TestCase):
         oeffentlich = Page.objects.create(app=app, title="Melden", slug="melden", order=3, public=True, layout=[
             make_block("form", entity="meldungen"),
             make_block("button", label="Danke", target="script", script="danke")])
+        team = GroupInfo.objects.create(group=Group.objects.create(name="Linie 3"), origin=GroupInfo.TEAM,
+                                        owner=cls.users["leitung"], deputy=cls.users["werker"])
         cls.objects = {
+            "team": team, "gruppe_idp": GroupInfo.objects.create(group=werk, origin=GroupInfo.IDP),
             "app": app, "kosten": kosten, "meldungen": meldungen, "seite_start": start,
             "seite_kosten": seite_kosten, "seite_oeffentlich": oeffentlich,
             "skript_oeffentlich": Script.objects.create(app=app, name="Danke", slug="danke", language=Script.PYTHON,
@@ -86,12 +96,28 @@ class RechteMatrixTests(TestCase):
 
     def _obj(self, key):
         # frisch laden: Rechte werden je Objekt zwischengespeichert
+        if key is None:
+            return None
         obj = self.objects[key]
         return type(obj).objects.get(pk=obj.pk)
 
     def _http(self, action, key):
         """Ergebnis des echten Zugriffswegs: True (erlaubt), False (abgelehnt) oder None (kein Weg)."""
+        if action == policy.TEAM_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Hinweis
+            return self._ok(self.client.post(reverse("teams"), {"name": ""}))
         obj = self.objects[key]
+        if isinstance(obj, GroupInfo):
+            url = reverse("team", args=[obj.pk])
+            if action == policy.MITGLIEDER_PFLEGEN:
+                response = self.client.get(url)
+            else:  # unveränderte Einstellungen speichern: ändert nichts, prüft aber das Recht
+                obj = self._obj(key)
+                response = self.client.post(url, {"action": "settings", "name": obj.group.name,
+                                                  "owner": obj.owner.username if obj.owner else "",
+                                                  "deputy": obj.deputy.username if obj.deputy else ""})
+                if response.status_code == 302 and "/login/" not in response["Location"]:
+                    return True
+            return False if response.status_code == 404 else self._ok(response)
         if action == policy.SEHEN:
             return self._ok(self.client.get(reverse("page", args=["werk", obj.slug])))
         if isinstance(obj, Entity):
@@ -147,6 +173,21 @@ class RechteMatrixTests(TestCase):
                 visible = {p.slug for p in app.pages.all() if policy.darf(self.users[rolle], policy.SEHEN, p)}
                 self.assertEqual(listed, visible)
 
+    def test_admin_pflegt_teams(self):
+        admin = User.objects.create_superuser("verwalter", password="x")
+        self.assertTrue(policy.darf(admin, policy.MITGLIEDER_PFLEGEN, self._obj("team")))
+        self.assertTrue(policy.darf(admin, policy.TEAM_VERWALTEN, self._obj("team")))
+        self.assertFalse(policy.darf(admin, policy.MITGLIEDER_PFLEGEN, self._obj("gruppe_idp")))
+        self.assertIn(self.objects["team"], policy.pflegbare_teams(admin))
+
+    def test_team_lists_follow_policy(self):
+        for rolle in ROLLEN:
+            with self.subTest(rolle=rolle):
+                listed = set(policy.pflegbare_teams(self.users[rolle]).values_list("pk", flat=True))
+                allowed = {info.pk for info in GroupInfo.objects.all()
+                           if policy.darf(self.users[rolle], policy.MITGLIEDER_PFLEGEN, info)}
+                self.assertEqual(listed, allowed)
+
     def test_unknown_combinations_are_errors(self):
         with self.assertRaises(ValueError):
             policy.darf(self.users["werker"], policy.LESEN, self.objects["app"])
@@ -154,6 +195,8 @@ class RechteMatrixTests(TestCase):
             policy.darf(self.users["werker"], policy.LESEN)
         with self.assertRaises(ValueError):
             policy.darf(self.users["werker"], policy.LESEN, object())
+        with self.assertRaises(ValueError):
+            policy.darf(self.users["werker"], policy.LESEN, self.objects["team"])
 
     def test_flags_override_groups(self):
         kosten = self._obj("kosten")

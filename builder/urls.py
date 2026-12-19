@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
-from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, views
+from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, teams, views
 from .schnittstellen import api, mcp, mcp_designer
 from .entwurf import designer, ki_zugang, personen
 
@@ -25,6 +25,9 @@ urlpatterns = [
     path("profil/schluessel/<int:pk>/loeschen/", profile.delete_key, name="profile_key_delete"),
     path("profil/ki-zugang/", profile.create_designer_token, name="profile_ai_token_create"),
     path("profil/ki-zugang/<int:pk>/loeschen/", profile.delete_designer_token, name="profile_ai_token_delete"),
+    path("teams/", teams.team_list, name="teams"),
+    path("teams/personen.json", teams.team_people_search, name="team_people_search"),
+    path("teams/<int:pk>/", teams.team_detail, name="team"),
     path("fuehrung/<slug:tour_id>/gesehen/", profile.tour_seen, name="tour_seen"),
     # Laufzeit
     path("", views.home, name="home"),

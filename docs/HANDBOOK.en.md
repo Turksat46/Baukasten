@@ -747,7 +747,7 @@ In the app's settings:
   a draft and visible only to its designers.
 - **Groups:** without a selection, all signed-in users may use the app. With a
   selection, only members of those groups. With Keycloak, the groups come from
-  there.
+  there; [teams](#teams) you maintain yourselves in Baukasten and select here the same way.
 
 ### Owners and co-editors
 
@@ -775,6 +775,34 @@ Whoever creates an app is its **owner**. In the app's Designer, section
 - Administrators change the owner under `/admin/` → Apps.
 
 ![Inviting co-editors: picker with search](bilder/mitbearbeiter-auswahl.png)
+
+### Teams
+
+Groups from Keycloak (oneIdm) can only be changed by IT, and Baukasten takes them over again on
+every sign-in. For fine-grained permissions within an app there are therefore **teams**: groups
+whose members you maintain yourselves in Baukasten, without a request. Sign-in leaves teams alone.
+
+- **Create:** designers under **Teams** (Designer home page or `/teams/`), with a name and a short
+  description. Whoever creates a team is **responsible** for it. A team cannot take the name of a
+  group that already exists (including one from Keycloak), nor the names of the groups with a
+  special role ("Baukasten-Designer", "Automatisierer", default groups such as "Viewer").
+- **Maintain members:** the responsible person, their **deputy** and administrators. Type two
+  letters and pick the person from the list; people who have never signed in appear only after
+  their first sign-in.
+- **Rename, hand over, delete:** only the responsible person and administrators. The deputy only
+  maintains members. If the responsible person has left, administrators set a new one under
+  `/admin/` → Group origins.
+- **Use:** a team is a group like any other. Select it wherever groups are selected: the app's
+  groups, "Visible to" of a page, read and write groups of a table, co-editor group. The team page
+  shows where the team has permissions.
+- **Deleting** is only possible once the team is no longer used anywhere. Otherwise an app shared
+  only with the team would suddenly be open to everyone.
+- **Audit log:** every change (member added or removed, responsible person changed, renamed,
+  deleted) is recorded as "share" in the audit log; the team page shows the latest entries, all of
+  them are under `/admin/` → Audit log.
+- **Same name in Keycloak:** if Keycloak sends a group with exactly the same name as a team, the
+  person does **not** join the team. The only way into a team is the team page.
+- In the profile, every group that is a team is marked "Team".
 
 ### Translating an app
 
@@ -2293,7 +2321,8 @@ the client.
 
 On the first login the user is created. Name, email, groups and the designer
 role are taken from Keycloak on **every** login; whoever loses the role there
-also loses it here on the next login. A local account with a password is never
+also loses it here on the next login. [Teams](#teams) stay untouched, even if Keycloak sends a
+group of the same name. A local account with a password is never
 taken over by a Keycloak account of the same name.
 
 **Other providers.** `OIDC_PROVIDER=entra` for Microsoft Entra ID (issuer
@@ -2311,7 +2340,8 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Who | May |
 |---|---|
 | Users | use published apps that are shared with everyone or with one of their groups; within them the pages visible to everyone or to one of their groups ([Who sees a page](#who-sees-a-page)) and the tables they may read or change ([table permissions](#who-reads-and-changes-a-table)); public pages need no sign-in at all |
-| Designers | edit their own apps and apps they were invited to; create new apps and custom blocks |
+| Designers | edit their own apps and apps they were invited to; create new apps and custom blocks, create teams |
+| Team owners and deputies | maintain the members of their [team](#teams); owners additionally rename, hand over, delete |
 | Automators | additionally create and edit [automations](#automations) (real Python in the background) |
 | Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data |
 
