@@ -665,7 +665,10 @@ class LokaleAusrollskripteTests(TestCase):
     def test_sicherung_kennt_die_echten_namen_der_datenbanken(self):
         import re
 
-        import yaml
+        try:
+            import yaml
+        except ImportError:  # PyYAML ist keine Abhängigkeit des Baukastens
+            self.skipTest("PyYAML ist nicht installiert")
 
         skript = self.lesen("sicherung.ps1")
         self.assertIn('[string]$Ziel = "baukasten"', skript)
