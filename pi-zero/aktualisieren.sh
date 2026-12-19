@@ -65,6 +65,15 @@ manage_in() {  # $1: Benutzer, $2: Versionsordner, danach die Argumente für man
 }
 manage() { manage_in "$1" "$AKTUELL" "${@:2}"; }
 
+# Alarm über die Alarmierung des Baukastens (ALERT_CHANNEL/ALERT_TARGET in baukasten.env oder /admin/ →
+# Einstellungen). Ohne Kanal passiert nichts. Jeder Fehlschlag kommt je Commit nur einmal hier an
+# (danach steht er in „uebersprungen“), der Schlüssel verhindert Wiederholungen zusätzlich.
+melden() {  # $1: was schiefging, $2: Schlüssel für den Wiederholungsschutz
+    [ -f "$AKTUELL/builder/management/commands/alarm.py" ] || return 0
+    printf '%s\n' "$1" | manage baukasten alarm --titel "Pi: Update fehlgeschlagen" --text - \
+        --quelle pi-aktualisieren --schluessel "${2:-pi-update}" >/dev/null 2>&1 || true
+}
+
 db_sichern() {  # $1: Zieldatei
     [ -f "$DB" ] || return 0
     python3 -c 'import sqlite3, sys; s = sqlite3.connect(sys.argv[1]); d = sqlite3.connect(sys.argv[2]); s.backup(d); d.close()' "$DB" "$1"
@@ -245,6 +254,7 @@ fi
 if [ -f "$ZUSTAND/umstellung-fehlgeschlagen" ]; then
     echo "FEHLER: Die Dienste starten mit den neuen Einstellungen nicht (siehe LIESMICH.md, „Updates pausiert“)." >&2
     echo "        Die bisherige Version läuft weiter, Updates sind pausiert." >&2
+    melden "Updates sind pausiert: Die Dienste starten mit den neuen Einstellungen nicht (pi-zero/LIESMICH.md, „Updates pausiert“)." pi-update-pausiert
     exit 1
 fi
 # Caddyfile und Wartungsseite bei jedem Lauf prüfen (lädt Caddy nur bei Änderungen neu). So kommen
@@ -271,6 +281,7 @@ if [ -f "$ZUSTAND/neustart-noetig" ] && [ -f "$ZUSTAND/ausgerollt" ]; then
         systemctl restart baukasten-web baukasten-worker || true
         touch "$ZUSTAND/umstellung-fehlgeschlagen"
         warten_bis_bereit || echo "FEHLER: Auch mit den alten Einstellungen antwortet die App nicht." >&2
+        melden "Mit den neuen Dienst-Einstellungen antwortet die App nicht. Die alten sind zurück, Updates pausieren." pi-update-pausiert
         exit 1
     fi
 fi
@@ -358,6 +369,7 @@ zurueck() {  # $1: was schiefging
     echo "FEHLER: $1 – $KURZ wird nicht ausgerollt." >&2
     journalctl -u baukasten-web -u baukasten-worker -n 40 --no-pager || true
     echo "$ZIEL" >"$ZUSTAND/uebersprungen"
+    VERMERK="$1"
     if [ -z "$VORHER" ]; then exit 1; fi  # erste Installation: keine Version, zu der es zurückginge
     echo "==> Zurück auf ${VORHER:0:7}"
     wartung_an
@@ -370,7 +382,12 @@ zurueck() {  # $1: was schiefging
         install -o baukasten -g baukasten -m 600 "$ZUSTAND/vor-update.sqlite3" "$DB"
     fi
     systemctl restart baukasten-web baukasten-worker || true
-    warten_bis_bereit || echo "FEHLER: Auch die vorherige Version antwortet nicht." >&2
+    if warten_bis_bereit; then
+        melden "$KURZ wurde nicht ausgerollt ($VERMERK). Die vorherige Version ${VORHER:0:7} läuft wieder." "pi-update-$ZIEL"
+    else
+        echo "FEHLER: Auch die vorherige Version antwortet nicht." >&2
+        melden "$KURZ wurde nicht ausgerollt ($VERMERK), und auch die vorherige Version ${VORHER:0:7} antwortet nicht." "pi-update-$ZIEL"
+    fi
     rm -rf "$NEU"
     exit 1
 }
@@ -380,6 +397,7 @@ echo "==> Bereite $KURZ vor${VORHER:+ (läuft: ${VORHER:0:7}, bleibt dabei errei
 if ! vorbereiten "$NEU"; then
     echo "FEHLER: $KURZ ließ sich nicht vorbereiten – die bisherige Version läuft unverändert weiter." >&2
     echo "$ZIEL" >"$ZUSTAND/uebersprungen"
+    melden "$KURZ ließ sich nicht vorbereiten (Pakete, statische Dateien). Die bisherige Version läuft weiter." "pi-update-$ZIEL"
     rm -rf "$NEU"
     exit 1
 fi
@@ -389,6 +407,7 @@ if ! PLAN=$(manage_in baukasten "$NEU" migrate --plan 2>&1); then
     echo "$PLAN" | tail -20 >&2
     echo "FEHLER: $KURZ startet nicht (migrate --plan) – die bisherige Version läuft unverändert weiter." >&2
     echo "$ZIEL" >"$ZUSTAND/uebersprungen"
+    melden "$KURZ startet nicht (migrate --plan). Die bisherige Version läuft weiter." "pi-update-$ZIEL"
     rm -rf "$NEU"
     exit 1
 fi

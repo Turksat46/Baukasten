@@ -167,6 +167,12 @@ stellt `aktualisieren.sh` die alten wieder her, die bisherige Version läuft wei
 (`journalctl -u baukasten-aktualisieren` zeigt den Grund). Nach dem Beheben:
 `sudo rm /var/lib/baukasten/umstellung-fehlgeschlagen`.
 
+**Bescheid bei einem Fehlschlag:** Schlägt ein Update fehl (Vorbereitung, Start, Migration, Rückfall auf die
+vorherige Version) oder pausieren Updates, meldet `aktualisieren.sh` das einmal je Commit über die Alarmierung
+des Baukastens (`python manage.py alarm`). Dafür in `/etc/baukasten/baukasten.env` einen Kanal eintragen,
+z. B. `ALERT_CHANNEL=teams` und `ALERT_TARGET=<Webhook-Adresse>`, oder unter `/admin/` → Einstellungen. Ohne
+Kanal passiert nichts. Rote Tests auf GitHub meldet der Pi nicht, die stehen dort schon.
+
 ## Einstellungen
 
 - `/etc/baukasten/pi.env` – Repository, Zweig (`BRANCH`), `TESTS_ABWARTEN`, `GITHUB_TOKEN`, `EXTRA_HOSTS`

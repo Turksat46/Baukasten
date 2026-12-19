@@ -113,6 +113,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Pi Zero: Bescheid bei fehlgeschlagenem Update** (`pi-zero/aktualisieren.sh`): Schlägt die
+  Vorbereitung, der Start oder die Migration einer Version fehl, geht der Pi auf die vorherige zurück
+  oder pausieren Updates, löst das Skript einmal je Commit `python manage.py alarm` aus (Kanal aus
+  `ALERT_CHANNEL`/`ALERT_TARGET`). Ohne Kanal passiert nichts.
 - **Pi Zero: Updates ohne Unterbrechung** (`pi-zero/aktualisieren.sh`, neu `pi-zero/dienste.sh`): Jede
   Version bekommt einen eigenen Ordner (`/opt/baukasten/versionen/…`), die Dienste laufen über den Verweis
   `/opt/baukasten/aktuell`. Pakete (in einer Kopie der Python-Umgebung unter `/opt/baukasten/venvs/`),
