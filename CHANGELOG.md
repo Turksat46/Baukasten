@@ -288,7 +288,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `Page.owner_only` (0033) haben jetzt auch einen `db_default` (Migration 0034, nur
   `ALTER … SET DEFAULT`, keine Daten ändern sich). Vorher kannte nur Django den Standardwert:
   Ein alter Pod (1.0.0), der während des Rolling Updates eine Seite anlegt (neue Seite, App
-  duplizieren, Version einspielen), lässt die Spalten weg und scheiterte an `NOT NULL`.
+  duplizieren, Version einspielen), lässt die Spalten weg und scheiterte an `NOT NULL`. Ebenso
+  `PlatformSettings.read_only_text` (0030): 1.0.0 legt die Einstellungen unter `/admin/` an, falls
+  es noch keine gibt.
 - **Rückweg auf 1.0.0 und „Nur Eigentümer“:** 1.0.0 kennt den Haken nicht. Nach einem Rückschritt
   sind solche Seiten wieder für alle sichtbar, die die App benutzen dürfen (und für alle
   Mitbearbeiter); die Gruppen der Seite gelten dann wieder. Eine Migration kann das nicht lösen,

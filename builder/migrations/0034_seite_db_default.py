@@ -2,7 +2,9 @@
 #
 # Rolling Update: Alte Pods (1.0.0) kennen Page.display (0028) und Page.owner_only (0033) nicht und
 # lassen die Spalten beim Anlegen einer Seite weg. Ohne Standardwert in der Datenbank schlägt das
-# INSERT dann an NOT NULL fehl. Nur ein Standardwert in der Datenbank, keine Daten ändern sich.
+# INSERT dann an NOT NULL fehl. Dasselbe gilt für PlatformSettings.read_only_text (0030): 1.0.0 legt die
+# Einstellungen unter /admin/ per get_or_create an, falls es noch keine gibt. Nur ein Standardwert in
+# der Datenbank, keine Daten ändern sich.
 
 from django.db import migrations, models
 
@@ -33,6 +35,18 @@ class Migration(migrations.Migration):
                 default=False,
                 help_text="Nur die Eigentümerin der App und Verwalter sehen die Seite, auch nicht die Mitbearbeiter.",
                 verbose_name="Nur Eigentümer der App",
+            ),
+        ),
+        migrations.AlterField(
+            model_name="platformsettings",
+            name="read_only_text",
+            field=models.CharField(
+                blank=True,
+                db_default="",
+                default="",
+                help_text="Optional, z. B. „Großes Update bis ca. 19 Uhr.“",
+                max_length=300,
+                verbose_name="Text im Nur-lesen-Modus",
             ),
         ),
     ]

@@ -9,7 +9,7 @@ from django.urls import reverse
 from ..appformat import ai_designer, dsl, versions
 from ..bausteine.blocks import make_block
 from ..kern import policy
-from ..models import App, AuditEntry, Page
+from ..models import App, AuditEntry, Page, PlatformSettings
 from .base import TestCase
 
 
@@ -147,3 +147,17 @@ class NurEigentuemerTests(TestCase):
         page = Page.objects.get(app=self.app, slug="alt")
         self.assertFalse(page.owner_only)
         self.assertEqual(page.display, Page.STANDARD)
+
+    def test_old_pod_can_still_create_platform_settings(self):
+        # 1.0.0 legt die Einstellungen unter /admin/ per get_or_create an und kennt read_only_text
+        # (0030) nicht. Der Standardwert in der Datenbank (Migration 0034) füllt die Spalte.
+        PlatformSettings.objects.all().delete()
+        table = connection.ops.quote_name(PlatformSettings._meta.db_table)
+        cols = ["id", "updated_at", "alert_channel", "alert_target", "alert_auth_header"]
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"INSERT INTO {table} ({', '.join(connection.ops.quote_name(c) for c in cols)}) "
+                f"VALUES ({', '.join(['%s'] * len(cols))})",
+                [1, "2026-12-19 12:00:00", "", "", ""],
+            )
+        self.assertEqual(PlatformSettings.objects.get(pk=1).read_only_text, "")

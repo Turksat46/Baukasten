@@ -972,8 +972,8 @@ offene Designer-Tabs haben noch den alten Stand. Damit dabei nichts bricht:
 - **Neue Pflichtfelder mit `db_default`:** `default=…` allein setzt Django beim Speichern, in der
   Datenbank hat die Spalte dann keinen Standardwert. Ein alter Pod kennt das Feld nicht, lässt
   die Spalte im `INSERT` weg und scheitert an `NOT NULL`. Deshalb `default=X, db_default=X`
-  (Beispiel `Page.display`, `Page.owner_only`, Migration 0034; Test
-  `test_old_pod_can_still_create_pages`). Prüfen mit `python manage.py sqlmigrate builder <nummer>`.
+  (Beispiel `Page.display`, `Page.owner_only`, `PlatformSettings.read_only_text`, Migration 0034;
+  Tests `test_old_pod_can_still_create_pages` und `…_platform_settings`). Prüfen mit `python manage.py sqlmigrate builder <nummer>`.
 - **Neue Rechte überleben keinen Rückweg:** Eine Spalte, die die alte Version nicht liest, schützt
   nach einem Rückschritt nichts mehr (z. B. „Nur Eigentümer“ unter 1.0.0). Solche Fälle im
   CHANGELOG unter „Rückwärtskompatibel bei Updates“ und im Go/No-Go nennen
