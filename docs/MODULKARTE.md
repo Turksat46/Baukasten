@@ -146,12 +146,14 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/context.py` | Template-Kontext |
 | `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |
 | `builder/laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
+| `builder/laufzeit/teams.py` | Teams: Gruppen, die der Baukasten pflegt (Mitglieder, Verantwortliche, Protokoll) |
 | `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |
 | `builder/entwurf/ki_zugang.py` | KI-Modelle einer App: Anbieter, API-Schlüssel, Modelle laden oder eintippen |
+| `builder/entwurf/einstufung.py` | Schutzklasse und Data Owner einer App setzen (Rechtekonzept Schritt 2) |
 | `builder/entwurf/personen.py` | Personensuche beim Einladen von Mitbearbeitern |
 | `builder/schnittstellen/api.py` | REST-API je App |
 | `builder/schnittstellen/openapi.py` | OpenAPI-Beschreibung |

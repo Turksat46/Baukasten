@@ -30,13 +30,16 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 
+from .. import models as _models
 from . import connections, geheim
 from .services import HttpNotAllowed, http_request
 
 log = logging.getLogger(__name__)
 
 TYPE = "openai"
-SCHUTZKLASSEN = ("SC1", "SC2", "SC3")
+# SCHUTZKLASSEN und rang() kommen aus builder/models.py (gemeinsam mit Apps und Datenquellen);
+# die Namen hier bleiben für bestehende Aufrufer und Plugins.
+SCHUTZKLASSEN = _models.SCHUTZKLASSEN
 SETTINGS_SCHEMA = {
     "base_url": {"type": "string", "title": "Basis-URL", "required": True,
                  "help": "Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, z. B. https://litellm.example.com/v1. "
@@ -69,10 +72,7 @@ class KeineAntwort(KiError):
     """Zeitüberschreitung oder nicht erreichbar."""
 
 
-def rang(schutzklasse):
-    """SC1 → 1 … SC3 → 3, Unbekanntes → 0."""
-    text = str(schutzklasse or "").strip().upper()
-    return SCHUTZKLASSEN.index(text) + 1 if text in SCHUTZKLASSEN else 0
+rang = _models.schutzklasse_rang  # SC1 → 1 … SC3 → 3, Unbekanntes → 0
 
 
 def anbieter():

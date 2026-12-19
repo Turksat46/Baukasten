@@ -14,6 +14,7 @@
       {% if running_total %}<li class="chip-running"><strong>{{ running_total }}</strong> {% blocktranslate count n=running_total %}Skript läuft{% plural %}Skripte laufen{% endblocktranslate %}</li>{% endif %}
       {% if error_total %}<li class="chip-error"><strong>{{ error_total }}</strong> {% blocktranslate count n=error_total %}Fehler{% plural %}Fehler{% endblocktranslate %}</li>{% endif %}
     </ul>
+    <a class="btn btn-secondary btn-small" href="{% url 'teams' %}">{% translate "Teams" %}</a>
     <a class="btn btn-secondary btn-small" href="{% url 'designer_blocks' %}" data-tour="custom-blocks">{% translate "Eigene Bausteine" %}{% if custom_count %} ({{ custom_count }}){% endif %}</a>
   </div>
 </div>

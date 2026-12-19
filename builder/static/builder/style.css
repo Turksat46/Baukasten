@@ -1005,6 +1005,10 @@ html:not([data-theme="light"]):not([data-theme="dark"]) .theme-toggle .i-auto { 
 .create-card .tab-panel > p { margin-top: 0; }
 .new-app-form .name-icon { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .6rem; }
 .new-app-form .icon-field input { text-align: center; }
+/* Schutzklasse als Auswahl nebeneinander (neue App, Karte „Schutzklasse“ im Designer) */
+.form div:has(> div > label > input[type=radio]) { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; }
+.form div:has(> label > input[type=radio]) label { display: flex; align-items: center; gap: .4rem; font-weight: 400; margin: 0; }
+.form input[type=radio] { width: auto; margin: 0; accent-color: var(--accent); }
 .ai-hint { margin: .8rem 0 0; padding-top: .6rem; border-top: 1px solid var(--line); }
 .setup-examples summary { cursor: pointer; margin: .6rem 0 .3rem; }
 
@@ -1250,6 +1254,18 @@ input[type="range"]:disabled { cursor: default; opacity: .6; }
 .chat-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
 .chat-hint { margin: .5rem 0 0; }
 .chat-model { margin-left: auto; }
+.chat-proposal { align-self: stretch; max-width: none; white-space: normal; background: var(--surface); border: 1px solid var(--accent); }
+.chat-proposal-title { display: block; margin-bottom: .4rem; }
+.chat-proposal-rows { border-collapse: collapse; width: 100%; }
+.chat-proposal-rows th, .chat-proposal-rows td { text-align: left; vertical-align: top; padding: .2rem .5rem .2rem 0; }
+.chat-proposal-rows th { font-weight: 600; white-space: nowrap; color: var(--muted); width: 1%; padding-right: 1.2rem; }
+.chat-proposal-rows .chat-old { color: var(--muted); text-decoration: line-through; }
+.chat-proposal-rows .chat-arrow { color: var(--muted); width: 1%; }
+.chat-proposal-status { margin: .4rem 0 0; }
+.chat-proposal-status:empty { display: none; }
+.chat-proposal-error { color: var(--danger); }
+.chat-proposal-saved { border-color: var(--line); }
+.chat-proposal-discarded { border-color: var(--line); opacity: .7; }
 
 /* ---------- Filterleiste ---------- */
 .filter-block { padding-bottom: .7rem; }

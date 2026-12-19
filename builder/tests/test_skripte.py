@@ -334,7 +334,7 @@ class AutomationTests(TestCase):
 
         self.client.force_login(self.automator)
         self.assertContains(self.client.get(reverse("designer_home")), 'id="neue-automatisierung"')
-        response = self.client.post(reverse("designer_home"), {"auto-name": "Nachtlauf", "auto-icon": "🌙"})
+        response = self.client.post(reverse("designer_home"), {"auto-name": "Nachtlauf", "auto-icon": "🌙", "auto-schutzklasse": "SC2"})
         app = App.objects.get(slug="nachtlauf")
         self.assertRedirects(response, reverse("designer_app", args=["nachtlauf"]))
         self.assertTrue(app.is_automation)
@@ -342,7 +342,7 @@ class AutomationTests(TestCase):
         overview = self.client.get(reverse("designer_app", args=["nachtlauf"]))
         self.assertTemplateUsed(overview, "designer/automation.html")
         # Normale Apps legt dieselbe Seite weiter wie bisher an
-        self.client.post(reverse("designer_home"), {"name": "Normal", "icon": "📦"})
+        self.client.post(reverse("designer_home"), {"name": "Normal", "icon": "📦", "schutzklasse": "SC2"})
         self.assertEqual(App.objects.get(slug="normal").kind, App.APP)
 
     def test_designer_home_lists_automations_below_apps_with_state(self):

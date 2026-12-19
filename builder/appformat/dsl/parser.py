@@ -218,7 +218,8 @@ def _children(line, attrs, errors, other=None):
             errors.append((child.number, exc.col, exc.message))
 
 
-APP_KEYS = ("symbol", "beschreibung", "art", "übersetzungen")
+APP_KEYS = ("symbol", "beschreibung", "art", "schutzklasse", "übersetzungen")
+SCHUTZKLASSEN = {"SC1": "SC1", "SC2": "SC2", "SC3": "SC3", "sc1": "SC1", "sc2": "SC2", "sc3": "SC3"}
 TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
 FIELD_KEYS = ("formel", "reihenfolge")
 FIELD_FLAGS = {"pflicht": ("required", True), "nicht-in-liste": ("show_in_list", False),
@@ -308,6 +309,8 @@ class _Parser:
         self.app = {"name": name, "description": attrs.get("beschreibung", "text", ""),
                     "icon": attrs.get("symbol", "text", ""), "translations": translations,
                     "kind": attrs.get("art", KINDS, "app")}
+        if "schutzklasse" in attrs.values:  # fehlt in älteren Texten; dann gilt beim Import SC1
+            self.app["schutzklasse"] = attrs.get("schutzklasse", SCHUTZKLASSEN, "SC1")
 
     # --- tabelle ---
     def table(self, line, keyword):

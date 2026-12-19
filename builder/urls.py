@@ -2,9 +2,9 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
-from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, views
+from .laufzeit import about, help, personen as laufzeit_personen, profile, pwa, startseite, teams, views
 from .schnittstellen import api, mcp, mcp_designer
-from .entwurf import designer, ki_zugang, personen
+from .entwurf import designer, einstufung, ki_zugang, personen
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
@@ -25,6 +25,9 @@ urlpatterns = [
     path("profil/schluessel/<int:pk>/loeschen/", profile.delete_key, name="profile_key_delete"),
     path("profil/ki-zugang/", profile.create_designer_token, name="profile_ai_token_create"),
     path("profil/ki-zugang/<int:pk>/loeschen/", profile.delete_designer_token, name="profile_ai_token_delete"),
+    path("teams/", teams.team_list, name="teams"),
+    path("teams/personen.json", teams.team_people_search, name="team_people_search"),
+    path("teams/<int:pk>/", teams.team_detail, name="team"),
     path("fuehrung/<slug:tour_id>/gesehen/", profile.tour_seen, name="tour_seen"),
     # Laufzeit
     path("", views.home, name="home"),
@@ -77,6 +80,7 @@ urlpatterns = [
     path("designer/<slug:app>/personen.json", personen.mitbearbeiter_suche, name="designer_people_search"),
     path("designer/<slug:app>/ki/modelle.json", ki_zugang.modelle_abfragen, name="designer_ki_models"),
     path("designer/<slug:app>/duplizieren/", designer.app_clone, name="designer_app_clone"),
+    path("designer/<slug:app>/einstufung/", einstufung.speichern, name="designer_app_einstufung"),
     path("designer/<slug:app>/loeschen/", designer.app_delete, name="designer_app_delete"),
     path("designer/<slug:app>/uebersetzungen/", designer.translations, name="designer_translations"),
     path("designer/<slug:app>/protokoll/", designer.audit_log, name="designer_audit"),

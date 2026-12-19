@@ -34,7 +34,9 @@ source = ["builder", "config", "extensions"]
 parallel = true
 concurrency = ["multiprocessing"]
 omit = ["builder/tests/*", "builder/migrations/*", "*/management/commands/beispiel_*", "config/wsgi.py"]
-# Python-Skripte laufen in Kindprozessen; deren Abdeckung zählt nicht mit.
+# builder/scripting/child.py läuft im Betrieb als eigener Prozess; diese Läufe misst coverage nicht.
+# Die Datei ist trotzdem nicht ausgenommen: builder/tests/test_sandbox.py importiert sie im Testprozess,
+# gezählt wird, was diese Tests abdecken. Ungemessen bleiben v. a. main_full() und der Start als Skript.
 
 [tool.coverage.report]
 skip_covered = true

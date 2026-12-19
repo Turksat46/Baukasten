@@ -3,14 +3,19 @@
 Aktiv, sobald die Umgebungsvariablen OIDC_ISSUER, OIDC_CLIENT_ID und
 OIDC_CLIENT_SECRET gesetzt sind (siehe README). Nutzer werden beim ersten
 Login angelegt; Name, E-Mail, Gruppen und die Designer-Rolle kommen bei jedem
-Login aus Keycloak.
+Login aus Keycloak. Teams (Gruppen, die im Baukasten gepflegt werden, models.GroupInfo) fasst
+die Anmeldung nicht an.
 """
+import logging
+
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import SuspiciousOperation
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
 
 DESIGNER_GROUP = "Baukasten-Designer"
+
+logger = logging.getLogger(__name__)
 
 
 def provider_logout(request):
@@ -96,8 +101,23 @@ class KeycloakBackend(OIDCAuthenticationBackend):
         else:
             names.discard(DESIGNER_GROUP)
         names |= set(settings.DEFAULT_USER_GROUPS)  # Standardgruppen bleiben immer erhalten
-        groups = [Group.objects.get_or_create(name=name[:150])[0] for name in sorted(names)]
-        user.groups.set(groups)
-        designer = Group.objects.filter(name=DESIGNER_GROUP).first()
+        names = {name[:150] for name in names}
+        # Teams pflegt der Baukasten selbst: Die Anmeldung ersetzt nur Gruppen aus dem IdP und lässt
+        # Teams stehen. Schickt das IdP eine Gruppe mit dem Namen eines Teams, kommt die Person
+        # dadurch NICHT ins Team (sonst könnte jede gleichnamige Gruppe im IdP ein Team füllen).
+        from ..models import GroupInfo
+
+        team_ids = GroupInfo.team_ids()
+        teams = {g.name: g.pk for g in Group.objects.filter(pk__in=team_ids)} if team_ids else {}
+        blocked = names & set(teams)
+        if blocked:
+            logger.warning("Anmeldung %s: Gruppen %s aus dem IdP heißen wie Teams und werden übergangen.",
+                           user.get_username(), ", ".join(sorted(blocked)))
+            names -= blocked
+        groups = [Group.objects.get_or_create(name=name)[0] for name in sorted(names)]
+        kept = list(user.groups.filter(pk__in=team_ids)) if team_ids else []
+        user.groups.set(groups + kept)
+        # Nie einem Team das Designer-Recht geben (ein Team gleichen Namens bliebe sonst ein Hintertürchen).
+        designer = Group.objects.filter(name=DESIGNER_GROUP).exclude(pk__in=team_ids).first()
         if designer:
             designer.permissions.add(Permission.objects.get(codename="design_apps"))

@@ -4,7 +4,7 @@
 {% block content %}
 <p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / {{ app.name }}</p>
 <div class="head-row">
-  <h1>{{ app.icon }} {{ app.name }} {% if app.published %}<span class="badge badge-ok">{% translate "Veröffentlicht" %}</span>{% else %}<span class="badge">{% translate "Entwurf" %}</span>{% endif %}</h1>
+  <h1>{{ app.icon }} {{ app.name }} {% if not app.eingestuft %}<a class="badge badge-warn" href="#schutzklasse">{% translate "Bitte einstufen" %}</a> {% endif %}{% if app.published %}<span class="badge badge-ok">{% translate "Veröffentlicht" %}</span>{% else %}<span class="badge">{% translate "Entwurf" %}</span>{% endif %}</h1>
   <div class="actions">
     <form method="post" action="{% url 'designer_app_clone' app.slug %}" data-confirm="{% blocktranslate with name=app.name %}App „{{ name }}“ als neuen Entwurf duplizieren (Aufbau ohne Datensätze)?{% endblocktranslate %}">
       {% csrf_token %}<button class="btn btn-secondary">{% translate "App duplizieren" %}</button>
@@ -91,6 +91,8 @@
         <button class="btn">{% translate "Speichern" %}</button>
       </form>
     </section>
+
+    {% include "designer/_einstufung.html" %}
 
     {% if translation_progress %}
     <section class="card" id="uebersetzungen">

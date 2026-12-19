@@ -613,7 +613,7 @@ prüfen.
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
-| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen kann, siehe [KI-Chat](#ki-chat) |
+| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen und Einträge zum Speichern vorschlagen kann, siehe [KI-Chat](#ki-chat) |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
 | | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
@@ -769,7 +769,7 @@ In den Einstellungen der App:
   Entwurf und nur für Designer sichtbar.
 - **Gruppen:** Ohne Auswahl dürfen alle angemeldeten Nutzer die App verwenden.
   Mit Auswahl nur Mitglieder dieser Gruppen. Mit Keycloak kommen die Gruppen
-  von dort.
+  von dort; [Teams](#teams) pflegt ihr selbst im Baukasten und wählt sie hier genauso aus.
 
 ### Eigentümer und Mitbearbeiter
 
@@ -797,6 +797,57 @@ App, Abschnitt „Mitbearbeiter“:
 - Verwalter ändern die Eigentümerin unter `/admin/` → Apps.
 
 ![Mitbearbeiter einladen: Auswahlliste mit Suche](bilder/mitbearbeiter-auswahl.png)
+
+### Teams
+
+Gruppen aus Keycloak (oneIdm) ändert nur die IT, und der Baukasten übernimmt sie bei jeder
+Anmeldung neu. Für feine Rechte in einer App gibt es deshalb **Teams**: Gruppen, deren
+Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag. Die Anmeldung lässt Teams stehen.
+
+- **Anlegen:** Designer unter **Teams** (Designer-Startseite oder `/teams/`), mit Name und kurzer
+  Beschreibung. Wer anlegt, ist **verantwortlich**. Den Namen einer Gruppe, die es schon gibt
+  (auch aus Keycloak), kann ein Team nicht bekommen, ebenso wenig die Namen der Gruppen mit
+  Sonderrolle („Baukasten-Designer“, „Automatisierer“, Standardgruppen wie „Viewer“).
+- **Mitglieder pflegen:** die verantwortliche Person, ihre **Vertretung** und Verwalter. Zwei
+  Buchstaben tippen und die Person aus der Liste wählen; wer sich noch nie angemeldet hat,
+  erscheint erst nach der ersten Anmeldung.
+- **Umbenennen, weitergeben, löschen:** nur die verantwortliche Person und Verwalter. Die
+  Vertretung pflegt nur Mitglieder. Ist die verantwortliche Person gegangen, setzen Verwalter
+  unter `/admin/` → Herkunft der Gruppen eine neue ein.
+- **Verwenden:** Ein Team ist eine Gruppe wie jede andere. Ihr wählt es überall, wo Gruppen
+  gewählt werden: Gruppen der App, „Sichtbar für“ einer Seite, Lese- und Schreibgruppen einer
+  Tabelle, Mitbearbeiter-Gruppe. Die Team-Seite zeigt, wo das Team Rechte hat.
+- **Löschen** geht erst, wenn das Team nirgends mehr eingetragen ist. Sonst wäre eine App, die
+  nur für das Team freigegeben war, plötzlich für alle offen.
+- **Protokoll:** Jede Änderung (Mitglied hinzugefügt oder entfernt, Verantwortliche gewechselt,
+  umbenannt, gelöscht) steht als „Freigabe“ im Änderungsprotokoll; die letzten Einträge zeigt die
+  Team-Seite, alle stehen unter `/admin/` → Änderungsprotokoll.
+- **Gleicher Name in Keycloak:** Schickt Keycloak eine Gruppe, die genauso heißt wie ein Team,
+  kommt die Person dadurch **nicht** ins Team. Ins Team kommt man nur über die Team-Seite.
+- Im Profil steht bei jeder Gruppe, die ein Team ist, „Team“.
+
+### Schutzklasse und Data Owner
+
+Jede App hat eine **Schutzklasse** (SC1, SC2 oder SC3) und einen **Data Owner**: die Person aus dem
+Fachbereich, die für die Daten und dafür, wer sie sieht, verantwortlich ist. Das kann die
+Eigentümerin selbst sein. Beides steht im Designer der App in der Karte **Schutzklasse und Data
+Owner**. Noch ohne Regeln: Die Schutzklasse wird festgehalten und angezeigt, sie sperrt nichts.
+Was später je Klasse gilt, steht im [Rechtekonzept](RECHTE_UND_SCHUTZKLASSEN.md).
+
+- **Neue Apps:** Beim Anlegen (Designer und Fenster „Neue App bauen“ auf der Startseite) ist die
+  Schutzklasse Pflicht, vorausgewählt ist **SC2**.
+- **Bestehende Apps** stehen auf SC1 und zeigen „Bitte einstufen“, bis jemand die Einstufung
+  speichert. Importierte Apps übernehmen die Schutzklasse aus der Datei und zeigen ebenfalls
+  „Bitte einstufen“; ein Duplikat übernimmt Einstufung und Data Owner des Originals.
+- **Wirksame Schutzklasse:** das Maximum aus der Einstufung der App und den
+  [Datenquellen](#daten-aus-datenbanken-und-databricks), die ihre Abfragen oder Skripte
+  (`db.query("quelle", …)`) nutzen. Wer eine
+  SC2-Quelle einbindet, macht die App damit zu SC2; die Karte zeigt, welche Quelle sie erhöht.
+- **Wer ändert:** Eigentümerin und Verwalter (wie bei den Mitbearbeitern). Auf **SC3** stufen nur
+  Verwalter (Superuser) hoch. **Herunterstufen** geht nur mit Begründung; sie steht im
+  Änderungsprotokoll.
+- Versionen und Exporte enthalten die Schutzklasse, den Data Owner nicht. Eine Version
+  wiederherstellen oder einen Stand einspielen ändert die Schutzklasse nicht.
 
 ### Übersetzungen
 
@@ -939,7 +990,7 @@ seite start "Übersicht"
 
 Jede App hat ein **Änderungsprotokoll**: wer hat wann was geändert, und auf welchem Weg.
 Erfasst wird automatisch, egal ob über die Oberfläche, den Designer, die API, den
-MCP-Server, einen KI-Zugang, ein Skript, eine Automatisierung oder `/admin/`.
+MCP-Server, einen KI-Zugang, den KI-Chat, ein Skript, eine Automatisierung oder `/admin/`.
 
 | Was | Was im Protokoll steht |
 |---|---|
@@ -949,16 +1000,21 @@ MCP-Server, einen KI-Zugang, ein Skript, eine Automatisierung oder `/admin/`.
 | Automatisierungen gestartet oder gestoppt | von wem, per Knopf, Webhook oder MCP |
 | Version wiederhergestellt, App importiert, KI-Änderung, Abgleich mit einer Datenquelle | **ein** zusammenfassender Eintrag, nicht einer je Feld oder Zeile |
 | Tabelle oder App gelöscht | ein Eintrag (bei Tabellen mit der Zahl der Einträge); der Name der App bleibt im Protokoll erhalten |
+| CSV-Export einer Tabelle, einer Abfrage oder des Protokolls selbst | „exportiert“, wer und wann, dazu die aktiven Filter (z. B. `Filter: geraete.kategorie=IT`); die Zahl der Zeilen steht nicht dabei |
 
 Als **Person** steht dort das Konto, als **Womit** ein API-Schlüssel, KI-Zugang oder Skript,
 bei Gästen „Gast“. Ändert ein Skript „nach dem Speichern“ einen Eintrag, steht die Person
 *und* das Skript im Protokoll.
 
 **Ansehen:** Im Designer der App, Karte „Änderungsprotokoll“ → „Ganzes Protokoll“. Dort lässt
-sich nach Einträgen oder Aufbau filtern, suchen und alles als CSV herunterladen. Im
+sich nach Einträgen, Aufbau oder Exporten filtern, suchen und alles als CSV herunterladen
+(auch dieser Download landet im Protokoll). Im
 Formular eines Eintrags zeigt „Verlauf“ dessen letzte Änderungen. Beides sehen nur Personen,
 die die App bearbeiten dürfen. Verwalter finden das Protokoll aller Apps, auch gelöschter,
 unter `/admin/` → Änderungsprotokoll. Ändern oder löschen lässt es sich dort nicht.
+
+Lesen über die API oder den MCP-Server steht **nicht** im Protokoll, nur die CSV-Exporte der
+Oberfläche und des Designers.
 
 **Aufbewahrung:** Das Protokoll enthält geänderte Werte, also auch personenbezogene Daten.
 Einträge werden nach `AUDIT_RETENTION_DAYS` Tagen gelöscht (Standard 365, `0` = nie).
@@ -1114,11 +1170,27 @@ Azure OpenAI oder eine interne Model Farm.
 - **Anweisung an das Modell:** was der Assistent tun soll, z. B. „Hilf bei der Suche nach
   Fehlerteilen und schlage Ursachen vor. Antworte in Stichpunkten.“
 - **In Tabellen nachsehen:** Das Modell bekommt lesende Werkzeuge (suchen, Eintrag lesen) für
-  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie
-  und kann nichts ändern. „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge
-  unterstützen (Häkchen „Kann Werkzeuge aufrufen“ an der Verbindung).
+  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie.
+  „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge unterstützen (Häkchen „Kann
+  Werkzeuge aufrufen“ an der Verbindung).
+- **Einträge anlegen und ändern (nur nach Bestätigung der Person):** standardmäßig aus. Ist es an,
+  darf der Chat Einträge ausfüllen, z. B. „Trag ein: Bremssattel, 2 Stück, Linie 3, gesperrt“
+  oder „Setz Eintrag 12 auf erledigt“. Er **speichert dabei nichts selbst**: Unter seiner Antwort
+  erscheint eine Karte mit den Werten (bei Änderungen alt → neu) und den Knöpfen **Speichern**
+  und **Verwerfen**. Erst „Speichern“ legt den Eintrag an bzw. ändert ihn.
+  - Es gelten die Rechte der Person und die Schalter der Tabelle („Anlegen erlaubt“, „Bearbeiten
+    erlaubt“): Wo sie nicht anlegen oder ändern darf, bekommt der Chat das Werkzeug gar nicht,
+    und beim Speichern wird noch einmal geprüft.
+  - Die Werte prüft der Baukasten wie das Formular (Pflichtfelder, Auswahlwerte, Datum, Verweise).
+    Passt etwas nicht, erfährt es das Modell und fragt nach, statt etwas zu erfinden.
+  - Formelfelder, Fotos und Felder, die nicht im Formular stehen, füllt der Chat nicht. Löschen
+    kann er nichts.
+  - Ein Vorschlag gilt eine Stunde und lässt sich nur einmal speichern. Hat jemand den Eintrag
+    inzwischen geändert, wird er nicht überschrieben; man fragt den Chat neu.
+  - Im [Änderungsprotokoll](#änderungsprotokoll) steht die Person, als Weg „KI-Chat“.
 
-Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
+Kann das Modell keine Werkzeuge aufrufen, beantwortet der Chat nur Fragen, ohne nachzusehen
+oder etwas vorzuschlagen. Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
 der Browser, bis der Tab geschlossen wird; der Baukasten speichert keine Fragen und Antworten.
 Je Person und Tag sind höchstens `KI_ANFRAGEN_PRO_TAG` Fragen möglich (Standard 200); für die
 Kosten zählt `/metrics` nur Summen je App, nie je Person.
@@ -1813,7 +1885,8 @@ Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 mit [RestrictedPython](https://restrictedpython.readthedocs.io/). Erlaubt sind
 die üblichen Sprachmittel, eigene Funktionen und Klassen sowie die Module
 `math`, `statistics`, `datetime`, `json`, `re`, `random`, `string`, `decimal`,
-`collections`, `itertools`, `functools` und `time`. Nicht erlaubt sind Dateien, andere
+`collections`, `itertools`, `functools` (nur `reduce`, `partial`, `lru_cache`, `cache`,
+`cmp_to_key` und `total_ordering`) und `time`. Nicht erlaubt sind Dateien, andere
 Module, `eval`/`exec` und Namen, die mit `_` beginnen. Zugriff auf Daten gibt es
 nur über die Befehle oben, und nur auf die eigene App. Ein Lauf darf höchstens
 10 Sekunden dauern, 512 MB Speicher belegen und 1.000 Befehle absetzen
@@ -2010,7 +2083,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
-| `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal) |
+| `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal). Alarm von außen, z. B. aus einem Update-Skript: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, siehe [Betrieb](BETRIEB.md#5-überwachung-und-alarme) |
 | `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
 | `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
 | `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
@@ -2090,6 +2163,10 @@ Zum Ausprobieren der Kubernetes-Installation auf dem eigenen Rechner:
 
 Das Skript baut das Image, legt beim ersten Lauf Zufalls-Zugangsdaten an,
 startet PostgreSQL im Cluster, migriert, rollt aus und legt das Konto `admin` an.
+Bei späteren Läufen bleibt die Datenbank in Betrieb; stehen Migrationen an, sichert
+das Skript sie vorher nach `k8s\lokal\sicherungen\`. Fehlt `geheim.env`, obwohl es
+die Datenbank schon gibt, bricht es ab, statt neue Zugangsdaten anzulegen
+(Abhilfe im Betriebshandbuch, Abschnitt 3).
 Ohne `-OhneBeispiele` versucht es zusätzlich, die Beispiel-Apps anzulegen; die
 Inventar-Demo kann im Cluster ihre Beispiel-Datenquelle nicht schreiben, daher
 bricht das Skript dann am Ende ab. Die Einwilligungs-App legst du danach so an:
@@ -2236,7 +2313,10 @@ gebraucht werden. Jede Abfrage hat ein Zeitlimit: 25 Sekunden für Seiten
 begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 Zeilen begrenzt, gespiegelte auf 50.000.
 
 Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
-Abfragen kann jede Person sehen, die die App benutzen darf.
+Abfragen kann jede Person sehen, die die App benutzen darf. Meldet die Datenbank
+einen Fehler (Verbindung, SQL), sehen den Wortlaut im CSV-Export und in
+JavaScript-Skripten nur Personen, die die App bearbeiten dürfen; alle anderen lesen
+„Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im Server-Protokoll.
 
 ### Verbindungen
 
@@ -2262,6 +2342,11 @@ Basis-URL bis `/v1` (z. B. `https://litellm.example.com/v1`), Modellname, Schlü
 Werkzeuge aufrufen kann. Der Host muss in `HTTP_ALLOWED_HOSTS` stehen. Die Prüfung ruft
 `/models` auf. Mehrere Modelle mit unterschiedlicher Schutzklasse sind möglich, z. B. LiteLLM
 bis SC2 und die interne Model Farm bis SC3. Genutzt werden sie vom Baustein [KI-Chat](#ki-chat).
+
+**Schutzklasse einer Datenquelle:** Jede Verbindung der Art „Datenquelle“ hat unter „Freigabe“ eine
+Schutzklasse (Standard SC1, Maschinendaten mindestens SC2). Apps, deren Abfragen oder Skripte die Quelle nutzen,
+haben mindestens diese Schutzklasse ([Schutzklasse und Data Owner](#schutzklasse-und-data-owner)).
+Für KI-Modelle gilt stattdessen die höchste Schutzklasse in den Einstellungen.
 
 ### Hintergrundarbeiten
 
@@ -2324,7 +2409,8 @@ dem Client.
 
 Beim ersten Login wird der Nutzer angelegt. Name, E-Mail, Gruppen und die
 Designer-Rolle werden bei **jedem** Login aus Keycloak übernommen; wer die Rolle
-dort verliert, verliert sie beim nächsten Login auch hier. Ein lokales Konto mit
+dort verliert, verliert sie beim nächsten Login auch hier. [Teams](#teams) bleiben dabei
+unberührt, auch wenn Keycloak eine gleichnamige Gruppe schickt. Ein lokales Konto mit
 Passwort wird nie von einem gleichnamigen Keycloak-Konto übernommen.
 
 **Andere Anbieter.** `OIDC_PROVIDER=entra` für Microsoft Entra ID (Issuer
@@ -2342,9 +2428,11 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Wer | Darf |
 |---|---|
 | Nutzer | veröffentlichte Apps verwenden, die für alle oder für eine seiner Gruppen freigegeben sind; darin die Seiten, die für alle oder für eine seiner Gruppen sichtbar sind ([Wer eine Seite sieht](#wer-eine-seite-sieht)) und die Tabellen, die sie lesen oder ändern dürfen ([Tabellenrechte](#wer-eine-tabelle-liest-und-ändert)); öffentliche Seiten brauchen gar keine Anmeldung |
-| Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen |
+| Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen, Teams anlegen |
+| Team-Verantwortliche und Vertretung | Mitglieder ihres [Teams](#teams) pflegen; Verantwortliche zusätzlich umbenennen, weitergeben, löschen |
 | Automatisierer | zusätzlich [Automatisierungen](#automatisierungen) anlegen und bearbeiten (echtes Python im Hintergrund) |
-| Verwalter (Superuser) | zusätzlich alle Apps im Designer und `/admin/`: Benutzer, Gruppen, alle Daten |
+| Eigentümerin einer App | zusätzlich Mitbearbeiter verwalten, App löschen, [Schutzklasse und Data Owner](#schutzklasse-und-data-owner) setzen (SC3 nur Verwalter) |
+| Verwalter (Superuser) | zusätzlich alle Apps im Designer und `/admin/`: Benutzer, Gruppen, alle Daten; Apps auf SC3 hochstufen |
 
 Designer ist, wer in Keycloak die Designer-Rolle hat, oder lokal das Recht
 „Darf Apps im Designer bearbeiten“ bzw. den Mitarbeiter-Status. Konten mit
@@ -2654,9 +2742,11 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
-- **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer prüfen beim Speichern
-  die Version (`409 Conflict`) und warnen, falls jemand anderes inzwischen gespeichert
-  hat. Bei Skripten gilt weiterhin die zuletzt gespeicherte Fassung ohne Warnung.
+- **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer und Skripte im Skript-Editor
+  (Apps und Automatisierungen) prüfen beim Speichern den Stand (`409 Conflict`). Hat jemand
+  anderes inzwischen gespeichert, wird nichts überschrieben: Der Designer meldet einen
+  Konflikt und bittet ums Neuladen; deine Fassung steht noch im Editor, damit du sie
+  übernehmen kannst. Zusammengeführt wird nichts.
 - **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
