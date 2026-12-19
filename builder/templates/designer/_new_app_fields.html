@@ -1,4 +1,4 @@
-{% load i18n %}<form method="post" class="form new-app-form">
+{% load i18n %}<form method="post"{% if form_action %} action="{{ form_action }}"{% endif %} class="form new-app-form">
   {% csrf_token %}
   {{ f.non_field_errors }}
   <div class="name-icon">
@@ -6,5 +6,8 @@
     <div class="icon-field">{{ f.icon.errors }}{{ f.icon.label_tag }}{{ f.icon }}</div>
   </div>
   <div>{{ f.description.errors }}{{ f.description.label_tag }}{{ f.description }}</div>
-  <button class="btn">{% if button %}{{ button }}{% else %}{% translate "Anlegen" %}{% endif %}</button>
+  {% if show_cancel %}<div class="form-actions">
+    <button type="button" class="btn btn-secondary" data-new-app-close>{% translate "Abbrechen" %}</button>
+  {% endif %}<button class="btn">{% if button %}{{ button }}{% else %}{% translate "Anlegen" %}{% endif %}</button>{% if show_cancel %}
+  </div>{% endif %}
 </form>
