@@ -662,3 +662,169 @@ class ComfortAndAlertingTests(TestCase):
             self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer geheim-123")
             self.assertEqual(mock_post.call_args.kwargs["json"]["event"], "baukasten.failure")
             self.assertEqual(mock_post.call_args.kwargs["json"]["app"], "produktion")
+
+
+class LokaleAusrollskripteTests(TestCase):
+    """k8s/lokal: Ausrollen ohne Datenbank-Neustart, Sicherung vor Migrationen, Sicherung je Ziel.
+
+    Die Skripte laufen nur unter Windows gegen Docker Desktop; geprüft wird ihr Text, dazu der
+    PowerShell-Parser, wo PowerShell installiert ist.
+    """
+
+    LOKAL = Path(__file__).resolve().parents[2] / "k8s" / "lokal"
+
+    def lesen(self, *teile):
+        return self.LOKAL.joinpath(*teile).read_text(encoding="utf-8-sig")
+
+    def test_deploy_startet_die_datenbank_nicht_neu(self):
+        skript = self.lesen("deploy.ps1")
+        self.assertNotIn("rollout restart deploy/baukasten-db", skript)
+        self.assertIn("rollout status deploy/baukasten-db", skript)
+
+    def test_deploy_erzeugt_keine_neuen_zugangsdaten_fuer_bestehende_datenbank(self):
+        skript = self.lesen("deploy.ps1")
+        pruefung = skript.index("get pvc baukasten-db")
+        self.assertLess(pruefung, skript.index('"POSTGRES_PASSWORD=$db"'))
+        self.assertIn("throw", skript[pruefung:skript.index('"POSTGRES_PASSWORD=$db"')])
+
+    def test_deploy_sichert_vor_der_migration_und_bricht_sonst_ab(self):
+        skript = self.lesen("deploy.ps1")
+        sicherung = skript.index('"sicherung.ps1") -Ziel baukasten -OhneProbe')
+        self.assertLess(sicherung, skript.index('Schritt "Datenbank migrieren"'))
+        self.assertIn("migrate\", \"--plan\"", skript)
+        self.assertIn("es wird nicht migriert", skript)
+
+    def test_ausrollen_sichert_gitops_vor_dem_image_wechsel(self):
+        skript = self.lesen("plattform", "ausrollen.ps1")
+        self.assertLess(skript.index("-Ziel gitops -OhneProbe"), skript.index('Schritt "Argo CD auf $image setzen"'))
+
+    def test_sicherung_kennt_die_echten_namen_der_datenbanken(self):
+        import re
+
+        try:
+            import yaml
+        except ImportError:  # PyYAML ist keine Abhängigkeit des Baukastens
+            self.skipTest("PyYAML ist nicht installiert")
+
+        skript = self.lesen("sicherung.ps1")
+        self.assertIn('[string]$Ziel = "baukasten"', skript)
+        self.assertIn("--context docker-desktop", skript)
+        ziele = {name: dict(re.findall(r'(\w+) = "([^"]*)"', zeile))
+                 for name, zeile in re.findall(r"^\s+(baukasten|gitops|keycloak)\s+= @\{(.*)\}$", skript, re.M)}
+        self.assertEqual(set(ziele), {"baukasten", "gitops", "keycloak"})
+        gitops = yaml.safe_load((self.LOKAL.parent / "gitops-lokal" / "kustomization.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(ziele["gitops"]["Ns"], gitops["namespace"])
+        self.assertIn("../lokal/postgres.yaml", gitops["resources"])
+        lokal = yaml.safe_load(self.lesen("kustomization.yaml"))
+        self.assertEqual(ziele["baukasten"]["Ns"], lokal["namespace"])
+        for name, datei in (("baukasten", "postgres.yaml"), ("keycloak", "plattform/keycloak.yaml")):
+            docs = list(yaml.safe_load_all(self.lesen(*datei.split("/"))))
+            db = next(d for d in docs if d and d["kind"] == "Deployment" and d["metadata"]["name"] == ziele[name]["App"])
+            self.assertEqual(db["spec"]["template"]["metadata"]["labels"]["app"], ziele[name]["App"])
+            env = {e["name"]: e.get("value") for e in db["spec"]["template"]["spec"]["containers"][0]["env"]}
+            self.assertEqual(env["POSTGRES_USER"], ziele[name]["Benutzer"])
+            self.assertEqual(env["POSTGRES_DB"], ziele[name]["Db"])
+            if name == "keycloak":
+                self.assertEqual(db["metadata"]["namespace"], ziele[name]["Ns"])
+        self.assertEqual(ziele["gitops"]["App"], ziele["baukasten"]["App"])
+        # Verschiedene Präfixe: Das Aufräumen eines Ziels löscht nie Dateien eines anderen.
+        self.assertEqual(len({z["Praefix"] for z in ziele.values()}), 3)
+
+    def test_sicherung_ueberspringt_nur_fehlende_pods_nicht_einen_unerreichbaren_cluster(self):
+        # Bei -Ziel alle darf ein nicht erreichbares Kubernetes nicht als "übersprungen" durchgehen.
+        skript = self.lesen("sicherung.ps1")
+        suche = skript.index("--field-selector=status.phase=Running")
+        pruefung = skript.index("if ($LASTEXITCODE -ne 0)", suche)
+        self.assertLess(pruefung, skript.index("if (-not $pod) { return $null }", suche))
+
+    def test_betrieb_schreibt_geheim_env_mit_vollem_pfad(self):
+        # [IO.File] löst relative Pfade gegen den Prozessordner auf, nicht gegen den PowerShell-Ordner.
+        betrieb = (self.LOKAL.parents[1] / "docs" / "BETRIEB.md").read_text(encoding="utf-8")
+        self.assertNotIn('WriteAllText("k8s', betrieb)
+
+    def test_powershell_kann_die_skripte_lesen(self):
+        import shutil
+        import subprocess
+
+        shell = shutil.which("powershell") or shutil.which("pwsh")
+        if not shell:
+            self.skipTest("PowerShell ist nicht installiert")
+        for datei in ("deploy.ps1", "sicherung.ps1", "plattform/ausrollen.ps1"):
+            pfad = str(self.LOKAL / datei).replace("'", "''")
+            befehl = ("$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("
+                      f"'{pfad}', [ref]$null, [ref]$e); $e | ForEach-Object {{ $_.Message }}; exit [int][bool]$e")
+            ergebnis = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", befehl],
+                                      capture_output=True, text=True, timeout=60)
+            self.assertEqual(ergebnis.returncode, 0, f"{datei}: {ergebnis.stdout}{ergebnis.stderr}")
+
+
+class AlarmBefehlTests(TestCase):
+    """python manage.py alarm: Alarm von außen auslösen (z. B. aus einem Update-Skript)."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def _run(self, *args):
+        from io import StringIO
+
+        out = StringIO()
+        call_command("alarm", *args, stdout=out)
+        return out.getvalue()
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="off", BAUKASTEN_ALERT_TARGET="")
+    def test_ohne_kanal_passiert_nichts(self):
+        from unittest.mock import patch
+
+        with patch("builder.anbindung.alerts.notify_failure") as notify:
+            out = self._run("--titel", "Update fehlgeschlagen", "--text", "git pull: Konflikt")
+        notify.assert_not_called()
+        self.assertIn("Kein Alarm-Kanal eingerichtet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook")
+    def test_mit_kanal_wird_alarmiert(self):
+        from unittest.mock import patch
+
+        with patch("builder.anbindung.alerts.notify_failure", return_value=True) as notify:
+            out = self._run("--titel", "Update fehlgeschlagen", "--text", "git pull: Konflikt",
+                            "--schluessel", "update-pi")
+        notify.assert_called_once_with("befehl", "Update fehlgeschlagen", "git pull: Konflikt", key="update-pi")
+        self.assertIn("gesendet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook",
+                       BAUKASTEN_ALERT_REPEAT_MINUTES=60)
+    def test_gleicher_schluessel_nur_einmal(self):
+        from unittest.mock import MagicMock, patch
+
+        with patch("builder.sdk.builtin.requests.post") as post:
+            post.return_value = MagicMock(status_code=200)
+            self._run("--titel", "Update fehlgeschlagen", "--schluessel", "update-pi")
+            out = self._run("--titel", "Anderer Titel", "--schluessel", "update-pi")
+            self.assertEqual(post.call_count, 1)
+            self.assertIn("nicht gesendet", out)
+            self._run("--titel", "Anderer Titel", "--schluessel", "anderer-fehler")
+            self.assertEqual(post.call_count, 2)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook")
+    def test_endet_auch_bei_datenbankfehler_ohne_ausnahme(self):
+        from unittest.mock import patch
+
+        from django.db import OperationalError
+
+        with patch("builder.kern.platform.value", side_effect=OperationalError("keine Datenbank")):
+            out = self._run("--titel", "Update fehlgeschlagen")
+        self.assertIn("nicht gesendet", out)
+
+    @override_settings(BAUKASTEN_ALERT_CHANNEL="teams", BAUKASTEN_ALERT_TARGET="https://example.invalid/hook",
+                       BAUKASTEN_ALERT_REPEAT_MINUTES=60)
+    def test_cache_fehler_verhindert_alarm_nicht(self):
+        from unittest.mock import MagicMock, patch
+
+        with patch("builder.anbindung.alerts.cache.add", side_effect=OSError("Cache weg")), \
+                patch("builder.sdk.builtin.requests.post") as post:
+            post.return_value = MagicMock(status_code=200)
+            out = self._run("--titel", "Update fehlgeschlagen")
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("gesendet", out)

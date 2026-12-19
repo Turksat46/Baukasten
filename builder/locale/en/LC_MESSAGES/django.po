@@ -7716,3 +7716,7 @@ msgstr "exported"
 #: builder/templates/designer/audit.html
 msgid "Exporte"
 msgstr "Exports"
+
+#: builder/anbindung/datasources.py
+msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
+msgstr "The query failed. The details are in the server log."
