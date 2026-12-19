@@ -16,7 +16,7 @@ from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
@@ -769,7 +769,9 @@ def entity_import(request, app, entity):
         step = request.POST.get("step", "upload")
         if step == "reset":
             request.session.pop(session_key, None)
-            return redirect(request.path + (f"?next={request.GET.get('next', '')}" if request.GET.get("next") else ""))
+            # Zurück auf dieselbe Seite; „next“ nur, wenn es eine erlaubte Adresse ist, und kodiert (CodeQL).
+            target, keep = reverse("entity_import", args=[app.slug, entity.slug]), safe_next(request, "")
+            return redirect(target + ("?" + urlencode({"next": keep}) if keep else ""))
         if step == "upload":
             upload = request.FILES.get("file")
             if not upload:

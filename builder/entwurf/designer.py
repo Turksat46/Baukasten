@@ -750,8 +750,11 @@ def tutorial_stop(request):
 
     tutorial.stop(request.user)
     messages.success(request, _("Einführung beendet. Du kannst sie im Designer jederzeit neu starten."))
-    return redirect(request.POST.get("next") if url_has_allowed_host_and_scheme(
-        request.POST.get("next"), allowed_hosts={request.get_host()}) else "home")
+    target = request.POST.get("next")
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()},
+                                                  require_https=request.is_secure()):
+        return redirect(target)
+    return redirect("home")
 
 
 # ---------- Übersetzungen ----------
