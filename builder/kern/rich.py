@@ -192,8 +192,10 @@ def to_html(text):
 def _inline(text):
     """Kurzer Text (Überschrift, Fakt) mit Markdown, ohne umschließenden Absatz."""
     html = to_html(text).strip()
-    match = re.fullmatch(r"<p>(.*)</p>", html, re.DOTALL)
-    return match.group(1) if match else html
+    # Ohne Regex: „<p>(.*)</p>“ läuft auf langen Eingaben quadratisch lange (ReDoS, CodeQL).
+    if len(html) >= 7 and html.startswith("<p>") and html.endswith("</p>"):
+        return html[3:-4]
+    return html
 
 
 def _img(url, alt=""):
@@ -366,10 +368,34 @@ def report_from_payload(payload):
     return title, "".join(p for p in parts if p)
 
 
+_HEADING_OPEN = re.compile(r"<h[1-6]", re.IGNORECASE)
+_HEADING_OPEN_AT_START = re.compile(r"\s*<h[1-6]", re.IGNORECASE)
+_HEADING_CLOSE = re.compile(r"</h[1-6]>", re.IGNORECASE)
+
+
+def _heading(html, at_start=False):
+    """(Inhalt, Ende) der ersten Überschrift <h1>…</h6>, sonst None.
+
+    Bewusst ohne einen Ausdruck wie „<h[1-6][^>]*>(.*?)</h[1-6]>“: Der läuft auf Eingaben mit vielen
+    „<h1“ ohne „>“ quadratisch lange (ReDoS, CodeQL). Ergebnis ist dasselbe: Das erste „<hN“ mit
+    einem „>“ danach, Inhalt bis zum ersten schließenden Tag."""
+    start = (_HEADING_OPEN_AT_START.match if at_start else _HEADING_OPEN.search)(html)
+    if start is None:
+        return None
+    gt = html.find(">", start.end())
+    if gt < 0:
+        return None
+    end = _HEADING_CLOSE.search(html, gt + 1)
+    if end is None:
+        return None
+    return html[gt + 1:end.start()], end.end()
+
+
 def title_from_html(html, limit=120):
     """Überschrift aus dem Inhalt, wenn der Absender keine mitschickt."""
-    match = re.search(r"<h[1-6][^>]*>(.*?)</h[1-6]>", html or "", re.IGNORECASE | re.DOTALL)
-    return html_to_text(match.group(1) if match else html, limit)
+    html = html or ""
+    heading = _heading(html)
+    return html_to_text(heading[0] if heading else html, limit)
 
 
 def split_report(payload, limit=200):
@@ -377,8 +403,8 @@ def split_report(payload, limit=200):
     zum Titel und aus dem Inhalt genommen, damit sie im Feed nicht doppelt steht."""
     title, html = report_from_payload(payload)
     if not title:
-        match = re.match(r"\s*<h[1-6][^>]*>(.*?)</h[1-6]>", html, re.IGNORECASE | re.DOTALL)
-        if match and html_to_text(html[match.end():]):
-            return html_to_text(match.group(1), limit), html[match.end():].lstrip()
+        heading = _heading(html, at_start=True)
+        if heading and html_to_text(html[heading[1]:]):
+            return html_to_text(heading[0], limit), html[heading[1]:].lstrip()
         title = title_from_html(html, limit)
     return title[:limit], html
