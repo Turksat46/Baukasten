@@ -626,3 +626,82 @@ class ComfortAndAlertingTests(TestCase):
             self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer geheim-123")
             self.assertEqual(mock_post.call_args.kwargs["json"]["event"], "baukasten.failure")
             self.assertEqual(mock_post.call_args.kwargs["json"]["app"], "produktion")
+
+
+class LokaleAusrollskripteTests(TestCase):
+    """k8s/lokal: Ausrollen ohne Datenbank-Neustart, Sicherung vor Migrationen, Sicherung je Ziel.
+
+    Die Skripte laufen nur unter Windows gegen Docker Desktop; geprüft wird ihr Text, dazu der
+    PowerShell-Parser, wo PowerShell installiert ist.
+    """
+
+    LOKAL = Path(__file__).resolve().parents[2] / "k8s" / "lokal"
+
+    def lesen(self, *teile):
+        return self.LOKAL.joinpath(*teile).read_text(encoding="utf-8-sig")
+
+    def test_deploy_startet_die_datenbank_nicht_neu(self):
+        skript = self.lesen("deploy.ps1")
+        self.assertNotIn("rollout restart deploy/baukasten-db", skript)
+        self.assertIn("rollout status deploy/baukasten-db", skript)
+
+    def test_deploy_erzeugt_keine_neuen_zugangsdaten_fuer_bestehende_datenbank(self):
+        skript = self.lesen("deploy.ps1")
+        pruefung = skript.index("get pvc baukasten-db")
+        self.assertLess(pruefung, skript.index('"POSTGRES_PASSWORD=$db"'))
+        self.assertIn("throw", skript[pruefung:skript.index('"POSTGRES_PASSWORD=$db"')])
+
+    def test_deploy_sichert_vor_der_migration_und_bricht_sonst_ab(self):
+        skript = self.lesen("deploy.ps1")
+        sicherung = skript.index('"sicherung.ps1") -Ziel baukasten -OhneProbe')
+        self.assertLess(sicherung, skript.index('Schritt "Datenbank migrieren"'))
+        self.assertIn("migrate\", \"--plan\"", skript)
+        self.assertIn("es wird nicht migriert", skript)
+
+    def test_ausrollen_sichert_gitops_vor_dem_image_wechsel(self):
+        skript = self.lesen("plattform", "ausrollen.ps1")
+        self.assertLess(skript.index("-Ziel gitops -OhneProbe"), skript.index('Schritt "Argo CD auf $image setzen"'))
+
+    def test_sicherung_kennt_die_echten_namen_der_datenbanken(self):
+        import re
+
+        import yaml
+
+        skript = self.lesen("sicherung.ps1")
+        self.assertIn('[string]$Ziel = "baukasten"', skript)
+        self.assertIn("--context docker-desktop", skript)
+        ziele = {name: dict(re.findall(r'(\w+) = "([^"]*)"', zeile))
+                 for name, zeile in re.findall(r"^\s+(baukasten|gitops|keycloak)\s+= @\{(.*)\}$", skript, re.M)}
+        self.assertEqual(set(ziele), {"baukasten", "gitops", "keycloak"})
+        gitops = yaml.safe_load((self.LOKAL.parent / "gitops-lokal" / "kustomization.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(ziele["gitops"]["Ns"], gitops["namespace"])
+        self.assertIn("../lokal/postgres.yaml", gitops["resources"])
+        lokal = yaml.safe_load(self.lesen("kustomization.yaml"))
+        self.assertEqual(ziele["baukasten"]["Ns"], lokal["namespace"])
+        for name, datei in (("baukasten", "postgres.yaml"), ("keycloak", "plattform/keycloak.yaml")):
+            docs = list(yaml.safe_load_all(self.lesen(*datei.split("/"))))
+            db = next(d for d in docs if d and d["kind"] == "Deployment" and d["metadata"]["name"] == ziele[name]["App"])
+            self.assertEqual(db["spec"]["template"]["metadata"]["labels"]["app"], ziele[name]["App"])
+            env = {e["name"]: e.get("value") for e in db["spec"]["template"]["spec"]["containers"][0]["env"]}
+            self.assertEqual(env["POSTGRES_USER"], ziele[name]["Benutzer"])
+            self.assertEqual(env["POSTGRES_DB"], ziele[name]["Db"])
+            if name == "keycloak":
+                self.assertEqual(db["metadata"]["namespace"], ziele[name]["Ns"])
+        self.assertEqual(ziele["gitops"]["App"], ziele["baukasten"]["App"])
+        # Verschiedene Präfixe: Das Aufräumen eines Ziels löscht nie Dateien eines anderen.
+        self.assertEqual(len({z["Praefix"] for z in ziele.values()}), 3)
+
+    def test_powershell_kann_die_skripte_lesen(self):
+        import shutil
+        import subprocess
+
+        shell = shutil.which("powershell") or shutil.which("pwsh")
+        if not shell:
+            self.skipTest("PowerShell ist nicht installiert")
+        for datei in ("deploy.ps1", "sicherung.ps1", "plattform/ausrollen.ps1"):
+            pfad = str(self.LOKAL / datei).replace("'", "''")
+            befehl = ("$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("
+                      f"'{pfad}', [ref]$null, [ref]$e); $e | ForEach-Object {{ $_.Message }}; exit [int][bool]$e")
+            ergebnis = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", befehl],
+                                      capture_output=True, text=True, timeout=60)
+            self.assertEqual(ergebnis.returncode, 0, f"{datei}: {ergebnis.stdout}{ergebnis.stderr}")

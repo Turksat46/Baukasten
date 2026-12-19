@@ -2052,6 +2052,10 @@ To try the Kubernetes installation on your own computer:
 
 The script builds the image, creates random credentials on the first run, starts
 PostgreSQL in the cluster, migrates, rolls out and creates the admin account.
+On later runs the database keeps running; if migrations are pending, the script
+backs it up first to `k8s\lokal\sicherungen\`. If `geheim.env` is missing although
+the database already exists, it stops instead of creating new credentials
+(see the operations manual, docs/BETRIEB.md, section 3).
 Without `-OhneBeispiele` it also tries to create the example apps; the inventory
 demo cannot write its example data source in the cluster, so the script stops
 at the end. Create the consent example app afterwards with:
