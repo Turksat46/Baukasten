@@ -190,8 +190,17 @@ class App(models.Model):
         return self.pages.order_by("order", "id").first()
 
     def genutzte_datenquellen(self):
-        """Verbindungen der Art Datenquelle, die gespeicherte Abfragen dieser App nutzen."""
-        return Connection.objects.filter(kind=Connection.DATASOURCE, name__in=self.queries.values("source"))
+        """Verbindungen der Art Datenquelle, die diese App nutzt: in gespeicherten Abfragen und in Skripten
+        (db.query("name", …)). Im Skript zählt der Name als Zeichenkette im Code; das erkennt im Zweifel
+        eine Quelle zu viel, aber keine zu wenig, wenn der Name im Code steht."""
+        quellen = Connection.objects.filter(kind=Connection.DATASOURCE)
+        namen = set(self.queries.values_list("source", flat=True))
+        code = "\n".join(c for c in self.scripts.values_list("code", flat=True) if c)
+        if code:
+            for name in quellen.exclude(name__in=namen).values_list("name", flat=True):
+                if re.search(r"""(['"])%s\1""" % re.escape(name), code):
+                    namen.add(name)
+        return quellen.filter(name__in=namen)
 
     @property
     def wirksame_schutzklasse(self):

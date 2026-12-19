@@ -818,7 +818,8 @@ apply per class later is described in the [permissions concept](RECHTE_UND_SCHUT
   Imported apps take the protection class from the file and also show "Please classify"; a copy
   keeps the classification and data owner of the original.
 - **Effective protection class:** the maximum of the app's own classification and the
-  [data sources](#data-from-databases-and-databricks) its queries use. Adding an SC2 source makes
+  [data sources](#data-from-databases-and-databricks) its queries or scripts
+  (`db.query("source", …)`) use. Adding an SC2 source makes
   the app SC2; the card shows which source raises it.
 - **Who changes it:** the owner and administrators (as with co-editors). Only administrators
   (superusers) can raise an app to **SC3**. **Downgrading** requires a reason, which is recorded in
@@ -2278,7 +2279,7 @@ protection classes are possible, e.g. LiteLLM up to SC2 and the internal model f
 The [AI chat](#ai-chat) block uses them.
 
 **Protection class of a data source:** every connection of kind "Datenquelle" has a protection class
-under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries use the source have at
+under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
 least this protection class ([Protection class and data owner](#protection-class-and-data-owner)).
 AI models use the highest protection class in their settings instead.
 

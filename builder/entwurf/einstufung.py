@@ -7,7 +7,7 @@ entscheidet builder/kern/policy.py:
 Herunterstufen geht nur mit Begründung; sie steht im Änderungsprotokoll.
 
 Die wirksame Schutzklasse (App.wirksame_schutzklasse) ist das Maximum aus dieser Einstufung und den
-Datenquellen, die Abfragen der App nutzen. Die Schutzklasse einer Datenquelle setzt der Betrieb unter /admin/.
+Datenquellen, die Abfragen oder Skripte der App nutzen. Die Schutzklasse einer Datenquelle setzt der Betrieb unter /admin/.
 """
 from django import forms
 from django.contrib import messages

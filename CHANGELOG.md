@@ -117,7 +117,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   `db_default`: `App.schutzklasse` (SC1), `App.eingestuft` (False, Hinweis „Bitte einstufen“),
   `App.data_owner` (optional), `Connection.schutzklasse` (SC1, nur für Datenquellen, setzt der Betrieb
   unter `/admin/`). `App.wirksame_schutzklasse` = Maximum aus Einstufung und den Datenquellen der
-  gespeicherten Abfragen. Konstanten und Rang (`SCHUTZKLASSEN`, `schutzklasse_rang`,
+  gespeicherten Abfragen und Skripte (`db.query("quelle", …)`, Name als Zeichenkette im Code). Konstanten und Rang (`SCHUTZKLASSEN`, `schutzklasse_rang`,
   `hoechste_schutzklasse`) liegen jetzt in `builder/models.py`; `ki.SCHUTZKLASSEN` und `ki.rang`
   bleiben als Namen. `NewAppForm` hat das Pflichtfeld Schutzklasse (SC3 nur mit `SC3_EINSTUFEN`).
   Neue Policy-Aktionen `EINSTUFEN` (wer die App verwaltet) und `SC3_EINSTUFEN` (nur Superuser), mit

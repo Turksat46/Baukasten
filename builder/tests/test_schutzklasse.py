@@ -6,7 +6,7 @@ from django.urls import reverse
 from ..anbindung import ki
 from ..appformat import dsl, versions
 from ..kern import policy
-from ..models import (SC1, SC2, SC3, SCHUTZKLASSEN, App, AuditEntry, Connection, DataQuery,
+from ..models import (SC1, SC2, SC3, SCHUTZKLASSEN, App, AuditEntry, Connection, DataQuery, Script,
                       hoechste_schutzklasse, schutzklasse_rang)
 from .base import TestCase
 
@@ -59,6 +59,16 @@ class SchutzklasseTests(TestCase):
         response = self.client.get(reverse("designer_app", args=[self.app.slug]))
         self.assertContains(response, "erhöht die Schutzklasse")
         self.assertNotContains(response, "Datenquelle geheim")
+
+    def test_datasources_used_in_scripts_raise_the_effective_class(self):
+        Connection.objects.create(name="maschinen", kind=Connection.DATASOURCE, type="csv", schutzklasse=SC2)
+        Connection.objects.create(name="geheim", kind=Connection.DATASOURCE, type="csv", schutzklasse=SC3)
+        Script.objects.create(app=self.app, name="Takt", code='rows = db.query("maschinen", "SELECT 1")\n'
+                              "# geheimnisvoll, aber keine Quelle")
+        self.assertEqual(list(self.app.genutzte_datenquellen().values_list("name", flat=True)), ["maschinen"])
+        self.assertEqual(self.app.wirksame_schutzklasse, SC2)
+        Script.objects.create(app=self.app, name="Nacht", code="db.query('geheim', 'SELECT 1')")
+        self.assertEqual(self.app.wirksame_schutzklasse, SC3)
 
     # ---------- Neue Apps ----------
 

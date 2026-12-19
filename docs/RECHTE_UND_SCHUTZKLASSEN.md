@@ -255,3 +255,6 @@ Maschinendaten (SC2). SC3 (5–7) lohnt sich, sobald die erste SC3-App konkret a
 4. Wer ist bei Maschinendaten Data Owner: der Fachbereich der App oder der Betreiber der Quelle?
 5. Muss der Baukasten Lesezugriffe auch bei SC2 protokollieren?
 6. Unterstützt der Keycloak (bzw. das AD dahinter) MFA, und welcher `acr`-Wert steht dafür?
+7. Folgefrage aus Schritt 2: Soll der Baustein KI-Chat statt seiner eigenen Angabe „Schutzklasse der
+   Daten“ die wirksame Schutzklasse der App nutzen (oder mindestens diese)? Bisher bewusst nicht
+   umgestellt.

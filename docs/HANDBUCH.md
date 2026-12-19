@@ -840,7 +840,8 @@ Was später je Klasse gilt, steht im [Rechtekonzept](RECHTE_UND_SCHUTZKLASSEN.md
   speichert. Importierte Apps übernehmen die Schutzklasse aus der Datei und zeigen ebenfalls
   „Bitte einstufen“; ein Duplikat übernimmt Einstufung und Data Owner des Originals.
 - **Wirksame Schutzklasse:** das Maximum aus der Einstufung der App und den
-  [Datenquellen](#daten-aus-datenbanken-und-databricks), die ihre Abfragen nutzen. Wer eine
+  [Datenquellen](#daten-aus-datenbanken-und-databricks), die ihre Abfragen oder Skripte
+  (`db.query("quelle", …)`) nutzen. Wer eine
   SC2-Quelle einbindet, macht die App damit zu SC2; die Karte zeigt, welche Quelle sie erhöht.
 - **Wer ändert:** Eigentümerin und Verwalter (wie bei den Mitbearbeitern). Auf **SC3** stufen nur
   Verwalter (Superuser) hoch. **Herunterstufen** geht nur mit Begründung; sie steht im
@@ -2333,7 +2334,7 @@ Werkzeuge aufrufen kann. Der Host muss in `HTTP_ALLOWED_HOSTS` stehen. Die Prüf
 bis SC2 und die interne Model Farm bis SC3. Genutzt werden sie vom Baustein [KI-Chat](#ki-chat).
 
 **Schutzklasse einer Datenquelle:** Jede Verbindung der Art „Datenquelle“ hat unter „Freigabe“ eine
-Schutzklasse (Standard SC1, Maschinendaten mindestens SC2). Apps, deren Abfragen die Quelle nutzen,
+Schutzklasse (Standard SC1, Maschinendaten mindestens SC2). Apps, deren Abfragen oder Skripte die Quelle nutzen,
 haben mindestens diese Schutzklasse ([Schutzklasse und Data Owner](#schutzklasse-und-data-owner)).
 Für KI-Modelle gilt stattdessen die höchste Schutzklasse in den Einstellungen.
 
