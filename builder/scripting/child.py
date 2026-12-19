@@ -41,6 +41,12 @@ from RestrictedPython.Guards import (full_write_guard, guarded_iter_unpack_seque
 FILENAME = "<skript>"
 ALLOWED_MODULES = ("math", "statistics", "datetime", "json", "re", "random", "string",
                    "decimal", "collections", "itertools", "functools", "time")
+# Einzelne Namen erlaubter Module, die Skripte nicht bekommen. Sie lesen oder setzen Attribute mit
+# Namen aus dem Skript über das echte getattr/setattr, an safer_getattr und dem Schreib-Guard vorbei
+# (z. B. update_wrapper(f, g, updated=("__globals__",)) kopiert die Globals dieses Moduls mit os und
+# sys ins Skript). Für functools gilt deshalb eine Erlaubnisliste statt einer Sperrliste.
+MODULE_ONLY = {"functools": {"reduce", "partial", "lru_cache", "cache", "cmp_to_key", "total_ordering"}}
+MODULE_WITHOUT = {"string": {"Formatter"}}  # Formatter.get_field löst „{0.__class__}“ mit getattr auf
 MAX_LOG_LINES = 500
 
 _in = sys.stdin
@@ -196,9 +202,13 @@ class _Printer:
 
 
 def _safe_module(module):
-    """Nur öffentliche Funktionen, Klassen und Werte eines Moduls, keine Untermodule."""
+    """Nur öffentliche Funktionen, Klassen und Werte eines Moduls, keine Untermodule und nichts aus
+    MODULE_ONLY/MODULE_WITHOUT ausgeschlossenes."""
+    only = MODULE_ONLY.get(module.__name__)
+    without = MODULE_WITHOUT.get(module.__name__, set())
     attrs = {name: value for name, value in vars(module).items()
-             if not name.startswith("_") and not isinstance(value, types.ModuleType)}
+             if not name.startswith("_") and not isinstance(value, types.ModuleType)
+             and (only is None or name in only) and name not in without}
     return types.SimpleNamespace(**attrs)
 
 

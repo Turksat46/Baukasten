@@ -1780,7 +1780,8 @@ Entries are dictionaries with `id`, the fields' short names, `created_at` and
 [RestrictedPython](https://restrictedpython.readthedocs.io/). Allowed are the
 usual language features, your own functions and classes and the modules `math`,
 `statistics`, `datetime`, `json`, `re`, `random`, `string`, `decimal`,
-`collections`, `itertools`, `functools` and `time`. Not allowed are files, other
+`collections`, `itertools`, `functools` (only `reduce`, `partial`, `lru_cache`, `cache`,
+`cmp_to_key` and `total_ordering`) and `time`. Not allowed are files, other
 modules, `eval`/`exec` and names starting with `_`. Data can only be accessed
 through the commands above, and only in the script's own app. A run may take at
 most 10 seconds, use 512 MB of memory and issue 1,000 commands (configurable,

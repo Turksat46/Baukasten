@@ -1829,7 +1829,8 @@ Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 mit [RestrictedPython](https://restrictedpython.readthedocs.io/). Erlaubt sind
 die üblichen Sprachmittel, eigene Funktionen und Klassen sowie die Module
 `math`, `statistics`, `datetime`, `json`, `re`, `random`, `string`, `decimal`,
-`collections`, `itertools`, `functools` und `time`. Nicht erlaubt sind Dateien, andere
+`collections`, `itertools`, `functools` (nur `reduce`, `partial`, `lru_cache`, `cache`,
+`cmp_to_key` und `total_ordering`) und `time`. Nicht erlaubt sind Dateien, andere
 Module, `eval`/`exec` und Namen, die mit `_` beginnen. Zugriff auf Daten gibt es
 nur über die Befehle oben, und nur auf die eigene App. Ein Lauf darf höchstens
 10 Sekunden dauern, 512 MB Speicher belegen und 1.000 Befehle absetzen
