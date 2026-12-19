@@ -593,7 +593,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Page tiles | tiles for all pages of the app |
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
-| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights, see [AI chat](#ai-chat) |
+| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
 | | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
@@ -907,7 +907,7 @@ seite start "Übersicht"
 
 Every app has an **audit log**: who changed what, when, and through which channel. It is
 recorded automatically, whether through the interface, the Designer, the API, the MCP
-server, an AI access, a script, an automation or `/admin/`.
+server, an AI access, the AI chat, a script, an automation or `/admin/`.
 
 | What | What the log contains |
 |---|---|
@@ -1077,11 +1077,27 @@ in front of Azure OpenAI or an internal model farm.
 - **Instructions for the model:** what the assistant should do, e.g. "Help find defective
   parts and suggest causes. Answer in bullet points."
 - **Look things up in tables:** the model gets read-only tools (search, read entry) for the
-  app's tables, **with the rights of the signed-in person**. It never sees more than they do
-  and cannot change anything. "Only these tables" narrows it further. The model must support
-  tools (checkbox "Kann Werkzeuge aufrufen" on the connection).
+  app's tables, **with the rights of the signed-in person**. It never sees more than they do.
+  "Only these tables" narrows it further. The model must support tools (checkbox "Kann
+  Werkzeuge aufrufen" on the connection).
+- **Create and change entries (only after the person confirms):** off by default. When on, the
+  chat may fill in entries, e.g. "Add: brake caliper, 2 pieces, line 3, blocked" or "Set entry
+  12 to done". It **never saves by itself**: below its answer a card shows the values (for
+  changes old → new) with the buttons **Save** and **Discard**. Only "Save" creates or changes
+  the entry.
+  - The person's rights and the table's switches ("create allowed", "edit allowed") apply: where
+    they may not create or change, the chat does not get the tool at all, and saving checks
+    again.
+  - Values are checked like the form (required fields, choices, dates, references). If something
+    does not fit, the model is told and asks instead of making things up.
+  - Formula fields, photos and fields not shown in the form are not filled. The chat cannot
+    delete anything.
+  - A suggestion is valid for one hour and can be saved only once. If someone changed the entry
+    in the meantime, it is not overwritten; ask the chat again.
+  - The [audit log](#audit-log) shows the person, with "KI-Chat" as the channel.
 
-Below each answer the chat shows which tables it looked at. Only the browser keeps the
+If the model cannot call tools, the chat only answers questions without looking anything up
+or suggesting entries. Below each answer the chat shows which tables it looked at. Only the browser keeps the
 history, until the tab is closed; Baukasten stores no questions or answers. Each person can
 ask at most `KI_ANFRAGEN_PRO_TAG` questions per day (default 200); for costs, `/metrics`
 only counts totals per app, never per person.
