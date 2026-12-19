@@ -25,8 +25,9 @@ from ..kern import platform
 log = logging.getLogger(__name__)
 
 
-def notify_failure(source, title, details, app=None):
-    """Sendet eine Fehlermeldung an den eingestellten Kanal. Darf den Aufrufer nie zum Absturz bringen."""
+def notify_failure(source, title, details, app=None, key=None):
+    """Sendet eine Fehlermeldung an den eingestellten Kanal. Darf den Aufrufer nie zum Absturz bringen.
+    key: eigener Schlüssel für den Wiederholungsschutz statt Quelle, Titel und App (z. B. vom Befehl alarm)."""
     try:
         channel = str(platform.value("alert_channel") or "off").strip().lower()
         target = str(platform.value("alert_target") or "").strip()
@@ -44,8 +45,14 @@ def notify_failure(source, title, details, app=None):
     # das dauerhaft scheitert, würde sonst jede Minute eine Nachricht schicken.
     repeat = int(getattr(settings, "BAUKASTEN_ALERT_REPEAT_MINUTES", 60) or 0)
     if repeat > 0:
-        digest = hashlib.sha256(f"{source}|{title}|{app_slug}".encode()).hexdigest()[:32]
-        if not cache.add(f"baukasten-alarm-{digest}", 1, timeout=repeat * 60):
+        merkmal = f"schluessel|{key}" if key else f"{source}|{title}|{app_slug}"
+        digest = hashlib.sha256(merkmal.encode()).hexdigest()[:32]
+        try:
+            neu = cache.add(f"baukasten-alarm-{digest}", 1, timeout=repeat * 60)
+        except Exception as exc:  # noqa: BLE001 - Cache weg (z. B. Datenbank-Cache ohne Datenbank): lieber senden
+            log.warning("Alarmierung: Wiederholungsschutz nicht prüfbar: %s", exc)
+            neu = True
+        if not neu:
             return False
     from . import plugins
     from ..sdk import Alert

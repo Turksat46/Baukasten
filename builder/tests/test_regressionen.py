@@ -462,3 +462,76 @@ class BugHuntTests(TestCase):
         self.assertNotContains(response, 'value="doppelt"')
         self.client.post(url, {"step": "import", "col_0": "menge", "col_1": ""})
         self.assertEqual(self.entity.records.get().data["doppelt"], 6)
+
+
+class CodeQLFindingsTests(TestCase):
+    """Befunde aus CodeQL (ReDoS, offene Weiterleitung, Treibermeldungen in Antworten)."""
+
+    def setUp(self):
+        from ..models import DataQuery
+
+        self.app = App.objects.create(name="Scan", slug="scan", published=True)
+        self.entity = Entity.objects.create(app=self.app, name="Posten", slug="posten")
+        self.query = DataQuery.objects.create(app=self.app, name="Lager", slug="lager", source="dwh",
+                                              sql="SELECT * FROM lager")
+        self.user = User.objects.create_user("nutzer", password="x")
+        self.admin = User.objects.create_superuser("verwalter", password="x")
+
+    def test_headings_without_redos(self):
+        import time
+
+        from ..kern.rich import _heading, _inline, split_report, title_from_html
+
+        started = time.monotonic()
+        self.assertIsNone(_heading("<h1" * 50000))  # vorher quadratisch: viele „<h1“ ohne „>“
+        self.assertIsNone(_heading("<h1>" + "</h" * 50000))
+        title_from_html("<h1>" + "x" * 100000)
+        split_report({"text": "<h2" + " " * 100000})
+        _inline("<p>" + "<p>" * 50000)
+        self.assertLess(time.monotonic() - started, 2)
+        # Ergebnis wie vorher
+        self.assertEqual(title_from_html("<p>a</p><H2 class='x'>Titel</h2><h3>b</h3>"), "Titel")
+        self.assertEqual(title_from_html("<h1 ohne Ende <b>fett</b>"), "fett")  # keine Überschrift: ganzer Text
+        self.assertEqual(split_report({"text": "  <h1>Kopf</h1><p>Inhalt</p>"}), ("Kopf", "<p>Inhalt</p>"))
+        self.assertEqual(_inline("**fett**"), "<strong>fett</strong>")
+
+    def test_tutorial_stop_rejects_foreign_next(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("tutorial_stop"), {"next": "https://boese.example/"})
+        self.assertEqual(response["Location"], reverse("home"))
+        response = self.client.post(reverse("tutorial_stop"), {"next": "/a/scan/"})
+        self.assertEqual(response["Location"], "/a/scan/")
+
+    def test_import_reset_keeps_only_safe_next(self):
+        self.client.force_login(self.admin)
+        url = reverse("entity_import", args=["scan", "posten"])
+        response = self.client.post(url + "?next=https://boese.example/", {"step": "reset"})
+        self.assertEqual(response["Location"], url)
+        response = self.client.post(url + "?next=/a/scan/%3Fx%3D1%26y%3D2", {"step": "reset"})
+        self.assertEqual(response["Location"], url + "?next=%2Fa%2Fscan%2F%3Fx%3D1%26y%3D2")
+
+    def test_driver_message_only_for_editors(self):
+        from unittest.mock import patch
+
+        from ..anbindung.datasources import QueryDriverError, QueryError
+
+        secret = "Die Datenbank meldet: relation geheim.intern does not exist"
+        bridge = reverse("script_bridge", args=["scan"])
+        body = json.dumps({"op": "query.run", "args": {"slug": "lager"}})
+        export = reverse("query_export", args=["scan", "lager"])
+        with patch("builder.anbindung.datasources.run_saved", side_effect=QueryDriverError(secret)):
+            self.client.force_login(self.user)
+            with self.assertLogs("builder.anbindung.datasources", "WARNING") as logs:
+                answer = self.client.post(bridge, body, content_type="application/json")
+                csv_answer = self.client.get(export)
+            self.assertIn("geheim.intern", logs.output[0])
+            self.assertEqual(answer.status_code, 400)
+            self.assertNotIn("geheim", answer.json()["error"])
+            self.assertEqual(csv_answer.status_code, 400)
+            self.assertNotIn(b"geheim", csv_answer.content)
+            self.client.force_login(self.admin)  # wer die App bearbeiten darf, sieht die Meldung
+            self.assertIn("geheim.intern", self.client.post(bridge, body, content_type="application/json").json()["error"])
+        # Eigene Meldungen des Baukastens (z. B. fehlender Parameter) bleiben für alle sichtbar.
+        with patch("builder.anbindung.datasources.run_saved", side_effect=QueryError("Für diese Parameter fehlt ein Wert: werk")):
+            self.client.force_login(self.user)
+            self.assertIn(b"werk", self.client.get(export).content)

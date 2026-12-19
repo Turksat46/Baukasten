@@ -851,7 +851,8 @@ sequenceDiagram
 ```
 
 Lokal mit Docker Desktop erledigt das `k8s\lokal\deploy.ps1 -OhneBeispiele` (Kustomize,
-eigene PostgreSQL); danach unter http://localhost:8080 erreichbar.
+eigene PostgreSQL, die beim Update weiterläuft; vor anstehenden Migrationen sichert es sie);
+danach unter http://localhost:8080 erreichbar.
 
 ### Kapazität
 

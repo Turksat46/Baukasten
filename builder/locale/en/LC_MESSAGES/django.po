@@ -7892,3 +7892,7 @@ msgstr "Who may do what?"
 #: builder/templates/builder/teams.html
 msgid "z. B. Instandhaltung Linie 3"
 msgstr "e.g. Maintenance line 3"
+
+#: builder/anbindung/datasources.py
+msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
+msgstr "The query failed. The details are in the server log."

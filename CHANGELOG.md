@@ -128,6 +128,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   gestreamte Export nicht doppelt teuer wird. Protokoll-Ansicht: `?bereich=export`; „Aufbau“
   blendet Exporte aus, „Weiterbearbeiten“ auf der Startseite zählt sie nicht als Änderung. Keine
   Migration (`action` ist ein freies Feld). Lesen über API und MCP wird weiterhin nicht erfasst (Leseprotokoll, Schritt 5 im Rechtekonzept). Siehe Nachtrag in ADR 0010.
+- Befehl `python manage.py alarm --titel … [--text …|-] [--quelle …] [--schluessel …]` löst die
+  Alarmierung (`ALERT_CHANNEL`/`ALERT_TARGET`) von außen aus, z. B. aus einem Update-Skript. Ohne
+  Kanal passiert nichts; Exit-Code immer 0, auch ohne Datenbank. Wiederholungsschutz über `ALERT_REPEAT_MINUTES`, mit
+  `--schluessel` über einen eigenen Schlüssel (`alerts.notify_failure(..., key=…)`, optional).
+  Ein nicht erreichbarer Zwischenspeicher verhindert den Alarm nicht mehr (`notify_failure` sendet dann).
 - Daten-Ansicht im Designer: Einträge auswählen und löschen
   (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
   Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren
@@ -275,6 +280,20 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Die Tabelle von Migration 0034 stört die alte Version nicht. Siehe docs/RELEASES.md, Abschnitt 9.
 
 ### Geändert
+- **Lokales Ausrollen ohne Datenbank-Neustart, mit Sicherung vorher:** `k8s/lokal/deploy.ps1`
+  startet die Datenbank nicht mehr bei jedem Lauf neu (`rollout restart deploy/baukasten-db`
+  entfällt, nur noch `rollout status`), Apps bleiben während des Updates erreichbar. Vor dem
+  Migrieren prüft es mit `migrate --plan` im neuen Image (Job `baukasten-migrate-plan`), ob
+  Migrationen anstehen, und sichert dann mit `sicherung.ps1 -OhneProbe`; schlägt die Sicherung
+  fehl, wird nicht migriert. Fehlt `geheim.env`, obwohl der PVC `baukasten-db` existiert, bricht
+  es ab, statt neue Zufalls-Zugangsdaten anzulegen. `k8s/lokal/plattform/ausrollen.ps1` sichert
+  den GitOps-Baukasten vor jedem Image-Wechsel.
+- **`k8s/lokal/sicherung.ps1` für alle lokalen Datenbanken:** `-Ziel baukasten|gitops|keycloak|alle`
+  (Standard `baukasten` wie bisher; bei `alle` wird übersprungen, was fehlt, ein nicht
+  erreichbares Kubernetes endet aber mit Fehler), Dateinamen mit
+  Präfix je Ziel, Probe für Keycloak über `realm`/`user_entity`, immer Kontext `docker-desktop`,
+  Aufbewahrung `-Behalten 20` je Ziel. Rücksicherung von Keycloak und bewusster Wechsel des
+  Datenbank-Passworts in `docs/BETRIEB.md`.
 - **Keycloak-Anmeldeseite (lokal):** eigenes Layout statt einer Kopie von `/accounts/login/`:
   Kopfleiste „Zentrale Anmeldung“, Karte mit „Weiter zu <App>“ (Client-Name) und Hinweis zur
   gemeinsamen Anmeldung. Farben, Schrift und Hell/Dunkel bleiben wie im Baukasten.
@@ -311,6 +330,19 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Veralteter Entwurf unter „Was ist neu“:** Nach einem Release blieb der Entwurf „Unveröffentlicht“
   in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
   `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.
+
+### Sicherheit
+- **CodeQL-Meldungen abgearbeitet:**
+  - ReDoS: `rich.title_from_html`, `split_report` und `_inline` suchen Überschriften und Absätze
+    ohne Ausdrücke mit verschachtelten Quantoren; viele „<h1“ ohne „>“ in einem Bericht kosten
+    keine quadratische Laufzeit mehr. Ergebnis unverändert.
+  - Weiterleitungen: `tutorial_stop` prüft `next` auch auf https bei https-Seiten; „Neu beginnen“
+    im CSV-Import übernimmt `next` nur, wenn es eine Adresse dieses Servers ist, und kodiert es.
+  - Meldungen des Datenbanktreibers (Verbindung, SQL) sehen in der Skript-Brücke und im CSV-Export
+    einer Abfrage nur Personen, die die App bearbeiten dürfen; alle anderen bekommen einen festen
+    Text, die Einzelheiten stehen im Server-Protokoll (`builder.anbindung.datasources`, WARNING).
+    Eigene Meldungen des Baukastens (z. B. fehlender Parameter) bleiben für alle sichtbar.
+  - `runtime.js` lädt die Skript-Sandbox nur von einer Adresse desselben Ursprungs.
 
 ## 1.0.0 – 2026-12-07
 
