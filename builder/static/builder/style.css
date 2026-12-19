@@ -99,19 +99,34 @@ p { margin: 0 0 .8rem; }
 
 .container { max-width: 1200px; margin: 0 auto; padding: 1.8rem 1.25rem 4rem; }
 .messages { max-width: 1200px; margin: 1rem auto 0; padding: 0 1.25rem; }
-/* Systemmeldung (Modell Announcement): schmales Band unter der Kopfzeile, auf allen Seiten */
-.sysmeldungen { max-width: 1200px; margin: .75rem auto 0; padding: 0 1.25rem; display: grid; gap: .4rem; }
-.sysmeldung { --sm-fg: var(--accent-strong); --sm-bg: var(--accent-soft); display: flex; align-items: center; gap: .6rem;
-  background: var(--sm-bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--sm-fg) 30%, transparent);
-  border-left: 4px solid var(--sm-fg); border-radius: var(--radius); padding: .45rem .5rem .45rem .75rem; font-size: .92rem; line-height: 1.4; }
-.sysmeldung-warnung { --sm-fg: var(--warn); --sm-bg: var(--warn-soft); }
-.sysmeldung-wartung { --sm-fg: var(--danger); --sm-bg: var(--danger-soft); }
-.sysmeldung-icon { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; color: var(--sm-fg); }
-.sysmeldung-icon svg { width: 100%; height: 100%; }
-.sysmeldung-text { flex: 1; margin: 0; min-width: 0; }
-.sysmeldung-text a { color: var(--sm-fg); font-weight: 600; margin-left: .35rem; text-decoration: underline; text-underline-offset: 2px; }
-.sysmeldung-close { flex: none; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; background: transparent; color: var(--sm-fg);
-  font-size: 1.25rem; line-height: 1; cursor: pointer; }
+/* Systemmeldung (Modell Announcement): auffälliges Band unter der Kopfzeile, auf allen Seiten.
+   Art als sichtbare Überschrift, Symbol im farbigen Kreis, kräftiger Rand; Warnung und Wartung stärker getönt. */
+.sysmeldungen { max-width: 1200px; margin: 1rem auto 0; padding: 0 1.25rem; display: grid; gap: .6rem; }
+.sysmeldung { --sm-fg: var(--accent-strong); --sm-bg: var(--accent-soft); display: flex; align-items: center; gap: .9rem;
+  background: var(--sm-bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--sm-fg) 45%, transparent);
+  border-left: 6px solid var(--sm-fg); border-radius: var(--radius-lg, var(--radius)); padding: .85rem .75rem .85rem 1rem;
+  font-size: 1rem; line-height: 1.45; box-shadow: 0 6px 18px color-mix(in srgb, var(--sm-fg) 16%, transparent); }
+.sysmeldung-warnung { --sm-fg: var(--warn); --sm-bg: color-mix(in srgb, var(--warn) 16%, var(--surface)); }
+.sysmeldung-wartung { --sm-fg: var(--danger); --sm-bg: color-mix(in srgb, var(--danger) 16%, var(--surface)); }
+.sysmeldung-icon { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  background: var(--sm-fg); color: var(--surface); }
+.sysmeldung-icon svg { width: 1.3rem; height: 1.3rem; }
+.sysmeldung-body { flex: 1; min-width: 0; }
+.sysmeldung-kind { display: block; color: var(--sm-fg); font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.sysmeldung-text { margin: .1rem 0 0; min-width: 0; font-weight: 550; }
+.sysmeldung-text a { color: var(--sm-fg); font-weight: 650; margin-left: .35rem; text-decoration: underline; text-underline-offset: 2px; }
+.sysmeldung-close { flex: none; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--sm-fg);
+  font-size: 1.4rem; line-height: 1; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .sysmeldung-wartung .sysmeldung-icon { animation: sysmeldung-puls 2.4s ease-out 3; }
+}
+@keyframes sysmeldung-puls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 12px transparent; } }
+@media (max-width: 640px) {
+  .sysmeldung { gap: .7rem; padding: .75rem .5rem .75rem .8rem; font-size: .95rem; }
+  .sysmeldung-icon { width: 2rem; height: 2rem; }
+  .sysmeldung-icon svg { width: 1.1rem; height: 1.1rem; }
+}
 .sysmeldung-close:hover { background: color-mix(in srgb, var(--sm-fg) 14%, transparent); }
 .login-box .sysmeldungen { margin: 0 0 1.25rem; padding: 0; }
 .msg { background: var(--ok-soft); color: var(--ok); border-left: 4px solid var(--ok); padding: .6rem .9rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: .5rem; }
@@ -215,6 +230,15 @@ legend { font-weight: 600; font-size: .88rem; padding: 0 .3rem; }
 .stat-chip { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .2rem .75rem; font-size: .88rem; color: var(--muted); }
 .stat-chip strong { color: var(--ink); }
 .home-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+/* „Weiterbearbeiten: ‹App›“: lange App-Namen werden gekürzt */
+.btn-continue { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; }
+.btn-continue-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22rem; }
+/* Anlege-Fenster „Neue App bauen“ (nutzt das Sheet der Widgets, nur schmaler) */
+.widget-sheet.new-app-sheet { width: min(520px, calc(100vw - 2rem)); }
+.new-app-sheet .widget-sheet-body { padding-top: 1rem; }
+.new-app-sheet .new-app-more { margin: 1rem 0 0; }
+.new-app-sheet .form-actions { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+.new-app-sheet .form-actions .btn { min-height: 44px; }
 .home-hero-art { flex: none; width: 220px; height: 160px; }
 .home-hero-art .art-a { fill: var(--c1); }
 .home-hero-art .art-b { fill: var(--c1); opacity: .35; }
@@ -594,6 +618,7 @@ html.sheet-open { overflow: hidden; }
 @media (max-width: 640px) {
   .widget-sheet { width: 100vw; max-width: 100vw; max-height: 88vh; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
   .widget-sheet-head { position: relative; padding-top: 1.4rem; }
+  .widget-sheet.new-app-sheet { width: 100vw; }
   .widget-sheet-head::before { content: ""; position: absolute; left: 50%; top: .55rem; width: 40px; height: 4px; border-radius: 4px; background: var(--line); transform: translateX(-50%); }
   .widget-app-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .widget-option-preview { height: 92px; }
@@ -1532,3 +1557,11 @@ main.shopfloor .notice { font-size: 1.1rem; }
 .ki-form details input { margin-top: .4rem; }
 .ki-form .actions { flex-wrap: wrap; align-items: center; }
 .ki-form .actions .btn { white-space: nowrap; }
+
+/* Daten-Ansicht: Auswahl und Tabelle leeren */
+.data-select { display: flex; align-items: center; gap: .8rem; justify-content: flex-end; margin: .6rem 0; }
+.data-table .select-col { width: 2rem; text-align: center; }
+.clear-table label { display: block; margin-bottom: .4rem; }
+.clear-table-row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.clear-table-row input { max-width: 22rem; flex: 1 1 14rem; }
+.data-table .row-actions form.row-delete { margin-left: 0; }

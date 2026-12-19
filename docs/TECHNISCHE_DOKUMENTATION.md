@@ -379,7 +379,7 @@ sobald klar ist, um welche App es geht.
 | Präfix | Modul | Zweck |
 |---|---|---|
 | `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Export, Skripte, nachladende Bausteine |
-| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“ |
+| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
 | `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
 | `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |

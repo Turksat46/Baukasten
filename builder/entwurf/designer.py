@@ -114,13 +114,19 @@ def entity_page(entity):
     )
 
 
-@designer_required
-def home(request):
+def new_app_initial(user):
+    """Vorbelegung für „Neue App“ (Designer-Übersicht und Anlege-Fenster der Startseite):
+    in der Einführung ist der erste Schritt schon ausgefüllt."""
     from . import tutorial
 
-    # In der Einführung ist der erste Schritt schon vorausgefüllt.
-    coach = tutorial.state(request.user)
-    initial = {"name": "Urlaub", "icon": "🌴"} if coach and not coach["finished"] and coach["number"] == 1 else None
+    coach = tutorial.state(user)
+    return {"name": "Urlaub", "icon": "🌴"} if coach and not coach["finished"] and coach["number"] == 1 else None
+
+
+@designer_required
+def home(request):
+
+    initial = new_app_initial(request.user)
     automator = policy.darf(request.user, policy.AUTOMATISIEREN)
     is_auto = request.method == "POST" and "auto-name" in request.POST
     if is_auto and not automator:
@@ -1294,8 +1300,78 @@ def entity_data(request, app):
     context.update({
         "fields": [app_i18n.t(f.label) for f in fields], "rows": rows, "page_obj": page, "query": query,
         "params": params.urlencode(), "here": request.get_full_path(),
+        "can_clear": policy.darf(request.user, policy.VERWALTEN, app),
+        "referenced_by": sorted({f.entity.name for f in Field.objects.filter(reference=entity).select_related("entity")
+                                 if f.entity_id != entity.pk}),
     })
     return render(request, "designer/data.html", context)
+
+
+def _data_back(request, app, entity):
+    """Zurück zur Daten-Ansicht derselben Tabelle, mit Suche und Seite, wenn sie mitkamen."""
+    url = reverse("designer_data", args=[app.slug])
+    nxt = request.POST.get("next", "")
+    if nxt.startswith(url) and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
+    return redirect(f"{url}?tabelle={entity.slug}")
+
+
+@designer_required
+@require_POST
+def data_delete_selected(request, app, entity):
+    """Ausgewählte Einträge einer Tabelle löschen (Daten-Ansicht). Jeder Eintrag landet einzeln
+    im Änderungsprotokoll, wie beim Löschen in der App."""
+    from ..kern.rich import remove_unused_images
+    from ..models import Record
+
+    app = get_object_or_404(App, slug=app)
+    entity = get_object_or_404(app.entities, slug=entity)
+    ids = [int(v) for v in request.POST.getlist("ids") if v.isdigit()][:500]
+    if not ids:
+        messages.error(request, _("Keine Einträge ausgewählt."))
+        return _data_back(request, app, entity)
+    with transaction.atomic():
+        deleted = Record.objects.filter(entity=entity, pk__in=ids).delete()[1].get("builder.Record", 0)
+        images = remove_unused_images(app)
+    messages.success(request, _data_deleted_message(deleted, images))
+    return _data_back(request, app, entity)
+
+
+@designer_required
+@require_POST
+def data_clear(request, app, entity):
+    """Alle Einträge einer Tabelle löschen; Aufbau, Felder und Seiten bleiben.
+
+    Nur Eigentümer/in und Admins (wie „App löschen“). Zur Bestätigung muss der Name der Tabelle
+    eingetippt werden. Ins Protokoll kommt ein zusammenfassender Eintrag statt eines je Eintrag."""
+    from ..kern.rich import remove_unused_images
+
+    app = get_object_or_404(App, slug=app)
+    if not policy.darf(request.user, policy.VERWALTEN, app):
+        raise PermissionDenied
+    entity = get_object_or_404(app.entities, slug=entity)
+    if request.POST.get("bestaetigung", "").strip() != entity.name:
+        messages.error(request, _("Nichts gelöscht: Zur Bestätigung den Namen der Tabelle genau so eintippen, "
+                                  "wie er hier steht („%(name)s“).") % {"name": entity.name})
+        return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
+    with transaction.atomic():
+        with audit.quiet():
+            deleted = entity.records.all().delete()[1].get("builder.Record", 0)
+            images = remove_unused_images(app)
+        audit.log("delete", "record", app=app, label=f"{entity.name}: alle Einträge", scope=entity.slug,
+                  note=f"Tabelle geleert: {deleted} Einträge gelöscht" + (f", {images} Bilder entfernt" if images else ""))
+    messages.success(request, _data_deleted_message(deleted, images))
+    return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
+
+
+def _data_deleted_message(deleted, images):
+    from django.utils.translation import ngettext
+
+    text = ngettext("%(count)s Eintrag gelöscht.", "%(count)s Einträge gelöscht.", deleted) % {"count": deleted}
+    if images:
+        text += " " + ngettext("%(count)s Bild entfernt, das nirgends mehr vorkam.",
+                               "%(count)s Bilder entfernt, die nirgends mehr vorkamen.", images) % {"count": images}
+    return text
 
 
 @designer_required

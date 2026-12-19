@@ -101,6 +101,7 @@
     document.addEventListener("keydown", function (ev) {
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName || "")
         || (document.activeElement && document.activeElement.isContentEditable);
+      if (document.querySelector("dialog[open]")) return;  // offenes Fenster: Suche liegt dahinter
       if (((ev.ctrlKey || ev.metaKey) && norm(ev.key) === "k") || (ev.key === "/" && !typing)) {
         ev.preventDefault(); input.focus(); input.select();
       }
@@ -327,4 +328,50 @@
     if (dragged) dragged.classList.remove("is-dragged");
     dragged = null;
   });
+})();
+
+// „Neue App bauen“: Anlege-Fenster direkt auf der Startseite. Ohne JavaScript bleibt es beim Link
+// in den Designer. Das Formular schickt an die Designer-Übersicht; die leitet in die neue App weiter
+// und zeigt bei Fehlern das Formular dort mit Hinweisen.
+(function () {
+  var gettext = window.gettext || function (text) { return text; };
+  var sheet = document.getElementById("new-app-sheet");
+  var opener = document.querySelector("[data-new-app-open]");
+  if (!sheet || !opener || typeof sheet.showModal !== "function") return;
+  var nameInput = sheet.querySelector("input[name='name']");
+
+  opener.addEventListener("click", function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;  // neuer Tab: Link wie gehabt
+    e.preventDefault();
+    sheet.showModal();
+    document.documentElement.classList.add("sheet-open");
+    if (nameInput) { nameInput.focus(); nameInput.select(); }
+  });
+  sheet.addEventListener("close", function () {
+    document.documentElement.classList.remove("sheet-open");
+    var f = sheet.querySelector("form");
+    if (f) f.reset();  // beim nächsten Öffnen wieder leer (bzw. mit der Vorbelegung der Einführung)
+    opener.focus();
+  });
+  sheet.querySelectorAll("[data-new-app-close]").forEach(function (b) {
+    b.addEventListener("click", function () { sheet.close(); });
+  });
+  // Klick auf den Hintergrund schließt nur, solange noch nichts eingetippt ist.
+  sheet.addEventListener("click", function (e) {
+    if (e.target === sheet && (!nameInput || nameInput.value === nameInput.defaultValue)) sheet.close();
+  });
+  // Doppelklick auf „App anlegen“ legt nicht zwei Apps an.
+  var form = sheet.querySelector("form");
+  if (form) {
+    form.addEventListener("submit", function () {
+      var button = form.querySelector("button:not([type='button'])");
+      if (button) setTimeout(function () { button.disabled = true; button.textContent = gettext("Wird angelegt …"); }, 0);
+    });
+    // Mit „Zurück“ aus dem Browser-Cache: Knopf wieder benutzbar machen.
+    var submitButton = form.querySelector("button:not([type='button'])");
+    var submitLabel = submitButton ? submitButton.textContent : "";
+    window.addEventListener("pageshow", function (ev) {
+      if (ev.persisted && submitButton) { submitButton.disabled = false; submitButton.textContent = submitLabel; }
+    });
+  }
 })();

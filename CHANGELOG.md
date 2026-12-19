@@ -24,6 +24,19 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **Startseite für Designer:** „Neue App bauen“ öffnet jetzt ein Anlege-Fenster direkt auf der
+  Startseite und führt danach gleich in die neue App. Statt „Zum Designer“ (führte auf dieselbe
+  Seite wie „Neue App bauen“) steht dort „Weiterbearbeiten: ‹App›“ mit der App, die du zuletzt im
+  Designer geändert hast. Die Designer-Übersicht bleibt über „Designer“ in der Kopfleiste erreichbar.
+- **Systemmeldungen auffälliger:** Das Band unter der Kopfzeile ist größer, zeigt die Art
+  (Information, Warnung, Wartung) als Überschrift und das Symbol in einem farbigen Kreis.
+  Warnung und Wartung sind kräftiger eingefärbt; bei Wartung pulsiert das Symbol kurz.
+- **Daten einer Tabelle löschen:** In „Daten ansehen“ im Designer löschst du einen Eintrag mit
+  „Löschen“ in seiner Zeile (neben „Verlauf“). Für mehrere setzt du Haken vor die Einträge (oder
+  oben vor alle der Seite) und klickst „Ausgewählte löschen“. Darunter leert
+  „Alle Daten der Tabelle löschen“ eine ganze Tabelle auf einmal, z. B. nach einem Test; Aufbau,
+  Felder und Seiten bleiben. Das darf nur die Eigentümerin der App, und sie muss dafür den Namen der
+  Tabelle eintippen. Fotos, die danach nirgends mehr vorkommen, verschwinden mit.
 - **Seiten nur für Eigentümer:** Unter „Sichtbar für“ im Seiten-Designer gibt es den Haken „Nur
   Eigentümer der App“. Dann sehen die Seite nur die Eigentümerin der App und Verwalter, auch keine
   Mitbearbeiter, z. B. für eine Prüfseite. Umstellen dürfen das nur Eigentümerin und Verwalter.
@@ -86,6 +99,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- Daten-Ansicht im Designer: Einträge auswählen und löschen
+  (`POST /designer/<app>/daten/<tabelle>/loeschen/`, Recht wie der Designer, höchstens 500 je
+  Aufruf, je Eintrag ein Protokolleintrag) und Tabelle leeren
+  (`POST /designer/<app>/daten/<tabelle>/leeren/`, nur `policy.VERWALTEN`, Feld `bestaetigung` muss
+  dem Tabellennamen entsprechen; ein zusammenfassender Protokolleintrag unter `audit.quiet()`).
+  Beides räumt danach Bilder der App weg, auf die kein Eintrag und keine Seite mehr zeigt
+  (`kern.rich.remove_unused_images`). Ereignisse `record.deleted` gehen wie bisher je Eintrag raus.
+  Hinweis in der Ansicht, wenn andere Tabellen auf die Tabelle verweisen.
 - Seiten „Nur Eigentümer“ (`Page.owner_only`, Migration 0033): `Page.user_can_view`/`visible_to`
   lassen nur `App.user_can_manage` durch, damit gilt es über `policy` für Seite, Menü, Seitenlinks,
   Einzelbausteine und Startseiten-Widgets. Im Designer liefern Arbeitsfläche, Vorschau, Entwurf
