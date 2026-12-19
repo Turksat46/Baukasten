@@ -294,6 +294,19 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   in der Datenbank stehen, und Verwalter sahen ihn unter `/ueber/` weiter. Der Abgleich nach
   `migrate` löscht ihn jetzt, sobald der CHANGELOG keinen Abschnitt „Unveröffentlicht“ mehr hat.
 
+### Sicherheit
+- **CodeQL-Meldungen abgearbeitet:**
+  - ReDoS: `rich.title_from_html`, `split_report` und `_inline` suchen Überschriften und Absätze
+    ohne Ausdrücke mit verschachtelten Quantoren; viele „<h1“ ohne „>“ in einem Bericht kosten
+    keine quadratische Laufzeit mehr. Ergebnis unverändert.
+  - Weiterleitungen: `tutorial_stop` prüft `next` auch auf https bei https-Seiten; „Neu beginnen“
+    im CSV-Import übernimmt `next` nur, wenn es eine Adresse dieses Servers ist, und kodiert es.
+  - Meldungen des Datenbanktreibers (Verbindung, SQL) sehen in der Skript-Brücke und im CSV-Export
+    einer Abfrage nur Personen, die die App bearbeiten dürfen; alle anderen bekommen einen festen
+    Text, die Einzelheiten stehen im Server-Protokoll (`builder.anbindung.datasources`, WARNING).
+    Eigene Meldungen des Baukastens (z. B. fehlender Parameter) bleiben für alle sichtbar.
+  - `runtime.js` lädt die Skript-Sandbox nur von einer Adresse desselben Ursprungs.
+
 ## 1.0.0 – 2026-12-07
 
 **Kurz gesagt:** Erste Version: Apps bauen, automatisieren und mit KI erweitern

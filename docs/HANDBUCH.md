@@ -2254,7 +2254,10 @@ gebraucht werden. Jede Abfrage hat ein Zeitlimit: 25 Sekunden für Seiten
 begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 Zeilen begrenzt, gespiegelte auf 50.000.
 
 Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
-Abfragen kann jede Person sehen, die die App benutzen darf.
+Abfragen kann jede Person sehen, die die App benutzen darf. Meldet die Datenbank
+einen Fehler (Verbindung, SQL), sehen den Wortlaut im CSV-Export und in
+JavaScript-Skripten nur Personen, die die App bearbeiten dürfen; alle anderen lesen
+„Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im Server-Protokoll.
 
 ### Verbindungen
 

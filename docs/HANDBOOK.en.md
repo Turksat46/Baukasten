@@ -2199,7 +2199,10 @@ seconds for pages (`QUERY_TIMEOUT`), 300 seconds for mirroring
 additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 
 All designers can use all data sources. The results of saved queries can be seen
-by everyone who may use the app.
+by everyone who may use the app. If the database reports an error (connection,
+SQL), only people who may edit the app see its wording in the CSV export and in
+JavaScript scripts; everyone else reads "The query failed", the details are in
+the server log.
 
 ### Connections
 
