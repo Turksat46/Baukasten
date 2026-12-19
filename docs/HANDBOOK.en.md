@@ -1972,7 +1972,7 @@ Everything environment-specific comes from environment variables.
 | `ALERT_CHANNEL` | alerting on background failures: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
-| `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time) |
+| `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time). Alert from outside, e.g. from an update script: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, see [Operations](BETRIEB.md#5-überwachung-und-alarme) |
 | `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
 | `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
