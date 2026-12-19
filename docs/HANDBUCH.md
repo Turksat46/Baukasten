@@ -613,7 +613,7 @@ prüfen.
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
-| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen kann, siehe [KI-Chat](#ki-chat) |
+| | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen und Einträge zum Speichern vorschlagen kann, siehe [KI-Chat](#ki-chat) |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
 | | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
@@ -939,7 +939,7 @@ seite start "Übersicht"
 
 Jede App hat ein **Änderungsprotokoll**: wer hat wann was geändert, und auf welchem Weg.
 Erfasst wird automatisch, egal ob über die Oberfläche, den Designer, die API, den
-MCP-Server, einen KI-Zugang, ein Skript, eine Automatisierung oder `/admin/`.
+MCP-Server, einen KI-Zugang, den KI-Chat, ein Skript, eine Automatisierung oder `/admin/`.
 
 | Was | Was im Protokoll steht |
 |---|---|
@@ -1114,11 +1114,27 @@ Azure OpenAI oder eine interne Model Farm.
 - **Anweisung an das Modell:** was der Assistent tun soll, z. B. „Hilf bei der Suche nach
   Fehlerteilen und schlage Ursachen vor. Antworte in Stichpunkten.“
 - **In Tabellen nachsehen:** Das Modell bekommt lesende Werkzeuge (suchen, Eintrag lesen) für
-  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie
-  und kann nichts ändern. „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge
-  unterstützen (Häkchen „Kann Werkzeuge aufrufen“ an der Verbindung).
+  die Tabellen der App, **mit den Rechten der angemeldeten Person**. Es sieht nie mehr als sie.
+  „Nur diese Tabellen“ grenzt weiter ein. Das Modell muss Werkzeuge unterstützen (Häkchen „Kann
+  Werkzeuge aufrufen“ an der Verbindung).
+- **Einträge anlegen und ändern (nur nach Bestätigung der Person):** standardmäßig aus. Ist es an,
+  darf der Chat Einträge ausfüllen, z. B. „Trag ein: Bremssattel, 2 Stück, Linie 3, gesperrt“
+  oder „Setz Eintrag 12 auf erledigt“. Er **speichert dabei nichts selbst**: Unter seiner Antwort
+  erscheint eine Karte mit den Werten (bei Änderungen alt → neu) und den Knöpfen **Speichern**
+  und **Verwerfen**. Erst „Speichern“ legt den Eintrag an bzw. ändert ihn.
+  - Es gelten die Rechte der Person und die Schalter der Tabelle („Anlegen erlaubt“, „Bearbeiten
+    erlaubt“): Wo sie nicht anlegen oder ändern darf, bekommt der Chat das Werkzeug gar nicht,
+    und beim Speichern wird noch einmal geprüft.
+  - Die Werte prüft der Baukasten wie das Formular (Pflichtfelder, Auswahlwerte, Datum, Verweise).
+    Passt etwas nicht, erfährt es das Modell und fragt nach, statt etwas zu erfinden.
+  - Formelfelder, Fotos und Felder, die nicht im Formular stehen, füllt der Chat nicht. Löschen
+    kann er nichts.
+  - Ein Vorschlag gilt eine Stunde und lässt sich nur einmal speichern. Hat jemand den Eintrag
+    inzwischen geändert, wird er nicht überschrieben; man fragt den Chat neu.
+  - Im [Änderungsprotokoll](#änderungsprotokoll) steht die Person, als Weg „KI-Chat“.
 
-Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
+Kann das Modell keine Werkzeuge aufrufen, beantwortet der Chat nur Fragen, ohne nachzusehen
+oder etwas vorzuschlagen. Unter jeder Antwort steht, in welchen Tabellen der Chat nachgesehen hat. Den Verlauf hält nur
 der Browser, bis der Tab geschlossen wird; der Baukasten speichert keine Fragen und Antworten.
 Je Person und Tag sind höchstens `KI_ANFRAGEN_PRO_TAG` Fragen möglich (Standard 200); für die
 Kosten zählt `/metrics` nur Summen je App, nie je Person.

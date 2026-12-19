@@ -522,6 +522,26 @@ msgstr "Loading models …"
 msgid "Laden fehlgeschlagen."
 msgstr "Loading failed."
 
+#: builder/static/builder/chat.js
+msgid "Die Person hat den Vorschlag verworfen:"
+msgstr "The person discarded the suggestion:"
+
+#: builder/static/builder/chat.js
+msgid "Speichern"
+msgstr "Save"
+
+#: builder/static/builder/chat.js
+msgid "Speichert …"
+msgstr "Saving …"
+
+#: builder/static/builder/chat.js
+msgid "Verworfen, nichts gespeichert."
+msgstr "Discarded, nothing saved."
+
+#: builder/static/builder/chat.js
+msgid "Öffnen"
+msgstr "Open"
+
 #: builder/static/builder/designer.js
 msgid "Diese Seite hat ungespeicherte Änderungen. Vor dem Wechsel speichern?"
 msgstr "This page has unsaved changes. Save before switching?"
