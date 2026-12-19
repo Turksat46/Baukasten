@@ -249,6 +249,10 @@ def _globals(context):
                  "list", "dict", "tuple", "bytes", "reversed", "round", "abs", "isinstance", "len", "range"):
         builtins[name] = __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
     builtins["__import__"] = _import
+    # utility_builtins bringt math, random (auch als whrandom) und string als echte Module bzw.
+    # Durchreicher mit. Hier dieselben gefilterten Kopien wie bei „import“, damit es nur einen Weg gibt.
+    for name, module in (("math", "math"), ("random", "random"), ("whrandom", "random"), ("string", "string")):
+        builtins[name] = _import(module)
     app = context.get("app") or {}
     return {
         "__builtins__": builtins,

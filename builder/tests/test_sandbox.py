@@ -394,6 +394,16 @@ class AttributeHelperTests(SandboxTestCase):
             "result = [total, plus_two(3), square(4), sorted([3, 1, 2], key=functools.cmp_to_key(lambda a, b: a - b))]\n")
         self.assertEqual(glob["result"], [6, 5, 16, [1, 2, 3]])
 
+    def test_modules_without_import_are_the_filtered_copies(self):
+        # RestrictedPython gibt math, random und string auch ohne „import“ als Builtins mit; das müssen
+        # dieselben gefilterten Kopien sein wie beim Import.
+        glob = self.run_script("a = math\nb = random\nc = whrandom\nd = string\n"
+                               "import math as m2\nimport random as r2\nimport string as s2\n"
+                               "same = [a is m2, b is r2, c is r2, d is s2]\n")
+        self.assertEqual(glob["same"], [True, True, True, True])
+        self.assertNotIsInstance(glob["b"], types.ModuleType)
+        self.assertEqual(glob["a"].sqrt(9), 3)
+
     def test_string_formatter_is_not_offered(self):
         string_module = child._import("string")
         self.assertFalse(hasattr(string_module, "Formatter"))
