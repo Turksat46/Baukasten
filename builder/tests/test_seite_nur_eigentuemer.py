@@ -135,7 +135,7 @@ class NurEigentuemerTests(TestCase):
 
     def test_old_pod_can_still_create_pages(self):
         # Rolling Update: Ein Pod aus 1.0.0 kennt display und owner_only nicht und lässt die Spalten
-        # beim INSERT weg. Der Standardwert in der Datenbank (Migration 0034) füllt sie.
+        # beim INSERT weg. Der Standardwert in der Datenbank (Migration 0036) füllt sie.
         table = connection.ops.quote_name(Page._meta.db_table)
         cols = ["app_id", "title", "slug", "show_in_nav", "order", "layout", "public", "version"]
         with connection.cursor() as cursor:
@@ -150,7 +150,7 @@ class NurEigentuemerTests(TestCase):
 
     def test_old_pod_can_still_create_platform_settings(self):
         # 1.0.0 legt die Einstellungen unter /admin/ per get_or_create an und kennt read_only_text
-        # (0030) nicht. Der Standardwert in der Datenbank (Migration 0034) füllt die Spalte.
+        # (0030) nicht. Der Standardwert in der Datenbank (Migration 0036) füllt die Spalte.
         PlatformSettings.objects.all().delete()
         table = connection.ops.quote_name(PlatformSettings._meta.db_table)
         cols = ["id", "updated_at", "alert_channel", "alert_target", "alert_auth_header"]

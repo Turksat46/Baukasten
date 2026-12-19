@@ -237,7 +237,7 @@ Damit jedes Release zurückgedreht werden kann, gilt **„erweitern, dann aufrä
   in der Datenbank steht dann kein Standardwert. Ein alter Pod, der das Feld nicht kennt, lässt die
   Spalte beim Anlegen weg und scheitert an `NOT NULL` – während des Rolling Updates und nach einem
   Rückweg. Beispiel: `Page.display`, `Page.owner_only` und `PlatformSettings.read_only_text`
-  (Migration 0034). Prüfen mit
+  (Migration 0036). Prüfen mit
   `python manage.py sqlmigrate builder <nummer>`: In der Spaltendefinition muss `DEFAULT` stehen.
 - **Nicht im selben Release** wie der Code, der sie nicht mehr braucht: Spalten oder Tabellen löschen
   oder umbenennen, Typen ändern, Pflichtfelder ohne Standardwert. Erst ein Release, das die alte

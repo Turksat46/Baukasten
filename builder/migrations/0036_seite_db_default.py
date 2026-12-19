@@ -12,7 +12,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("builder", "0033_seite_nur_eigentuemer"),
+        ("builder", "0035_schutzklasse"),
     ]
 
     operations = [

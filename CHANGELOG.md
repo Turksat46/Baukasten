@@ -364,7 +364,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 
 ### Rückwärtskompatibel bei Updates
 - **Neue Pflichtfelder mit Standardwert in der Datenbank:** `Page.display` (0028) und
-  `Page.owner_only` (0033) haben jetzt auch einen `db_default` (Migration 0034, nur
+  `Page.owner_only` (0033) haben jetzt auch einen `db_default` (Migration 0036, nur
   `ALTER … SET DEFAULT`, keine Daten ändern sich). Vorher kannte nur Django den Standardwert:
   Ein alter Pod (1.0.0), der während des Rolling Updates eine Seite anlegt (neue Seite, App
   duplizieren, Version einspielen), lässt die Spalten weg und scheiterte an `NOT NULL`. Ebenso
