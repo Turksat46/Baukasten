@@ -72,8 +72,9 @@ def weiter_bearbeiten(user):
     since = timezone.now() - timedelta(days=WEITER_TAGE)
     # Nur die jüngsten Einträge der Person (Index auf user_id); Rechte danach je App prüfen,
     # statt bei jedem Aufruf der Startseite alle bearbeitbaren Apps zu ermitteln.
+    # Exporte (z. B. des Protokolls im Designer) sind Lesen, keine Änderung.
     recent = (AuditEntry.objects.filter(user=user, via="designer", created_at__gte=since, app__isnull=False)
-              .order_by("-id").values_list("app_id", flat=True)[:WEITER_PRUEFEN])
+              .exclude(action="export").order_by("-id").values_list("app_id", flat=True)[:WEITER_PRUEFEN])
     seen = []
     for app_id in recent:
         if app_id in seen:

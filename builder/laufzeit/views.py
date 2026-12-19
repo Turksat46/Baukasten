@@ -24,7 +24,7 @@ from django.views.decorators.http import require_POST
 from ..anbindung import datasources
 from .. import hooks
 from ..schnittstellen import openapi
-from ..kern import platform
+from ..kern import audit, platform
 from ..kern import app_i18n
 from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
 from ..kern.forms import RecordForm
@@ -701,6 +701,8 @@ def entity_export(request, app, entity):
     app = get_app(request, app)
     entity = get_object_or_404(app.entities, slug=entity)
     pruefe(request.user, EXPORTIEREN, entity)
+    audit.log("export", "entity", app=app, target_id=entity.pk, label=entity.name, scope=entity.slug,
+              note=audit.filter_note(request.GET))
     fields = list(entity.fields.all())
     writer = csv.writer(_Echo(), delimiter=";")
     qs = filtered(request, entity).order_by("id")
@@ -739,6 +741,7 @@ def query_export(request, app, query):
     except datasources.QueryError as exc:
         message = datasources.public_message(exc, darf(request.user, BEARBEITEN, app))
         return HttpResponse(message, status=400, content_type="text/plain; charset=utf-8")
+    audit.log("export", "query", app=app, target_id=dq.pk, label=dq.name, note=audit.filter_note(params))
     writer = csv.writer(_Echo(), delimiter=";")
     columns = res["columns"]
 

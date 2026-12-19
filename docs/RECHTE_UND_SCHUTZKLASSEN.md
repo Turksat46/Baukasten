@@ -51,7 +51,8 @@ Zugriffswege.
    vergessenes Feld die App für alle öffnet.
 3. Es gibt **keine Einstufung** (Schutzklasse) und **keinen fachlich Verantwortlichen** (Data
    Owner) an der App, nur eine technische Eigentümerin.
-4. **Lesezugriffe und CSV-Exporte werden nicht protokolliert**, nur Änderungen.
+4. **Lesezugriffe werden nicht protokolliert**, nur Änderungen und (seit Dezember 2026) die
+   CSV-Exporte der Oberfläche und des Designers. Lesen über API und MCP fehlt noch.
 5. **API-Schlüssel gehören zur App, nicht zu einer Person.** Wer damit liest, ist im Protokoll
    nur „API-Schlüssel X“.
 6. **Sitzungen laufen 14 Tage** (`SESSION_HOURS=336`), MFA wird nicht geprüft.

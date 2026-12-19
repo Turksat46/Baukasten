@@ -949,16 +949,21 @@ MCP-Server, einen KI-Zugang, den KI-Chat, ein Skript, eine Automatisierung oder 
 | Automatisierungen gestartet oder gestoppt | von wem, per Knopf, Webhook oder MCP |
 | Version wiederhergestellt, App importiert, KI-Änderung, Abgleich mit einer Datenquelle | **ein** zusammenfassender Eintrag, nicht einer je Feld oder Zeile |
 | Tabelle oder App gelöscht | ein Eintrag (bei Tabellen mit der Zahl der Einträge); der Name der App bleibt im Protokoll erhalten |
+| CSV-Export einer Tabelle, einer Abfrage oder des Protokolls selbst | „exportiert“, wer und wann, dazu die aktiven Filter (z. B. `Filter: geraete.kategorie=IT`); die Zahl der Zeilen steht nicht dabei |
 
 Als **Person** steht dort das Konto, als **Womit** ein API-Schlüssel, KI-Zugang oder Skript,
 bei Gästen „Gast“. Ändert ein Skript „nach dem Speichern“ einen Eintrag, steht die Person
 *und* das Skript im Protokoll.
 
 **Ansehen:** Im Designer der App, Karte „Änderungsprotokoll“ → „Ganzes Protokoll“. Dort lässt
-sich nach Einträgen oder Aufbau filtern, suchen und alles als CSV herunterladen. Im
+sich nach Einträgen, Aufbau oder Exporten filtern, suchen und alles als CSV herunterladen
+(auch dieser Download landet im Protokoll). Im
 Formular eines Eintrags zeigt „Verlauf“ dessen letzte Änderungen. Beides sehen nur Personen,
 die die App bearbeiten dürfen. Verwalter finden das Protokoll aller Apps, auch gelöschter,
 unter `/admin/` → Änderungsprotokoll. Ändern oder löschen lässt es sich dort nicht.
+
+Lesen über die API oder den MCP-Server steht **nicht** im Protokoll, nur die CSV-Exporte der
+Oberfläche und des Designers.
 
 **Aufbewahrung:** Das Protokoll enthält geänderte Werte, also auch personenbezogene Daten.
 Einträge werden nach `AUDIT_RETENTION_DAYS` Tagen gelöscht (Standard 365, `0` = nie).

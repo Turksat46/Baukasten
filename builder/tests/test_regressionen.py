@@ -99,6 +99,10 @@ class ReviewFindingsTests(TestCase):
         self.assertIn("180.0;1.5;Stuttgart", body)
         self.assertNotIn("temp;scrap;plant\r\ntemp", body)
         self.assertEqual(run.call_args.args[1], {"werk": "S"})  # nur Parameter aus dem SQL
+        from ..models import AuditEntry
+        entry = AuditEntry.objects.get(action="export")  # ohne Anmeldung kein Eintrag
+        self.assertEqual((entry.target_type, entry.target_label, entry.username, entry.note),
+                         ("query", "Chargen", "pruefer", "Filter: werk=S"))
 
     def test_datascience_blocks_read_query_rows(self):
         from unittest.mock import patch

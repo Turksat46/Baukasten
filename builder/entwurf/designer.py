@@ -1249,7 +1249,9 @@ def _audit_entries(app, params):
     if area == "daten":
         entries = entries.filter(target_type="record")
     elif area == "aufbau":
-        entries = entries.exclude(target_type="record")
+        entries = entries.exclude(target_type="record").exclude(action="export")
+    elif area == "export":
+        entries = entries.filter(action="export")
     if params.get("eintrag"):
         entries = entries.filter(target_type="record", target_id=str(params["eintrag"]))
     query = params.get("q", "").strip()
@@ -1385,6 +1387,8 @@ def audit_log(request, app):
     app = get_object_or_404(App, slug=app)
     entries = _audit_entries(app, request.GET)
     if request.GET.get("format") == "csv":
+        audit.log("export", "audit", app=app, label="Änderungsprotokoll",
+                  note=audit.filter_note(request.GET, ignore=("format", "seite")))
         return _audit_csv(app, entries)
     page = Paginator(entries, 50).get_page(request.GET.get("seite"))
     for entry in page.object_list:

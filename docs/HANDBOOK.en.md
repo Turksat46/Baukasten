@@ -917,16 +917,21 @@ server, an AI access, the AI chat, a script, an automation or `/admin/`.
 | Automations started or stopped | by whom, via button, webhook or MCP |
 | Version restored, app imported, AI change, sync with a data source | **one** summarising entry, not one per field or row |
 | Table or app deleted | one entry (for tables with the number of entries); the app's name stays in the log |
+| CSV export of a table, a query or the log itself | "exportiert", who and when, plus the active filters (e.g. `Filter: geraete.kategorie=IT`); the number of rows is not recorded |
 
 The **person** is the account; **with** names an API key, AI access or script, and guests
 appear as "Gast". If an "after saving" script changes an entry, both the person *and* the
 script are recorded.
 
 **Viewing:** In the app's Designer, card "Änderungsprotokoll" → "Ganzes Protokoll". There you
-can filter by entries or structure, search, and download everything as CSV. In an entry's
+can filter by entries, structure or exports, search, and download everything as CSV (this
+download is logged as well). In an entry's
 form, "Verlauf" shows its latest changes. Both are visible only to people who may edit the
 app. Administrators find the log of all apps, including deleted ones, under `/admin/` →
 Änderungsprotokoll. It cannot be changed or deleted there.
+
+Reading through the API or the MCP server is **not** logged, only CSV exports from the
+interface and the Designer.
 
 **Retention:** The log contains changed values, i.e. personal data too. Entries are deleted
 after `AUDIT_RETENTION_DAYS` days (default 365, `0` = never). Agree on the period with your

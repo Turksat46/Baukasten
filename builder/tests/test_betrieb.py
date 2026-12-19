@@ -275,6 +275,42 @@ class AuditTests(Base):
                                "Verlauf")
         self.assertEqual(self.client.get(reverse("designer_audit", args=["inventar"])).status_code, 403)
 
+    def test_csv_exports_are_logged_with_filters(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from ..models import AuditEntry
+        self.client.force_login(self.user)
+        url = reverse("entity_export", args=["inventar", self.entity.slug])
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url + f"?{self.entity.slug}.kategorie=IT&leer=")
+        # Vor dem Streamen wird nichts gezählt: keine COUNT-Abfrage für das Protokoll
+        self.assertFalse([q for q in queries.captured_queries if "COUNT(" in q["sql"].upper()])
+        b"".join(response.streaming_content)
+        entry = AuditEntry.objects.get(action="export", target_type="entity")
+        self.assertEqual((entry.app, entry.target_label, entry.scope, entry.username, entry.via),
+                         (self.app, self.entity.name, self.entity.slug, "nutzer", "ui"))
+        self.assertEqual(entry.note, f"Filter: {self.entity.slug}.kategorie=IT")
+        self.client.get(url)
+        self.assertEqual(AuditEntry.objects.filter(action="export").order_by("-id").first().note, "ohne Filter")
+        # Ohne Recht kein Export und kein Eintrag
+        self.app.published = False
+        self.app.save()
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(AuditEntry.objects.filter(action="export").count(), 2)
+
+        # Export des Protokolls selbst, Filter „Exporte“ in der Protokoll-Ansicht
+        self.client.force_login(self.designer)
+        audit_url = reverse("designer_audit", args=["inventar"])
+        b"".join(self.client.get(audit_url + "?bereich=daten&q=Monitor&format=csv").streaming_content)
+        own = AuditEntry.objects.get(action="export", target_type="audit")
+        self.assertEqual((own.username, own.via, own.note), ("designer", "designer", "Filter: bereich=daten, q=Monitor"))
+        exports = self.client.get(audit_url + "?bereich=export").context["page_obj"]
+        self.assertEqual({e.action for e in exports}, {"export"})
+        self.assertEqual(len(exports.object_list), 3)
+        self.assertContains(self.client.get(audit_url + "?bereich=export"), "exportiert")
+        structure = self.client.get(audit_url + "?bereich=aufbau").context["page_obj"]
+        self.assertNotIn("export", {e.action for e in structure})
+
     def test_retention_and_read_only_admin(self):
         from datetime import timedelta
         from django.utils import timezone

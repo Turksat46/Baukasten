@@ -24,6 +24,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** Startseite mit Suche und „Für mich zu tun“, Shopfloor mit Scannen und Fotos, Systemmeldungen
 
 ### Für Nutzer
+- **CSV-Exporte im Änderungsprotokoll:** Lädt jemand eine Tabelle, eine Abfrage oder das
+  Protokoll selbst als CSV herunter, steht das jetzt im Änderungsprotokoll der App („exportiert“),
+  mit Person, Zeit und den Filtern, die dabei aktiv waren. Der neue Bereich „Exporte“ in der
+  Protokoll-Ansicht zeigt nur diese Einträge.
 - **Startseite für Designer:** „Neue App bauen“ öffnet jetzt ein Anlege-Fenster direkt auf der
   Startseite und führt danach gleich in die neue App. Statt „Zum Designer“ (führte auf dieselbe
   Seite wie „Neue App bauen“) steht dort „Weiterbearbeiten: ‹App›“ mit der App, die du zuletzt im
@@ -99,6 +103,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Exportprotokoll:** `entity_export`, `query_export` und der CSV-Export des Änderungsprotokolls
+  schreiben nach der Rechteprüfung einen `AuditEntry` mit `action="export"` (Ziel `entity`, `query`
+  bzw. `audit`, Hinweis „Filter: …“ aus `audit.filter_note()`). Keine Zeilenzahl, damit der
+  gestreamte Export nicht doppelt teuer wird. Protokoll-Ansicht: `?bereich=export`; „Aufbau“
+  blendet Exporte aus, „Weiterbearbeiten“ auf der Startseite zählt sie nicht als Änderung. Keine
+  Migration (`action` ist ein freies Feld). Lesen über API und MCP wird weiterhin nicht erfasst (Leseprotokoll, Schritt 5 im Rechtekonzept). Siehe Nachtrag in ADR 0010.
 - Befehl `python manage.py alarm --titel … [--text …|-] [--quelle …] [--schluessel …]` löst die
   Alarmierung (`ALERT_CHANNEL`/`ALERT_TARGET`) von außen aus, z. B. aus einem Update-Skript. Ohne
   Kanal passiert nichts; Exit-Code immer 0, auch ohne Datenbank. Wiederholungsschutz über `ALERT_REPEAT_MINUTES`, mit

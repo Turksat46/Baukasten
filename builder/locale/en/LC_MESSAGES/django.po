@@ -7709,6 +7709,14 @@ msgstr "To confirm, type the table's name: <strong>%(name)s</strong>"
 msgid "Eintrag #%(number)s endgültig löschen?"
 msgstr "Permanently delete entry #%(number)s?"
 
+#: builder/kern/audit.py
+msgid "exportiert"
+msgstr "exported"
+
+#: builder/templates/designer/audit.html
+msgid "Exporte"
+msgstr "Exports"
+
 #: builder/anbindung/datasources.py
 msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
 msgstr "The query failed. The details are in the server log."
