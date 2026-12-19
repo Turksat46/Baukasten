@@ -12,7 +12,6 @@ import json
 import string
 import sys
 import types
-import unittest
 import warnings
 from unittest import mock
 
@@ -140,7 +139,10 @@ class GuardTests(SandboxTestCase):
                      "import string\nx = string.Formatter().get_field('0.__globals__', [message], {})",
                      "import string\nx = string.Formatter.vformat(string.Formatter(), '{0.__class__}', [1], {})"):
             with self.subTest(code=code):
-                self.assert_blocked(code, NotImplementedError)
+                # string.Formatter gibt es in Skripten nicht mehr (der Guard liefert für fehlende Namen
+                # None, der Aufruf scheitert mit TypeError); vorher sperrte er seine Methoden
+                # (NotImplementedError). Beides hält die Attribute fern.
+                self.assert_blocked(code, NotImplementedError, TypeError)
 
     def test_writes_to_objects_and_modules_are_blocked(self):
         for code in ("app.slug = 'andere'", "setattr(app, 'slug', 'andere')", "delattr(ui, 'set')",
@@ -364,18 +366,45 @@ class MainTests(SandboxTestCase):
         self.assertIn("höchstens 2", result["error"])
 
 
-class KnownGapTests(SandboxTestCase):
-    """Bekannte Lücken der Sandbox, festgehalten, aber nicht hier behoben (child.py braucht nach
-    ADR 0002 eine zweite Prüfung). Wird eine Lücke geschlossen, meldet unittest „unexpected success“:
-    dann expectedFailure entfernen."""
+class AttributeHelperTests(SandboxTestCase):
+    """Helfer erlaubter Module, die Attribute mit Namen aus dem Skript über das echte getattr/setattr
+    lesen oder setzen, kommen nicht ins Skript (MODULE_ONLY/MODULE_WITHOUT in child.py)."""
 
-    @unittest.expectedFailure
     def test_functools_update_wrapper_cannot_copy_module_globals(self):
-        # functools ist erlaubt und kommt als Kopie mit echten Funktionen. update_wrapper liest und
-        # schreibt Attribute mit dem echten getattr/setattr, an safer_getattr und _write_ vorbei:
-        # updated=("__globals__",) kopiert die Modul-Globals von child.py (os, sys, echte Builtins)
-        # in die Globals des Skripts. Danach ist z. B. os.system erreichbar.
+        # Früher kopierte updated=("__globals__",) die Modul-Globals von child.py (os, sys, echte
+        # Builtins) in die Globals des Skripts; danach war z. B. os.system erreichbar.
         result = self.run_main("import functools\ndef f():\n    pass\n"
                                "functools.update_wrapper(f, message, assigned=(), "
                                "updated=('__globals__',))\nx = os.name\n")
         self.assertFalse(result["ok"], "Skript erreicht das Modul os über functools.update_wrapper")
+
+    def test_functools_offers_only_the_allowed_helpers(self):
+        functools = child._import("functools")
+        self.assertEqual(set(vars(functools)), child.MODULE_ONLY["functools"])
+        for name in ("update_wrapper", "wraps", "singledispatch", "singledispatchmethod", "cached_property"):
+            self.assertFalse(hasattr(functools, name), name)
+
+    def test_allowed_functools_helpers_still_work(self):
+        glob = self.run_script(
+            "import functools\n"
+            "total = functools.reduce(lambda a, b: a + b, [1, 2, 3])\n"
+            "plus_two = functools.partial(lambda a, b: a + b, 2)\n"
+            "@functools.lru_cache(maxsize=None)\n"
+            "def square(n):\n    return n * n\n"
+            "result = [total, plus_two(3), square(4), sorted([3, 1, 2], key=functools.cmp_to_key(lambda a, b: a - b))]\n")
+        self.assertEqual(glob["result"], [6, 5, 16, [1, 2, 3]])
+
+    def test_modules_without_import_are_the_filtered_copies(self):
+        # RestrictedPython gibt math, random und string auch ohne „import“ als Builtins mit; das müssen
+        # dieselben gefilterten Kopien sein wie beim Import.
+        glob = self.run_script("a = math\nb = random\nc = whrandom\nd = string\n"
+                               "import math as m2\nimport random as r2\nimport string as s2\n"
+                               "same = [a is m2, b is r2, c is r2, d is s2]\n")
+        self.assertEqual(glob["same"], [True, True, True, True])
+        self.assertNotIsInstance(glob["b"], types.ModuleType)
+        self.assertEqual(glob["a"].sqrt(9), 3)
+
+    def test_string_formatter_is_not_offered(self):
+        string_module = child._import("string")
+        self.assertFalse(hasattr(string_module, "Formatter"))
+        self.assertEqual(string_module.ascii_letters, string.ascii_letters)

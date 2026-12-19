@@ -336,6 +336,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Skript-Sandbox (Sicherheit):** Python-Skripte bekommen aus `functools` nur noch `reduce`,
+  `partial`, `lru_cache`, `cache`, `cmp_to_key` und `total_ordering`, aus `string` nicht mehr
+  `Formatter`. Helfer wie `functools.update_wrapper` setzten Attribute am Schutz der Sandbox
+  vorbei und machten so die Module des Skriptprozesses erreichbar. Skripte, die `wraps` oder
+  `update_wrapper` nutzen, melden jetzt einen Fehler.
 - **KI-Zugang löschte Seitenrechte:** `update_app` über MCP legte die Seiten neu an und verlor dabei
   „Sichtbar für“ (Gruppen). `ai_designer.protect` übernimmt Gruppen, „Nur Eigentümer“ und
   „öffentlich“ jetzt von den bestehenden Seiten; neue Seiten sind für alle mit App-Zugriff sichtbar.
