@@ -303,6 +303,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Die Tabelle von Migration 0034 stört die alte Version nicht. Siehe docs/RELEASES.md, Abschnitt 9.
 
 ### Geändert
+- **GitOps lokal: KI-Modelle mit eigenem API-Schlüssel** (`k8s/gitops-lokal/kustomization.yaml`):
+  `HTTP_ALLOWED_HOSTS` erlaubt `api.anthropic.com` und `api.openai.com`, damit App-Verwalter auf
+  https://baukasten.localhost im Designer unter „KI-Modelle“ eine eigene Adresse mit eigenem
+  Schlüssel nutzen können (der Schlüssel liegt verschlüsselt in der Datenbank). Die Annotation
+  `baukasten/konfiguration` am Pod-Template von Web und Worker lässt Argo CD die Pods neu starten,
+  wenn sie nach einer Änderung der ConfigMap hochgezählt wird.
 - **Lokales Ausrollen ohne Datenbank-Neustart, mit Sicherung vorher:** `k8s/lokal/deploy.ps1`
   startet die Datenbank nicht mehr bei jedem Lauf neu (`rollout restart deploy/baukasten-db`
   entfällt, nur noch `rollout status`), Apps bleiben während des Updates erreichbar. Vor dem
