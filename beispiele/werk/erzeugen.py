@@ -1643,7 +1643,9 @@ def bericht():
               "Diese Datei wird von `erzeugen.py` geschrieben – nicht von Hand ändern.", "",
               "## Laden", "", "```", "python beispiele/werk/erzeugen.py          # JSON-Dateien neu erzeugen (optional)",
               "python manage.py beispiel_werk --neu       # alle Apps mit Beispieldaten anlegen bzw. ersetzen",
-              "python manage.py beispiel_werk --nur gmd-oee,gmd-sfm", "```", "",
+              "python manage.py beispiel_werk --nur gmd-oee,gmd-sfm",
+              "python manage.py beispiel_werk --tafel \"EPS-3 Servoeinheit\"   # Bildschirm mit dem Linien-TV vorbereiten",
+              "```", "",
               "## Fertige Datenbank", "",
               f"`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle {len(APPS)} Apps mit",
               "Beispieldaten und einen Verwalter `pruefer` ohne Passwort. Ansehen in PowerShell:", "",
@@ -1672,7 +1674,7 @@ def bericht():
         geloest = sum(1 for _a, g in items if g.get("geloest"))
         wo = ", ".join(f"`{a['slug']}`" for a, _g in items)
         zeilen.append(f"| {BAUSTEIN_NAMEN.get(key, key)} | {len(items)} | {geloest} von {len(items)} | {wo} |")
-    zeilen += ["", "## Nachbauten im Einzelnen", ""]
+    zeilen += ["", "## Nachbauten im Einzelnen", "", "Apps mit 0 Nachbauten fehlen hier: Für sie ist kein Umweg erfasst.", ""]
     for a in APPS:
         if not a["nachbauten"]:
             continue

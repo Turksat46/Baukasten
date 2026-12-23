@@ -41,19 +41,22 @@ except BaukastenError as e:
 |---|---|
 | `bk.describe()` | Tabellen, Felder und eigene Endpunkte |
 | `bk.table("kurzname")` | eine Tabelle |
-| `.all(limit=None)` / `.filter(**feld=wert)` | Einträge als Liste von Dictionaries |
+| `.all(limit=None)` / `.filter(limit=None, **feld=wert)` | Einträge als Liste von Dictionaries, ohne `limit` alle |
 | `.iter(**feld=wert)` | dasselbe als Generator, lädt seitenweise |
-| `.first(**…)` / `.get(id)` / `.count(**…)` | einzelner Eintrag bzw. Anzahl |
+| `.first(**…)` / `.get(id)` / `.count(**…)` | einzelner Eintrag (`None`, wenn es ihn nicht gibt) bzw. Anzahl |
 | `.create(**felder)` / `.update(id, **felder)` | anlegen bzw. einzelne Felder ändern |
 | `.replace(id, daten)` / `.delete(id)` | ganz ersetzen bzw. löschen |
-| `bk.call("name", data=None, **params)` | eigener Endpunkt aus einer Erweiterung |
+| `bk.call("name", data=None, method=None, **params)` | eigener Endpunkt aus einer Erweiterung; ohne `method` GET, mit `data` POST |
+| `bk.request("POST", "ausloesen/<skript>/", data={…})` | jede andere Adresse der API, hier: Skript einer Automatisierung starten |
 
 Bei einem Server mit Zertifikat einer internen Zertifizierungsstelle:
-`Client(…, cafile="firmen-ca.pem")`.
+`Client(…, cafile="firmen-ca.pem")`. Eine Anfrage wartet höchstens 30 Sekunden, anders mit
+`Client(…, timeout=60)`.
 
 Filter vergleichen auf Gleichheit; `q="text"` sucht in allen Feldern. Fehler
 der API kommen als `BaukastenError` mit `status` und, bei ungültigen Daten,
-`fields`.
+`fields`. Ohne Verbindung zum Server ist `status` leer (`None`). Bei `429` kommen zu viele
+Anfragen in einer Minute, bei `503` läuft gerade eine Wartung: kurz warten, dann erneut versuchen.
 
 Die Befehle heißen wie in den Python-Skripten des Baukastens (`app.table(…)`),
-damit sich Code zwischen beiden übertragen lässt.
+damit sich Code zwischen beiden übertragen lässt. Nur `.sum` und `.avg` gibt es hier nicht.

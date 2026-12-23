@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 import requests
 from django.conf import settings
 from django.core.cache import cache
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 
 from .. import models as _models
 from . import connections, geheim
@@ -41,18 +41,20 @@ TYPE = "openai"
 # die Namen hier bleiben für bestehende Aufrufer und Plugins.
 SCHUTZKLASSEN = _models.SCHUTZKLASSEN
 SETTINGS_SCHEMA = {
-    "base_url": {"type": "string", "title": "Basis-URL", "required": True,
-                 "help": "Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, z. B. https://litellm.example.com/v1. "
-                         "Der Host muss in HTTP_ALLOWED_HOSTS stehen."},
-    "model": {"type": "string", "title": "Modell", "required": True,
-              "help": "Name des Modells, wie ihn die Schnittstelle erwartet, z. B. gpt-4o oder claude-sonnet"},
-    "api_key": {"type": "string", "title": "Schlüssel",
-                "help": "Nur als {secret:NAME}, z. B. {secret:LITELLM}. Leer lassen, wenn keiner nötig ist."},
-    "max_schutzklasse": {"type": "string", "title": "Höchste Schutzklasse", "required": True,
-                         "help": "SC1, SC2 oder SC3: Daten bis zu dieser Schutzklasse dürfen an dieses Modell gehen."},
-    "tools": {"type": "boolean", "title": "Kann Werkzeuge aufrufen",
-              "help": "Das Modell unterstützt „tools“ (function calling). Nur dann kann der Chat selbst in "
-                      "Tabellen nachsehen."},
+    "base_url": {"type": "string", "title": gettext_lazy("Basis-URL"), "required": True,
+                 "help": gettext_lazy("Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, z. B. https://litellm.example.com/v1. "
+                                      "Der Host muss in HTTP_ALLOWED_HOSTS stehen.")},
+    "model": {"type": "string", "title": gettext_lazy("Modell"), "required": True,
+              "help": gettext_lazy("Name des Modells, wie ihn die Schnittstelle erwartet, z. B. gpt-4o oder "
+                                   "claude-sonnet")},
+    "api_key": {"type": "string", "title": gettext_lazy("Schlüssel"),
+                "help": gettext_lazy("Nur als {secret:NAME}, z. B. {secret:LITELLM}. Leer lassen, wenn keiner nötig ist.")},
+    "max_schutzklasse": {"type": "string", "title": gettext_lazy("Höchste Schutzklasse"), "required": True,
+                         "help": gettext_lazy("SC1, SC2 oder SC3: Daten bis zu dieser Schutzklasse dürfen an dieses "
+                                              "Modell gehen.")},
+    "tools": {"type": "boolean", "title": gettext_lazy("Kann Werkzeuge aufrufen"),
+              "help": gettext_lazy("Das Modell unterstützt „tools“ (function calling). Nur dann kann der Chat selbst in "
+                                   "Tabellen nachsehen.")},
 }
 
 

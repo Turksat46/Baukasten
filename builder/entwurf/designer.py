@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.conf import settings
 from django.utils import timezone
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, pgettext
 from django.views.decorators.http import require_POST
 
 from ..kern import app_i18n, audit, freigabe, freigaben, platform, policy
@@ -1484,8 +1484,8 @@ def _audit_csv(app, entries):
     writer = csv.writer(_Echo(), delimiter=";")
 
     def rows():
-        yield "\ufeff" + writer.writerow(["Zeit", "Person", "Womit", "Weg", "Aktion", "Art", "Objekt", "Änderung",
-                                            "Hinweis"])
+        yield "\ufeff" + writer.writerow([_("Zeit"), _("Person"), _("Womit"), _("Weg"), _("Aktion"), _("Art"),
+                                            _("Objekt"), _("Änderung"), pgettext("Protokoll", "Hinweis")])
         for entry in entries.iterator(chunk_size=500):
             _audit_labels(entry)
             yield writer.writerow([_csv_cell(v) for v in (

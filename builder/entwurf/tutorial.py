@@ -79,7 +79,7 @@ def _dashboard_url(app):
 # Jeder Schritt: Titel, Anleitung, erledigt(app), Adresse(app), Ziel auf der Seite, optional Code.
 STEPS = [
     {"key": "app", "title": _("App anlegen"),
-     "text": _("Im Designer unter „Neue App“: Name „Urlaub“, Symbol 🌴, dann „Anlegen“."),
+     "text": _("Im Designer unter „Neu anlegen“: Name „Urlaub“, Symbol 🌴, dann „Anlegen“."),
      "done": lambda app: app is not None,
      "url": lambda app: reverse("designer_home"), "target": "[data-tour=new-app-form]"},
     {"key": "table", "title": _("Tabelle anlegen"),

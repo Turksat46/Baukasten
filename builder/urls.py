@@ -11,6 +11,8 @@ urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
     path("profil/", profile.profile, name="profile"),
     path("hilfe/", help.help_page, name="help"),
+    path("hilfe/tafeln/", help.boards_page, name="help_boards"),
+    path("hilfe/bilder/<str:name>", help.image, name="help_image"),
     path("ueber/", about.about, name="about"),
     # „Verwaltung“ heißt im Baukasten /admin/; die naheliegende Adresse führt dorthin statt ins Leere.
     path("verwaltung/", RedirectView.as_view(pattern_name="admin:index"), name="verwaltung"),

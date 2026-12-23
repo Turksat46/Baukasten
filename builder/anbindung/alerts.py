@@ -19,6 +19,7 @@ from django.core.cache import cache
 from django.http import HttpResponseServerError
 from django.template import loader
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from ..kern import platform
 
@@ -114,8 +115,8 @@ def melde_link(seite="", kennung=""):
     angaben = {"version": settings.BAUKASTEN_VERSION, "seite": seite, "kennung": kennung}
     angaben = {k: v for k, v in angaben.items() if v}
     if url.startswith("mailto:"):
-        text = "Was ist passiert?\n\n\n" + "\n".join(f"{k}: {v}" for k, v in angaben.items())
-        params = {"subject": "Problem im Baukasten", "body": text}
+        text = _("Was ist passiert?") + "\n\n\n" + "\n".join(f"{k}: {v}" for k, v in angaben.items())
+        params = {"subject": _("Problem im Baukasten"), "body": text}
     else:
         params = angaben
     return url + ("&" if "?" in url else "?") + urlencode(params, quote_via=quote)

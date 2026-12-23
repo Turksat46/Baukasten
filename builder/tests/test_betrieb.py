@@ -96,7 +96,47 @@ class HelpTests(Base):
         self.assertContains(response, "Where to start")
 
     def test_help_needs_login(self):
-        self.assertEqual(self.client.get("/hilfe/").status_code, 302)
+        for url in ("/hilfe/", "/hilfe/tafeln/", "/hilfe/bilder/start-hell.png"):
+            self.assertEqual(self.client.get(url).status_code, 302, url)
+
+    def test_images_and_links_work_inside_the_app(self):
+        """Verweise aus docs/ sind relativ zur Datei; in der Oberfläche muss jeder ans Ziel führen."""
+        import re
+        self.client.force_login(self.user)
+        for url in ("/hilfe/", "/hilfe/tafeln/"):
+            for lang in ("de", "en"):
+                html = self.client.get(url, HTTP_ACCEPT_LANGUAGE=lang).content.decode()
+                body = html[html.index("help-body"):html.index("</article>")]
+                sources = re.findall(r'<img[^>]* src="([^"]+)"', body)
+                self.assertTrue(sources)
+                for src in sources:
+                    if src.startswith("/hilfe/bilder/"):
+                        response = self.client.get(src)
+                        self.assertEqual(response.status_code, 200, src)
+                        # Lesen statt response.close(): close() trennt unter PostgreSQL die Verbindung des Tests.
+                        self.assertTrue(b"".join(response.streaming_content), src)
+                    else:
+                        self.assertTrue(src.startswith("/static/"), src)
+                for href in re.findall(r'<a href="([^"]+)"', body):
+                    self.assertRegex(href, r"^(#|/|https?://)", f"{url} ({lang})")
+                    if href.startswith("/hilfe/"):
+                        path, _sep, anchor = href.partition("#")
+                        target = self.client.get(path, HTTP_ACCEPT_LANGUAGE=lang)
+                        self.assertEqual(target.status_code, 200, href)
+                        if anchor:
+                            self.assertContains(target, f'id="{anchor}"', msg_prefix=f"{url} ({lang})")
+
+    def test_help_image_serves_only_known_names(self):
+        self.client.force_login(self.user)
+        for name in ("gibt-es-nicht.png", "..%2FHANDBUCH.md", "%2Fetc%2Fpasswd"):
+            self.assertEqual(self.client.get(f"/hilfe/bilder/{name}").status_code, 404, name)
+
+    def test_help_mentions_documents_without_dead_links(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/hilfe/")
+        self.assertContains(response, "<code>docs/BETRIEB.md</code>")
+        self.assertNotContains(response, 'href="BETRIEB.md')
+        self.assertContains(response, 'href="/hilfe/tafeln/"')
 
 
 class AdminLinkTests(Base):

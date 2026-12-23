@@ -177,7 +177,8 @@ persönlich angepinnten Widgets (**Meine Widgets**, die asynchron nachgeladen we
 und Vorschau – ein Klick pinnt das Widget an, „×“ entfernt es wieder; **„Anordnen“**
 verschiebt Widgets per Ziehen oder mit den Pfeilen und stellt ihre Breite ein: ⅓, ½, ⅔
 oder ganz. „Fertig“ speichert die Anordnung, „Abbrechen“ verwirft sie; am Handy stehen
-alle Widgets untereinander)
+alle Widgets untereinander; zur Auswahl stehen Auswertungen, Listen, Karten, Checklisten,
+Hinweise, Abfragen, Ausgaben und eigene Bausteine)
 und deine Apps als Kacheln, jede mit eigener Farbe, der Zahl ihrer Seiten sowie
 wichtigen Hinweisen (`notice`-Bausteine) aus ihren Seiten. Du siehst nur Apps, die
 veröffentlicht und für dich freigegeben sind; Designer sehen zusätzlich ihre Entwürfe
@@ -205,7 +206,8 @@ und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
 - **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
   offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
   „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische
-  Gegenstück) zeigt. Du siehst nur Tabellen, die du lesen darfst.
+  Gegenstück) zeigt. Du siehst höchstens acht, zuletzt geänderte zuerst, und nur aus Tabellen, die
+  du lesen darfst.
 
 ![Suche auf der Startseite mit Trefferliste](bilder/startseite-suche.png)
 
@@ -224,12 +226,13 @@ die die App gebaut hat. Typisch sind:
 - **Formulare:** neue Einträge direkt auf der Seite erfassen. Pflichtfelder
   werden beim Speichern geprüft.
 - **Auswertungen:** Kennzahlen, Diagramme (mit Cross-Filtering per Klick),
-  Liniendiagramme (optional mit $\pm 1\,\sigma$-Konfidenzband, Schwellenwert und
+  Liniendiagramme (optional mit ±1σ-Konfidenzband, Schwellenwert und
   Anomalie-Punkten), Verläufe sowie für Data-Science-Auswertungen **Streudiagramme
-  / Bubble-Charts** (mit Regressionslinie, $r$ und $R^2$), **Boxplots** (Quantile
+  / Bubble-Charts** (mit Regressionslinie, r und R²), **Boxplots** (Quantile
   und Ausreißer), **Heatmaps / Korrelationsmatrizen** und **Spec-Charts**
   (Vega-Lite-JSON auf Tabelle oder `DataQuery`). Sie rechnen immer mit den aktuellen Daten.
-- **CSV-Export:** lädt alle Einträge einer Tabelle für Excel herunter.
+- **CSV-Export:** lädt die Einträge einer Tabelle für Excel herunter, mit allen Feldern. Ist die
+  Seite gerade gefiltert, nur die gefilterten.
 - **Tableau-Dashboards**, wenn eure Firma Tableau nutzt.
 
 ### Sprache
@@ -296,6 +299,8 @@ zu dir gehört:
 - **Meine Skripte:** mit dem Ergebnis des letzten Laufs und den letzten
   Fehlern, damit du Probleme früh siehst.
 - **Meine Abfragen und Bausteine.**
+- **Apps mit KI bauen** (nur Designer): dein persönlicher KI-Zugang, siehe
+  [Apps mit KI bauen](#apps-mit-ki-bauen-mcp-für-den-designer).
 - **Einstellungen:** Sprache, Erscheinungsbild (Hell, Dunkel, System),
   Führungen wieder anzeigen und, bei einem lokalen Konto, das Passwort ändern.
 
@@ -381,7 +386,9 @@ Python-Erweiterungen verwendet. Im Designer steht er grau neben der Bezeichnung.
 Bei jedem Feld lässt sich außerdem festlegen, ob es **in Listen** und **im
 Formular** erscheint. Felder, die ein Skript füllt (zum Beispiel ein erzeugter
 Link), schaltest du im Formular ab; ihr Wert bleibt beim Bearbeiten erhalten.
-Felder vom Typ „Link“ sind in Listen anklickbar.
+Felder vom Typ „Link“ sind in Listen anklickbar. Die Reihenfolge der Felder (↑ und ↓ in der Tabelle)
+gilt auch für Spalten und Formular. Den Typ eines Felds änderst du am besten nur, solange noch keine
+Daten erfasst sind.
 
 **Berechnete Felder (Formel):** Bei Zahlenfeldern („Ganze Zahl“ und „Kommazahl“)
 kannst du unter **„Formel (optional)“** einen arithmetischen Ausdruck hinterlegen,
@@ -390,6 +397,9 @@ z. B. `preis * menge`, `round(ausschuss - prognose, 2)`, `abs(ist - soll)` oder
 Funktionen `round`, `abs`, `min` und `max` mit den Kurznamen (`key`) anderer Felder
 derselben Tabelle. Der Wert wird bei jedem Speichern eines Eintrags (Formular, API,
 CSV-Import, Skript) sicher über den Syntaxbaum (AST, ohne `eval`) berechnet.
+Im Formular erscheint das Feld nicht. Fehlt ein Wert oder wird durch 0 geteilt, bleibt es leer.
+Legst du die Formel erst später an oder änderst sie, rechnen vorhandene Einträge erst beim nächsten
+Speichern neu.
 
 **Mit Datumsfeldern rechnen:** Datumsfelder zählen in Formeln als Tage. Ein Feld vom
 Typ „Datum“ kann selbst eine Formel haben, z. B. „Nächste Fälligkeit“ =
@@ -409,7 +419,8 @@ sind ihre Einträge endgültig weg.
 **Vorbelegung:** Unter **„Vorbelegung (optional)“** trägst du ein, was in einem neuen
 Formular schon im Feld steht. Das ist nur ein Vorschlag, die Person kann ihn ändern; API,
 Skripte und CSV-Import setzen ihn nicht. Möglich ist ein fester Wert (bei Auswahl einer der
-Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort:
+Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort.
+Foto und Checkliste haben keine Vorbelegung.
 
 | Wort | Wert | Feldtyp |
 |---|---|---|
@@ -488,9 +499,16 @@ den gewählten Baustein ein.
 - **Hinzufügen:** Baustein auf die Seite ziehen oder anklicken.
 - **Verschieben:** Baustein auf der Seite an eine andere Stelle ziehen, oder
   rechts „Nach vorn“ / „Nach hinten“.
+- **Duplizieren und Entfernen:** rechts am gewählten Baustein. Die Kopie steht direkt dahinter.
+  Rückgängig machen lässt sich ein Schritt nicht; vor dem Speichern holt „Verwerfen“ beim
+  Seitenwechsel oder Neuladen den gespeicherten Stand zurück.
+- **Tastatur:** Pfeiltasten gehen von Baustein zu Baustein, Enter wählt aus, `Alt` + Pfeiltaste
+  verschiebt, `Entf` entfernt, `Esc` hebt die Auswahl auf, `Strg+S` speichert.
 - **Breite:** Eine Seite hat zwölf Spalten. Bausteine belegen ein Viertel, ein
   Drittel, die Hälfte, zwei Drittel oder die ganze Breite. Auf schmalen
   Bildschirmen stehen alle untereinander.
+- **Automatisch aktualisieren:** Jeder Baustein kann sich auf der offenen Seite selbst neu laden,
+  von „alle 10 Sekunden“ bis „alle 5 Minuten“. Voreingestellt ist „Aus“.
 - **Vorschau:** Die Arbeitsfläche zeigt jeden Baustein mit echten Daten, noch
   bevor gespeichert ist.
 - **Speichern:** Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die
@@ -498,6 +516,11 @@ den gewählten Baustein ein.
   Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
   wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
   Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
+- **Nicht gespeichert?** Titel und Bausteine merkt sich dein Browser. Beim nächsten Öffnen der Seite
+  bietet der Designer „Wiederherstellen“ oder „Verwerfen“ an. Hat inzwischen jemand anderes die
+  Seite gespeichert, wird dein Speichern abgelehnt, bis du neu lädst.
+- **„Im Menü anzeigen“:** Ohne den Haken fehlt die Seite im Menü und in den „Seitenkacheln“, etwa
+  weil sie nur über eine Liste geöffnet wird. Geschützt ist sie dadurch nicht, der Link geht weiter.
 - **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
   Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
 - **Seite wechseln:** Hat die App mehrere Seiten, steht oben neben „Zurück zu …“
@@ -533,6 +556,8 @@ Handscanner oder am Handy.
     Eine Liste mit der Bedingung `Teile-ID = {code}` zeigt dann alles zu diesem Teil.
     Mit „Zielseite auch öffnen, wenn nichts gefunden wurde“ öffnet sie sich auch
     bei einem unbekannten Code, dann nur mit `code=…`.
+  - *Unbekannten Code neu anlegen:* Gibt es bei „Eintrag öffnen“ keinen Treffer, erscheint das
+    Formular für einen neuen Eintrag mit dem Code.
   - *Weitere Vorbelegung:* z. B. `datum=heute; schicht=aktuelle-schicht`. Es gelten
     die Wörter der Vorbelegung (siehe [Tabellen und Felder](#tabellen-und-felder)).
   - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
@@ -759,15 +784,15 @@ prüfen.
 | | Bild | Bild von einer https-Adresse oder aus `/static/` |
 | | Begrüßung | „Hallo <Name>“ mit Datum |
 | | Aufklappbereich | Überschrift, die beim Klick einen Text aufklappt, z. B. für Fragen und Antworten |
-| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`) |
-| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite |
+| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`). Neben „Neu“ steht „CSV-Import“ |
+| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite; das erste Feld ist die Überschrift, dazu bis zu vier weitere Felder „in Listen“ und das erste Foto |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
-| | CSV-Export | alle Einträge einer Tabelle herunterladen |
-| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
-| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | CSV-Export | Einträge einer Tabelle mit allen Feldern herunterladen; ein Filter der Seite gilt mit |
+| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau, siehe [unten](#csv-import) |
+| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite; filtert dort wie die Filterleiste |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
-| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), auch die in Listen und Formular ausgeblendeten, z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
@@ -778,19 +803,19 @@ prüfen.
 | | Kalender | Monatsansicht nach einem Datumsfeld, optional mit Enddatum (mehrtägig) und Farbe nach Auswahlfeld; „+“ legt einen Eintrag für den Tag an |
 | | Checkliste | Ja/Nein-Feld per Häkchen setzen, mit Fortschritt; Erledigte optional ausblenden |
 | | Zeitstrahl | Einträge als Balken zwischen Start- und Enddatum über vier Wochen (Gantt), optional gruppiert und farbig |
-| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
-| Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
+| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld; ein Klick auf einen Schritt setzt den Wert, wenn du ändern darfst |
+| Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil). Mit Vergleich zählt auch die Zahl selbst nur die eingestellten letzten Tage |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
-| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil |
+| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil. Zeigt die 12 größten Werte, in Reihenfolge der Auswahlwerte bis zu 24 |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
 | | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
-| | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband ($\pm 1\,\sigma$), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
-| | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-$r$ und Bestimmtheitsmaß $R^2$ |
-| | Boxplot & Verteilung | Median, Quartile ($Q_1$, $Q_3$), Mittelwert, Whisker und $1{,}5\times\text{IQR}$-Ausreißer, optional gruppiert |
+| | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband (±1σ), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
+| | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-r und Bestimmtheitsmaß R² |
+| | Boxplot & Verteilung | Median, Quartile (Q1, Q3), Mittelwert, Whisker und 1,5 × IQR-Ausreißer, optional gruppiert |
 | | Heatmap & Korrelation | Pearson-Korrelationsmatrix über alle Zahlenfelder oder farbcodierte Kreuztabelle |
 | | Histogramm & Drift | Häufigkeitsverteilung in 3–20 Intervallen (Bins) mit optionalem Gruppenvergleich und **Population Stability Index (PSI)** zur Drift-Erkennung |
-| | Spec-Chart (Vega-Lite) | deklarative JSON-Spezifikation (`mark`, `encoding`) auf Tabelle oder Live-Abfrage |
+| | Spec-Chart (Vega-Lite) | Balken, Linie, Fläche oder Punkte aus Tabelle oder Live-Abfrage. Der „Diagramm-Assistent“ stellt Diagrammart, Achsen und Berechnung (auch Median, Minimum, Maximum) per Auswahl ein; darunter lässt sich die JSON-Beschreibung (`mark`, `encoding`) von Hand ändern |
 | Navigation | Button | öffnet eine Seite oder einen Link, oder führt ein Skript oder eine Python-Aktion aus |
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
@@ -810,6 +835,31 @@ Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, E
 
 ![Liniendiagramm mit Kästchen für Datum und Wert](bilder/tooltip-linie-hell.png)
 
+**Viele Einträge:** Manche Bausteine zeigen nur einen Teil einer großen Tabelle, meist ohne Hinweis.
+Checkliste, Schieberegler und Zeitstrahl nehmen die 200 ältesten passenden Einträge, das Kanban-Board
+die 500 ältesten, Kalender und Kreuztabelle die 2.000 ältesten. Neue Einträge fehlen dann. Grenze
+solche Bausteine mit einer Bedingung ein, zum Beispiel `Status != Erledigt` (siehe [Filtern](#filtern)).
+Streudiagramm und Spec-Chart rechnen mit den 500 neuesten Einträgen, Boxplot, Heatmap und Histogramm
+mit den 1.000 neuesten.
+
+#### CSV-Import
+
+- **Datei:** UTF-8 (in Excel „CSV UTF-8“), Trennzeichen Semikolon, Komma oder Tabulator, erste Zeile
+  mit den Spaltennamen, höchstens 2 MB und 2.000 Zeilen.
+- **Zuordnen:** Spalten, die wie ein Feld heißen (Bezeichnung oder Kurzname), sind schon zugeordnet.
+  Alles auf „— ignorieren —“ bleibt draußen.
+- **Werte:** Datum als `2026-12-24` oder `24.12.2026`, Kommazahlen mit Komma oder Punkt, aber ohne
+  Tausenderpunkte, Ja/Nein als `ja`/`nein` oder `1`/`0`, Verweise mit Name oder Nummer des Eintrags,
+  Personen mit dem Benutzernamen.
+- **Immer neue Einträge:** Der Import ändert keine vorhandenen. Dieselbe Datei zweimal geladen ergibt
+  alles doppelt.
+- **Fehler:** Eine fehlerhafte Zeile bricht den ganzen Import ab, außer du setzt den Haken „Fehlerhafte
+  Zeilen überspringen“.
+- **Danach:** Formeln werden berechnet. Skripte „nach dem Speichern“ und Webhooks laufen beim Import nicht.
+
+Ein CSV-Export ist keine Sicherung und lässt sich nicht immer wieder einlesen: Kommazahlen stehen dort mit
+Tausenderpunkt, Personen mit Anzeigenamen, formatierter Text gekürzt und Fotos nur als „📷 Foto“.
+
 ### Filtern
 
 Die **Filterleiste** zeigt für bis zu vier Felder einer Tabelle je ein
@@ -818,12 +868,17 @@ Zeitraum von–bis, Text als „enthält“. Eine Änderung filtert sofort. Der 
 steht in der Adresse, z. B. `?aufgaben.status=Offen&aufgaben.faellig.von=2026-11-01`,
 lässt sich also als Link weitergeben. Er gilt für **alle** Bausteine derselben
 Tabelle auf der Seite: Liste, Karten, Kennzahl, Fortschritt, Diagramme, Verlauf,
-Liniendiagramm, Kanban-Board, Kalender, Checkliste und Schieberegler. Andere
-Parameter der Adresse bleiben beim Filtern erhalten.
+Liniendiagramm, Kreuztabelle, Kanban-Board, Kalender, Zeitstrahl, Checkliste, Schieberegler,
+Unterliste, Berichte-Feed und CSV-Export. Andere Parameter der Adresse bleiben beim Filtern erhalten.
 
-**Feste Bedingung je Baustein:** Liste, Karten, Kennzahl, Fortschritt, die Diagramme,
-Kanban-Board, Kalender, Checkliste und Schieberegler haben die Einstellung **„Nur
-Einträge, für die gilt“**. Eine Bedingung je Zeile, alle müssen zutreffen:
+**Filtern per Klick:** Ein Klick auf einen Balken, einen Eintrag in der Legende von Kreis- oder
+Streudiagramm, eine Gruppe im Boxplot oder eine Zeile der Heatmap setzt denselben Filter für die ganze
+Seite. Ein zweiter Klick nimmt ihn zurück.
+
+**Feste Bedingung je Baustein:** Liste, Karten, Kennzahl, Fortschritt, die Diagramme (außer
+Spec-Chart), Kreuztabelle, Kanban-Board, Kalender, Zeitstrahl, Checkliste, Schieberegler und
+Berichte-Feed haben die Einstellung **„Nur Einträge, für die gilt“**. Eine Bedingung je Zeile, alle
+müssen zutreffen. Es zählen höchstens zehn Zeilen, weitere werden ohne Hinweis übergangen:
 
 ```
 Status != Erledigt
@@ -914,7 +969,8 @@ Ergebnisse stehen im Seiten-Designer aller Apps.
 Seiten-Designer einen Baustein ein, trage rechts unter „Wiederverwenden“ einen
 Namen ein und klicke „Als Vorlage speichern“. Die Vorlage erscheint links unter
 „Vorlagen“. Beim Einfügen entsteht eine unabhängige Kopie: Spätere Änderungen
-an einer Seite ändern die Vorlage nicht, und umgekehrt.
+an einer Seite ändern die Vorlage nicht, und umgekehrt. In einer anderen App wählst du Tabelle
+und Felder neu.
 
 **HTML-Bausteine** bestehen aus eigenem HTML und aus Einstellungen, die du
 selbst festlegst:
@@ -929,6 +985,9 @@ selbst festlegst:
   Live-Vorschau samt Hinweisen zur Sicherheitsbereinigung direkt prüfen.
 - *Immer verfügbar:* `{{ nutzer }}` (angemeldete Person), `{{ app }}` (Name
   der App), `{{ datum }}` (heutiges Datum).
+
+Anders als eine Vorlage bleibt ein HTML-Baustein verbunden: Änderst du sein HTML, ändern sich alle
+Seiten, auf denen er steht. Löschst du ihn, zeigen diese Seiten ihn nicht mehr.
 
 Beispiel:
 
@@ -984,9 +1043,9 @@ App, Abschnitt „Mitbearbeiter“:
   noch nie angemeldet hat, steht nicht in der Liste und muss sich zuerst einmal anmelden.
   Eingeladene brauchen das Designer-Recht; Gruppenmitglieder ohne dieses Recht
   können die App nicht bearbeiten.
-- Mitbearbeiter dürfen alles an der App ändern außer der Liste der Mitbearbeiter, und
-  sie dürfen die App nicht löschen. Das dürfen nur Eigentümer/in und Verwalter
-  (Superuser).
+- Mitbearbeiter dürfen die App ändern, bis auf Folgendes: Nur Eigentümer/in und Verwalter
+  (Superuser) ändern die Liste der Mitbearbeiter, Schutzklasse und Data Owner, die KI-Modelle und
+  den Haken „Nur Eigentümer der App“ an Seiten, leeren eine ganze Tabelle und löschen die App.
 - Andere Designer sehen die App im Designer nicht. Benutzen dürfen sie sie wie alle
   anderen, sobald sie veröffentlicht und für ihre Gruppe freigegeben ist.
 - Apps ohne Eigentümer/in (vor dieser Funktion angelegt, oder das Konto wurde gelöscht)
@@ -1014,7 +1073,8 @@ Mitglieder ihr selbst im Baukasten pflegt, ohne Antrag. Die Anmeldung lässt Tea
   unter `/admin/` → Herkunft der Gruppen eine neue ein.
 - **Verwenden:** Ein Team ist eine Gruppe wie jede andere. Ihr wählt es überall, wo Gruppen
   gewählt werden: Gruppen der App, „Sichtbar für“ einer Seite, Lese- und Schreibgruppen einer
-  Tabelle, Mitbearbeiter-Gruppe. Die Team-Seite zeigt, wo das Team Rechte hat.
+  Tabelle, Mitbearbeiter-Gruppe, [Freigabe-Regeln](#checkliste-und-freigabe) eines Auswahlfelds.
+  Die Team-Seite zeigt, wo das Team Rechte hat.
 - **Löschen** geht erst, wenn das Team nirgends mehr eingetragen ist. Sonst wäre eine App, die
   nur für das Team freigegeben war, plötzlich für alle offen.
 - **Protokoll:** Jede Änderung (Mitglied hinzugefügt oder entfernt, Verantwortliche gewechselt,
@@ -1042,7 +1102,7 @@ Was später je Klasse gilt, steht im [Rechtekonzept](RECHTE_UND_SCHUTZKLASSEN.md
   (`db.query("quelle", …)`) nutzen. Wer eine
   SC2-Quelle einbindet, macht die App damit zu SC2; die Karte zeigt, welche Quelle sie erhöht.
 - **Wer ändert:** Eigentümerin und Verwalter (wie bei den Mitbearbeitern). Auf **SC3** stufen nur
-  Verwalter (Superuser) hoch. **Herunterstufen** geht nur mit Begründung; sie steht im
+  Verwalter (Superuser) ein, auch beim Anlegen. **Herunterstufen** geht nur mit Begründung; sie steht im
   Änderungsprotokoll.
 - Versionen und Exporte enthalten die Schutzklasse, den Data Owner nicht. Eine Version
   wiederherstellen oder einen Stand einspielen ändert die Schutzklasse nicht.
@@ -1056,7 +1116,7 @@ auf **EN** umschaltet, sieht dann auch die App auf Englisch.
 1. Im Designer der App, Abschnitt „Übersetzungen“, auf **Übersetzungen
    bearbeiten** klicken.
 2. Die Seite listet automatisch alle Texte der App: App-Name und Beschreibung,
-   Tabellen, Feldnamen, Auswahlwerte, Seitentitel und die Texte der Bausteine
+   Tabellen, Feldnamen, Auswahlwerte, feste Prüfpunkte, Seitentitel und die Texte der Bausteine
    (Überschriften, Hinweise, Beschriftungen, Buttons). Daneben steht, wo der Text
    vorkommt.
 3. Übersetzung eintragen, speichern. Leere Felder zeigen den Originaltext.
@@ -1085,7 +1145,9 @@ Gut zu wissen:
 ### Versionen
 
 Eine Version hält den **Aufbau** einer App fest: Einstellungen, Tabellen, Felder,
-Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
+Seiten, Skripte, Abfragen und Übersetzungen. Die erfassten Daten gehören nicht dazu, ebenso wenig
+Mitbearbeiter, API-Schlüssel, Abonnements, KI-Modelle, Data Owner und die Freigaben für Tafeln und
+andere Apps.
 
 - **Speichern:** In der App unter „Versionen“ optional eine Notiz eintragen und
   „Version speichern“ klicken. Versionen werden fortlaufend nummeriert.
@@ -1103,7 +1165,9 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
 - **Herunterladen und importieren:** „Herunterladen“ liefert die Version als
   Datei. Auf der Startseite des Designers legt „App aus Datei anlegen“ daraus
   eine neue App an, zum Beispiel um eine App von der Test- in die
-  Produktivumgebung zu bringen. Die neue App ist zunächst ein Entwurf.
+  Produktivumgebung zu bringen. Die neue App ist zunächst ein Entwurf. Gruppen, die es dort
+  nicht gibt, fehlen danach bei den Rechten: vor dem Veröffentlichen prüfen, wer die App, Seiten
+  und Tabellen sieht. Eine Datei darf höchstens 5 MB groß sein.
 - **Datei in eine bestehende App einspielen:** In der Karte „Versionen“ unter
   „Heruntergeladene Version einspielen“ eine Datei wählen. Die App bekommt den
   Stand der Datei; der jetzige Stand wird vorher als Version gesichert, Einträge
@@ -1111,8 +1175,9 @@ Seiten und Übersetzungen. Die erfassten Daten gehören nicht dazu.
   einspielen und umgekehrt.
 - **Ältere Dateien:** Dateien und gespeicherte Versionen aus älteren
   Baukasten-Versionen werden beim Einspielen automatisch auf das aktuelle Format
-  gehoben; ein Hinweis sagt das. Bausteine, die es inzwischen nicht mehr gibt,
-  werden weggelassen und ebenfalls genannt. Dateien aus einem *neueren*
+  gehoben; ein Hinweis sagt das. Bausteine, die es in dieser Version nicht gibt,
+  nennt er ebenfalls: Sie bleiben gespeichert und erscheinen erst nach einem
+  passenden Update. Dateien aus einem *neueren*
   Baukasten lehnt er ab: dann zuerst den Baukasten aktualisieren.
 
 Versionen entstehen nicht automatisch bei jeder Änderung. Speichere eine, bevor
@@ -1144,6 +1209,9 @@ lässt sich der Knopf drücken. Verweisen andere Tabellen auf diese, steht ein H
 deren Verweise zeigen danach ins Leere. Im Änderungsprotokoll steht ein Eintrag mit der
 Zahl der gelöschten Einträge. Rückgängig machen lässt sich das nicht; lade die Daten
 vorher mit **Als CSV herunterladen**, wenn du sie noch brauchst.
+
+Ist ein Eintrag durch eine [Freigabe](#checkliste-und-freigabe) gesperrt und du darfst ihn nicht
+ändern, löscht der Baukasten in beiden Fällen gar nichts und nennt den Grund.
 
 Fotos und Bilder, die nach dem Löschen in keinem Eintrag und auf keiner Seite der App
 mehr vorkommen, löscht der Baukasten gleich mit.
@@ -1180,12 +1248,34 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis, foto, person, checkliste. Felder kennen `formel="…"` und `vorbelegung="…"`, Seiten `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto, person, checkliste.
 - **Freigabe-Regeln** stehen eingerückt unter dem Feld:
   `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. Fehlen sie im Text, bleiben
   vorhandene Regeln beim Einspielen stehen; entfernen geht nur im Designer.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
+
+| Teil | Angaben |
+|---|---|
+| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `übersetzungen` (JSON) |
+| `tabelle` | `anlegen`, `bearbeiten`, `löschen`, `api` (`ja`/`nein`), `lesen`, `schreiben` (Gruppen, z. B. `[Qualität]`) |
+| Feld (eine Zeile) | `-> tabelle` oder `-> app:tabelle`, `[Auswahlwerte oder Prüfpunkte]`, `pflicht`, `nicht-in-liste`, `nicht-im-formular`, `formel="…"`, `vorbelegung="…"` |
+| `seite` | `navigation`, `öffentlich`, `darstellung` (`standard`, `shopfloor`), `gruppen`, `nur-eigentümer` |
+| Baustein (Kopfzeile) | Typ und Breite (3, 4, 6, 8, 12), `name=…` für Skripte, `aktualisieren=…` in Sekunden; darunter seine Einstellungen |
+| `skript` | `sprache`, `auslöser` (`seite`, `button`, `speichern`, `zeitplan`, `täglich`, `ständig`, `manuell`), `seite`, `tabelle`, `intervall`, `uhrzeit`, `werktags`, `zeitlimit`, `aktiv`, `code` |
+| `abfrage` | `quelle`, `sql`, `cache`, `sync-tabelle`, `schlüsselspalte`, `sync-intervall` |
+
+Eingerückt wird mit Leerzeichen, nicht mit Tabulatoren. Mehrzeiliger Text und Code stehen eingerückt
+unter `code: |`. Zeilen mit `#` am Anfang sind Kommentare.
+
+Auf dem Server oder in einer Pipeline geht dasselbe per Befehl. Ohne `--app` legt `einspielen` eine
+neue App an; `umwandeln` macht aus JSON Text und umgekehrt:
+
+```
+python manage.py textform export <app> -o app.baukasten
+python manage.py textform pruefen app.baukasten
+python manage.py textform einspielen app.baukasten --app <app>
+```
 
 ### Änderungsprotokoll
 
@@ -1197,22 +1287,25 @@ MCP-Server, einen KI-Zugang, den KI-Chat, ein Skript, eine Automatisierung oder 
 |---|---|
 | Einträge angelegt, geändert, gelöscht | jedes geänderte Feld mit altem und neuem Wert |
 | Aufbau: Einstellungen, Tabellen, Felder, Seiten, Skripte, Abfragen, API-Schlüssel | welche Einstellung sich wie geändert hat; bei Code und Seiten-Layout nur, dass sie sich geändert haben |
-| Freigaben: Mitbearbeiter, Nutzergruppen, App übernommen | wer hinzukam oder entfernt wurde |
+| Schutzklasse, Data Owner, KI-Modelle, Abonnements (Webhooks) | die Änderung, beim Herunterstufen mit Begründung; Schlüssel erscheinen nie |
+| Freigaben: Mitbearbeiter, Nutzergruppen, App übernommen, Rechte an Tabellen und Seiten, Tabellen für andere Apps, Seiten auf Tafeln | wer oder was hinzukam oder entfernt wurde |
 | Automatisierungen gestartet oder gestoppt | von wem, per Knopf, Webhook oder MCP |
-| Version wiederhergestellt, App importiert, KI-Änderung, Abgleich mit einer Datenquelle | **ein** zusammenfassender Eintrag, nicht einer je Feld oder Zeile |
+| Version wiederhergestellt, App importiert, KI-Änderung, Abgleich mit einer Datenquelle, CSV-Import, Tabelle geleert | **ein** zusammenfassender Eintrag, nicht einer je Feld oder Zeile |
 | Tabelle oder App gelöscht | ein Eintrag (bei Tabellen mit der Zahl der Einträge); der Name der App bleibt im Protokoll erhalten |
 | CSV-Export einer Tabelle, einer Abfrage oder des Protokolls selbst | „exportiert“, wer und wann, dazu die aktiven Filter (z. B. `Filter: geraete.kategorie=IT`); die Zahl der Zeilen steht nicht dabei |
 
 Als **Person** steht dort das Konto, als **Womit** ein API-Schlüssel, KI-Zugang oder Skript,
 bei Gästen „Gast“. Ändert ein Skript „nach dem Speichern“ einen Eintrag, steht die Person
-*und* das Skript im Protokoll.
+*und* das Skript im Protokoll. Geänderte Formeln und Übersetzungen hält das Protokoll nicht fest.
 
 **Ansehen:** Im Designer der App, Karte „Änderungsprotokoll“ → „Ganzes Protokoll“. Dort lässt
 sich nach Einträgen, Aufbau oder Exporten filtern, suchen und alles als CSV herunterladen
 (auch dieser Download landet im Protokoll). Im
 Formular eines Eintrags zeigt „Verlauf“ dessen letzte Änderungen. Beides sehen nur Personen,
 die die App bearbeiten dürfen. Verwalter finden das Protokoll aller Apps, auch gelöschter,
-unter `/admin/` → Änderungsprotokoll. Ändern oder löschen lässt es sich dort nicht.
+unter `/admin/` → Änderungsprotokoll. Nur dort steht, was zu keiner App gehört: Teams, Geräte
+(gekoppelt, Zugang entzogen), KI-Zugänge und die Einstellungen des Baukastens. Ändern oder löschen
+lässt es sich dort nicht.
 
 Lesen über die API oder den MCP-Server steht **nicht** im Protokoll, nur die CSV-Exporte der
 Oberfläche und des Designers.
@@ -1226,7 +1319,8 @@ Die Frist mit dem Datenschutz abstimmen.
 Oben rechts im Designer einer App (oder Automatisierung) legt **„App duplizieren“**
 sofort eine vollständige Kopie des Aufbaus (Tabellen, Felder, Formeln, Seiten,
 Skripte, Abfragen und Übersetzungen – ohne Datensätze) als neuen Entwurf
-`„<Name> (Kopie)“` an.
+`„<Name> (Kopie)“` an. Die Kopie gehört dir. Was nicht zu einer [Version](#versionen) gehört, kommt
+nicht mit, nur der Data Owner bleibt.
 
 Eine App löschst du in der App-Liste des Designers („Löschen“) oder in der App
 ganz unten („App löschen“). Das dürfen nur Eigentümerin und Verwalter. Gelöscht werden Tabellen, Daten, Seiten, Versionen
@@ -1264,9 +1358,9 @@ Automate oder ein ERP-Adapter auf Änderungen, ohne regelmäßig nachzufragen.
 
 | Ereignis | wann |
 |---|---|
-| `record.created`, `record.updated`, `record.deleted` | Eintrag angelegt, geändert, gelöscht (über jeden Weg) |
+| `record.created`, `record.updated`, `record.deleted` | Eintrag angelegt, geändert, gelöscht (über jeden Weg außer dem CSV-Import; der Abgleich mit einer Datenquelle meldet nur Löschungen) |
 | `app.published` | App wurde veröffentlicht |
-| `script.failed` | ein Skript der App ist fehlgeschlagen |
+| `script.failed` | ein Skript der App ist fehlgeschlagen; für Automatisierungen gibt es stattdessen die [Alarmierung](#hintergrundarbeiten) |
 
 ```json
 {"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
@@ -1275,7 +1369,11 @@ Automate oder ein ERP-Adapter auf Änderungen, ohne regelmäßig nachzufragen.
 
 Jede Nachricht trägt `X-Baukasten-Signatur: sha256=<HMAC>` über den Inhalt, gebildet mit dem
 Geheimnis des Abonnements (nur beim Anlegen sichtbar). Der Empfänger prüft sie, bevor er dem
-Inhalt traut. Zieladressen müssen in `HTTP_ALLOWED_HOSTS` stehen. Das Ereignis entsteht in
+Inhalt traut. `X-Baukasten-Ereignis` nennt das Ereignis, `X-Baukasten-Zustellung` die Nummer der
+Zustellung. Bei einer Wiederholung bleibt `id` im Inhalt gleich; daran erkennt der Empfänger
+Doppeltes. Als Fehler zählen keine Verbindung und Antworten ab 400. Mit gewählter Tabelle kommen nur
+deren Einträge, nicht `app.published` und `script.failed`. Beim Löschen steht in `record` der letzte
+Stand. Zieladressen müssen in `HTTP_ALLOWED_HOSTS` stehen. Das Ereignis entsteht in
 derselben Transaktion wie die Änderung; was zurückgerollt wird, wird nie verschickt.
 
 ### Berichte aus n8n, Teams und Copilot
@@ -1384,8 +1482,8 @@ Azure OpenAI oder eine interne Model Farm.
     und beim Speichern wird noch einmal geprüft.
   - Die Werte prüft der Baukasten wie das Formular (Pflichtfelder, Auswahlwerte, Datum, Verweise).
     Passt etwas nicht, erfährt es das Modell und fragt nach, statt etwas zu erfinden.
-  - Formelfelder, Fotos und Felder, die nicht im Formular stehen, füllt der Chat nicht. Löschen
-    kann er nichts.
+  - Formelfelder, Fotos, Checklisten und Felder, die nicht im Formular stehen, füllt der Chat
+    nicht. Löschen kann er nichts. Freigegebene Tabellen anderer Apps sieht er nicht.
   - Ein Vorschlag gilt eine Stunde und lässt sich nur einmal speichern. Hat jemand den Eintrag
     inzwischen geändert, wird er nicht überschrieben; man fragt den Chat neu.
   - Im [Änderungsprotokoll](#änderungsprotokoll) steht die Person, als Weg „KI-Chat“.
@@ -1399,7 +1497,7 @@ Kosten zählt `/metrics` nur Summen je App, nie je Person.
 ### Daten aus Datenbanken und Databricks
 
 Apps können Daten aus bestehenden Datenbanken anzeigen, etwa aus PostgreSQL,
-SQL Server, MySQL oder einem Databricks SQL-Warehouse. Welche **Datenquellen**
+SQL Server, MySQL, MariaDB oder einem Databricks SQL-Warehouse. Welche **Datenquellen**
 es gibt, legt der Betrieb fest (siehe [Datenquellen einrichten](#datenquellen-einrichten));
 im Designer siehst du sie bei jeder Abfrage unter „Eingerichtete Datenquellen“.
 Zugangsdaten bekommst du dabei nie zu sehen.
@@ -1461,7 +1559,9 @@ der Abfrage. Mit einer **Schlüsselspalte** (zum Beispiel `id`) werden geändert
 Zeilen aktualisiert, neue ergänzt und verschwundene entfernt; Einträge behalten
 dabei ihre Nummer. Ohne Schlüsselspalte wird die Tabelle bei jedem Abgleich neu
 befüllt. Gespiegelte Tabellen sind zum Lesen da: Anlegen, Bearbeiten und Löschen
-sind abgeschaltet, denn der nächste Abgleich würde Änderungen überschreiben.
+sind abgeschaltet, denn der nächste Abgleich würde Änderungen überschreiben. Liefert
+die Abfrage mehr als 50.000 Zeilen, schlägt der Abgleich fehl und die Tabelle bleibt,
+wie sie war. Löschst du die Abfrage, bleibt die Tabelle mit ihren Einträgen stehen.
 
 **Databricks.** Ein SQL-Warehouse, das gerade schläft, braucht zum Starten oft
 einige Minuten. Für Live-Anzeigen eignet sich daher ein Warehouse, das läuft;
@@ -1522,7 +1622,8 @@ if not record.get("standort"):
     record["standort"] = "Lager"
 ```
 
-Das gilt für Eingaben über Formulare und über die API. Was ein Skript selbst
+Das gilt für Eingaben über Formulare und über die API, nicht für den CSV-Import und
+den Abgleich mit einer Datenquelle. Was ein Skript selbst
 speichert, löst keine weiteren Skripte aus, damit keine Schleifen entstehen.
 
 **Zeitgesteuert** laufen Skripte im eingestellten Intervall, etwa um nachts
@@ -1539,11 +1640,12 @@ Nutzer, nur Python-Skripte, die im Hintergrund laufen. Typisch sind Abgleiche
 mit anderen Systemen, Exporte, Prüfungen oder ein Dienst, der ständig auf etwas
 wartet. Anders als die Skripte normaler Apps laufen sie mit **echtem Python**:
 alle Bibliotheken der gemeinsamen Umgebung (etwa `requests`, `openpyxl`),
-Dateien im eigenen Arbeitsordner, Threads, beliebig lange Läufe.
+Dateien im eigenen Arbeitsordner (er wird nach jedem Lauf gelöscht), Threads,
+beliebig lange Läufe.
 
 Anlegen dürfen sie nur Mitglieder der Gruppe **Automatisierer** und Verwalter
-(siehe [Rechte](#rechte)). Für sie gibt es auf der Designer-Startseite die
-Karte „Neue Automatisierung“. Normale Nutzer sehen Automatisierungen nirgends.
+(siehe [Rechte](#rechte)). Für sie hat die Karte „Neu anlegen“ auf der
+Designer-Startseite den Reiter „Automatisierung“. Normale Nutzer sehen Automatisierungen nirgends.
 
 **Wann ein Skript läuft:**
 
@@ -1595,9 +1697,12 @@ while True:
     time.sleep(30)
 ```
 
+Beim Stoppen und am Zeitlimit wirft der Baukasten im Skript `Stopped`. Zum Aufräumen
+(`except Stopped:` oder `finally:`) bleiben 10 Sekunden, dann wird der Lauf hart beendet.
+
 **Tabellen als Speicher.** Eine Automatisierung kann Tabellen haben, etwa für
 Ergebnisse, Zähler oder „zuletzt gesehen“. Seiten dazu gibt es nicht; die Daten
-siehst du unter `/admin/` oder über die API.
+siehst du unter [Daten ansehen](#daten-ansehen) oder über die API.
 
 **Von außen starten (Webhook).** Mit einem API-Schlüssel der Automatisierung,
 der schreiben darf:
@@ -1668,42 +1773,44 @@ config/              Einstellungen, URLs
 builder/
   models.py          App, Entity (Tabelle), Field, Record (Eintrag), Page,
                      CustomBlock, ApiKey, AppVersion
-  blocks.py          Bausteine: Schema, Datenabfrage, Prüfung des Layouts
-  planning.py        Planungs-Bausteine (Einsatzplanung, Wochenübersicht, Kanban) und ihre Aktionen
-  widgets.py         Filterleiste, Kalender, Checkliste, Schieberegler, Aufklappbereich
-  forms.py           Formulare; RecordForm entsteht aus den Feldern einer Tabelle
-  views.py           Laufzeit: Startseite, Seiten, Einträge, CSV-Export, öffentliche Seiten
-  designer.py        Designer: Apps, Tabellen, Felder, Seiten, Bausteine, Versionen,
-                     Mitbearbeiter, Übersetzungen
-  api.py             JSON-API
-  mcp.py             MCP-Server je App
-  tableau.py         Tableau einbetten, Tokens für Connected Apps
-  app_i18n.py        Übersetzungen der App-Inhalte
-  versions.py        Versionen: Stand erzeugen, anwenden, importieren
-  sanitize.py        Bereinigung des HTML eigener Bausteine
   hooks.py           Erweiterungspunkte für Python
-  services.py        Web-Requests mit Host-Freigabe
-  datasources.py     externe Datenbanken: Verbindungen, Prüfung, Abfragen, Spiegeln
-  scripting/         Skripte: python.py startet den abgeschotteten Prozess,
-                     child.py läuft darin, ops.py beantwortet Tabellen-Anfragen,
-                     triggers.py legt fest, wann Skripte laufen
-  auth.py            Anmeldung über Keycloak
-  tours.py           Texte der Führungen
+  kern/              Regeln für alle: policy.py (wer darf was), forms.py (RecordForm entsteht aus
+                     den Feldern einer Tabelle), audit.py (Änderungsprotokoll), auth.py (Keycloak),
+                     freigabe.py, checkliste.py, app_i18n.py, sanitize.py
+  bausteine/         blocks.py (Schema, Datenabfrage, Prüfung des Layouts), planning.py,
+                     widgets.py, datascience.py, reports.py, tableau.py, embeds.py;
+                     neue Bausteine je in einem eigenen Ordner
+  entwurf/           Designer: Apps, Tabellen, Felder, Seiten, Geräte, KI-Modelle, Führungen
+  laufzeit/          Startseite, Seiten, Einträge, CSV, öffentliche Seiten, Tafeln, Teams, Profil
+  schnittstellen/    api.py (JSON-API), openapi.py, mcp.py (je App), mcp_designer.py
+  anbindung/         datasources.py (Abfragen, Spiegeln), connections.py, services.py (Web-Requests
+                     mit Host-Freigabe), events.py (Webhooks), ki.py, alerts.py, plugins.py
+  appformat/         versions.py, ai_designer.py (Prüfung für die KI), dsl/ (Textform)
+  scripting/         python.py startet den abgeschotteten Prozess, child.py läuft darin,
+                     ops.py beantwortet Tabellen-Anfragen, triggers.py legt fest, wann Skripte
+                     laufen, automation.py und worker.py für Automatisierungen
+  sdk/               öffentliche Schnittstelle für Plugins
+  management/        Befehle für manage.py
   locale/en/         englische Übersetzung
-  static/builder/    theme.css, theme.js, style.css, designer.js, tour.js, transitions.js,
-                     inputs.js, home.js, Schrift, Logo;
+  static/builder/    CSS, JavaScript, Schrift, Logo; gemeinsam genutzt:
                      modal.js (Dialog BaukastenDialog.confirm/alert für alle Seiten),
                      dnd.js (Drag-and-drop BaukastenDnD, mit Maus, Touch und Tastatur),
-                     planning.js (Einsatzplanung und Kanban im Browser, BaukastenBlocks.act),
-                     widgets.js (Checkliste und Schieberegler)
+                     planning.js (BaukastenBlocks.act), runtime.js (JavaScript-Skripte)
   templates/         Vorlagen
   tests/             automatische Tests, eine Datei je Bereich
 extensions/          eigene Python-Erweiterungen
+plugins/             mitgelieferte Plugins (Beispiel, Maschinendaten)
+beispiele/           Beispiel-Apps
 clients/python/      Python-Bibliothek baukasten-client für die API
-docs/                dieses Handbuch (Deutsch und Englisch)
-k8s/                 Kubernetes-Manifeste (app, migrate-job, worker, optional redis)
+tools/               Prüfungen für die CI
+docs/                dieses Handbuch (Deutsch und Englisch) und weitere Dokumente
+k8s/                 Kubernetes-Manifeste (app, migrate-job, worker, optional redis,
+                     lokal/ für Docker Desktop)
 gunicorn.conf.py     Prozesse, Threads und Zeitlimits des Webservers
 ```
+
+Jedes Modul mit einer Zeile steht in der [Modulkarte](MODULKARTE.md). Alte Importpfade wie
+`builder.blocks` gelten weiter.
 
 Zwei Entwurfsentscheidungen sollte man kennen:
 
@@ -1730,13 +1837,13 @@ from builder.anbindung.services import http_json
 |---|---|---|
 | `@hooks.action("name", label="…")` | Aktion, die ein Button auslöst | `(request, app)` → Meldungstext oder `HttpResponse` |
 | `@hooks.on_save(entity="…", app="…")` | läuft nach jedem Speichern eines Eintrags | `(record, created, user)` |
-| `@hooks.block("name", label="…")` | eigener Baustein im Seiten-Designer | `(request, app)` → Text oder `format_html(...)` |
+| `@hooks.block("name", label="…", icon="🧩", fields=[…], hint="…")` | eigener Baustein im Seiten-Designer; `fields` sind seine Einstellungen | `(request, app)` oder `(request, app, props)` → Text oder `format_html(...)` |
 | `@hooks.api("name", methods=("GET",), write=False)` | eigener API-Endpunkt | `(request, app, daten)` → Dictionary oder Liste |
 
 `entity` und `app` bei `on_save` sind die Kurznamen aus der Adresse (zum
 Beispiel `gerate` für „Geräte“) und schränken den Hook ein; ohne Angabe gilt er
-für alles. Fehler in einem Hook werden protokolliert und brechen das Speichern
-nicht ab.
+für alles. Beim CSV-Import und beim Abgleich mit einer Datenquelle läuft er nicht.
+Fehler in einem Hook werden protokolliert und brechen das Speichern nicht ab.
 
 Einträge liest und schreibt man über das Modell:
 
@@ -1753,7 +1860,7 @@ def inventur(request, app):
 **Web-Requests** an andere Systeme laufen über `http_json(url)` oder
 `http_request(method, url, …)` aus `builder.anbindung.services`. Aufrufe gehen nur an
 Hosts, die in der Einstellung `HTTP_ALLOWED_HOSTS` stehen; alles andere wird
-abgelehnt. Das gilt auch für den Baustein „Web-Request“.
+abgelehnt, und Weiterleitungen folgt er nicht. Das gilt auch für den Baustein „Web-Request“.
 
 ### Plugins
 
@@ -1768,7 +1875,7 @@ gehören dagegen in die Integrationsplattform; sie nutzen API, MCP und Webhooks.
 | `DataSourceDriver` | weitere Art von Datenquelle | Snowflake, Oracle, Historian |
 | `EventSink` | Ereignisse empfangen | Kafka, MQTT, Data Lake |
 | `EmbedProvider` | Anbieter im Baustein „Einbettung“ | Power BI mit Token, Grafana |
-| `ScriptFunction` | `plugin("name", …)` in Skripten | Materialstamm aus SAP lesen |
+| `ScriptFunction` | `plugin("name", …)` in Skripten | Materialstamm aus SAP lesen; mit `automations_only=True` nur in Automatisierungen |
 | `action`, `block`, `on_save`, `api` | Aktionen, Bausteine, Hooks, Endpunkte | wie im Ordner `extensions/` |
 
 ```python
@@ -1833,20 +1940,25 @@ Authorization: Bearer bk_…
 
 | Methode | Adresse | Wirkung |
 |---|---|---|
-| GET | `/api/v1/<app>/` | beschreibt Tabellen, Felder und eigene Endpunkte |
+| GET | `/api/v1/<app>/` | beschreibt Tabellen, Felder (auch ihre Freigabe-Regeln) und eigene Endpunkte |
+| GET | `/api/v1/<app>/openapi.json` | dieselbe Beschreibung als OpenAPI-Datei |
 | GET | `/api/v1/<app>/<tabelle>/` | Liste der Einträge |
 | POST | `/api/v1/<app>/<tabelle>/` | Eintrag anlegen |
 | GET | `/api/v1/<app>/<tabelle>/<id>/` | Eintrag lesen |
-| PUT | `/api/v1/<app>/<tabelle>/<id>/` | Eintrag vollständig ersetzen |
+| PUT | `/api/v1/<app>/<tabelle>/<id>/` | Eintrag vollständig ersetzen; fehlende Felder werden leer |
 | PATCH | `/api/v1/<app>/<tabelle>/<id>/` | einzelne Felder ändern |
 | DELETE | `/api/v1/<app>/<tabelle>/<id>/` | Eintrag löschen |
+| POST | `/api/v1/<app>/<tabelle>/eingang/` | [Bericht](#berichte-aus-n8n-teams-und-copilot) als HTML, Markdown oder Teams-Nachricht ablegen |
+| POST | `/api/v1/<app>/ausloesen/<skript>/` | Skript einer [Automatisierung](#automatisierungen) starten |
 | je nach Endpunkt | `/api/v1/<app>/x/<name>/` | eigener Endpunkt aus `extensions` |
 
 `<app>` und `<tabelle>` sind die Kurznamen, die im Designer grau angezeigt
 werden.
 
 **Liste abfragen.** Parameter: `page`, `page_size` (höchstens 200, Standard 50),
-`q` (Volltextsuche) und Filter nach Feldern mit ihrem Kurznamen:
+`q` (Volltextsuche) und Filter nach Feldern mit ihrem Kurznamen, bei Checklisten mit
+`io`, `nio` oder `offen`. Unbekannte Parameter werden ignoriert, eine zu hohe Seitenzahl
+liefert die letzte Seite. Sortiert wird nach `id`.
 
 ```
 curl -H "Authorization: Bearer $KEY" \
@@ -1868,7 +1980,16 @@ Datumswerte sind Text im Format `JJJJ-MM-TT`, Verweise die Nummer (`id`) des
 Zieleintrags.
 
 **Eintrag anlegen.** Der Inhalt ist ein JSON-Objekt mit den Kurznamen der
-Felder. Es gelten dieselben Prüfungen wie im Formular.
+Felder. Es gelten dieselben Prüfungen wie im Formular; eine Vorbelegung setzt die API
+nicht ein.
+
+- **Person:** Benutzername oder E-Mail eines Kontos; gespeichert wird der Benutzername.
+- **Foto:** `data:image/png;base64,…` schicken (bis 5 MB); beim Lesen kommt die Adresse des Bilds.
+- **Checkliste:** eine Liste `[{"punkt": "Maß prüfen", "ergebnis": "nio", "bemerkung": "zu groß"}]`
+  oder kurz `{"Maß prüfen": "io"}`. Ergebnisse sind `io`, `nio` und `entfaellt`; `nio` braucht eine
+  Bemerkung.
+- **Freigabe:** Geschützte Werte und gesperrte Einträge ändert ein Schlüssel nicht (siehe
+  [Checkliste und Freigabe](#checkliste-und-freigabe)); die Antwort nennt den Grund.
 
 ```
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
@@ -1881,11 +2002,16 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 | Status | Bedeutung |
 |---|---|
 | 200, 201, 204 | gelesen, angelegt, gelöscht |
+| 202, 409 | Automatisierung: Start angenommen; ein Start wartet schon oder das Skript läuft ständig |
 | 400 | ungültige Daten; `fields` nennt die Fehler je Feld |
-| 401 | Schlüssel fehlt, ist falsch oder gehört zu einer anderen App |
-| 403 | Schlüssel darf nur lesen, oder die Tabelle erlaubt die Aktion nicht |
+| 401 | Schlüssel fehlt, ist falsch, gehört zu einer anderen App oder zu einem deaktivierten Konto |
+| 403 | Schlüssel darf nur lesen, die Tabelle erlaubt die Aktion nicht, oder eine Freigabe sperrt das Löschen |
 | 404 | Tabelle nicht freigeschaltet oder Eintrag nicht vorhanden |
 | 405 | Methode nicht erlaubt |
+| 413 | Inhalt zu groß (`eingang` 10 MB, `ausloesen` 256 KB) |
+| 429 | mehr als `API_RATE` Anfragen je Minute mit diesem Schlüssel; nach `Retry-After` Sekunden erneut |
+| 500 | ein eigener Endpunkt ist auf einen Fehler gelaufen |
+| 503 | Schreiben während „Nur lesen (Wartung)“; nach `Retry-After` Sekunden erneut |
 
 Fehler haben die Form `{"error": "…"}`.
 
@@ -1974,11 +2100,14 @@ nutzen: n8n („MCP Client Tool“ im AI Agent), Claude, Cursor und andere.
 | `update_<tabelle>` | einzelne Felder ändern (`id` + Felder) | ja, und Bearbeiten erlaubt |
 | `delete_<tabelle>` | löschen (`id`) | ja, und Löschen erlaubt |
 | `x_<name>` | eigener Endpunkt aus `extensions` | wenn der Endpunkt schreibt |
+| `automation_status` | nur Automatisierungen: Zustand, nächster und letzter Lauf aller Skripte | nein |
+| `start_<skript>` | nur Automatisierungen: Skript starten, Daten in `daten`; nicht bei „Läuft ständig“ | ja |
 
 Beschreibungen und Eingabefelder der Tools kommen aus den Feldern der Tabelle
 (Bezeichnung, Typ, Pflichtfeld, Auswahlwerte). Ändert jemand im Designer ein
 Feld, sieht der Agent das beim nächsten Abruf. Für einen Agenten, der nur
-lesen soll, einen Schlüssel ohne „Darf schreiben“ verwenden.
+lesen soll, einen Schlüssel ohne „Darf schreiben“ verwenden. Für Checklisten, Fotos und
+Freigaben gilt dasselbe wie bei der [API](#api).
 
 **In n8n einrichten:**
 
@@ -2033,17 +2162,23 @@ Claude Desktop braucht für entfernte Server die Brücke `npx mcp-remote <Adress
 | `validate_app` | prüft eine Definition, ohne zu speichern |
 | `create_app` | legt eine App als Entwurf an |
 | `update_app` | bringt eine App auf den Stand der Definition; vorher wird eine Version gesichert |
-| `list_versions`, `restore_version` | Versionen ansehen und zurückholen |
+| `list_versions`, `restore_version` | die letzten 30 Versionen ansehen und eine zurückholen; nicht, wenn sie Freigabe-Regeln ändern würde |
+| `list_custom_blocks` | [eigene HTML-Bausteine](#eigene-bausteine) mit Einstellungen und Platzhaltern |
+| `save_custom_block`, `delete_custom_block` | eigenen HTML-Baustein anlegen, ändern oder löschen; er gilt für alle Apps und heißt in Seiten `c-<kurzname>` |
 
 Das Format ist das der Versionen, nur freundlicher: Kurznamen dürfen fehlen,
 Auswahlwerte sind eine Liste, die App-Angaben stehen oben. Fehlt in einer
 Änderung `entities`, `pages` oder `scripts`, bleibt dieser Teil, wie er ist.
 Fehler nennen den genauen Ort und was erlaubt wäre, etwa
 `pages[0].layout[2].props.entity: Eine Tabelle „geraet“ gibt es nicht.
-Vorhanden: ausleihen, geraete`. So korrigiert die KI sich selbst.
+Vorhanden: ausleihen, geraete`. So korrigiert die KI sich selbst. Statt `definition` nehmen
+`validate_app`, `create_app` und `update_app` auch `text` in der
+[Textform](#apps-als-text-baukasten); `get_app` liefert sie mit `as_text: true`. Grenzen je App:
+30 Tabellen mit je 60 Feldern, 30 Seiten mit je 100 Bausteinen, 30 Skripte.
 
 **Was die KI nicht darf:** veröffentlichen, Nutzergruppen setzen, Seiten
-öffentlich machen, Tabellen für die API freigeben, Skripte einschalten,
+öffentlich machen, „Sichtbar für“ einer Seite setzen, Tabellen für die API oder für andere
+Apps freigeben, Freigabe-Regeln an vorhandenen Feldern anlegen, Skripte einschalten,
 Datenquellen und Übersetzungen ändern. Bestehende Einstellungen dieser Art
 bleiben bei einer Änderung erhalten; neue oder geänderte Skripte sind aus, bis
 du sie im Designer prüfst und einschaltest. Tabellen werden nie gelöscht. Je
@@ -2059,28 +2194,31 @@ als Objekt übergeben.
 
 | Python | JavaScript | Wirkung |
 |---|---|---|
-| `app.table("t").all()` | `await app.table("t").all()` | alle Einträge (höchstens 1.000) |
-| `.filter(feld=wert)` | `.filter({feld: wert})` | Einträge mit gleichem Wert |
+| `app.table("t").all()` | `await app.table("t").all()` | alle Einträge, ohne Angabe höchstens 1.000; mehr mit `limit=5000` bzw. `.all({limit: 5000})`, bis 10.000 |
+| `.filter(feld=wert)` | `.filter({feld: wert})` | Einträge mit gleichem Wert; `q="…"` sucht im ganzen Eintrag, eine Checkliste vergleicht man mit `"io"`, `"nio"` oder `"offen"`. `limit=` bzw. `{limit: …}` als zweite Angabe wie oben |
 | `.first(feld=wert)` / `.get(id)` | dito | ein Eintrag oder `None`/`null` |
 | `.count(feld=wert)` | dito | Anzahl |
-| `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds |
+| `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds, auch gefiltert: `.sum("feld", status="offen")` bzw. `.sum("feld", {status: "offen"})` |
 | `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; Python-Skripte schreiben auch Felder, die nicht im Formular stehen |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
 | `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |
 | `db.saved("abfrage")` | `await db.saved("abfrage")` | Ergebnis einer gespeicherten Abfrage (Liste von Zeilen) |
-| `db.query("quelle", sql, {"x": 1})` | – | freie lesende Abfrage mit Parametern `:x` |
-| `http.get_json(url)` / `http.post_json(url, daten)` | – | anderes System aufrufen (nur freigegebene Hosts) |
+| `db.query("quelle", sql, {"x": 1})` | – | freie lesende Abfrage mit Parametern `:x`; höchstens 1.000 Zeilen, mit `limit=` bis 50.000 |
+| `http.get_json(url)` / `http.post_json(url, daten)` | – | anderes System aufrufen (nur freigegebene Hosts); Parameter der Adresse als `http.get_json(url, linie=3)` |
+| `plugin("name", …)` | – | Funktion eines [Plugins](#plugins) aufrufen |
 | `secret("NAME")` | – | nur [Automatisierungen](#automatisierungen): Geheimnis `SCRIPT_SECRET_NAME` lesen |
 | `ui.set("name", …)` / `ui.hide("name")` | `ui.set("name", {…})` / `ui.hide("name")` | Baustein füllen bzw. ausblenden |
 | `message("Text")` | `message("Text")` | Meldung für die Person, die das Skript ausgelöst hat |
+| `raise ScriptError("Text")` | `throw new Error("Text")` | Skript mit einer Fehlermeldung beenden; den Text sehen nur Bearbeiter der App. Für alle anderen vorher `message(…)` aufrufen |
+| `checkliste_status(wert)` | – | Status einer Checkliste: `"nio"`, `"io"` oder `"offen"` |
 | `token()` / `token(32)` | – | zufälliger, nicht erratbarer Code, z. B. für geheime Links |
 | `session["schlüssel"]` | – | Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten; auch für Gäste ohne Konto. Höchstens 4 KB, nur einfache Werte (Text, Zahlen, Listen, Dictionaries) |
 | `print(…)` | `console.log(…)` | Ausgabe im Protokoll bzw. Testlauf |
 | `app.name`, `app.slug` | – | Name und Kurzname der App, z. B. für Links (`"/a/" + app.slug + "/p/seite/"`) |
 | `app.t("Text")` | – | Text in der Sprache der Person aus den [Übersetzungen](#übersetzungen) der App, sonst unverändert |
 | `user` | `user` | angemeldete Person: `name`, `username`, `email`, `groups`, `language` (z. B. `"de"`, `"en"`; zeitgesteuert oder Gäste: `None`) |
-| `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
+| `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder. In `event["trigger"]` steht der Auslöser, nach dem Speichern dazu `event["table"]`, `["created"]` und `["id"]` |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
 | `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
 | `letzte_schichten` | – | die letzten bis zu 6 beendeten Schichten in derselben Form, neueste zuerst. Damit holt ein zeitgesteuertes Skript nach, was ausgefallen ist, während der Hintergrunddienst stand |
@@ -2089,6 +2227,10 @@ als Objekt übergeben.
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 `updated_at`.
 
+In [Automatisierungen](#automatisierungen) gibt es `ui`, `user`, `record`, `session` und `platz` nicht;
+`params` enthält dort die Daten aus `event["daten"]`. Auf [Tafeln](#tafeln-bildschirme-in-der-halle)
+lesen Python-Skripte nur: Schreiben, `http.post_json` und `plugin` lehnt der Baukasten ab.
+
 **Was Python-Skripte dürfen.** Python-Skripte laufen in einem eigenen Prozess
 mit [RestrictedPython](https://restrictedpython.readthedocs.io/). Erlaubt sind
 die üblichen Sprachmittel, eigene Funktionen und Klassen sowie die Module
@@ -2096,7 +2238,8 @@ die üblichen Sprachmittel, eigene Funktionen und Klassen sowie die Module
 `collections`, `itertools`, `functools` (nur `reduce`, `partial`, `lru_cache`, `cache`,
 `cmp_to_key` und `total_ordering`) und `time`. Nicht erlaubt sind Dateien, andere
 Module, `eval`/`exec` und Namen, die mit `_` beginnen. Zugriff auf Daten gibt es
-nur über die Befehle oben, und nur auf die eigene App. Ein Lauf darf höchstens
+nur über die Befehle oben, und nur auf die eigene App und für sie freigegebene
+Tabellen. Ein Lauf darf höchstens
 10 Sekunden dauern, 512 MB Speicher belegen und 1.000 Befehle absetzen
 (einstellbar, siehe [Konfiguration](#konfiguration)).
 
@@ -2110,15 +2253,16 @@ lesbar: keine Passwörter oder Schlüssel hineinschreiben.
 
 **Fehler.** Ein Fehler bricht nur das Skript ab, nie die Seite. Designer der App sehen
 ihn auf der Seite mit Zeilennummer und einem Link zum Skript, andere Nutzer
-nicht. Die letzten 20 Läufe stehen im Editor; bei Seitenaufrufen werden nur
+nicht. Die letzten 10 Läufe stehen im Editor; bei Seitenaufrufen werden nur
 fehlgeschlagene Läufe protokolliert.
 
 ### Python-Bibliothek (baukasten-client)
 
 Für Programme außerhalb des Baukastens, etwa Auswertungen in Jupyter, Excel-
 Importe oder andere Dienste, gibt es eine Python-Bibliothek ohne weitere
-Abhängigkeiten. Sie spricht die [API](#api) an und hat dieselben Befehle wie die
-Skripte, damit sich Code zwischen beiden übertragen lässt.
+Abhängigkeiten. Sie spricht die [API](#api) an, und ihre Befehle heißen wie in den
+Skripten, damit sich Code zwischen beiden übertragen lässt. `.sum` und `.avg` gibt es
+nicht; `.all()` und `.filter()` laden ohne `limit` alles.
 
 ```
 pip install ./clients/python
@@ -2144,7 +2288,8 @@ except BaukastenError as e:
 ```
 
 Weitere Befehle: `bk.describe()` (Tabellen und Felder), `.replace(id, daten)`
-(Eintrag vollständig ersetzen), `bk.call("name", …)` (eigener Endpunkt). Bei
+(Eintrag vollständig ersetzen), `bk.call("name", …)` (eigener Endpunkt),
+`bk.request("POST", "ausloesen/<skript>/", data={…})` (Automatisierung starten). Bei
 einem Server mit Zertifikat einer internen Zertifizierungsstelle:
 `Client(…, cafile="firmen-ca.pem")`. Einzelheiten stehen in
 `clients/python/README.md`.
@@ -2164,8 +2309,11 @@ python manage.py baustein_neu kpi_ampel --label "KPI-Ampel" --gruppe Auswertung 
 | `baustein.html` | Anzeige; bekommt `p` (Einstellungen) und alles, was `prepare` liefert |
 | `test_<name>.py` | Tests mit `builder.testing.render_baustein(app, "kpi_ampel", user=…, entity=…)` |
 
-Der Befehl trägt den Baustein in den Bausteinvertrag ein und nennt die nächsten Schritte
-(Übersetzung, Tests, Handbuch). Ansehen lässt er sich danach unter **Designer → Eigene
+`--symbol` und `--hinweis` setzen Symbol und Kurztext in der Bausteinliste. Der Befehl trägt den
+Baustein in den Bausteinvertrag ein und nennt die nächsten Schritte (Übersetzung, Tests,
+Handbuch). Kommt später eine Einstellung dazu, ergänzt `python manage.py bausteinvertrag` den
+Vertrag; entfernt wird darin nie etwas, damit gespeicherte Seiten weiter funktionieren.
+Ansehen lässt er sich danach unter **Designer → Eigene
 Bausteine → Galerie** (`/designer/bausteine/galerie/`): Dort erscheint jeder Baustein mit
 Beispieldaten, ohne dass etwas gespeichert wird. Ein Beispiel für den Aufbau ist
 `builder/bausteine/details/` (Aufklappbereich).
@@ -2217,9 +2365,10 @@ Build-Ausgabe und nicht im Repository: Der Start (lokal, Codespaces, Tests) erze
 fehlen oder älter als die `.po`-Datei sind, das Image beim Bauen; gettext ist dafür nicht nötig. Eine weitere Sprache kommt
 über `LANGUAGES` in `config/settings.py` und einen neuen Ordner unter
 `locale/` dazu; der Sprachumschalter in `templates/builder/_language.html`
-braucht dann einen weiteren Knopf. Das Handbuch hat je Sprache eine Datei in
-`docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); die Hilfe-Seite zeigt die zur
-Sprache der Oberfläche passende.
+braucht dann einen weiteren Knopf. Handbuch und Tafel-Anleitung haben je Sprache
+eine Datei in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`, `TAFELN.md`, `TAFELN.en.md`);
+die Hilfe zeigt die zur Sprache der Oberfläche passende. `python manage.py doku pruefen` meldet, wenn beide in Gliederung,
+Codeblöcken oder Tabellenzeilen voneinander abweichen.
 
 ---
 
@@ -2227,7 +2376,8 @@ Sprache der Oberfläche passende.
 
 ### Konfiguration
 
-Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
+Alles Umgebungsabhängige kommt aus Umgebungsvariablen. Einige Werte lassen sich zusätzlich unter `/admin/` →
+Einstellungen ändern; was dort steht, geht vor (siehe [Verwaltung](#verwaltung-admin)).
 
 | Variable | Bedeutung |
 |---|---|
@@ -2235,7 +2385,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `DATABASE_URL` | z. B. `postgres://user:pass@host:5432/baukasten`; ohne Angabe SQLite |
 | `ALLOWED_HOSTS` | Hostnamen der Anwendung, kommagetrennt |
 | `CSRF_TRUSTED_ORIGINS` | z. B. `https://baukasten.example.com` |
-| `HTTP_ALLOWED_HOSTS` | Hosts, die Web-Requests erreichen dürfen, kommagetrennt |
+| `HTTP_ALLOWED_HOSTS` | Hosts, die Web-Requests, [Webhooks](#ereignisse-an-andere-systeme-webhooks) und KI-Modelle erreichen dürfen, kommagetrennt |
 | `HTTP_TIMEOUT` | Zeitlimit für Web-Requests in Sekunden, Standard 10 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Anmeldung über Keycloak, siehe unten |
 | `OIDC_ONLY` | `1` blendet die lokale Anmeldung aus |
@@ -2252,7 +2402,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `CACHE_BACKEND` | Zwischenspeicher erzwingen: `redis`, `database` oder `memory`; Standard ergibt sich aus `REDIS_URL` und `DEBUG` |
 | `COOKIE_SECURE` | Cookies nur über HTTPS, Standard `true`; nur für lokale Installationen ohne TLS `false` |
 | `SECURE_SSL_REDIRECT` | http auf https umleiten (sonst macht es der Ingress), Standard `false` |
-| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so lange nur HTTPS; Standard 0 (aus) |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so viele Sekunden lang nur HTTPS; Standard 0 (aus), im Manifest ein Jahr |
 | `OIDC_DESIGNER_ROLE` | Rolle für den Designer, Standard `baukasten-designer` |
 | `DATASOURCE_<NAME>` | eine Datenquelle, siehe [Datenquellen einrichten](#datenquellen-einrichten) |
 | `SCRIPT_TIMEOUT` | Zeitlimit für Python-Skripte in Sekunden, Standard 10 |
@@ -2273,12 +2423,14 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | höchste Schutzklasse der Daten, die an den Anbieter gehen dürfen (`SC1`–`SC3`), Standard `SC1` |
 | `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | Modelle des Anbieters können Werkzeuge aufrufen („In Tabellen nachsehen“), Standard `1` |
 | `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | Anzeigename des Anbieters, Standard „LiteLLM“ bzw. „Bosch Model Farm“ |
-| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben |
+| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben. Vor einem Wechsel des `SECRET_KEY` hier den alten `SECRET_KEY` eintragen, dann bleiben sie lesbar |
 | `PUBLIC_RATE` | Anfragen von Gästen auf öffentlichen Seiten je Adresse und Minute, Standard 120, 0 = keine Grenze |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | Tableau einbetten, siehe [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | Gruppen, zu denen jede Person automatisch gehört, Standard `Viewer` |
 | `REDIS_URL` | gemeinsamer Zwischenspeicher in Redis; leer = Tabelle in PostgreSQL, siehe [Skalierung](#skalierung-und-last) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | Prozesse und Threads je Pod, Standard 3, 4 und 60 s |
+| `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_MAX_REQUESTS` | Zeit für laufende Anfragen beim Beenden (Standard wie `GUNICORN_TIMEOUT`, mindestens 30 s) und Anfragen, nach denen sich ein Prozess erneuert (Standard 2000) |
+| `GUNICORN_FORWARDED_ALLOW_IPS` | von diesen Adressen nimmt gunicorn Angaben eines Proxys an, Standard `127.0.0.1` |
 | `DB_CONN_MAX_AGE` | wie lange Datenbankverbindungen offen bleiben, Standard 60 s |
 | `QUERY_TIMEOUT` | Zeitlimit für Abfragen, auf die eine Seite wartet, Standard 25 s |
 | `SYNC_TIMEOUT` | Zeitlimit für das Spiegeln im Hintergrund, Standard 300 s |
@@ -2286,7 +2438,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `QUERY_PARALLEL_<NAME>` | dasselbe für eine einzelne Quelle, z. B. `QUERY_PARALLEL_DWH=2` |
 | `QUERY_WAIT` | Sekunden, die eine Anfrage auf einen freien Platz wartet, Standard 2 |
 | `LAZY_QUERIES` | `false` lädt Abfrage-Bausteine direkt mit der Seite statt danach |
-| `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
+| `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern und Fehler 500: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal). Alarm von außen, z. B. aus einem Update-Skript: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, siehe [Betrieb](BETRIEB.md#5-überwachung-und-alarme) |
@@ -2299,11 +2451,12 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
 | `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
-| `SECURE_HSTS_SECONDS` | HSTS-Dauer, Standard 0, im Manifest ein Jahr |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP-Relay für Alarme per E-Mail (`EMAIL_TIMEOUT` in Sekunden, Standard 10) |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Firmenproxy für ausgehende Verbindungen, siehe [Firmenproxy und eigene Zertifizierungsstelle](#firmenproxy-und-eigene-zertifizierungsstelle) |
 | `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | Zertifikatsspeicher für ausgehende TLS-Verbindungen; im Image auf den Systemspeicher gesetzt |
 | `LOG_LEVEL` | Standard `INFO` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Verwalter-Konto, das `python manage.py lokal_einrichten` anlegt; Name Standard `admin`, Passwort Pflicht, solange es das Konto nicht gibt |
+| `ALLOW_SQLITE_IN_PROD` | `1` schaltet die Warnung vor SQLite ohne `DEBUG` in `check --deploy` ab |
 | `DEBUG` | nur lokal auf `1` |
 
 ### Firmenproxy und eigene Zertifizierungsstelle
@@ -2345,15 +2498,19 @@ Datenbank und Redis. Wer das Image nicht neu bauen will, hängt eine vollständi
 | `baukasten` | Keycloak bzw. Identity-Provider | 443 | Anmeldung | `OIDC_ISSUER` |
 | `baukasten`, `baukasten-worker` | Datenbanken, Databricks | je Quelle | lesende Abfragen, Spiegeln | `DATASOURCE_<NAME>` |
 | `baukasten`, `baukasten-worker` | freigegebene Web-Dienste | 443 | Web-Request-Baustein, Skripte, Erweiterungen | `HTTP_ALLOWED_HOSTS` |
-| Browser | Tableau Server/Cloud | 443 | eingebettete Dashboards | `TABLEAU_HOSTS` |
+| `baukasten`, `baukasten-worker` | KI-Anbieter | 443 | KI-Chat, Prüfung der Verbindung | `KI_LITELLM_URL`, `KI_MODELFARM_URL`, `HTTP_ALLOWED_HOSTS` |
+| `baukasten-worker` | Empfänger von Webhooks | 443 | Ereignisse an andere Systeme | `HTTP_ALLOWED_HOSTS` |
+| Tafeln | Ingress | 443 | Seiten unter `/tafel/` | – |
+| Maschinendaten-Gateway | Ingress | 443 | Stundenwerte über die API; der Baukasten braucht keinen Weg ins Maschinennetz | – |
+| Browser | Tableau Server/Cloud, eingebettete Seiten | 443 | eingebettete Dashboards und Seiten | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (Anmeldung) | `TABLEAU_CONNECTED_APP_*` |
-| `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten`, `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **alles, was Automatisierungen brauchen** | – | echtes Python; mit NetworkPolicy eng begrenzen | – |
 | Build-Umgebung | PyPI bzw. Paketspiegel, Container-Registry | 443 | nur beim Bauen | `PIP_INDEX_URL`, Basis-Image |
 | Monitoring | Pod `baukasten`, `/metrics` | 8000 | Kennzahlen | `METRICS_TOKEN` |
 
 Die Oberfläche lädt nichts von fremden Servern (keine CDNs, Schriften und Skripte liegen im
-Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau.
+Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau und die `EMBED_HOSTS`.
 
 ### Lokal mit Kubernetes (Docker Desktop)
 
@@ -2519,11 +2676,12 @@ gebraucht werden. Jede Abfrage hat ein Zeitlimit: 25 Sekunden für Seiten
 (`QUERY_TIMEOUT`), 300 Sekunden beim Spiegeln (`SYNC_TIMEOUT`); bei Databricks
 begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 Zeilen begrenzt, gespiegelte auf 50.000.
 
-Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
-Abfragen kann jede Person sehen, die die App benutzen darf. Meldet die Datenbank
-einen Fehler (Verbindung, SQL), sehen den Wortlaut im CSV-Export und in
-JavaScript-Skripten nur Personen, die die App bearbeiten dürfen; alle anderen lesen
-„Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im Server-Protokoll.
+Datenquellen aus der Umgebung können alle Designer nutzen; [Verbindungen](#verbindungen) lassen
+sich auf einzelne Apps beschränken. Die Ergebnisse gespeicherter Abfragen kann jede Person
+sehen, die die App benutzen darf. Meldet die Datenbank einen Fehler (Verbindung, SQL), sehen den
+Wortlaut im CSV-Export und in JavaScript-Skripten nur Personen, die die App bearbeiten dürfen;
+alle anderen lesen „Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im
+Server-Protokoll.
 
 ### Verbindungen
 
@@ -2537,7 +2695,8 @@ können sie auch über Skripte nicht abfragen.
 
 Der Hintergrunddienst prüft aktive Verbindungen alle `CONNECTION_CHECK_MINUTES` (Standard 10)
 und alarmiert bei Ausfall; das Ergebnis steht in der Liste und unter `/metrics` als
-`baukasten_connection_up`. Für Firewall- und Proxy-Anträge listet ein Befehl alle Ziele:
+`baukasten_connection_up`. Sofort prüfst du mit der Aktion „Jetzt prüfen“ in der Liste. Für Firewall- und
+Proxy-Anträge listet ein Befehl alle ausgehenden Ziele (mit `--hosts` nur die Hostnamen):
 
 ```
 python manage.py kommunikationsmatrix
@@ -2593,6 +2752,16 @@ und landen beim Bauen im Image (eine Umgebung für alle).
 
 Fehler stehen im Protokoll des Pods und in der App (bei Skripten unter „Letzte
 Läufe“, bei Abfragen unter „Letzter Abgleich“).
+
+**Außerdem** stellt der Dienst Ereignisse an [Webhooks](#ereignisse-an-andere-systeme-webhooks) zu, prüft
+Verbindungen und räumt auf:
+
+| Was | Wann gelöscht |
+|---|---|
+| Änderungsprotokoll | nach `AUDIT_RETENTION_DAYS` (Standard 365 Tage) |
+| Ereignisse für Webhooks | nach 14 Tagen, offene bleiben |
+| Skriptläufe | je Skript bleiben die letzten 20, je Automatisierung die letzten 30 |
+| Abgelaufene Sitzungen | **nicht automatisch**: `python manage.py clearsessions`, siehe [Betrieb](BETRIEB.md#2-regelmäßige-aufgaben) |
 
 ### Anmeldung über Keycloak
 
@@ -2704,11 +2873,16 @@ Apps, Tabellen, Felder und Seiten baust du besser im Designer: Dort werden
 Eingaben geprüft und Seiten bleiben stimmig. Die Verwaltung ist für den
 Überblick, für Korrekturen und für Benutzer und Gruppen gedacht.
 
+**Weitere Bereiche:** „Herkunft der Gruppen“ (Teams mit Verantwortlichen und Vertretung), „KI-Zugänge zum
+Designer“ (auch fremde löschen), „Verbindungen“ (nur Superuser), „Geräte“ und „Änderungsprotokoll“ (beide nur
+ansehen; Tafeln verwaltest du unter `/geraete/`). Installierte Plugins und ihre Fehler sehen Superuser unter
+`/verwaltung/plugins/`.
+
 **Einstellungen** (nur Superuser): Unter `/admin/` → Einstellungen lassen sich
 einige fachliche Werte ohne Neustart ändern: Anfragen von Gästen je Minute,
 Änderungen je KI-Zugang, Aufbewahrung des Änderungsprotokolls, Zeitlimit und
-Zugriffe von Skripten normaler Apps, längstes Zeitlimit für Automatisierungen
-sowie die **Fehler-Alarmierung bei Hintergrundarbeiten** (Aus, Microsoft-Teams-Webhook,
+Zugriffe von Skripten normaler Apps, längstes Zeitlimit für Automatisierungen,
+das [Schichtmodell](#schicht-und-arbeitsplatz), „Nur lesen (Wartung)“ (siehe unten) sowie die **Fehler-Alarmierung bei Hintergrundarbeiten** (Aus, Microsoft-Teams-Webhook,
 E-Mail oder API-Call per HTTP POST samt Zieladresse und optionalem
 `Authorization`-Header).
 Ein leeres Feld heißt: Es gilt der Wert aus der Umgebung (er steht beim Feld).
@@ -2744,7 +2918,8 @@ Datenbank-Umzug, Rücksicherung), gibt es unter `/admin/` → **Einstellungen** 
 speichern; wer es versucht, bekommt eine Seite „Gerade nur ansehen, nicht speichern“, API und
 MCP antworten mit 503 und `Retry-After`. Geplante Skripte, Abgleiche und Automatisierungen
 starten nicht neu, laufende enden normal. Alle sehen ein festes Wartungs-Band, den Text legst
-du mit „Text im Nur-lesen-Modus“ fest. Superuser dürfen weiter ändern, damit sie den Schalter
+du mit „Text im Nur-lesen-Modus“ fest. Gekoppelte Tafeln zeigen weiter ihre Seiten; neue lassen sich nicht
+koppeln, und die Geräteliste zeigt „Keine Verbindung“, weil auch das Lebenszeichen nicht gespeichert wird. Superuser dürfen weiter ändern, damit sie den Schalter
 wieder ausschalten können.
 
 ![Speichern im Nur-lesen-Modus](bilder/nur-lesen.png)
@@ -2780,7 +2955,16 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
   Schlüssel.
 - **Tafeln** melden sich als Gerät an, nicht als Person. Ihr Cookie gilt nur unter
   `/tafel/`, Code und Token liegen nur als Hash in der Datenbank, Fehlversuche beim
-  Koppeln sind gedrosselt wie die Anmeldung.
+  Koppeln sind gedrosselt wie die Anmeldung. Der Code gilt 15 Minuten und einmal, das Cookie
+  400 Tage ab der letzten Nutzung. Ein verlorenes Gerät sperrst du mit „Zugang entziehen“.
+- **Arbeitsplatz:** Linie und Station eines Browsers stehen in einem signierten Cookie. Sie füllen
+  Formulare vor und filtern, sind aber kein Zugriffsschutz.
+- **Hochgeladene Dateien:** Bilder nur als PNG, JPEG, GIF oder WebP bis 5 MB, erkannt am Inhalt, nicht am
+  Namen (kein SVG). Sie liegen in der Datenbank und werden so ausgeliefert, dass darin kein Skript laufen kann.
+- **KI-Modelle:** Die API-Schlüssel der Apps liegen verschlüsselt in der Datenbank (`KI_SCHLUESSEL_KEY`) und
+  werden nie wieder angezeigt. Nur der Server ruft das Modell auf, der Chat wird nicht gespeichert.
+- **Im Klartext in der Datenbank** stehen die Geheimnisse der Webhooks und der `Authorization`-Header der
+  Alarmierung, wenn er unter `/admin/` eingetragen ist. Sicherungen deshalb wie Zugangsdaten behandeln.
 - **Rechte** werden auf dem Server geprüft: Zugriff auf Apps, Designer-Recht je
   App (Eigentümerin, Mitbearbeiter), Anlegen/Bearbeiten/Löschen je Tabelle,
   Schreibrecht des API-Schlüssels, und für Gäste nur die Formulare und
@@ -2818,7 +3002,7 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
   Worker weiter einschränken.
 - **JavaScript-Skripte** laufen im Browser in einer Sandbox ohne Zugriff auf die
   Seite, auf Cookies und auf das Netz, mit den Rechten der jeweiligen Person.
-- **Datenquellen:** Zugangsdaten nur in Umgebungsvariablen bzw. Secrets; sie
+- **Datenquellen und Verbindungen:** Zugangsdaten nur in Umgebungsvariablen bzw. Secrets; sie
   erscheinen nie in der Oberfläche und werden aus Fehlermeldungen entfernt.
   Nur-Lese-Benutzer in der Datenbank sind Pflicht.
 - **Öffentliche Seiten** sind auf `PUBLIC_RATE` Anfragen je Adresse und Minute
@@ -2834,7 +3018,7 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
 - **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
   Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind
-  zusätzlich die `TABLEAU_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
+  zusätzlich die `TABLEAU_HOSTS`, die `EMBED_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
 - **Sitzungen:** Standard zwei Wochen. `SESSION_HOURS=10` mit `SESSION_SLIDING=true` meldet
   nach zehn Stunden ohne Aktivität ab (so im Manifest).
 - **Kubernetes:** Die Manifeste erfüllen den Pod Security Standard „restricted“ (kein root,
@@ -2845,9 +3029,13 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 
 ### Sicherung
 
-Alle Inhalte liegen in der Datenbank: Apps, Daten, Versionen, Benutzer. Eine
-regelmäßige Datenbanksicherung genügt. Versionen ersetzen sie nicht, denn sie
-enthalten keine Daten.
+Alle Inhalte liegen in der Datenbank: Apps, Daten, Fotos, Versionen, Benutzer. Sichere sie
+regelmäßig. Versionen ersetzen das nicht, denn sie enthalten keine Daten.
+
+Zusätzlich gehören die **Geheimnisse** (Kubernetes-Secrets) in eine sichere Ablage. Ohne den alten
+`KI_SCHLUESSEL_KEY` (oder `SECRET_KEY`, wenn er leer ist) sind die API-Schlüssel der KI-Modelle nach dem
+Zurückspielen unlesbar und müssen neu eingegeben werden. Einzelheiten:
+[Betrieb](BETRIEB.md#4-sicherung-und-wiederherstellung).
 
 ---
 
@@ -2914,6 +3102,21 @@ Regelmäßig: Power Query in Excel mit der API, oder die Python-Bibliothek.
 **Wo sehe ich alle Daten einer App auf einen Blick?**
 Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 
+**Der KI-Chat antwortet nicht oder lehnt meine Frage ab.**
+Die Meldung im Chat nennt den Grund. Oft ist das Tageslimit erreicht, oder kein Modell darf Daten mit der
+[Schutzklasse](#schutzklasse-und-data-owner) der App verarbeiten. Bei „nicht erreichbar“ hilft der Betrieb.
+
+**Der Bildschirm in der Halle zeigt „Tafel koppeln“.**
+Sein Zugang wurde entzogen, oder der Browser hat die Cookies gelöscht. Unter `/geraete/` einen neuen Code
+erzeugen und am Bildschirm eintippen. Mehr dazu: [Tafeln](TAFELN.md#wenn-etwas-nicht-stimmt).
+
+**Ich kann einen Status nicht setzen oder einen Eintrag nicht mehr ändern.**
+Für diesen Wert gilt eine [Freigabe](#checkliste-und-freigabe): Nur bestimmte Gruppen dürfen ihn setzen, oder
+du hast den Eintrag selbst angelegt („Vier Augen“). Das gilt auch für Eigentümerin und Verwalter.
+
+**Ich kann nichts speichern, überall steht „Gerade nur ansehen, nicht speichern“.**
+Der Betrieb hat für eine Wartung „Nur lesen“ eingeschaltet. Danach geht es normal weiter.
+
 ## Grenzen des jetzigen Stands
 
 - **Getestet** mit SQLite und PostgreSQL: alle automatischen Tests (Zahl und Abdeckung in der
@@ -2942,15 +3145,16 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   einen Worker-Pod; alle Skripte teilen sich seine CPU und seinen Speicher und
   eine gemeinsame Bibliotheks-Umgebung (keine eigenen Pakete je Skript).
   Geheimnisse gelten für alle Automatisierungen. Fehler zeigt der Designer;
-  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nicht
-  eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
+  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nur
+  mit `k8s/networkpolicy.yaml` eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
   „Stoppen“ beendet den Prozess sofort ohne Aufräumen.
 - **Datenquellen:** werden vom Betrieb eingerichtet (Umgebungsvariablen oder Verbindungen
   unter `/admin/`), nicht im Designer; Quellen aus der Umgebung stehen allen Apps offen,
   Verbindungen lassen sich auf Apps beschränken. Gespiegelte
   Tabellen lösen keine Skripte „nach dem Speichern“ aus.
 - **Rechte** gelten pro App, pro Tabelle (Lesen und Ändern nach Gruppen) und pro
-  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
+  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Ausnahme sind
+  [Freigaben](#checkliste-und-freigabe): Sie sperren einzelne Einträge nach Status. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
 - **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer und Skripte im Skript-Editor
@@ -2958,9 +3162,16 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   anderes inzwischen gespeichert, wird nichts überschrieben: Der Designer meldet einen
   Konflikt und bittet ums Neuladen; deine Fassung steht noch im Editor, damit du sie
   übernehmen kannst. Zusammengeführt wird nichts.
-- **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
+- **Versionen** entstehen auf Knopfdruck, dazu automatisch vor dem Wiederherstellen, vor dem Einspielen einer
+  App-Datei und vor Änderungen über einen KI-Zugang. Bei normalen Änderungen im Designer nicht. Sie enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
+- **Schichtmodell:** Es gibt eines für alle Apps und alle Wochentage, mit höchstens zwölf Schichten.
+- **Freigegebene Tabellen** anderer Apps lassen sich nur lesen, nicht über API oder MCP und nicht von Gästen.
+- **KI-Chat:** Er merkt sich keinen Verlauf auf dem Server und löscht keine Einträge.
+  Die Schutzklasse wirkt bisher nur auf ihn; sonst ist sie ein Hinweis.
+- **Tafeln, Handscanner und Maschinendaten:** noch nicht an echten Fernsehern, Handscannern oder Maschinen
+  erprobt. Das Gateway ist nur mit Simulator und Testservern geprüft, unter Windows gar nicht.
 - **Führung:** Bei angemeldeten Personen merkt sich der Server, dass sie die Führung gesehen
   haben (auch auf anderen Geräten); bei Gästen nur der Browser.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von
@@ -2999,3 +3210,19 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 | Spiegeln | Ergebnis einer Abfrage regelmäßig in eine Tabelle übernehmen |
 | Skript | Python- oder JavaScript-Code, der zu einem Auslöser läuft |
 | Übersetzung | die englische Fassung der Texte einer App, gepflegt im Designer |
+| Verbindung | Datenquelle oder KI-Modell, unter `/admin/` ohne Neustart eingerichtet |
+| Automatisierung | echtes Python, das im Hintergrund nach Zeitplan oder dauerhaft läuft |
+| Webhook, Ereignis | Nachricht an ein anderes System, sobald in einer App etwas passiert |
+| Team | Gruppe, die ihre Verantwortlichen im Baukasten selbst pflegen |
+| Schutzklasse, Data Owner | wie vertraulich die Daten einer App sind (SC1 bis SC3) und wer für sie verantwortlich ist |
+| Tafel, Gerät | Bildschirm, der ohne Anmeldung einer Person freigegebene Seiten zeigt |
+| Arbeitsplatz | Linie und Station, an der ein Browser oder Gerät steht |
+| Schichttag | Tag, zu dem eine Schicht zählt; die Nachtschicht gehört auch nach Mitternacht zum Vortag |
+| Checkliste | Feld mit Punkten zum Abhaken |
+| Freigabe, Vier Augen | Regel, welche Gruppe einen Status setzen darf, auf Wunsch nicht die Person, die den Eintrag angelegt hat |
+| Stammdaten | Tabelle, die andere Apps mitlesen dürfen, zum Beispiel Anlagen |
+| KI-Chat | Baustein, der Fragen zu den Tabellen der App beantwortet |
+| KI-Zugang | Schlüssel, mit dem eine KI im Namen einer Person Apps im Designer ändert |
+| Gateway | Programm neben den Maschinen, das Stundenwerte an den Baukasten schickt |
+| Systemmeldung | Hinweisband für alle, zum Beispiel vor einem Update |
+| Nur lesen | Wartungsmodus: ansehen ja, speichern nein |

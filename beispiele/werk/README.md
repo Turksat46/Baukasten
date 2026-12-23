@@ -13,6 +13,7 @@ Diese Datei wird von `erzeugen.py` geschrieben – nicht von Hand ändern.
 python beispiele/werk/erzeugen.py          # JSON-Dateien neu erzeugen (optional)
 python manage.py beispiel_werk --neu       # alle Apps mit Beispieldaten anlegen bzw. ersetzen
 python manage.py beispiel_werk --nur gmd-oee,gmd-sfm
+python manage.py beispiel_werk --tafel "EPS-3 Servoeinheit"   # Bildschirm mit dem Linien-TV vorbereiten
 ```
 
 ## Fertige Datenbank
@@ -101,6 +102,8 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | Fortschritt mit Zielwert aus einer Tabelle | 1 | 0 von 1 | `gmd-controlling` |
 
 ## Nachbauten im Einzelnen
+
+Apps mit 0 Nachbauten fehlen hier: Für sie ist kein Umweg erfasst.
 
 ### 🍽️ Kantine & Schichtessen
 

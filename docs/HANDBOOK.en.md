@@ -117,12 +117,12 @@ As an example you build an app for leave requests. You need the "Designer"
 permission (see [Permissions](#permissions)). Prefer to be guided directly in the
 interface? Start the [guided introduction](#guided-introduction-your-first-app).
 
-**1. Create the app (1 minute).** On the start page click "Neue App bauen" (build
-new app), or open "Designer" in the top right and use "Neu anlegen" (create new).
-Enter the name *Leave* and an icon, for example 🌴, then "App anlegen" (create app). You land on the app overview with three numbered boxes.
+**1. Create the app (1 minute).** On the start page click "Build a new app", or open
+"Designer" in the top right and use "Create new". Enter the name *Leave* and an icon, for
+example 🌴, then "Create app". You land on the app overview with three numbered boxes.
 
 **2. Define the data (5 minutes).** In the box "1 Data: tables" create the table
-*Requests*. It automatically gets the field "Bezeichnung" (name). On the right,
+*Requests*. It automatically gets the field "Label". On the right,
 under "Add field", add these fields:
 
 | Label | Type | Required |
@@ -132,7 +132,7 @@ under "Add field", add these fields:
 | Days | Whole number | yes |
 | Status | Choice, values: *open*, *approved*, *rejected* (one per line) | yes |
 
-**3. Generate a page (1 minute).** Click "Generate page from this table" at the
+**3. Generate a page (1 minute).** Click "Generate a page from this table" at the
 top. The page "Requests" now has a list with search, "New", "Edit" and
 "Delete". "Open app" shows it the way users see it. Create two or three requests
 to try it out.
@@ -175,7 +175,8 @@ widgets (**My widgets**, loaded asynchronously; "+ Widget" opens an Android-styl
 picker grouped by app, with search and preview – one click pins a widget, "×"
 removes it; **"Arrange"** moves widgets by dragging or with the arrows and sets their
 width: ⅓, ½, ⅔ or full. "Done" saves the arrangement, "Cancel" discards it; on a
-phone all widgets are stacked) and your apps as tiles, each with its own color, the number of pages
+phone all widgets are stacked; you can choose from evaluations, lists, cards, checklists,
+notices, queries, outputs and custom blocks) and your apps as tiles, each with its own color, the number of pages
 and important notices (`notice` blocks) from its pages. You only see apps that
 are published and shared with you; designers also see their drafts and an error
 badge when scripts or data syncs failed.
@@ -189,17 +190,19 @@ badge when scripts or data syncs failed.
   after you first saw it on the start page. On your first visit to the start page, all existing
   apps count as known.
 - **Recently opened:** the last five apps you used, each with the page you opened last.
-- **For designers:** **"Neue App bauen"** (build new app) opens a small window right on the start
-  page: enter name, icon and description, "App anlegen" (create app), and you land in the new app in
+- **For designers:** **"Build a new app"** opens a small window right on the start
+  page: enter name, icon and description, "Create app", and you land in the new app in
   the designer. Automations and apps from a file are still created on the designer overview (link
-  in the window). **"Weiterbearbeiten: ‹App›"** (continue editing) takes you straight to the app you
+  in the window). **"Continue editing: ‹App›"** takes you straight to the app you
   last changed in the designer (last 90 days, only apps you may still edit). Merely opening an app
   does not count. If you have not changed anything yet, the button is missing. The full designer
   overview is reachable via "Designer" in the top bar.
+
+  ![Window “Build a new app” on the start page](bilder/startseite-neue-app.png)
 - **For me to do:** entries where you are in a field of type **Person** that are still open. An
   entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
   "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
-  only see tables you may read.
+  see at most eight, last changed first, and only from tables you may read.
 
 ![Search on the start page with results](bilder/startseite-suche.png)
 
@@ -218,12 +221,13 @@ person who built the app. Typical are:
 - **Forms:** capture new entries directly on the page. Required fields are
   checked when saving.
 - **Evaluations:** metrics, charts (with click cross-filtering), line charts
-  (optionally with $\pm 1\,\sigma$ confidence band, threshold line and anomaly points),
+  (optionally with ±1σ confidence band, threshold line and anomaly points),
   timelines, plus data-science blocks: **scatter / bubble plots** (with trendline,
-  $r$ and $R^2$), **boxplots** (quantiles and outliers), **heatmaps / correlation
+  r and R²), **boxplots** (quantiles and outliers), **heatmaps / correlation
   matrices** and **spec charts** (Vega-Lite JSON on a table or `DataQuery`). They
   always calculate with the current data.
-- **CSV export:** downloads all entries of a table for Excel.
+- **CSV export:** downloads the entries of a table for Excel, with all fields. If the page is
+  currently filtered, only the filtered ones.
 - **Tableau dashboards**, if your company uses Tableau.
 
 ### Language
@@ -247,7 +251,7 @@ documentation.
 
 Baukasten can be installed like an app on a phone, tablet or PC: with its own icon
 on the home screen, without an address bar, in its own window. Every page has
-**"Als App installieren"** at the bottom.
+**"Install as app"** at the bottom.
 
 - **Android (Chrome), Windows and macOS (Chrome, Edge):** the button opens the
   browser's install dialog.
@@ -258,7 +262,7 @@ on the home screen, without an address bar, in its own window. Every page has
 A real installation only works over **HTTPS**, i.e. with the address provided by
 operations (e.g. `https://baukasten.example.com`). Over an `http` address on the
 local network the browser only creates a shortcut. The installed app always shows
-the current state; without a connection a "Keine Verbindung" notice appears. App
+the current state; without a connection a "No connection" notice appears. App
 data is not stored on the device.
 
 ### Page transitions
@@ -288,6 +292,8 @@ that belongs to you:
 - **My scripts:** with the result of the last run and the latest errors, so you
   notice problems early.
 - **My queries and blocks.**
+- **Build apps with AI** (designers only): your personal AI access, see
+  [Building apps with AI](#building-apps-with-ai-mcp-for-the-designer).
 - **Settings:** language, appearance (light, dark, system), show tours again
   and, for a local account, change your password.
 
@@ -305,7 +311,7 @@ Designer you see apps you own or were invited to as a co-editor (see
 1. **Create the app:** in the Designer enter name and icon, "Create".
 2. **Define the data:** create a table (for example "Devices") and give it
    fields.
-3. **Generate a page:** in the table click "Generate page from this table". This
+3. **Generate a page:** in the table click "Generate a page from this table". This
    immediately gives you a list with search, create, edit and delete.
 
 Then adjust pages in the page designer and publish the app.
@@ -332,7 +338,7 @@ as usual and it shows what comes next:
 | 8 | publish | sharing |
 | 9 | save a version | versions |
 
-- **"Go there"** jumps to the page where the step happens; there **"Show me
+- **"Here"** jumps to the page where the step happens; there **"Show me
   where"** scrolls to the spot and makes it light up briefly.
 - A step **ticks itself off** as soon as the app contains it. What counts is
   what is in the app, not which buttons you pressed. If you do things in a
@@ -361,7 +367,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Yes/No | checkbox | |
 | Choice | fixed values | one value per line under "Choices" |
 | Email, Link | validated input | |
-| Reference to table | an entry of another table | choose the target table under "References" |
+| Reference to a table | an entry of another table | choose the target table under "Refers to" |
 | Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
 | Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
 | Checklist | per item OK, not OK or not applicable | see [Checklist and approval](#checklist-and-approval) |
@@ -373,7 +379,8 @@ Python extensions. In the Designer it is shown in grey next to the label.
 For every field you can also decide whether it appears **in lists** and **in
 the form**. Fields that a script fills (for example a generated link) are
 switched off in the form; their value is kept when editing. Fields of type
-"Link" are clickable in lists.
+"Link" are clickable in lists. The order of the fields (↑ and ↓ in the table) also applies to columns
+and the form. Only change a field's type while no data has been entered yet.
 
 **Calculated fields (formula):** For numeric fields ("Whole number" and "Decimal
 number") you can enter an arithmetic expression under **"Formula (optional)"**,
@@ -381,7 +388,10 @@ e.g. `preis * menge`, `round(ausschuss - prognose, 2)`, `abs(ist - soll)` or
 `max(0, bestand - mindestbestand)`. Allowed are `+`, `-`, `*`, `/` and the
 functions `round`, `abs`, `min` and `max` referencing the short names (`key`) of
 other fields in the same table. The value is evaluated safely via the abstract
-syntax tree (AST, without `eval`) whenever a record is saved.
+syntax tree (AST, without `eval`) whenever a record is saved (form, API, CSV import, script).
+The field does not appear in the form. If a value is missing or the formula divides by 0, it stays empty.
+If you add or change the formula later, existing entries are only recalculated the next time they are
+saved.
 
 **Calculating with dates:** In formulas, date fields count as days. A field of type
 "Date" can have a formula itself, e.g. "Next due" = `letzte + intervall` (interval in
@@ -401,7 +411,8 @@ good.
 **Default value:** under **"Default value (optional)"** you enter what a new form
 already shows in the field. It is only a suggestion the person can change; the API, scripts and CSV
 import do not set it. Use a fixed value (for a choice one of its values, for a reference the name of
-the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords):
+the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords).
+Photo and checklist have no default value.
 
 | Word | Value | Field type |
 |---|---|---|
@@ -419,7 +430,7 @@ stays empty. Values from the address (`?field=value`) take precedence and unders
 
 **"Checklist" field type:** check items as part of an entry, for example first-article inspection, 5S
 rounds or shift handover. The items are either fixed at the field (under the choices, one per line)
-or come from a table (under "refers to"; its first field is the text).
+or come from a table (under "Refers to"; its first field is the text).
 
 - **Items per station:** if the item table and the form share a field with the same key, for example
   `station`, only items with that value and items without a value appear. Best pass the value in the
@@ -474,15 +485,27 @@ On the left you pick blocks, in the middle you arrange them, on the right you
 configure the selected block.
 
 - **Add:** drag a block onto the page or click it.
-- **Move:** drag a block to another place on the page, or use "Forward" /
-  "Back" on the right.
+- **Move:** drag a block to another place on the page, or use "Move forward" /
+  "Move back" on the right.
+- **Duplicate and remove:** on the right, for the selected block. The copy is placed right after it.
+  A step cannot be undone; before saving, "Discard" when switching pages or reloading brings back the
+  saved state.
+- **Keyboard:** the arrow keys go from block to block, Enter selects, `Alt` + arrow key moves,
+  `Del` removes, `Esc` clears the selection, `Ctrl+S` saves.
 - **Width:** a page has twelve columns. Blocks take a quarter, a third, half,
   two thirds or the full width. On narrow screens they are stacked.
+- **Refresh automatically:** every block can reload itself on the open page, from "every 10 seconds"
+  to "every 5 minutes". The default is "Off".
 - **Preview:** the canvas shows every block with real data before you save.
 - **Save:** changes only apply after "Save". "Preview" opens the whole page in a
   new tab, with your unsaved changes. A notice at the top marks it as a preview.
   Nothing is saved or published, and the preview is view-only: forms, buttons and
   page scripts are switched off. To see what users see right now, open the page itself.
+- **Not saved?** Your browser remembers the title and the blocks. The next time you open the page, the
+  designer offers "Restore" or "Discard". If someone else has saved the page in the meantime, saving
+  is refused until you reload.
+- **"Show in menu":** without the tick the page is missing from the menu and from the "Page tiles",
+  for example because it is only opened from a list. This does not protect it, the link still works.
 - **Display:** "Shopfloor" in the bar at the top shows the page large, for line
   PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
 - **Switch page:** if the app has several pages, a list of all pages sits at the
@@ -502,20 +525,22 @@ scanner, or phones.
 - **"Shopfloor" display** (page designer, top): large text, buttons and input
   fields at least 52 pixels high, large checkboxes, nothing depends on mouse
   hover. Usable with gloves. Forms opened from such a page are large as well.
-- **"Scannen" (scan) block:** the input has focus right away. Hand scanners act
+- **"Scan" block:** the input has focus right away. Hand scanners act
   like a keyboard: scan, the scanner presses Enter, done. On a phone (Chrome,
   over HTTPS) a "Camera" button appears as well. Settings:
   - *Field with the code:* text, number, choice or reference. For a reference
     the code is looked up in the name (first field) of the linked table, e.g.
     the vehicle number "STP-01". Case does not matter; control characters from
     DataMatrix codes are removed.
-  - *After scanning:* "open entry" (the entry's form, or a target page with
-    `?id=…`; several matches filter the list) or "create a new entry with the
+  - *After scanning:* "Open entry" (the entry's form, or a target page with
+    `?id=…`; several matches filter the list) or "Create a new entry with the
     code filled in".
   - *Target page:* besides `?id=…` it also gets the scanned code as `code=…`. A
     list with the condition `Part ID = {code}` then shows everything about that
     part. With "also open the target page if nothing was found" it opens for an
     unknown code as well, then only with `code=…`.
+  - *Create unknown codes:* if "Open entry" finds nothing, the form for a new entry with the code
+    appears.
   - *Further defaults:* e.g. `datum=heute; schicht=aktuelle-schicht`. The words
     for default values apply (see [Tables and fields](#tables-and-fields)).
   - Permissions as usual: whoever may not read the table cannot scan; the
@@ -560,7 +585,7 @@ lines. The workplace is a convenience, not access control: whoever may read the 
 A **board** is a screen at the line that shows pages without anyone signing in:
 full screen, in turn, view only. The pages do not have to be public, and should
 not be. The whole concept with pictures, troubleshooting and a checklist for the
-first screen: [Boards](TAFELN.md) (German).
+first screen: [Boards](TAFELN.en.md).
 
 1. **Create a device:** Designer → **Devices**, enter a name and the location.
 2. **Release pages:** tick the pages; the number sets the order. You can choose
@@ -612,7 +637,7 @@ only for the group "Controlling".
   person may use it) or to the home page.
 - The owner, co-editors and administrators always see all pages, except those
   marked "App owner only" (see below).
-- A public page ("Reachable without sign-in") is visible to anyone; the groups
+- A public page ("Reachable without signing in") is visible to anyone; the groups
   do not matter then.
 - **App owner only:** this tick sits at the very top of the list, e.g. for a
   review or admin page. Then only the app owner and administrators see the
@@ -660,7 +685,7 @@ for a figure on a board.
 
 1. **Share:** in the app that owns the table, Designer → table → "Share with other
    apps (read only)", tick the apps. You can choose apps you may edit yourself.
-2. **Use:** in the other app, blocks and the field type "Reference to table" offer
+2. **Use:** in the other app, blocks and the field type "Reference to a table" offer
    the table as "App › Table". In scripts it is `app.table("plant:lines")` (short
    names of app and table).
 
@@ -683,7 +708,7 @@ What applies:
 
 ### Public pages
 
-At the top of the page designer, the tick **"Reachable without sign-in"** makes
+At the top of the page designer, the tick **"Reachable without signing in"** makes
 a page public: anyone with the link can open it, even without an account and
 without permissions for the app. Use it for registration forms, surveys or
 consents from external people. The app's page list then shows "public".
@@ -732,15 +757,15 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Image | image from an https address or from `/static/` |
 | | Greeting | "Hello <name>" with date |
 | | Expandable section | a heading that expands a text when clicked, e.g. for questions and answers |
-| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`) |
-| | Cards | the same entries as cards, with the same sorting and target page |
+| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`). "CSV import" sits next to "New" |
+| | Cards | the same entries as cards, with the same sorting and target page; the first field is the heading, plus up to four more fields shown "in lists" and the first photo |
 | | Form | capture a new entry directly on the page |
-| | CSV export | download all entries of a table |
-| | CSV import | load entries from a CSV file into the table, with preview |
-| | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
-| | Search box | quick search on a field, optionally jumping to a target page |
+| | CSV export | download the entries of a table with all fields; a filter on the page applies as well |
+| | CSV import | load entries from a CSV file into the table, with preview, see [below](#csv-import) |
+| | Scan | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
+| | Search box | quick search on a field, optionally jumping to a target page; filters there like the filter bar |
 | | Workplace | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
-| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
+| | Detail view | all fields of a single entry (`?id=…`), including those hidden in lists and forms, e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
 | | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
@@ -751,24 +776,24 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Calendar | monthly view by a date field, optionally with an end date (several days) and colour by a choice field; “+” creates an entry for that day |
 | | Checklist | tick a yes/no field, with progress; done items can be hidden |
 | | Gantt chart | entries as bars between start and end date over four weeks, optionally grouped and coloured |
-| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
-| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
+| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field; a click on a step sets the value if you may edit |
+| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow). With a comparison, the number itself also counts only the last days you set |
 | | Progress | value relative to a target |
-| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share |
+| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share. Shows the 12 largest values, in the order of the choices up to 24 |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
 | | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
-| | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band ($\pm 1\,\sigma$), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
-| | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson $r$ and $R^2$ |
-| | Boxplot & distribution | median, quartiles ($Q_1$, $Q_3$), mean, whiskers and $1.5\times\text{IQR}$ outliers, optionally grouped |
+| | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band (±1σ), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
+| | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson r and R² |
+| | Boxplot & distribution | median, quartiles (Q1, Q3), mean, whiskers and 1.5 × IQR outliers, optionally grouped |
 | | Heatmap & correlation | Pearson correlation matrix across all numeric fields or colour-coded crosstab |
 | | Histogram & drift | frequency distribution in 3–20 intervals (bins) with optional group comparison and **Population Stability Index (PSI)** for data drift detection |
-| | Spec chart (Vega-Lite) | declarative JSON specification (`mark`, `encoding`) on a table or live query |
+| | Spec chart (Vega-Lite) | bars, line, area or points from a table or live query. The "Chart assistant" sets chart type, axes and calculation (also median, minimum, maximum) by selection; below it you can edit the JSON specification (`mark`, `encoding`) by hand |
 | Navigation | Button | opens a page or a link, or runs a script or Python action |
 | | Page tiles | tiles for all pages of the app |
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
-| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
+| | AI chat | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
 | | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
@@ -783,6 +808,29 @@ Esc closes.
 
 ![Line chart with a box showing date and value](bilder/tooltip-linie-hell.png)
 
+**Many entries:** Some blocks show only part of a large table, mostly without a notice. Checklist, slider
+and Gantt chart take the 200 oldest matching entries, the Kanban board the 500 oldest, calendar and pivot
+table the 2,000 oldest. New entries are then missing. Narrow such blocks down with a condition, for example
+`Status != Done` (see [Filtering](#filtering)). Scatter plot and spec chart calculate with the 500 newest
+entries, boxplot, heatmap and histogram with the 1,000 newest.
+
+#### CSV import
+
+- **File:** UTF-8 (in Excel "CSV UTF-8"), separated by semicolon, comma or tab, first row with the column
+  names, at most 2 MB and 2,000 rows.
+- **Mapping:** columns named like a field (label or short name) are already mapped. Everything set to
+  "— ignore —" is left out.
+- **Values:** dates as `2026-12-24` or `24.12.2026`, decimal numbers with comma or point but without
+  thousands separators, yes/no as `yes`/`no` or `1`/`0`, references by name or number of the entry,
+  persons by user name.
+- **Always new entries:** the import does not change existing ones. Loading the same file twice gives you
+  everything twice.
+- **Errors:** one invalid row aborts the entire import, unless you tick "Skip invalid rows".
+- **Afterwards:** formulas are calculated. "After saving" scripts and webhooks do not run on import.
+
+A CSV export is not a backup and cannot always be loaded again: decimal numbers contain thousands
+separators, persons their display name, formatted text is shortened and photos only appear as "📷 Photo".
+
 ### Filtering
 
 The **Filter bar** shows an input for up to four fields of a table: choice and
@@ -790,12 +838,17 @@ reference fields as a list, yes/no as yes/no, dates as a from–to range, text a
 “contains”. A change filters right away. The filter is part of the address, e.g.
 `?aufgaben.status=Offen&aufgaben.faellig.von=2026-11-01`, so it can be shared as a
 link. It applies to **all** blocks of the same table on the page: list, cards, key
-figure, progress, charts, timeline, line chart, Kanban board, calendar, checklist
-and sliders. Other parameters of the address are kept when filtering.
+figure, progress, charts, timeline, line chart, pivot table, Kanban board, calendar, Gantt chart,
+checklist, sliders, related list, report feed and CSV export. Other parameters of the address are kept
+when filtering.
 
-**Fixed condition per block:** Table, cards, metric, progress, the charts, kanban
-board, calendar, checklist and sliders have the setting **"Only entries for which
-applies"**. One condition per line, all must match:
+**Filtering by click:** a click on a bar, a legend entry of a donut chart or scatter plot, a group in the
+boxplot or a row of the heatmap sets the same filter for the whole page. A second click removes it.
+
+**Fixed condition per block:** List, cards, key figure, progress, the charts (except spec chart),
+pivot table, Kanban board, calendar, Gantt chart, checklist, sliders and report feed have the setting
+**"Only entries that match"**. One condition per line, all must match. At most ten lines count,
+further ones are skipped without a notice:
 
 ```
 Status != Erledigt
@@ -870,12 +923,12 @@ places at the top. With “Clicking a cell opens this page”, a click leads to 
 day’s planning.
 
 The **Kanban board** shows entries in columns by the values of a choice field.
-Moving a card changes the value. With “At most cards per column” Baukasten asks
+Moving a card changes the value. With “Maximum cards per column” Baukasten asks
 for confirmation when a column is full.
 
 Saving uses the person’s permissions: if creating, editing or deleting is
 switched off in the assignment table, scheduling, moving or removing doesn’t work
-either. Everything appears in the change log. In the designer preview the blocks
+either. Everything appears in the audit log. In the designer preview the blocks
 are view-only.
 
 ### Custom blocks
@@ -884,11 +937,11 @@ If the built-in blocks are not enough, there are two ways without programming.
 Both are under **Designer → Custom blocks**; the results are available in the
 page designer of all apps.
 
-**Presets** are pre-configured standard blocks. Configure a block in the page
-designer, enter a name on the right under "Reuse" and click "Save as preset".
-The preset appears on the left under "Presets". Inserting it creates an
-independent copy: later changes on a page do not change the preset, and vice
-versa.
+**Templates** are pre-configured standard blocks. Configure a block in the page
+designer, enter a name on the right under "Reuse" and click "Save as template".
+The template appears on the left under "Templates". Inserting it creates an
+independent copy: later changes on a page do not change the template, and vice
+versa. In another app you choose the table and fields again.
 
 **HTML blocks** consist of your own HTML and settings you define yourself:
 
@@ -902,6 +955,9 @@ versa.
   including security-sanitization notices.
 - *Always available:* `{{ nutzer }}` (signed-in person), `{{ app }}` (name of
   the app), `{{ datum }}` (today's date).
+
+Unlike a template, an HTML block stays linked: if you change its HTML, all pages that use it change. If
+you delete it, these pages no longer show it.
 
 Example:
 
@@ -955,9 +1011,10 @@ Whoever creates an app is its **owner**. In the app's Designer, section
   never signed in are not in the list and need to sign in once first. Invited
   people need the designer permission; group members without it cannot edit the
   app.
-- Co-editors may change everything in the app except the list of co-editors,
-  and they may not delete the app. Only the owner and administrators
-  (superusers) may.
+- Co-editors may change the app, with these exceptions: only the owner and
+  administrators (superusers) change the list of co-editors, protection class and
+  data owner, the AI models and the tick "App owner only" on pages, empty a whole
+  table and delete the app.
 - Other designers do not see the app in the Designer. They may use it like
   everyone else once it is published and shared with their group.
 - Apps without an owner (created before this feature, or whose owner's account
@@ -985,8 +1042,9 @@ whose members you maintain yourselves in Baukasten, without a request. Sign-in l
   maintains members. If the responsible person has left, administrators set a new one under
   `/admin/` → Group origins.
 - **Use:** a team is a group like any other. Select it wherever groups are selected: the app's
-  groups, "Visible to" of a page, read and write groups of a table, co-editor group. The team page
-  shows where the team has permissions.
+  groups, "Visible to" of a page, read and write groups of a table, co-editor group,
+  [approval rules](#checklist-and-approval) of a choice field. The team page shows where the team
+  has permissions.
 - **Deleting** is only possible once the team is no longer used anywhere. Otherwise an app shared
   only with the team would suddenly be open to everyone.
 - **Audit log:** every change (member added or removed, responsible person changed, renamed,
@@ -1014,7 +1072,8 @@ apply per class later is described in the [permissions concept](RECHTE_UND_SCHUT
   (`db.query("source", …)`) use. Adding an SC2 source makes
   the app SC2; the card shows which source raises it.
 - **Who changes it:** the owner and administrators (as with co-editors). Only administrators
-  (superusers) can raise an app to **SC3**. **Downgrading** requires a reason, which is recorded in
+  (superusers) can set an app to **SC3**, also when creating it.
+  **Downgrading** requires a reason, which is recorded in
   the audit log.
 - Versions and exports contain the protection class, not the data owner. Restoring a version or
   loading a definition does not change the protection class.
@@ -1027,7 +1086,7 @@ to **EN** at the top then also sees the app in English.
 
 1. In the app's Designer, section "Translations", click **Edit translations**.
 2. The page automatically lists all texts of the app: app name and description,
-   tables, field labels, choices, page titles and the texts of blocks
+   tables, field labels, choices, fixed check items, page titles and the texts of blocks
    (headings, notices, labels, buttons). Next to each text it says where it
    occurs.
 3. Enter the translation and save. Empty fields show the original text. "Only
@@ -1053,8 +1112,10 @@ Good to know:
 
 ### Versions
 
-A version records the **structure** of an app: settings, tables, fields, pages
-and translations. The entered data is not part of it.
+A version records the **structure** of an app: settings, tables, fields, pages,
+scripts, queries and translations. The entered data is not part of it, nor are co-editors,
+API keys, subscriptions, AI models, the data owner and the sharing with boards and other
+apps.
 
 - **Save:** in the app under "Versions", optionally enter a note and click
   "Save version". Versions are numbered consecutively.
@@ -1070,14 +1131,17 @@ and translations. The entered data is not part of it.
 - **Download and import:** "Download" delivers the version as a file. On the
   Designer's start page, "Create app from file" creates a new app from it, for
   example to move an app from the test to the production environment. The new
-  app is a draft at first.
-- **Load a file into an existing app:** In the "Versionen" card, under
-  "Heruntergeladene Version einspielen", choose a file. The app takes the state
+  app is a draft at first. Groups that do not exist there are missing from the
+  permissions afterwards: before publishing, check who sees the app, its pages and
+  tables. A file may be at most 5 MB.
+- **Load a file into an existing app:** In the "Versions" card, under
+  "Import downloaded version", choose a file. The app takes the state
   of the file; the current state is saved as a version first, entries are kept.
   An automation can only be loaded into an automation and vice versa.
 - **Older files:** Files and stored versions from older Baukasten versions are
   raised to the current format automatically when loaded; a notice says so.
-  Blocks that no longer exist are left out and named as well. Files from a
+  Blocks that do not exist in this version are named as well: they stay stored and
+  only appear after a matching update. Files from a
   *newer* Baukasten are rejected: update Baukasten first.
 
 Versions are not created automatically with every change. Save one before you
@@ -1107,6 +1171,9 @@ other tables reference this one, a notice says so: their references will point
 nowhere afterwards. The audit log gets one entry with the number of deleted entries.
 This cannot be undone; download the data with **Download as CSV** first if you still need it.
 
+If an entry is locked by an [approval](#checklist-and-approval) and you may not change it,
+Baukasten deletes nothing at all in both cases and names the reason.
+
 Photos and images that no entry and no page of the app uses any more after deleting
 are removed as well.
 
@@ -1114,7 +1181,7 @@ are removed as well.
 
 ### Apps as text (.baukasten)
 
-Besides the JSON file, every version is also available as **text**: "als Text"
+Besides the JSON file, every version is also available as **text**: "as text"
 next to "Download" delivers a `.baukasten` file. It holds the same content but
 is written for people: one line per field, one per block setting, scripts as
 plain indented code.
@@ -1138,16 +1205,38 @@ seite start "Übersicht"
 - **What for:** keep apps in Git and read changes in reviews, make small
   changes by hand (add a choice, rename a label), let an AI change apps.
 - **Loading:** a `.baukasten` file can be chosen wherever a JSON file can:
-  "Create app from file" and "Heruntergeladene Version einspielen". Errors name
+  "Create app from file" and "Import downloaded version". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis, foto, person, checkliste; fields know `formel="…"` and `vorbelegung="…"`, pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
-  Designer). Lines starting with `#` are comments.
+  auswahl, email, link, verweis, foto, person, checkliste. All keywords are German, also in the
+  English interface.
 - **Approval rules** are indented below the field:
   `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. If they are missing in the text,
   existing rules stay when loading; only the Designer removes them.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.
+
+| Part | Keywords |
+|---|---|
+| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `übersetzungen` (JSON) |
+| `tabelle` | `anlegen`, `bearbeiten`, `löschen`, `api` (`ja`/`nein`), `lesen`, `schreiben` (groups, e.g. `[Qualität]`) |
+| Field (one line) | `-> table` or `-> app:table`, `[choices or check items]`, `pflicht`, `nicht-in-liste`, `nicht-im-formular`, `formel="…"`, `vorbelegung="…"` |
+| `seite` | `navigation`, `öffentlich`, `darstellung` (`standard`, `shopfloor`), `gruppen`, `nur-eigentümer` |
+| Block (header line) | type and width (3, 4, 6, 8, 12), `name=…` for scripts, `aktualisieren=…` in seconds; its settings below |
+| `skript` | `sprache`, `auslöser` (`seite`, `button`, `speichern`, `zeitplan`, `täglich`, `ständig`, `manuell`), `seite`, `tabelle`, `intervall`, `uhrzeit`, `werktags`, `zeitlimit`, `aktiv`, `code` |
+| `abfrage` | `quelle`, `sql`, `cache`, `sync-tabelle`, `schlüsselspalte`, `sync-intervall` |
+
+Indent with spaces, not tabs. Multi-line text and code are indented below `code: |`. Lines starting
+with `#` are comments.
+
+On the server or in a pipeline, commands do the same. Without `--app`, `einspielen` (load) creates a
+new app; `umwandeln` (convert) turns JSON into text and vice versa:
+
+```
+python manage.py textform export <app> -o app.baukasten
+python manage.py textform pruefen app.baukasten
+python manage.py textform einspielen app.baukasten --app <app>
+```
 
 ### Audit log
 
@@ -1159,22 +1248,24 @@ server, an AI access, the AI chat, a script, an automation or `/admin/`.
 |---|---|
 | Entries created, changed, deleted | every changed field with old and new value |
 | Structure: settings, tables, fields, pages, scripts, queries, API keys | which setting changed how; for code and page layout only that they changed |
-| Sharing: co-editors, user groups, app claimed | who was added or removed |
+| Protection class, data owner, AI models, subscriptions (webhooks) | the change, with the reason when downgrading; keys never appear |
+| Sharing: co-editors, user groups, app claimed, permissions on tables and pages, tables for other apps, pages on boards | who or what was added or removed |
 | Automations started or stopped | by whom, via button, webhook or MCP |
-| Version restored, app imported, AI change, sync with a data source | **one** summarising entry, not one per field or row |
+| Version restored, app imported, AI change, sync with a data source, CSV import, table emptied | **one** summarising entry, not one per field or row |
 | Table or app deleted | one entry (for tables with the number of entries); the app's name stays in the log |
-| CSV export of a table, a query or the log itself | "exportiert", who and when, plus the active filters (e.g. `Filter: geraete.kategorie=IT`); the number of rows is not recorded |
+| CSV export of a table, a query or the log itself | "exported", who and when, plus the active filters (e.g. `Filter: geraete.kategorie=IT`); the number of rows is not recorded |
 
 The **person** is the account; **with** names an API key, AI access or script, and guests
 appear as "Gast". If an "after saving" script changes an entry, both the person *and* the
-script are recorded.
+script are recorded. Changed formulas and translations are not recorded.
 
-**Viewing:** In the app's Designer, card "Änderungsprotokoll" → "Ganzes Protokoll". There you
+**Viewing:** In the app's Designer, card "Audit log" → "Full log". There you
 can filter by entries, structure or exports, search, and download everything as CSV (this
 download is logged as well). In an entry's
-form, "Verlauf" shows its latest changes. Both are visible only to people who may edit the
+form, "Timeline" shows its latest changes. Both are visible only to people who may edit the
 app. Administrators find the log of all apps, including deleted ones, under `/admin/` →
-Änderungsprotokoll. It cannot be changed or deleted there.
+Audit log. Only there you find what belongs to no app: teams, devices (paired, access
+revoked), AI accesses and the Baukasten settings. It cannot be changed or deleted there.
 
 Reading through the API or the MCP server is **not** logged, only CSV exports from the
 interface and the Designer.
@@ -1187,7 +1278,8 @@ data protection officer.
 
 At the top right of an app's (or automation's) Designer page, **"Duplicate app"**
 clones the entire structure (tables, fields, formulas, pages, scripts, queries and
-translations — without records) into a new draft `"<Name> (Copy)"`.
+translations — without records) into a new draft `"<Name> (Copy)"`. The copy belongs to you. What
+is not part of a [version](#versions) is not copied, only the data owner is kept.
 
 You delete an app in the Designer's app list ("Delete") or at the very bottom of
 the app ("Delete app"). Only the owner and administrators can do this. Tables,
@@ -1198,7 +1290,7 @@ a version first if you want to keep the structure.
 
 In the app under "Interface (API)":
 
-1. Tick the tables that should be reachable and click "Save shares".
+1. Tick the tables that should be reachable and click "Save access".
 2. Create a key. It is shown **only once**; copy it immediately. Without the
    tick "May write", the key can only read.
 3. Give the key to the program or person who needs it.
@@ -1224,9 +1316,9 @@ changes without polling.
 
 | Event | when |
 |---|---|
-| `record.created`, `record.updated`, `record.deleted` | entry created, changed, deleted (through any channel) |
+| `record.created`, `record.updated`, `record.deleted` | entry created, changed, deleted (through any channel except the CSV import; the sync with a data source only reports deletions) |
 | `app.published` | the app was published |
-| `script.failed` | a script of the app failed |
+| `script.failed` | a script of the app failed; for automations there is the [alerting](#background-work) instead |
 
 ```json
 {"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
@@ -1235,7 +1327,11 @@ changes without polling.
 
 Every message carries `X-Baukasten-Signatur: sha256=<HMAC>` over the body, made with the
 subscription's secret (shown only when it is created). The receiver checks it before trusting
-the content. Target addresses must be listed in `HTTP_ALLOWED_HOSTS`. The event is created in
+the content. `X-Baukasten-Ereignis` names the event, `X-Baukasten-Zustellung` the number of the
+delivery. On a retry the `id` in the body stays the same, so the receiver can spot duplicates.
+No connection and responses from 400 count as errors. With a table selected, only its entries are
+reported, not `app.published` and `script.failed`. For deletions, `record` holds the last state.
+Target addresses must be listed in `HTTP_ALLOWED_HOSTS`. The event is created in
 the same transaction as the change; anything rolled back is never sent.
 ### Reports from n8n, Teams and Copilot
 
@@ -1304,19 +1400,19 @@ removed, as with [custom blocks](#custom-blocks).
 
 ### AI chat
 
-The **KI-Chat** block (group "Integration") puts a chat window on a page. Questions go to an
+The **AI chat** block (group "Integration") puts a chat window on a page. Questions go to an
 AI model. Where it comes from:
 
-- **The app's AI models** (app overview in the Designer, card "KI-Modelle"): managers of the
+- **The app's AI models** (app overview in the Designer, card "AI models"): managers of the
   app (owner, admins) pick a **provider** (LiteLLM or Bosch Model Farm), enter the app's **API
-  key** and choose **models**: "Modelle vom Anbieter laden" fetches the list from the provider
+  key** and choose **models**: "Load models from provider" fetches the list from the provider
   (`/v1/models`), or type the names. The key is stored encrypted, never shown again and is not
   part of versions, export or copies of the app. Address and highest protection class per
   provider are set by operations (`KI_LITELLM_URL` …, see
   [Configuration](#configuration)); an app's own address only works for hosts
   in `HTTP_ALLOWED_HOSTS`.
 - **Connections for all apps** that operations set up under `/admin/` → **Connections** (kind
-  "KI-Modell", see [Connections](#connections)).
+  "AI model", see [Connections](#connections)).
 
 The app's own models take precedence. Any interface in the OpenAI format works, e.g. LiteLLM
 in front of Azure OpenAI or an internal model farm.
@@ -1336,16 +1432,16 @@ in front of Azure OpenAI or an internal model farm.
   12 to done". It **never saves by itself**: below its answer a card shows the values (for
   changes old → new) with the buttons **Save** and **Discard**. Only "Save" creates or changes
   the entry.
-  - The person's rights and the table's switches ("create allowed", "edit allowed") apply: where
+  - The person's rights and the table's switches ("Creating allowed", "Editing allowed") apply: where
     they may not create or change, the chat does not get the tool at all, and saving checks
     again.
   - Values are checked like the form (required fields, choices, dates, references). If something
     does not fit, the model is told and asks instead of making things up.
-  - Formula fields, photos and fields not shown in the form are not filled. The chat cannot
-    delete anything.
+  - Formula fields, photos, checklists and fields not shown in the form are not filled. The chat
+    cannot delete anything. It does not see shared tables of other apps.
   - A suggestion is valid for one hour and can be saved only once. If someone changed the entry
     in the meantime, it is not overwritten; ask the chat again.
-  - The [audit log](#audit-log) shows the person, with "KI-Chat" as the channel.
+  - The [audit log](#audit-log) shows the person, with "AI chat" as the channel.
 
 If the model cannot call tools, the chat only answers questions without looking anything up
 or suggesting entries. Below each answer the chat shows which tables it looked at. Only the browser keeps the
@@ -1356,7 +1452,7 @@ only counts totals per app, never per person.
 ### Data from databases and Databricks
 
 Apps can show data from existing databases, for example PostgreSQL, SQL Server,
-MySQL or a Databricks SQL warehouse. Which **data sources** exist is decided by
+MySQL, MariaDB or a Databricks SQL warehouse. Which **data sources** exist is decided by
 operations (see [Setting up data sources](#setting-up-data-sources)); in the
 Designer you see them for every query under "Configured data sources". You
 never get to see credentials.
@@ -1391,7 +1487,7 @@ result as a CSV file (`/a/<app>/q/<query>/export.csv`). In addition, all data
 science blocks (**Scatter plot**, **Boxplot**, **Heatmap**, **Histogram & drift**
 and **Spec chart**) can run directly on a live `DataQuery` instead of an app table.
 Under "Refresh automatically" (available for every block), the block
-reloads regularly in the browser without reloading the page. "Cache result" on
+reloads regularly in the browser without reloading the page. "Cache the result (seconds)" on
 the query decides how long a result is reused; this way 50 open browsers do not
 query the database 50 times.
 
@@ -1414,7 +1510,8 @@ column** (for example `id`), changed rows are updated, new ones added and
 vanished ones removed; entries keep their number. Without a key column, the
 table is refilled on every sync. Mirrored tables are for reading: creating,
 editing and deleting are switched off, because the next sync would overwrite
-changes.
+changes. If the query returns more than 50,000 rows, the sync fails and the table
+stays as it was. If you delete the query, the table and its entries remain.
 
 **Databricks.** A SQL warehouse that is asleep often needs a few minutes to
 start. For live displays, a running warehouse is therefore suitable; otherwise
@@ -1473,7 +1570,8 @@ if not record.get("location"):
     record["location"] = "Warehouse"
 ```
 
-This applies to input via forms and via the API. What a script saves itself
+This applies to input via forms and via the API, not to the CSV import and the sync
+with a data source. What a script saves itself
 does not trigger further scripts, so no loops occur.
 
 **Scheduled** scripts run at the configured interval, for example to condense
@@ -1490,11 +1588,11 @@ scripts running in the background. Typical uses are syncing with other systems,
 exports, checks, or a service that constantly waits for something. Unlike the
 scripts of normal apps they run **real Python**: all libraries of the shared
 environment (such as `requests`, `openpyxl`), files in their own working
-folder, threads, runs of any length.
+folder (deleted after every run), threads, runs of any length.
 
 Only members of the group **Automatisierer** and administrators may create them
-(see [Permissions](#permissions)). They get the card "New automation" on the
-Designer start page. Normal users never see automations.
+(see [Permissions](#permissions)). For them the card "Create new" on the
+Designer start page has the tab "Automation". Normal users never see automations.
 
 **When a script runs:**
 
@@ -1544,9 +1642,12 @@ while True:
     time.sleep(30)
 ```
 
+When stopping and at the time limit, Baukasten raises `Stopped` in the script. There are
+10 seconds to clean up (`except Stopped:` or `finally:`), then the run is killed.
+
 **Tables as storage.** An automation can have tables, for example for results,
 counters or "last seen". There are no pages for them; you see the data under
-`/admin/` or through the API.
+[View data](#view-data) or through the API.
 
 **Starting from outside (webhook).** With an API key of the automation that may
 write:
@@ -1617,43 +1718,44 @@ config/              settings, URLs
 builder/
   models.py          App, Entity (table), Field, Record (entry), Page,
                      CustomBlock, ApiKey, AppVersion
-  blocks.py          blocks: schema, data retrieval, layout validation
-  planning.py        planning blocks (shift planning, week overview, Kanban) and their actions
-  widgets.py         filter bar, calendar, checklist, sliders, expandable section
-  forms.py           forms; RecordForm is built from a table's fields
-  views.py           runtime: home page, pages, entries, CSV export, public pages
-  designer.py        Designer: apps, tables, fields, pages, blocks, versions,
-                     co-editors, translations
-  api.py             JSON API
-  mcp.py             MCP server per app
-  tableau.py         Tableau embedding and Connected App tokens
-  app_i18n.py        translations of app contents
-  versions.py        versions: create, apply, import a state
-  sanitize.py        cleaning of custom blocks' HTML
   hooks.py           extension points for Python
-  services.py        web requests with host allow list
-  datasources.py     external databases: connections, checks, queries, mirroring
-  scripting/         scripts: python.py starts the isolated process,
-                     child.py runs inside it, ops.py answers table requests,
-                     triggers.py decides when scripts run
-  auth.py            sign-in via Keycloak
-  tours.py           texts of the tours
+  kern/              rules for everything: policy.py (who may do what), forms.py (RecordForm is
+                     built from a table's fields), audit.py (audit log), auth.py (Keycloak),
+                     freigabe.py (approvals), checkliste.py, app_i18n.py, sanitize.py
+  bausteine/         blocks.py (schema, data retrieval, layout validation), planning.py,
+                     widgets.py, datascience.py, reports.py, tableau.py, embeds.py;
+                     new blocks each in a folder of their own
+  entwurf/           Designer: apps, tables, fields, pages, devices, AI models, tours
+  laufzeit/          home page, pages, entries, CSV, public pages, boards, teams, profile
+  schnittstellen/    api.py (JSON API), openapi.py, mcp.py (per app), mcp_designer.py
+  anbindung/         datasources.py (queries, mirroring), connections.py, services.py (web requests
+                     with host allow list), events.py (webhooks), ki.py (AI), alerts.py, plugins.py
+  appformat/         versions.py, ai_designer.py (validation for the AI), dsl/ (text form)
+  scripting/         python.py starts the isolated process, child.py runs inside it,
+                     ops.py answers table requests, triggers.py decides when scripts
+                     run, automation.py and worker.py for automations
+  sdk/               public interface for plugins
+  management/        commands for manage.py
   locale/en/         English translation of the interface
-  static/builder/    theme.css, theme.js, style.css, designer.js, tour.js,
-                     transitions.js, inputs.js, home.js, font, logo;
+  static/builder/    CSS, JavaScript, font, logo; shared by many pages:
                      modal.js (dialog BaukastenDialog.confirm/alert on every page),
                      dnd.js (drag and drop BaukastenDnD, with mouse, touch and keyboard),
-                     planning.js (shift planning and Kanban, BaukastenBlocks.act),
-                     widgets.js (checklist and sliders)
+                     planning.js (BaukastenBlocks.act), runtime.js (JavaScript scripts)
   templates/         templates
   tests/             automated tests, one file per area
 extensions/          your own Python extensions
+plugins/             plugins included (example, machine data)
+beispiele/           example apps
 clients/python/      Python library baukasten-client for the API
-docs/                this handbook (German and English)
+tools/               checks for the CI
+docs/                this handbook (German and English) and further documents
 k8s/                 Kubernetes manifests (app, migrate-job, worker, optional redis,
                      lokal/ for Docker Desktop)
 gunicorn.conf.py     processes, threads and timeouts of the web server
 ```
+
+Every module is listed with one line in the [module map](MODULKARTE.md) (German). Old import
+paths such as `builder.blocks` still work.
 
 Two design decisions worth knowing:
 
@@ -1680,12 +1782,13 @@ from builder.anbindung.services import http_json
 |---|---|---|
 | `@hooks.action("name", label="…")` | action triggered by a button | `(request, app)` → message text or `HttpResponse` |
 | `@hooks.on_save(entity="…", app="…")` | runs after every save of an entry | `(record, created, user)` |
-| `@hooks.block("name", label="…")` | custom block in the page designer | `(request, app)` → text or `format_html(...)` |
+| `@hooks.block("name", label="…", icon="🧩", fields=[…], hint="…")` | custom block in the page designer; `fields` are its settings | `(request, app)` or `(request, app, props)` → text or `format_html(...)` |
 | `@hooks.api("name", methods=("GET",), write=False)` | custom API endpoint | `(request, app, data)` → dictionary or list |
 
 `entity` and `app` in `on_save` are the short names from the address (for
 example `gerate` for "Geräte") and restrict the hook; without them it applies to
-everything. Errors in a hook are logged and do not abort saving.
+everything. It does not run on CSV import and on the sync with a data source.
+Errors in a hook are logged and do not abort saving.
 
 Entries are read and written through the model:
 
@@ -1701,8 +1804,8 @@ def stocktaking(request, app):
 
 **Web requests** to other systems go through `http_json(url)` or
 `http_request(method, url, …)` from `builder.anbindung.services`. Calls only go to hosts
-listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected. This
-also applies to the block "Web request".
+listed in the setting `HTTP_ALLOWED_HOSTS`; everything else is rejected, and redirects
+are not followed. This also applies to the block "Web request".
 
 ### Plugins
 
@@ -1717,7 +1820,7 @@ integration platform instead; they use the API, MCP and webhooks.
 | `DataSourceDriver` | another kind of data source | Snowflake, Oracle, historian |
 | `EventSink` | receive events | Kafka, MQTT, data lake |
 | `EmbedProvider` | provider in the "Embed" block | Power BI with token, Grafana |
-| `ScriptFunction` | `plugin("name", …)` in scripts | read material master data from SAP |
+| `ScriptFunction` | `plugin("name", …)` in scripts | read material master data from SAP; with `automations_only=True` only in automations |
 | `action`, `block`, `on_save`, `api` | actions, blocks, hooks, endpoints | as in the `extensions/` folder |
 
 ```python
@@ -1781,20 +1884,24 @@ Authorization: Bearer bk_…
 
 | Method | Address | Effect |
 |---|---|---|
-| GET | `/api/v1/<app>/` | describes tables, fields and custom endpoints |
+| GET | `/api/v1/<app>/` | describes tables, fields (including their approval rules) and custom endpoints |
+| GET | `/api/v1/<app>/openapi.json` | the same description as an OpenAPI file |
 | GET | `/api/v1/<app>/<table>/` | list of entries |
 | POST | `/api/v1/<app>/<table>/` | create an entry |
 | GET | `/api/v1/<app>/<table>/<id>/` | read an entry |
-| PUT | `/api/v1/<app>/<table>/<id>/` | replace an entry completely |
+| PUT | `/api/v1/<app>/<table>/<id>/` | replace an entry completely; missing fields become empty |
 | PATCH | `/api/v1/<app>/<table>/<id>/` | change individual fields |
 | DELETE | `/api/v1/<app>/<table>/<id>/` | delete an entry |
+| POST | `/api/v1/<app>/<table>/eingang/` | store a [report](#reports-from-n8n-teams-and-copilot) sent as HTML, Markdown or Teams message |
+| POST | `/api/v1/<app>/ausloesen/<script>/` | start a script of an [automation](#automations) |
 | depends on endpoint | `/api/v1/<app>/x/<name>/` | custom endpoint from `extensions` |
 
 `<app>` and `<table>` are the short names shown in grey in the Designer.
 
 **Querying a list.** Parameters: `page`, `page_size` (at most 200, default 50),
-`q` (full-text search) and filters by field short name. Results are sorted by
-`id`.
+`q` (full-text search) and filters by field short name, for checklists with `io`,
+`nio` or `offen`. Unknown parameters are ignored, a page number that is too high returns
+the last page. Results are sorted by `id`.
 
 ```
 curl -H "Authorization: Bearer $KEY" \
@@ -1816,7 +1923,15 @@ Dates are text in the format `YYYY-MM-DD`, references the number (`id`) of the
 target entry.
 
 **Creating an entry.** The body is a JSON object with the fields' short names.
-The same checks as in the form apply.
+The same checks as in the form apply; the API does not fill in default values.
+
+- **Person:** user name or email of an account; the user name is stored.
+- **Photo:** send `data:image/png;base64,…` (up to 5 MB); when reading you get the image's address.
+- **Checklist:** a list `[{"punkt": "Check size", "ergebnis": "nio", "bemerkung": "too big"}]` or
+  in short `{"Check size": "io"}`. Results are `io` (OK), `nio` (not OK) and `entfaellt` (not
+  applicable); `nio` needs a remark.
+- **Approval:** a key cannot change protected values and locked entries (see
+  [Checklist and approval](#checklist-and-approval)); the response names the reason.
 
 ```
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
@@ -1829,11 +1944,16 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 | Status | Meaning |
 |---|---|
 | 200, 201, 204 | read, created, deleted |
+| 202, 409 | automation: start accepted; a start is already waiting or the script runs continuously |
 | 400 | invalid data; `fields` lists the errors per field |
-| 401 | key missing, wrong or belonging to another app |
-| 403 | key may only read, or the table does not allow the action |
+| 401 | key missing, wrong, belonging to another app or to a deactivated account |
+| 403 | key may only read, the table does not allow the action, or an approval locks deleting |
 | 404 | table not enabled or entry does not exist |
 | 405 | method not allowed |
+| 413 | body too large (`eingang` 10 MB, `ausloesen` 256 KB) |
+| 429 | more than `API_RATE` requests per minute with this key; retry after `Retry-After` seconds |
+| 500 | a custom endpoint ran into an error |
+| 503 | writing during "Read-only (maintenance)"; retry after `Retry-After` seconds |
 
 Errors have the form `{"error": "…"}`.
 
@@ -1921,11 +2041,13 @@ Agent), Claude, Cursor and others.
 | `update_<table>` | change individual fields (`id` + fields) | yes, and editing allowed |
 | `delete_<table>` | delete (`id`) | yes, and deleting allowed |
 | `x_<name>` | custom endpoint from `extensions` | if the endpoint writes |
+| `automation_status` | automations only: state, next and last run of all scripts | no |
+| `start_<script>` | automations only: start a script, data in `daten`; not for "Runs continuously" | yes |
 
 Descriptions and input fields of the tools come from the table's fields (label,
 type, required, choices). If someone changes a field in the Designer, the agent
 sees it on the next call. For an agent that should only read, use a key without
-"May write".
+"May write". For checklists, photos and approvals the same applies as for the [API](#api).
 
 **Setting it up in n8n:**
 
@@ -1955,7 +2077,7 @@ through the MCP server **`/mcp/designer/`**: create, read, change, restore
 versions. There is deliberately no built-in AI assistant with a provider key;
 the model and its cost stay with you.
 
-**Setup.** On the profile page under "Apps mit KI bauen" create an **AI
+**Setup.** On the profile page under "Build apps with AI" create an **AI
 access** (key `bkd_…`, shown only once). The AI gets exactly your rights in the
 Designer: your apps, the ones you were invited to, and automations only if you
 are an automator. The app API keys (`bk_…`) do not work here. Examples:
@@ -1979,17 +2101,23 @@ Claude Desktop needs the bridge `npx mcp-remote <address> --header "Authorizatio
 | `validate_app` | checks a definition without saving |
 | `create_app` | creates an app as a draft |
 | `update_app` | brings an app to the state of the definition; a version is saved first |
-| `list_versions`, `restore_version` | look at and restore versions |
+| `list_versions`, `restore_version` | look at the last 30 versions and restore one; not if it would change approval rules |
+| `list_custom_blocks` | [custom HTML blocks](#custom-blocks) with settings and placeholders |
+| `save_custom_block`, `delete_custom_block` | create, change or delete a custom HTML block; it applies to all apps and is called `c-<short name>` in pages |
 
 The format is the version format, only friendlier: short names may be missing,
 choices are a list, the app details sit at the top. If a change omits
 `entities`, `pages` or `scripts`, that part stays as it is. Errors name the
 exact location and what would be allowed, for example
 `pages[0].layout[2].props.entity: Eine Tabelle „geraet“ gibt es nicht.
-Vorhanden: ausleihen, geraete`. That way the AI corrects itself.
+Vorhanden: ausleihen, geraete`. That way the AI corrects itself. Instead of `definition`,
+`validate_app`, `create_app` and `update_app` also take `text` in the
+[text form](#apps-as-text-baukasten); `get_app` returns it with `as_text: true`. Limits per app:
+30 tables with 60 fields each, 30 pages with 100 blocks each, 30 scripts.
 
-**What the AI may not do:** publish, set user groups, make pages public,
-enable tables for the API, switch scripts on, change data sources and
+**What the AI may not do:** publish, set user groups, make pages public, set
+"Visible to" of a page, enable tables for the API or share them with other apps, add
+approval rules to existing fields, switch scripts on, change data sources and
 translations. Existing settings of this kind are kept on a change; new or
 changed scripts are off until you review and switch them on in the Designer.
 Tables are never deleted. Each key may make at most `AI_WRITES` changes in 10
@@ -2004,28 +2132,31 @@ as an object.
 
 | Python | JavaScript | Effect |
 |---|---|---|
-| `app.table("t").all()` | `await app.table("t").all()` | all entries (at most 1,000) |
-| `.filter(field=value)` | `.filter({field: value})` | entries with the same value |
+| `app.table("t").all()` | `await app.table("t").all()` | all entries, at most 1,000 by default; more with `limit=5000` or `.all({limit: 5000})`, up to 10,000 |
+| `.filter(field=value)` | `.filter({field: value})` | entries with the same value; `q="…"` searches the whole entry, a checklist is compared with `"io"`, `"nio"` or `"offen"`. `limit=` or `{limit: …}` as second argument as above |
 | `.first(field=value)` / `.get(id)` | same | one entry or `None`/`null` |
 | `.count(field=value)` | same | count |
-| `.sum("field")` / `.avg("field")` | same | sum / average of a number field |
+| `.sum("field")` / `.avg("field")` | same | sum / average of a number field, also filtered: `.sum("field", status="open")` or `.sum("field", {status: "open"})` |
 | `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form; Python scripts also write fields that are not in the form |
 | `.update(id, field=value)` | `.update(id, {field: value})` | change individual fields |
 | `.delete(id)` | same | delete |
 | `app.table("app:table")` | same | [shared table of another app](#master-data-for-several-apps), read only |
 | `db.saved("query")` | `await db.saved("query")` | result of a saved query (list of rows) |
-| `db.query("source", sql, {"x": 1})` | – | free reading query with parameters `:x` |
-| `http.get_json(url)` / `http.post_json(url, data)` | – | call another system (allowed hosts only) |
+| `db.query("source", sql, {"x": 1})` | – | free reading query with parameters `:x`; at most 1,000 rows, up to 50,000 with `limit=` |
+| `http.get_json(url)` / `http.post_json(url, data)` | – | call another system (allowed hosts only); address parameters as `http.get_json(url, line=3)` |
+| `plugin("name", …)` | – | call a function of a [plugin](#plugins) |
 | `secret("NAME")` | – | [automations](#automations) only: read the secret `SCRIPT_SECRET_NAME` |
 | `ui.set("name", …)` / `ui.hide("name")` | `ui.set("name", {…})` / `ui.hide("name")` | fill or hide a block |
 | `message("Text")` | `message("Text")` | message for the person who triggered the script |
+| `raise ScriptError("Text")` | `throw new Error("Text")` | end the script with an error message; only editors of the app see the text. For everyone else call `message(…)` first |
+| `checkliste_status(value)` | – | status of a checklist: `"nio"` (not OK), `"io"` (OK) or `"offen"` (open) |
 | `token()` / `token(32)` | – | random, unguessable code, e.g. for secret links |
 | `session["key"]` | – | small store per visitor (browser) and app that survives page loads; guests included. At most 4 KB, only plain values (text, numbers, lists, dictionaries) |
 | `print(…)` | `console.log(…)` | output in the log or test run |
 | `app.name`, `app.slug` | – | name and short name of the app, e.g. for links (`"/a/" + app.slug + "/p/page/"`) |
 | `app.t("Text")` | – | text in the person's language from the app's [translations](#translating-an-app), otherwise unchanged |
 | `user` | `user` | signed-in person: `name`, `username`, `email`, `groups`, `language` (e.g. `"de"`, `"en"`; scheduled or guests: `None`) |
-| `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields |
+| `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields. `event["trigger"]` holds the trigger, after saving also `event["table"]`, `["created"]` and `["id"]` |
 | `record` | – | the saved entry (only "after saving") |
 | `schicht`, `vorige_schicht` | – | current and previous shift when the run started, in automations too: `schicht["name"]`, `["datum"]` (shift day), `["beginn"]`, `["ende"]` (start, end) as text, e.g. `2026-12-22T22:00:00+01:00`. `schicht` is `None` in a gap |
 | `letzte_schichten` | – | up to 6 most recently finished shifts in the same form, newest first. A scheduled script uses it to catch up on runs missed while the background service was down |
@@ -2034,6 +2165,11 @@ as an object.
 Entries are dictionaries with `id`, the fields' short names, `created_at` and
 `updated_at`.
 
+[Automations](#automations) have no `ui`, `user`, `record`, `session` and `platz`; there `params`
+holds the data from `event["daten"]`. On
+[boards](#boards-screens-on-the-shop-floor) Python scripts only read: Baukasten
+rejects writing, `http.post_json` and `plugin`.
+
 **What Python scripts may do.** Python scripts run in their own process with
 [RestrictedPython](https://restrictedpython.readthedocs.io/). Allowed are the
 usual language features, your own functions and classes and the modules `math`,
@@ -2041,7 +2177,8 @@ usual language features, your own functions and classes and the modules `math`,
 `collections`, `itertools`, `functools` (only `reduce`, `partial`, `lru_cache`, `cache`,
 `cmp_to_key` and `total_ordering`) and `time`. Not allowed are files, other
 modules, `eval`/`exec` and names starting with `_`. Data can only be accessed
-through the commands above, and only in the script's own app. A run may take at
+through the commands above, and only in the script's own app and tables shared with
+it. A run may take at
 most 10 seconds, use 512 MB of memory and issue 1,000 commands (configurable,
 see [Configuration](#configuration)).
 
@@ -2055,15 +2192,16 @@ the page: do not put passwords or keys in it.
 
 **Errors.** An error only aborts the script, never the page. Designers of the
 app see it on the page with the line number and a link to the script; other
-users do not. The last 20 runs are listed in the editor; for page loads only
+users do not. The last 10 runs are listed in the editor; for page loads only
 failed runs are logged.
 
 ### Python library (baukasten-client)
 
 For programs outside Baukasten, such as evaluations in Jupyter, Excel imports or
 other services, there is a Python library without further dependencies. It
-talks to the [API](#api) and has the same commands as scripts, so code can be
-moved between both.
+talks to the [API](#api) and its commands are named as in scripts, so code can be
+moved between both. There is no `.sum` and `.avg`; without `limit`, `.all()` and
+`.filter()` load everything.
 
 ```
 pip install ./clients/python
@@ -2089,7 +2227,8 @@ except BaukastenError as e:
 ```
 
 More commands: `bk.describe()` (tables and fields), `.replace(id, data)`
-(replace an entry completely), `bk.call("name", …)` (custom endpoint). For a
+(replace an entry completely), `bk.call("name", …)` (custom endpoint),
+`bk.request("POST", "ausloesen/<script>/", data={…})` (start an automation). For a
 server with a certificate from an internal certificate authority:
 `Client(…, cafile="company-ca.pem")`. Details are in `clients/python/README.md`.
 
@@ -2108,8 +2247,11 @@ python manage.py baustein_neu kpi_ampel --label "KPI traffic light" --gruppe Aus
 | `baustein.html` | display; receives `p` (settings) and everything `prepare` returns |
 | `test_<name>.py` | tests with `builder.testing.render_baustein(app, "kpi_ampel", user=…, entity=…)` |
 
-The command adds the block to the block contract and names the next steps (translation,
-tests, handbook). You can then look at it under **Designer → Custom blocks → Gallery**
+`--symbol` and `--hinweis` set the icon and the short text in the block list. The command adds
+the block to the block contract and names the next steps (translation, tests, handbook). If a
+setting is added later, `python manage.py bausteinvertrag` extends the contract; nothing is ever
+removed from it, so that stored pages keep working.
+You can then look at it under **Designer → Custom blocks → Gallery**
 (`/designer/bausteine/galerie/`): every block appears there with sample data, without
 anything being saved. An example of the structure is `builder/bausteine/details/`
 (expandable section).
@@ -2159,9 +2301,10 @@ English). With GNU gettext, `django-admin makemessages -l en` and
 the repository: startup (local, Codespaces, tests) creates them when they are missing or older than
 the `.po` file, the image does so while building; gettext is not needed for this. Another language is added via `LANGUAGES` in
 `config/settings.py` and a new folder under `locale/`; the language switch in
-`templates/builder/_language.html` then needs another button. The handbook has
-one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); the help page
-shows the one matching the interface language.
+`templates/builder/_language.html` then needs another button. The handbook and the board guide
+have one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`, `TAFELN.md`, `TAFELN.en.md`);
+the help shows the one matching the interface language. `python manage.py doku pruefen` reports when
+the two differ in structure, code blocks or table rows.
 
 ---
 
@@ -2169,7 +2312,8 @@ shows the one matching the interface language.
 
 ### Configuration
 
-Everything environment-specific comes from environment variables.
+Everything environment-specific comes from environment variables. Some values can also be changed under `/admin/` →
+Settings; what is set there takes precedence (see [Administration](#administration-admin)).
 
 | Variable | Meaning |
 |---|---|
@@ -2177,7 +2321,7 @@ Everything environment-specific comes from environment variables.
 | `DATABASE_URL` | e.g. `postgres://user:pass@host:5432/baukasten`; SQLite if not set |
 | `ALLOWED_HOSTS` | host names of the application, comma-separated |
 | `CSRF_TRUSTED_ORIGINS` | e.g. `https://baukasten.example.com` |
-| `HTTP_ALLOWED_HOSTS` | hosts that web requests may reach, comma-separated |
+| `HTTP_ALLOWED_HOSTS` | hosts that web requests, [webhooks](#events-to-other-systems-webhooks) and AI models may reach, comma-separated |
 | `HTTP_TIMEOUT` | timeout for web requests in seconds, default 10 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | sign-in via Keycloak, see below |
 | `OIDC_ONLY` | `1` hides the local sign-in |
@@ -2194,7 +2338,7 @@ Everything environment-specific comes from environment variables.
 | `CACHE_BACKEND` | force the cache: `redis`, `database` or `memory`; by default it follows `REDIS_URL` and `DEBUG` |
 | `COOKIE_SECURE` | cookies only over HTTPS, default `true`; `false` only for local installations without TLS |
 | `SECURE_SSL_REDIRECT` | redirect http to https (otherwise the ingress does it), default `false` |
-| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this long; default 0 (off) |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this many seconds; default 0 (off), one year in the manifest |
 | `OIDC_DESIGNER_ROLE` | role for the Designer, default `baukasten-designer` |
 | `DATASOURCE_<NAME>` | a data source, see [Setting up data sources](#setting-up-data-sources) |
 | `SCRIPT_TIMEOUT` | timeout for Python scripts in seconds, default 10 |
@@ -2209,18 +2353,20 @@ Everything environment-specific comes from environment variables.
 | `AUDIT_RETENTION_DAYS` | delete audit log entries after this many days, default 365, 0 = never |
 | `METRICS_TOKEN` | key for `/metrics` (metrics for Prometheus, see docs/BETRIEB.md); empty = switched off |
 | `AI_WRITES` | changes per AI access in 10 minutes (`/mcp/designer/`), default 30, 0 = no limit |
-| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the KI-Chat block, default 200, 0 = no limit |
+| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the "AI chat" block, default 200, 0 = no limit |
 | `KI_TIMEOUT` | total time for one answer of the AI chat in seconds (several model calls), default 45; keep below `GUNICORN_TIMEOUT` |
 | `KI_LITELLM_URL`, `KI_MODELFARM_URL` | address of the providers for per-app AI models, up to `/v1`, e.g. `https://litellm.example.com/v1`. The host counts as allowed |
 | `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | highest protection class of data that may go to the provider (`SC1`–`SC3`), default `SC1` |
 | `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | the provider's models can call tools ("look things up in tables"), default `1` |
 | `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | display name of the provider, default "LiteLLM" or "Bosch Model Farm" |
-| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again |
+| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again. Before changing `SECRET_KEY`, put the old `SECRET_KEY` here and they stay readable |
 | `PUBLIC_RATE` | guest requests on public pages per address and minute, default 120, 0 = no limit |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | embedding Tableau, see [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | groups every person automatically belongs to, default `Viewer` |
 | `REDIS_URL` | shared cache in Redis; empty = table in PostgreSQL, see [Scaling](#scaling-and-load) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | processes and threads per pod, default 3, 4 and 60 s |
+| `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_MAX_REQUESTS` | time for running requests on shutdown (default as `GUNICORN_TIMEOUT`, at least 30 s) and requests after which a process is renewed (default 2000) |
+| `GUNICORN_FORWARDED_ALLOW_IPS` | gunicorn accepts proxy information from these addresses, default `127.0.0.1` |
 | `DB_CONN_MAX_AGE` | how long database connections stay open, default 60 s |
 | `QUERY_TIMEOUT` | timeout for queries a page waits for, default 25 s |
 | `SYNC_TIMEOUT` | timeout for mirroring in the background, default 300 s |
@@ -2228,7 +2374,7 @@ Everything environment-specific comes from environment variables.
 | `QUERY_PARALLEL_<NAME>` | the same for a single source, e.g. `QUERY_PARALLEL_DWH=2` |
 | `QUERY_WAIT` | seconds a request waits for a free slot, default 2 |
 | `LAZY_QUERIES` | `false` loads query blocks directly with the page instead of afterwards |
-| `ALERT_CHANNEL` | alerting on background failures: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
+| `ALERT_CHANNEL` | alerting on background failures and error 500: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time). Alert from outside, e.g. from an update script: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, see [Operations](BETRIEB.md#5-überwachung-und-alarme) |
@@ -2241,11 +2387,12 @@ Everything environment-specific comes from environment variables.
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
 | `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
-| `SECURE_HSTS_SECONDS` | HSTS duration, default 0, one year in the manifest |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP relay for alerts by e-mail (`EMAIL_TIMEOUT` in seconds, default 10) |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | corporate proxy for outgoing connections, see [Corporate proxy and own certificate authority](#corporate-proxy-and-own-certificate-authority) |
 | `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | certificate store for outgoing TLS connections; set to the system store in the image |
 | `LOG_LEVEL` | default `INFO` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | administrator account that `python manage.py lokal_einrichten` creates; name defaults to `admin`, password required while the account does not exist |
+| `ALLOW_SQLITE_IN_PROD` | `1` turns off the warning about SQLite without `DEBUG` in `check --deploy` |
 | `DEBUG` | `1` only locally |
 
 ### Corporate proxy and own certificate authority
@@ -2287,15 +2434,19 @@ complete CA file (public and company CAs) from a ConfigMap and point `REQUESTS_C
 | `baukasten` | Keycloak or identity provider | 443 | login | `OIDC_ISSUER` |
 | `baukasten`, `baukasten-worker` | databases, Databricks | per source | read-only queries, mirroring | `DATASOURCE_<NAME>` |
 | `baukasten`, `baukasten-worker` | approved web services | 443 | web request block, scripts, extensions | `HTTP_ALLOWED_HOSTS` |
-| browser | Tableau Server/Cloud | 443 | embedded dashboards | `TABLEAU_HOSTS` |
+| `baukasten`, `baukasten-worker` | AI provider | 443 | AI chat, connection check | `KI_LITELLM_URL`, `KI_MODELFARM_URL`, `HTTP_ALLOWED_HOSTS` |
+| `baukasten-worker` | webhook receivers | 443 | events to other systems | `HTTP_ALLOWED_HOSTS` |
+| boards | ingress | 443 | pages under `/tafel/` | – |
+| machine data gateway | ingress | 443 | hourly values through the API; Baukasten needs no route into the machine network | – |
+| browser | Tableau Server/Cloud, embedded pages | 443 | embedded dashboards and pages | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (sign-in) | `TABLEAU_CONNECTED_APP_*` |
-| `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten`, `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **whatever automations need** | – | real Python; restrict tightly with a NetworkPolicy | – |
 | build environment | PyPI or package mirror, container registry | 443 | only while building | `PIP_INDEX_URL`, base image |
 | monitoring | pod `baukasten`, `/metrics` | 8000 | metrics | `METRICS_TOKEN` |
 
 The user interface loads nothing from third-party servers (no CDNs; fonts and scripts are in
-the image); browsers only need Baukasten itself and, if used, Tableau.
+the image); browsers only need Baukasten itself and, if used, Tableau and the `EMBED_HOSTS`.
 
 ### Local Kubernetes (Docker Desktop)
 
@@ -2398,7 +2549,7 @@ slow source (typically Databricks) does not slow down the whole of Baukasten:
 | Mechanism | Effect | Setting |
 |---|---|---|
 | Lazy loading | pages appear immediately; query blocks load afterwards. A block that would have to wait does not occupy a thread; the browser asks again after 2 seconds. | `LAZY_QUERIES` |
-| Shared result | the same query runs only once at a time in the whole cluster; everyone else gets its result or the last state. On errors the last state is shown for up to 24 hours. | "Cache result" per query |
+| Shared result | the same query runs only once at a time in the whole cluster; everyone else gets its result or the last state. On errors the last state is shown for up to 24 hours. | "Cache the result (seconds)" per query |
 | Limit per source | at most this many simultaneous queries per source, across all pods. Whoever gets no slot receives "busy" instead of waiting. | `QUERY_PARALLEL`, `QUERY_PARALLEL_<NAME>`, `QUERY_WAIT` |
 | Timeouts | pages wait at most `QUERY_TIMEOUT` (25 s). Mirroring in the background may take `SYNC_TIMEOUT` (300 s). | `QUERY_TIMEOUT`, `SYNC_TIMEOUT` |
 
@@ -2458,11 +2609,11 @@ seconds for pages (`QUERY_TIMEOUT`), 300 seconds for mirroring
 (`SYNC_TIMEOUT`); for Databricks, `&timeout=` in the address limits it
 additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 
-All designers can use all data sources. The results of saved queries can be seen
-by everyone who may use the app. If the database reports an error (connection,
-SQL), only people who may edit the app see its wording in the CSV export and in
-JavaScript scripts; everyone else reads "The query failed", the details are in
-the server log.
+All designers can use data sources from the environment; [connections](#connections) can be
+limited to individual apps. The results of saved queries can be seen by everyone who may use the
+app. If the database reports an error (connection, SQL), only people who may edit the app see
+its wording in the CSV export and in JavaScript scripts; everyone else reads "The query failed",
+the details are in the server log.
 
 ### Connections
 
@@ -2476,21 +2627,22 @@ either.
 
 The background service checks active connections every `CONNECTION_CHECK_MINUTES` (default 10)
 and alerts on failure; the result appears in the list and under `/metrics` as
-`baukasten_connection_up`. For firewall and proxy requests, a command lists all targets:
+`baukasten_connection_up`. The action "Check now" in the list checks immediately. For firewall and proxy
+requests, a command lists all outgoing targets (with `--hosts` only the host names):
 
 ```
 python manage.py kommunikationsmatrix
 ```
 
-**AI models** are connections too: kind "KI-Modell", type `openai`. Settings: base URL up to
+**AI models** are connections too: kind "AI model", type `openai`. Settings: base URL up to
 `/v1` (e.g. `https://litellm.example.com/v1`), model name, key as `{secret:LITELLM}`, **highest
 protection class** (`SC1`, `SC2` or `SC3`) and whether the model can call tools. The host must
 be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models with different
 protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
 The [AI chat](#ai-chat) block uses them.
 
-**Protection class of a data source:** every connection of kind "Datenquelle" has a protection class
-under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
+**Protection class of a data source:** every connection of kind "Data source" has a protection class
+under "Sharing" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
 least this protection class ([Protection class and data owner](#protection-class-and-data-owner)).
 AI models use the highest protection class in their settings instead.
 
@@ -2512,9 +2664,9 @@ How the service works:
   runs; the manifest's limit is 4 GiB.
 - A lock in the database with a heartbeat every two seconds makes sure a script
   never runs twice. If the pod dies hard, the next service frees the locks after
-  90 seconds and records the run as "aborted".
+  90 seconds and records the run as "cancelled".
 - On shutdown (deploy, restart) running scripts get SIGTERM and have ten
-  seconds to clean up. They then count as "aborted"; continuous scripts restart
+  seconds to clean up. They then count as "cancelled"; continuous scripts restart
   right away with the new pod, scheduled scripts at their next slot.
 - A heartbeat file serves the `livenessProbe`: if the service hangs, Kubernetes
   restarts it.
@@ -2528,8 +2680,18 @@ may use.
 **Libraries** for automations are listed in `requirements-automation.in` and
 are baked into the image (one environment for all).
 
-Errors are in the pod's log and in the app (for scripts under "Last runs", for
+Errors are in the pod's log and in the app (for scripts under "Recent runs", for
 queries under "Last sync").
+
+The service **also** delivers events to [webhooks](#events-to-other-systems-webhooks), checks connections and
+cleans up:
+
+| What | Deleted when |
+|---|---|
+| Audit log | after `AUDIT_RETENTION_DAYS` (default 365 days) |
+| Events for webhooks | after 14 days, pending ones stay |
+| Script runs | the last 20 per script and the last 30 per automation are kept |
+| Expired sessions | **not automatically**: `python manage.py clearsessions`, see [Operations](BETRIEB.md#2-regelmäßige-aufgaben) (German) |
 
 ### Sign-in via Keycloak
 
@@ -2580,7 +2742,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data; raise apps to SC3 |
 
 A designer is whoever has the designer role in Keycloak, or locally the
-permission "May edit apps in the Designer" or staff status. Staff accounts also
+permission "May edit apps in the designer" or staff status. Staff accounts also
 see the link "Admin" in the header.
 
 An automator is whoever belongs to the group **Automatisierer** (the update
@@ -2620,10 +2782,15 @@ The administration is organised by app:
 - **An entry** shows its fields readably at the top and below the content as
   JSON for editing.
 
-**Settings** (superusers only): under `/admin/` → Einstellungen a few business
+**More areas:** "Group origins" (teams with owners and deputies), "AI access keys to the designer" (also delete
+those of others), "Connections" (superusers only), "Devices" and "Audit log" (both view only; boards are managed
+under `/geraete/`). Superusers see installed plugins and their errors under `/verwaltung/plugins/`.
+
+**Settings** (superusers only): under `/admin/` → Settings a few business
 values can be changed without a restart: guest requests per minute, changes per
 AI access, audit log retention, time limit and calls of scripts in normal apps,
-longest time limit for automations, and **failure alerting for background jobs**
+longest time limit for automations, the [shift model](#shift-and-workplace),
+"Read-only (maintenance)" (see below) and **failure alerting for background jobs**
 (Off, Microsoft Teams webhook, Email, or API call via HTTP POST with target address
 and optional `Authorization` header). An empty field means the value from the
 environment applies (shown next to the field). Changes take effect in all pods
@@ -2633,7 +2800,7 @@ variables.
 
 **Release notes:** what a version brings is written in `CHANGELOG.md` ("Kurz
 gesagt" as title, "Für Nutzer" as text) and taken over on rollout. Your own
-notices, e.g. about maintenance, go under `/admin/` → Release Notes. Once
+notices, e.g. about maintenance, go under `/admin/` → Release notes. Once
 published, they appear for everyone on the page **About
 Baukasten** (`/ueber/`), reachable via "Baukasten 1.x · What’s new?" at the
 bottom of every page. If there is news someone has not seen yet, the link lights
@@ -2642,20 +2809,22 @@ up. Drafts are visible to superusers only.
 **System notices:** for short-term notices to everyone, e.g. "Update today at 6 pm,
 about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
 admin start page). A notice has a type (information, warning, maintenance), an optional
-link and an optional time window: empty "show from" means now, empty "show until" means
+link and an optional time window: empty "Show from" means now, empty "Show until" means
 until someone switches it off. It appears as a prominent band below the header (type as heading, icon in a coloured
 circle; warnings and maintenance are more strongly tinted) on every
 page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
 with × (remembered in the browser); if you change the text, it shows again. For
-maintenance nobody should miss, untick "dismissible". The "status" column shows whether
+maintenance nobody should miss, untick "Dismissible". The "Status" column shows whether
 a notice is visible now, scheduled, expired or off.
 
 **Read-only (maintenance):** normal updates run without interruption and need nothing. For the
 rare cases where that is not possible (major update with a large data migration, database move,
 restore) there is the switch **"Read-only (maintenance)"** under `/admin/` → **Settings** (or
-`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now",
+`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now, no saving",
 API and MCP answer 503 with `Retry-After`. Scheduled scripts, syncs and automations do not start,
-running ones finish normally. Everyone sees a fixed maintenance band. Superusers can still make
+running ones finish normally. Everyone sees a fixed maintenance band; set its text with
+"Text in read-only mode". Paired boards keep showing their pages; new ones cannot be paired, and the device
+list shows "No connection" because the sign of life is not saved either. Superusers can still make
 changes so they can switch it off again.
 
 ![Saving in read-only mode](bilder/nur-lesen.png)
@@ -2693,7 +2862,16 @@ the Dockerfile).
   made public. The API and the MCP server require a key.
 - **Boards** sign in as a device, not as a person. Their cookie only works under
   `/tafel/`, code and token are stored only as a hash, and failed pairing attempts
-  are throttled like the sign-in.
+  are throttled like the sign-in. The code is valid for 15 minutes and once, the cookie for
+  400 days from the last use. Lock a lost device with "Revoke access".
+- **Workplace:** line and station of a browser are in a signed cookie. They prefill forms and
+  filter, but they are not access protection.
+- **Uploaded files:** images only as PNG, JPEG, GIF or WebP up to 5 MB, detected by content, not by
+  name (no SVG). They are stored in the database and served so that no script inside them can run.
+- **AI models:** the apps' API keys are encrypted in the database (`KI_SCHLUESSEL_KEY`) and never
+  shown again. Only the server calls the model, the chat is not stored.
+- **In plain text in the database** are the webhook secrets and the `Authorization` header for
+  alerting if it is entered under `/admin/`. So treat backups like credentials.
 - **Permissions** are checked on the server: access to apps, designer
   permission per app (owner, co-editors), creating/editing/deleting per table,
   write permission of the API key, and for guests only the forms and script
@@ -2729,7 +2907,7 @@ the Dockerfile).
   can restrict the worker further.
 - **JavaScript scripts** run in the browser in a sandbox without access to the
   page, cookies and the network, with the permissions of the respective person.
-- **Data sources:** credentials only in environment variables or Secrets; they
+- **Data sources and connections:** credentials only in environment variables or Secrets; they
   never appear in the interface and are removed from error messages. Read-only
   users in the database are mandatory.
 - **Public pages** are limited to `PUBLIC_RATE` requests per address and minute.
@@ -2742,8 +2920,8 @@ the Dockerfile).
   (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
 - **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
 - **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
-  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`
-  and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
+  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`,
+  the `EMBED_HOSTS` and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
 - **Sessions:** two weeks by default. `SESSION_HOURS=10` with `SESSION_SLIDING=true` signs
   people out after ten hours without activity (as in the manifest).
 - **Kubernetes:** the manifests meet the Pod Security Standard "restricted" (no root,
@@ -2754,8 +2932,13 @@ the Dockerfile).
 
 ### Backup
 
-All content is in the database: apps, data, versions, users. A regular database
-backup is enough. Versions do not replace it, because they contain no data.
+All content is in the database: apps, data, photos, versions, users. Back it up
+regularly. Versions do not replace this, because they contain no data.
+
+In addition, keep the **secrets** (Kubernetes Secrets) in a safe place. Without the old
+`KI_SCHLUESSEL_KEY` (or `SECRET_KEY` if it is empty), the API keys of the AI models are unreadable after a
+restore and must be entered again. Details:
+[Operations](BETRIEB.md#4-sicherung-und-wiederherstellung) (German).
 
 ---
 
@@ -2784,7 +2967,7 @@ deleted. Click it in the page designer and fill it in on the right.
 
 **A script reports an error.**
 Designers of the app see the error on the page with the line number and a link.
-In the editor, "Save and test" shows output and errors; "Last runs" and your
+In the editor, "Save and test" shows output and errors; "Recent runs" and your
 profile list earlier errors. Other users do not see script errors, only that the
 block stays empty.
 
@@ -2794,7 +2977,7 @@ a running warehouse or mirror the query into a table.
 
 **A query block shows "loading" or "busy".**
 The data source is currently receiving as many queries as operations allows. The
-block retries by itself. If this happens often: increase "Cache result", mirror
+block retries by itself. If this happens often: increase "Cache the result (seconds)", mirror
 the query or ask operations to adjust `QUERY_PARALLEL` for this source.
 
 **A Tableau view stays empty.**
@@ -2818,6 +3001,21 @@ in Excel with the API, or the Python library.
 
 **Where do I see all data of an app at a glance?**
 As an administrator under `/admin/` → "View data" for the app.
+
+**The AI chat does not answer or rejects my question.**
+The message in the chat states the reason. Often the daily limit is reached, or no model may process data of the
+app's [protection class](#protection-class-and-data-owner). If it "cannot be reached", ask operations.
+
+**The screen on the shop floor shows "Pair board".**
+Its access was revoked, or the browser deleted its cookies. Create a new code under `/geraete/` and type it
+in on the screen. More: [Boards](TAFELN.en.md#when-something-is-wrong).
+
+**I cannot set a status or can no longer change an entry.**
+An [approval](#checklist-and-approval) applies to this value: only certain groups may set it, or you created
+the entry yourself ("Four eyes"). This also applies to owners and administrators.
+
+**I cannot save anything, it says "Viewing only right now, no saving" everywhere.**
+Operations has switched on read-only mode for maintenance. Afterwards everything works as usual.
 
 **How do I switch the handbook to German?**
 Select **DE** in the language switch in the top right. The choice is remembered.
@@ -2848,24 +3046,32 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Automations:** schedules are accurate to a few seconds. There is one worker
   pod; all scripts share its CPU and memory and one library environment (no
   packages of their own per script). Secrets apply to all automations. The Designer
-  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is not
-  restricted. On Windows (development) there is no memory limit, and "Stop" ends
+  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is only
+  restricted with `k8s/networkpolicy.yaml`. On Windows (development) there is no memory limit, and "Stop" ends
   the process immediately without cleanup.
 - **Data sources:** set up by operations (environment variables or connections under
   `/admin/`), not in the Designer; sources from the environment are open to all apps,
   connections can be limited to apps. Mirrored tables do not
   trigger "after saving" scripts.
 - **Permissions** apply per app, per table (read and change by group) and per
-  page (visibility by group), not per entry or field. In the Designer there is
+  page (visibility by group), not per entry or field. The exception are
+  [approvals](#checklist-and-approval): they lock single entries by status. In the Designer there is
   only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
 - **Concurrent editing:** pages in the page designer and scripts in the script editor
   (apps and automations) check their state on save (`409 Conflict`). If someone else
   has saved in the meantime, nothing is overwritten: the Designer reports a conflict
   and asks you to reload; your version is still in the editor so you can carry it
   over. Nothing is merged.
-- **Versions** are only created at the push of a button and contain no data.
+- **Versions** are created at the push of a button, and automatically before a restore, before loading an app
+  file and before changes through an AI access. Not on normal changes in the Designer. They contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
+- **Shift model:** there is one for all apps and all weekdays, with at most twelve shifts.
+- **Shared tables** of other apps are read-only, not available through API or MCP and not for guests.
+- **AI chat:** it keeps no history on the server and deletes no entries.
+  So far the protection class only affects the AI chat; otherwise it is a note.
+- **Boards, handheld scanners and machine data:** not yet tried on real TVs, handheld scanners or machines.
+  The gateway has only been checked with a simulator and test servers, on Windows not at all.
 - **Tour:** for signed-in people the server remembers that they have seen the tour (also
   on other devices); for guests only the browser.
 - **Translation:** interface and handbook in German and English; app contents
@@ -2903,3 +3109,19 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 | Mirroring | regularly copying a query's result into a table |
 | Script | Python or JavaScript code that runs on a trigger |
 | Translation | the English version of an app's texts, maintained in the Designer |
+| Connection | data source or AI model, set up under `/admin/` without a restart |
+| Automation | real Python that runs in the background on a schedule or continuously |
+| Webhook, event | message to another system as soon as something happens in an app |
+| Team | group whose owners maintain it themselves in Baukasten |
+| Protection class, data owner | how confidential an app's data is (SC1 to SC3) and who is responsible for it |
+| Board, device | screen that shows released pages without a person signing in |
+| Workplace | line and station where a browser or device stands |
+| Shift day | day a shift counts towards; after midnight the night shift still belongs to the previous day |
+| Checklist | field with items to tick off |
+| Approval, four eyes | rule which group may set a status, if wanted not the person who created the entry |
+| Master data | table that other apps may read, for example equipment |
+| AI chat | block that answers questions about the app's tables |
+| AI access | key with which an AI changes apps in the Designer in a person's name |
+| Gateway | program next to the machines that sends hourly values to Baukasten |
+| System notice | band with a notice for everyone, for example before an update |
+| Read-only | maintenance mode: viewing works, saving does not |
