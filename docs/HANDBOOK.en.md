@@ -393,6 +393,23 @@ This applies to the interface and to the API.
 already entered stay stored. If a table is deleted, its entries are gone for
 good.
 
+**Default value:** under **"Vorbelegung (optional)"** (default value) you enter what a new form
+already shows in the field. It is only a suggestion the person can change; the API, scripts and CSV
+import do not set it. Use a fixed value (for a choice one of its values, for a reference the name of
+the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords):
+
+| Word | Value | Field type |
+|---|---|---|
+| `heute` | today's date | Date |
+| `schichttag` | the day the current shift started (at 2 am that is yesterday) | Date |
+| `aktuelle-schicht` | name of the current shift, e.g. "Früh" | Text, choice, reference |
+| `aktuelle-stunde` | the hour that has begun, e.g. "06:00" | Text, choice, reference |
+| `meine-linie`, `meine-station` | this device's workplace, see [Shift and workplace](#shift-and-workplace) | Text, choice, reference |
+| `ich` | the signed-in person | Person |
+
+If a value is missing (no shift running, no workplace set) or is not among the choices, the field
+stays empty. Values from the address (`?field=value`) take precedence and understand the same words.
+
 ### Page designer
 
 On the left you pick blocks, in the middle you arrange them, on the right you
@@ -437,8 +454,12 @@ scanner, or phones.
   - *After scanning:* "open entry" (the entry's form, or a target page with
     `?id=…`; several matches filter the list) or "create a new entry with the
     code filled in".
-  - *Further defaults:* e.g. `datum=heute; status=Offen`. `heute` fills date
-    fields with today's date.
+  - *Target page:* besides `?id=…` it also gets the scanned code as `code=…`. A
+    list with the condition `Part ID = {code}` then shows everything about that
+    part. With "also open the target page if nothing was found" it opens for an
+    unknown code as well, then only with `code=…`.
+  - *Further defaults:* e.g. `datum=heute; schicht=aktuelle-schicht`. The words
+    for default values apply (see [Tables and fields](#tables-and-fields)).
   - Permissions as usual: whoever may not read the table cannot scan; the
     forms check creating and editing.
 - **"Photo" field type:** see the field table above. Photos are stored in the
@@ -450,6 +471,31 @@ scanner, or phones.
 <img src="bilder/shopfloor-handy.png" alt="Shop-floor page on a phone: scan a part and report it" width="320">
 
 ![Deciding on defective parts: key figures and entries by status](bilder/shopfloor-entscheiden.png)
+
+### Shift and workplace
+
+**Shift model.** Administrators enter one shift per line under `/admin/` → Settings → "Shift
+model". Without an entry this applies:
+
+```
+Früh=06:00-14:00
+Spät=14:00-22:00
+Nacht=22:00-06:00
+```
+
+The model is the same for all apps and every day. Gaps are allowed (then no shift is running),
+overlaps are not. The **shift day** is the day the shift starts: what the night shift records at
+2 am belongs to the day before.
+
+**"Arbeitsplatz" (workplace) block.** It shows "This workplace: Line … · Station …" and lets you
+choose both, once when setting up the line PC. The choices come from a field of your app (choice
+or reference, e.g. "Line" in the table "Reports"). The workplace is remembered **in the browser**,
+not with the person: it applies to every shift at this device and in all apps. Paired devices
+bring their own workplace; there the block only displays it.
+
+**Together:** fields with the default `meine-linie` and `aktuelle-schicht` fill themselves, and a
+list with `Line = my-line` shows only that line's entries at every line, with a single page for all
+lines. The workplace is a convenience, not access control: whoever may read the table can change it.
 
 ### Who sees a page
 
@@ -565,6 +611,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | CSV import | load entries from a CSV file into the table, with preview |
 | | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
+| | Arbeitsplatz (workplace) | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
 | | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
@@ -635,8 +682,25 @@ commas. The right side may also be another field (`Stock < Minimum stock`). Date
 `yes`/`no` (`ja`/`nein`). The condition only applies to its block; the filter bar
 comes on top.
 
+Shift, workplace and address are available as well:
+
+| Condition | shows |
+|---|---|
+| `Date >= shiftstart` | from the shift day of the current shift (in a gap: the last one); also `shiftstart-1` |
+| `Shift = current-shift` | the current shift |
+| `Line = my-line`, `Station = my-station` | this device's [workplace](#shift-and-workplace) |
+| `Part ID = {code}` | the parameter `?code=…` from the page's address |
+
+The German words (`schichtbeginn`, `aktuelle-schicht`, `meine-linie`, `meine-station`) work too.
+Shift name, line and station are for text, choice and reference; references compare the name (first
+field) of the entry. For a reference, `{id}` is the entry's number, any other parameter its name. If such
+a value is missing, the line matches nothing, even with `!=`; if no workplace is set, the block says where
+to set it. Text from the address is only compared, never read as a condition. This is not access
+control: anyone can change the address.
+
 A **“New” link can prefill fields**: `…/t/<table>/neu/?faellig=2026-12-24` fills in
-the field “faellig” in the form (this is what the “+” in the calendar does).
+the field “faellig” in the form (this is what the “+” in the calendar does). A “Form” block
+takes `?field=value` from its page's address in the same way.
 
 ### Planning with drag and drop
 
@@ -949,7 +1013,7 @@ seite start "Übersicht"
   "Create app from file" and "Heruntergeladene Version einspielen". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
+  auswahl, email, link, verweis, foto; fields know `formel="…"` and `vorbelegung="…"`, pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
   Designer). Lines starting with `#` are comments.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.
@@ -1828,6 +1892,7 @@ as an object.
 | `user` | `user` | signed-in person: `name`, `username`, `email`, `groups`, `language` (e.g. `"de"`, `"en"`; scheduled or guests: `None`) |
 | `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields |
 | `record` | – | the saved entry (only "after saving") |
+| `schicht`, `vorige_schicht` | – | current and previous shift when the run started, in automations too: `schicht["name"]`, `["datum"]` (shift day), `["beginn"]`, `["ende"]` (start, end) as text, e.g. `2026-12-22T22:00:00+01:00`. `schicht` is `None` in a gap |
 
 Entries are dictionaries with `id`, the fields' short names, `created_at` and
 `updated_at`.
@@ -2033,6 +2098,7 @@ Everything environment-specific comes from environment variables.
 | `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
 | `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
+| `SHIFTS` | shift model, separated by semicolons, default `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; also under `/admin/` → Settings, see [Shift and workplace](#shift-and-workplace) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |

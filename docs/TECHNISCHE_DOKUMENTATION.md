@@ -250,6 +250,7 @@ erDiagram
         bool required
         text choices
         string formula "optionaler AST-Formelausdruck"
+        string default "Vorbelegung im neuen Formular"
         int order
     }
     RECORD {
@@ -322,7 +323,7 @@ erDiagram
 
 Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
 `Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
-`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“), `ReleaseNote` und
+`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“ und das Schichtmodell), `ReleaseNote` und
 `Announcement` (Release Notes und Systemmeldungen), `HomeWidget`, `AppUsage` (Favoriten und
 „Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
 `Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
@@ -532,6 +533,21 @@ bei Automatisierungen zusätzlich `secret`.
 
 Automatisierungen nutzen denselben Kindprozess im Modus „full“: echtes `exec`,
 Ausgaben gehen laufend als Protokollzeilen an den Elternprozess, Stoppen per SIGTERM.
+
+Beide bekommen beim Start `schicht` und `vorige_schicht` mit (`kern/schicht.py`, als Text; der
+Kindprozess rechnet nicht selbst). Ein Dauerläufer sieht die Schicht seines Starts.
+
+### Schicht, Arbeitsplatz und Vorbelegung
+
+| Was | Wo | Wichtig |
+|---|---|---|
+| Schicht | `kern/schicht.py`: `aktuelle()`, `vorige()`, `schichttag()` | `beginn`/`ende` mit festem UTC-Abstand, damit die Differenz auch bei der Zeitumstellung stimmt; ein ungültiges `SHIFTS` wird protokolliert, dann gilt der Standard |
+| Platz | `kern/kontext.py`: `arbeitsplatz(request)` | `request.geraet` vor Cookie `baukasten_platz` (signiert, HttpOnly, 400 Tage, ohne Person); setzen nur über `laufzeit/arbeitsplatz.py` mit Werten, die der Baustein anbietet |
+| Vorbelegung | `kern/kontext.py`: `vorbelegung(request, entity)` | einzige Stelle für `Field.default` und `?feld=wert`; genutzt von Formularseite und Baustein „Formular“ |
+| Bedingungen | `bausteine/conditions.py`: `parse(text, entity, request)` | setzt Wörter und `{parameter}` beim Lesen ein; eingesetzte Werte sind `_Fixed` und werden nie mehr gedeutet. Fehlt einer, steht rechts `("never", Grund)` und nichts trifft zu |
+
+`runtime.js` hängt beim Nachladen eines Bausteins die Parameter der Seite an, damit Filter, `?id=…` und
+`{parameter}` nach der automatischen Aktualisierung weiter gelten.
 
 ### Auslöser normaler Apps
 
@@ -893,6 +909,7 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `3`, `4`, `60` | Webserver |
 | `REDIS_PASSWORD` | – | Passwort für Redis aus `k8s/redis.yaml` |
 | `READ_ONLY`, `READ_ONLY_TEXT` | `0`, – | Modus „Nur lesen“ für Wartungen und Text des Wartungs-Bands (auch unter `/admin/` → Einstellungen) |
+| `SHIFTS` | Früh, Spät, Nacht zu je 8 h ab 06:00 | Schichtmodell (auch unter `/admin/` → Einstellungen), siehe `kern/schicht.py` |
 | `PROBLEM_MELDEN_URL` | – | Ziel für „Problem melden“ (GitHub-Issue-Adresse oder `mailto:`); leer = kein Link |
 | `COOKIE_SECURE`, `LOG_LEVEL` | `true`, `INFO` | Sonstiges |
 
@@ -1033,6 +1050,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `spec_chart` | Spec-Chart (Vega-Lite) | Auswertung | `title`, `entity`, `query`, `spec` |  |
 | `stat` | Kennzahl | Auswertung | `label`, `entity`, `aggregate`, `field`, `unit`, `direction`, `warn_at`, `alarm_at`, `compare_field`, `compare_days`, `where` |  |
 | `timeline` | Verlauf | Auswertung | `label`, `entity`, `field`, `months`, `where` |  |
+| `arbeitsplatz` | Arbeitsplatz | Daten | `title`, `entity`, `line_field`, `station_field` |  |
 | `cards` | Karten | Daten | `entity`, `title`, `page_size`, `where` |  |
 | `csv_import` | CSV-Import | Daten | `entity`, `label` |  |
 | `detail` | Detailansicht | Daten | `title`, `entity`, `param`, `show_actions` |  |
@@ -1041,7 +1059,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `form` | Formular | Daten | `entity`, `submit_label` |  |
 | `related_list` | Unterliste | Daten | `title`, `entity`, `ref_field`, `param`, `show_add` |  |
 | `report_feed` | Berichte-Feed | Daten | `title`, `entity`, `field`, `title_field`, `source_field`, `page_size`, `where` |  |
-| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `placeholder` |  |
+| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `open_unknown`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
 | `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |

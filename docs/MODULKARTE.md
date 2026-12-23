@@ -71,6 +71,8 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/audit.py` | Änderungsprotokoll (ADR 0010) |
 | `builder/kern/nur_lesen.py` | Nur-lesen-Modus (Wartung): ändernde Anfragen abweisen |
 | `builder/kern/platform.py` | fachliche Einstellungen: Datenbank vor Umgebung |
+| `builder/kern/schicht.py` | Schichtmodell: laufende und vorige Schicht, Schichttag |
+| `builder/kern/kontext.py` | Linie und Station dieses Geräts, Vorbelegung neuer Formulare |
 | `builder/kern/personen.py` | Feldtyp „Person“: Konto finden, Anzeigename, Suche |
 | `builder/kern/auth.py` | Anmeldung über OpenID Connect |
 | `builder/kern/accounts.py` | Standardgruppen |
@@ -145,6 +147,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/about.py` | „Über den Baukasten“ |
 | `builder/laufzeit/context.py` | Template-Kontext |
 | `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |
+| `builder/laufzeit/arbeitsplatz.py` | Linie und Station dieses Browsers setzen (Baustein „Arbeitsplatz“) |
 | `builder/laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `builder/laufzeit/teams.py` | Teams: Gruppen, die der Baukasten pflegt (Mitglieder, Verantwortliche, Protokoll) |
 | `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |

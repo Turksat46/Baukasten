@@ -401,6 +401,23 @@ gelöscht werden dürfen. Das gilt für die Oberfläche und für die API.
 die bereits erfassten Werte bleiben gespeichert. Wird eine Tabelle gelöscht,
 sind ihre Einträge endgültig weg.
 
+**Vorbelegung:** Unter **„Vorbelegung (optional)“** trägst du ein, was in einem neuen
+Formular schon im Feld steht. Das ist nur ein Vorschlag, die Person kann ihn ändern; API,
+Skripte und CSV-Import setzen ihn nicht. Möglich ist ein fester Wert (bei Auswahl einer der
+Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort:
+
+| Wort | Wert | Feldtyp |
+|---|---|---|
+| `heute` | heutiges Datum | Datum |
+| `schichttag` | Tag, an dem die laufende Schicht begonnen hat (nachts um 2 Uhr also gestern) | Datum |
+| `aktuelle-schicht` | Name der laufenden Schicht, z. B. „Früh“ | Text, Auswahl, Verweis |
+| `aktuelle-stunde` | angefangene Stunde, z. B. „06:00“ | Text, Auswahl, Verweis |
+| `meine-linie`, `meine-station` | Platz dieses Geräts, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) | Text, Auswahl, Verweis |
+| `ich` | angemeldete Person | Person |
+
+Fehlt ein Wert gerade (keine Schicht, kein Platz eingestellt) oder steht er nicht zur Wahl, bleibt
+das Feld leer. Werte aus der Adresse (`?feld=wert`) gehen vor und verstehen dieselben Wörter.
+
 ### Seiten-Designer
 
 Links wählst du Bausteine, in der Mitte ordnest du sie an, rechts stellst du
@@ -450,8 +467,12 @@ Handscanner oder am Handy.
   - *Nach dem Scannen:* „Eintrag öffnen“ (Formular des Eintrags oder eine
     Zielseite mit `?id=…`; bei mehreren Treffern wird die Liste danach
     gefiltert) oder „Neuen Eintrag anlegen, Code vorbelegt“.
-  - *Weitere Vorbelegung:* z. B. `datum=heute; status=Offen`. `heute` setzt in
-    Datumsfeldern das heutige Datum.
+  - *Zielseite:* Sie bekommt neben `?id=…` auch den gescannten Code als `code=…`.
+    Eine Liste mit der Bedingung `Teile-ID = {code}` zeigt dann alles zu diesem Teil.
+    Mit „Zielseite auch öffnen, wenn nichts gefunden wurde“ öffnet sie sich auch
+    bei einem unbekannten Code, dann nur mit `code=…`.
+  - *Weitere Vorbelegung:* z. B. `datum=heute; schicht=aktuelle-schicht`. Es gelten
+    die Wörter der Vorbelegung (siehe [Tabellen und Felder](#tabellen-und-felder)).
   - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
     scannen; Anlegen und Ändern prüfen die Formulare.
 - **Feldtyp „Foto“:** Siehe [Tabellen und Felder](#tabellen-und-felder). Fotos
@@ -464,6 +485,32 @@ Handscanner oder am Handy.
 <img src="bilder/shopfloor-handy.png" alt="Shopfloor-Seite am Handy: Teil scannen und Fehlerteil melden" width="320">
 
 ![Fehlerteile entscheiden: Kennzahlen und Einträge nach Status](bilder/shopfloor-entscheiden.png)
+
+### Schicht und Arbeitsplatz
+
+**Schichtmodell.** Verwalter tragen unter `/admin/` → Einstellungen → „Schichtmodell“ je Zeile
+eine Schicht ein. Ohne Eintrag gilt:
+
+```
+Früh=06:00-14:00
+Spät=14:00-22:00
+Nacht=22:00-06:00
+```
+
+Das Modell gilt für alle Apps und jeden Tag gleich. Lücken sind erlaubt (dann läuft keine Schicht),
+Überlappungen nicht. Der **Schichttag** ist der Tag, an dem die Schicht beginnt: Was die
+Nachtschicht um 02:00 Uhr erfasst, gehört zum Vortag.
+
+**Baustein „Arbeitsplatz“.** Er zeigt „Dieser Platz: Linie … · Station …“ und lässt beides
+auswählen, einmal beim Einrichten des Linien-PCs. Die Auswahlwerte kommen aus einem Feld deiner App
+(Auswahlfeld oder Verweis, z. B. „Linie“ in der Tabelle „Meldungen“). Der Platz ist **im Browser**
+gemerkt, nicht bei der Person: Er gilt für jede Schicht an diesem Gerät und in allen Apps. Gekoppelte
+Geräte bringen ihren Platz mit; dort zeigt der Baustein ihn nur an.
+
+**Zusammen** heißt das: Felder mit der Vorbelegung `meine-linie` und `aktuelle-schicht` füllen sich
+selbst, und eine Liste mit `Linie = meine-linie` zeigt an jeder Linie nur deren Einträge, mit
+einer einzigen Seite für alle Linien. Der Platz ist eine Arbeitshilfe, kein Zugriffsschutz: Wer die
+Tabelle lesen darf, kann den Platz umstellen.
 
 ### Wer eine Seite sieht
 
@@ -585,6 +632,7 @@ prüfen.
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
+| | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
 | | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
@@ -657,8 +705,24 @@ mit `ja`/`nein`. Die Bedingung gilt nur für ihren Baustein, die Filterleiste ko
 noch dazu. So zeigt dieselbe Seite „Offen“, „Überfällig“ und „Fällig in 7 Tagen“
 ohne ein Skript.
 
+Dazu kommen Schicht, Platz und Adresse:
+
+| Bedingung | zeigt |
+|---|---|
+| `Datum >= schichtbeginn` | ab dem Schichttag der laufenden Schicht (in einer Lücke: der letzten); auch `schichtbeginn-1` |
+| `Schicht = aktuelle-schicht` | die laufende Schicht |
+| `Linie = meine-linie`, `Station = meine-station` | den [Platz](#schicht-und-arbeitsplatz) dieses Geräts |
+| `Teile-ID (DMC) = {code}` | den Parameter `?code=…` aus der Adresse der Seite |
+
+`aktuelle-schicht`, `meine-linie` und `meine-station` gibt es für Text, Auswahl und Verweis; bei
+Verweisen zählt der Name (erstes Feld) des Eintrags. Bei einem Verweis ist `{id}` die Nummer des
+Eintrags, jeder andere Parameter sein Name. Fehlt ein solcher Wert, trifft die Zeile auf nichts zu, auch
+bei `!=`; ist kein Platz eingestellt, sagt der Baustein, wo man das tut. Was in der Adresse steht,
+wird nur verglichen, nie als Bedingung gelesen. Ein Zugriffsschutz ist das nicht: Die Adresse kann jeder ändern.
+
 Ein **„Neu“-Link kann Felder vorbelegen**: `…/t/<tabelle>/neu/?faellig=2026-12-24`
-füllt das Feld „faellig“ im Formular vor (so arbeitet das „+“ im Kalender).
+füllt das Feld „faellig“ im Formular vor (so arbeitet das „+“ im Kalender). Ein Baustein
+„Formular“ übernimmt genauso `?feld=wert` aus der Adresse seiner Seite.
 
 ### Planen mit Drag-and-drop
 
@@ -982,7 +1046,7 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto. Felder kennen `formel="…"` und `vorbelegung="…"`, Seiten `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 
@@ -1877,6 +1941,7 @@ als Objekt übergeben.
 | `user` | `user` | angemeldete Person: `name`, `username`, `email`, `groups`, `language` (z. B. `"de"`, `"en"`; zeitgesteuert oder Gäste: `None`) |
 | `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
+| `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
 
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 `updated_at`.
@@ -2085,6 +2150,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
 | `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
 | `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
+| `SHIFTS` | Schichtmodell, mit Semikolon getrennt, Standard `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; auch unter `/admin/` → Einstellungen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
