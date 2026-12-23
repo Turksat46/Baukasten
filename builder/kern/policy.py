@@ -16,10 +16,12 @@ Begriffe:
 - Gast: alle anderen. Gäste erreichen nur öffentliche Seiten veröffentlichter Apps und was dort
   steht (Formulare, Buttons; siehe App.public_reach).
 """
+from dataclasses import dataclass
+
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
-from ..models import App, Entity, GroupInfo, Page, Script, can_automate, can_design
+from ..models import App, Entity, GroupInfo, Page, Record, Script, can_automate, can_design
 
 # ---------- Aktionen ----------
 
@@ -47,12 +49,25 @@ LOESCHEN = "loeschen"
 EXPORTIEREN = "exportieren"        # CSV-Export
 IMPORTIEREN = "importieren"        # CSV-Import
 
+# Eintrag (Record): AENDERN und LOESCHEN wie bei der Tabelle, zusätzlich darf keine Freigabe ihn sperren
+# Statuswechsel (Auswahlfeld mit Freigabe-Regeln, ADR 0018)
+FREIGEBEN = "freigeben"            # einen geschützten Wert setzen; auch App-Bearbeiter und Superuser nur mit Gruppe
+
 # Skript (Button)
 AUSFUEHREN = "ausfuehren"
 
 # Team (GroupInfo mit Herkunft „Team“; Gruppen aus dem IdP pflegt das IdP, hier niemand)
 MITGLIEDER_PFLEGEN = "mitglieder_pflegen"  # Personen hinzufügen und entfernen
 TEAM_VERWALTEN = "team_verwalten"          # Name, Verantwortliche/r, Vertretung ändern; Team löschen
+
+
+@dataclass(frozen=True)
+class Statuswechsel:
+    """Auswahlfeld field soll value bekommen. record: Eintrag (Stand der Datenbank), None beim Anlegen."""
+
+    field: object
+    value: object
+    record: object = None
 
 
 # ---------- Fakten ----------
@@ -152,6 +167,57 @@ def _team(user, action, info):
     return action == MITGLIEDER_PFLEGEN and info.deputy_id is not None and info.deputy_id == user.pk
 
 
+# ---------- Freigaben (Field.approvals) ----------
+
+def gruppen_von(user):
+    return set(user.groups.values_list("name", flat=True)) if _angemeldet(user) else set()
+
+
+def regeln(field, value):
+    """Freigabe-Regeln des Felds für diesen Wert (meist keine oder eine)."""
+    if not isinstance(value, str) or not isinstance(field.approvals, list):
+        return []
+    return [r for r in field.approvals if isinstance(r, dict) and str(r.get("value")).strip() == value.strip()]
+
+
+def _regel_erfuellt(user, regel, record, gruppen):
+    """Gehört die Person zu denen, die diesen Wert setzen dürfen? Bearbeiter der App und Superuser sind
+    nicht ausgenommen: Die Freigabe ist fachlich, nicht technisch. Ohne Person immer nein."""
+    if not _angemeldet(user):
+        return False
+    groups = regel.get("groups")
+    if not isinstance(groups, list) or (groups and not gruppen & set(groups)):
+        return False
+    # Vier Augen: beim Anlegen wäre die Person selbst die, die den Eintrag anlegt.
+    return not regel.get("four_eyes") or (record is not None and record.created_by_id != user.pk)
+
+
+def _statuswechsel(user, wechsel, gruppen=None):
+    treffer = regeln(wechsel.field, wechsel.value)
+    if not treffer:
+        return True
+    gruppen = gruppen_von(user) if gruppen is None else gruppen
+    return all(_regel_erfuellt(user, r, wechsel.record, gruppen) for r in treffer)
+
+
+def sperre(user, record, fields=None, gruppen=None):
+    """(Feld, Regel), die den Eintrag für diese Person sperrt, sonst None. Sperrt eine Regel, dürfen nur
+    Berechtigte ändern und löschen, bei „Vier Augen“ also auch nicht, wer ihn angelegt hat."""
+    for f in record.entity.fields.all() if fields is None else fields:
+        for regel in regeln(f, (record.data or {}).get(f.key)):
+            if regel.get("lock"):
+                gruppen = gruppen_von(user) if gruppen is None else gruppen
+                if not _regel_erfuellt(user, regel, record, gruppen):
+                    return f, regel
+    return None
+
+
+def _eintrag(user, action, record):
+    if action not in (AENDERN, LOESCHEN):
+        raise ValueError(f"Unbekannte Aktion {action!r} für einen Eintrag")
+    return _tabelle(user, action, record.entity) and sperre(user, record) is None
+
+
 def darf(user, action, obj=None):
     """True, wenn user die Aktion an obj ausführen darf. Unbekannte Kombinationen sind ein
     Programmierfehler (ValueError), kein stilles Nein."""
@@ -165,6 +231,12 @@ def darf(user, action, obj=None):
         raise ValueError(f"Aktion {action!r} braucht ein Objekt")
     if isinstance(obj, Entity):
         return _tabelle(user, action, obj)
+    if isinstance(obj, Record):
+        return _eintrag(user, action, obj)
+    if isinstance(obj, Statuswechsel):
+        if action != FREIGEBEN:
+            raise ValueError(f"Unbekannte Aktion {action!r} für einen Statuswechsel")
+        return _statuswechsel(user, obj)
     if isinstance(obj, Page):
         return _seite(user, action, obj)
     if isinstance(obj, App):
