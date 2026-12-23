@@ -66,6 +66,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | Modul | Zweck |
 | --- | --- |
 | `builder/kern/policy.py` | wer darf was, alle Rechte-Entscheidungen (ADR 0012) |
+| `builder/kern/geraete.py` | Geräte-Zugang der Tafeln: koppeln, Cookie, `GeraeteNutzer` (ADR 0019) |
 | `builder/kern/security.py` | Anmelde-Drosselung, Content-Security-Policy, API-Begrenzung |
 | `builder/kern/sanitize.py` | HTML-Bereinigung eigener Bausteine |
 | `builder/kern/audit.py` | Änderungsprotokoll (ADR 0010) |
@@ -138,6 +139,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | Modul | Zweck |
 | --- | --- |
 | `builder/laufzeit/views.py` | Seiten, Formulare, Export, Skript-Aufrufe, Startseite |
+| `builder/laufzeit/tafel.py` | Tafel `/tafel/`: freigegebene Seiten ohne Anmeldung, nur lesend |
 | `builder/laufzeit/csv_import.py` | CSV-Import für Tabellendaten |
 | `builder/laufzeit/pwa.py` | als App installieren: Manifest, Service Worker |
 | `builder/laufzeit/profile.py` | Profilseite |
@@ -149,6 +151,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/teams.py` | Teams: Gruppen, die der Baukasten pflegt (Mitglieder, Verantwortliche, Protokoll) |
 | `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
+| `builder/entwurf/geraete.py` | Geräte verwalten `/geraete/`: anlegen, Seiten freigeben, koppeln, entziehen |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |

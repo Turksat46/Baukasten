@@ -465,6 +465,44 @@ Handscanner oder am Handy.
 
 ![Fehlerteile entscheiden: Kennzahlen und Einträge nach Status](bilder/shopfloor-entscheiden.png)
 
+### Tafeln: Bildschirme in der Halle
+
+Eine **Tafel** ist ein Bildschirm an der Linie, der Seiten zeigt, ohne dass sich
+jemand anmeldet: im Vollbild, reihum, nur zum Ansehen. Die Seiten müssen dafür
+nicht öffentlich sein und sollten es auch nicht.
+
+1. **Gerät anlegen:** Designer → **Geräte**, Name und Ort eintragen.
+2. **Seiten freigeben:** Seiten anhaken, die Zahl bestimmt die Reihenfolge. Zur
+   Auswahl stehen Seiten der Apps, die du bearbeiten darfst. Darunter steht, was
+   auf der Tafel anders ist. „Seitenwechsel“: 5 bis 3600 Sekunden.
+3. **Koppeln:** „Neuen Code erzeugen“, am Bildschirm `/tafel/` öffnen, Code
+   eintippen. Der Code gilt 15 Minuten und einmal. Die Kopplung hält, bis du sie
+   entziehst oder das Gerät über ein Jahr aus ist.
+
+Die Tafel stellt die Schriftgröße so ein, dass die Seite möglichst ohne Scrollen
+passt; längere Seiten blättert sie in Abschnitten durch. Baue Tafel-Seiten deshalb
+knapp: wenige Kennzahlen, kurze Listen. Fällt das Netz aus, bleibt das letzte Bild stehen, darüber steht „Keine Verbindung
+seit …“.
+
+Was eine Tafel darf und was nicht:
+
+- **Nur freigegebene Seiten** veröffentlichter Apps, nie Seiten „Nur
+  Eigentümer der App“. Tabellen, die nur bestimmte Gruppen lesen dürfen, bleiben gesperrt.
+- **Nichts ändern.** Buttons, Formulare und Filter fehlen. Python-Skripte der
+  Seite laufen nur lesend und ohne `session`, JavaScript-Skripte gar nicht.
+- **Keine Leistung einzelner Personen**, auch nicht über Namen in einer Liste. In
+  der Halle lesen alle mit.
+
+**Zugang entziehen** (oder „Aktiv“ aus) wirkt sofort; der Bildschirm merkt es in
+höchstens 20 Sekunden. Verwalten dürfen ein Gerät, wer es angelegt hat, und
+Verwalter. Wer eine App bearbeitet, sieht unter „Geräte“ auch fremde Tafeln, die
+ihre Seiten zeigen, und kann die Freigabe zurücknehmen. Kopplung, Entzug und
+Freigaben stehen im [Änderungsprotokoll](#änderungsprotokoll).
+
+**Tafel-Modus für Angemeldete:** Unter jeder Seite steht „Tafel-Modus“ (oder
+`?ansicht=tafel` an die Adresse hängen): dieselbe Seite im Vollbild ohne Kopf- und
+Fußzeile, mit deinen Rechten und bedienbar. Zurück mit „Tafel-Modus verlassen“ oder `Esc`.
+
 ### Wer eine Seite sieht
 
 Oben im Seiten-Designer steht **„Sichtbar für: alle“**. Ein Klick öffnet die
@@ -2426,6 +2464,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Wer | Darf |
 |---|---|
 | Nutzer | veröffentlichte Apps verwenden, die für alle oder für eine seiner Gruppen freigegeben sind; darin die Seiten, die für alle oder für eine seiner Gruppen sichtbar sind ([Wer eine Seite sieht](#wer-eine-seite-sieht)) und die Tabellen, die sie lesen oder ändern dürfen ([Tabellenrechte](#wer-eine-tabelle-liest-und-ändert)); öffentliche Seiten brauchen gar keine Anmeldung |
+| Gerät (Tafel) | nur die dafür freigegebenen Seiten ansehen, siehe [Tafeln](#tafeln-bildschirme-in-der-halle) |
 | Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen, Teams anlegen |
 | Team-Verantwortliche und Vertretung | Mitglieder ihres [Teams](#teams) pflegen; Verantwortliche zusätzlich umbenennen, weitergeben, löschen |
 | Automatisierer | zusätzlich [Automatisierungen](#automatisierungen) anlegen und bearbeiten (echtes Python im Hintergrund) |
@@ -2568,6 +2607,9 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Anmeldung** ist für alle Seiten Pflicht, außer für Seiten, die ein Designer
   ausdrücklich öffentlich gemacht hat. API und MCP-Server verlangen einen
   Schlüssel.
+- **Tafeln** melden sich als Gerät an, nicht als Person. Ihr Cookie gilt nur unter
+  `/tafel/`, Code und Token liegen nur als Hash in der Datenbank, Fehlversuche beim
+  Koppeln sind gedrosselt wie die Anmeldung.
 - **Rechte** werden auf dem Server geprüft: Zugriff auf Apps, Designer-Recht je
   App (Eigentümerin, Mitbearbeiter), Anlegen/Bearbeiten/Löschen je Tabelle,
   Schreibrecht des API-Schlüssels, und für Gäste nur die Formulare und
