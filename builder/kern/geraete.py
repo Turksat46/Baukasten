@@ -159,6 +159,13 @@ def setze_cookie(response, token):
                         secure=settings.SESSION_COOKIE_SECURE, samesite="Lax")
 
 
+def verlaengere_cookie(response, request, device):
+    """Laufzeit verlängern, wenn das Token noch gilt: Wurde inzwischen neu gekoppelt, überschriebe die
+    langsame Antwort auf eine alte Anfrage sonst das neue Cookie, und der Bildschirm fragte wieder nach dem Code."""
+    if Device.objects.filter(pk=device.pk, token_hash=_token_hash(request.COOKIES[COOKIE])).exists():
+        setze_cookie(response, request.COOKIES[COOKIE])
+
+
 def loesche_cookie(response):
     response.delete_cookie(COOKIE, path=reverse("tafel"), samesite="Lax")
 

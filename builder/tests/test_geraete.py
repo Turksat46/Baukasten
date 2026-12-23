@@ -13,6 +13,7 @@ from ..bausteine.blocks import all_types, make_block
 from ..entwurf import geraete as geraete_view
 from ..kern import geraete, policy
 from ..kern.rich import store_image
+from ..laufzeit import tafel as tafel_view
 from ..models import ApiKey, App, AuditEntry, Device, DevicePage, Entity, Field, Page, PlatformSettings, Record, Script, ScriptRun
 from .base import TestCase
 
@@ -134,6 +135,19 @@ class KopplungTests(GeraeteBase):
         self.koppeln()
         self.client.post(reverse("device", args=[self.device.pk]), {"action": "delete"})
         self.assertEqual(self.tv.get(reverse("tafel_puls")).status_code, 401)
+
+    def test_alte_antwort_ueberschreibt_neue_kopplung_nicht(self):
+        """Während eine Seite noch rechnet, wird derselbe Bildschirm neu gekoppelt."""
+        self.koppeln()
+        echt = tafel_view.render_layout
+
+        def langsam(*args, **kwargs):
+            self.koppeln(Client())
+            return echt(*args, **kwargs)
+
+        self.assertIn(geraete.COOKIE, self.tv.get(reverse("tafel_naechste")).cookies)
+        with mock.patch.object(tafel_view, "render_layout", langsam):
+            self.assertNotIn(geraete.COOKIE, self.tv.get(reverse("tafel_naechste")).cookies)
 
     def test_speichern_belebt_entzogenen_zugang_nicht(self):
         """Zwei Fenster: Eines speichert den Namen, das andere entzieht gerade den Zugang."""
@@ -634,3 +648,39 @@ class FremdeTabellenTests(GeraeteBase):
                     self.assertIn(name, html)
                 for name in weg:
                     self.assertNotIn(name, html)
+
+    def test_fotos_nur_aus_gezeigten_tabellen(self):
+        Field.objects.create(entity=self.linien, label="Foto", key="foto", type=Field.PHOTO, order=2)
+        url, anderes = store_image(self.quelle, PNG), store_image(self.quelle, PNG + b"1")
+        self.eintrag.data["foto"] = url
+        self.eintrag.save()
+        geheim = Entity.objects.create(app=self.quelle, name="Intern", slug="intern")
+        Field.objects.create(entity=geheim, label="Foto", key="foto", type=Field.PHOTO)
+        Record.objects.create(entity=geheim, data={"foto": anderes})
+        self.linien.shared_apps.add(self.app)
+        self.linie.layout = [make_block("cards", entity="werk:linien")]
+        self.linie.save()
+        html = self.html()
+        self.assertNotIn(url, html)
+        gezeigt = html.split('src="')[1].split('"')[0]
+        self.assertTrue(gezeigt.startswith("/tafel/bild/werk/"))
+        self.assertEqual(self.tv.get(gezeigt).status_code, 200)
+        self.assertEqual(self.tv.get(gezeigt.split("?")[0]).status_code, 404)
+        self.assertEqual(self.tv.get(url).status_code, 302)
+        # Ein anderes Bild der Quell-App bleibt zu, selbst mit gültiger Signatur.
+        name = anderes.rsplit("/", 1)[1]
+        signiert = f"/tafel/bild/werk/{name}?s={geraete.bild_signatur(self.device, 'werk', name)}"
+        self.assertEqual(self.tv.get(signiert).status_code, 404)
+        self.assertEqual(self.tv.get(anderes).status_code, 302)
+        # Lesegruppen, andere Seite, Rücknahme der Freigabe: sofort zu
+        self.linien.read_groups.add(self.gruppe)
+        self.assertEqual(self.tv.get(gezeigt).status_code, 404)
+        self.linien.read_groups.clear()
+        self.assertEqual(self.tv.get(gezeigt).status_code, 200)
+        layout, self.linie.layout = self.linie.layout, [make_block("text", text="leer")]
+        self.linie.save()
+        self.assertEqual(self.tv.get(gezeigt).status_code, 404)
+        self.linie.layout = layout
+        self.linie.save()
+        self.linien.shared_apps.clear()
+        self.assertEqual(self.tv.get(gezeigt).status_code, 404)

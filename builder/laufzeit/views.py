@@ -30,6 +30,7 @@ from ..kern import app_i18n, audit, checkliste, freigabe, freigaben, kontext, pl
 from ..bausteine.blocks import (all_types, display_value, person, reference_labels, render_block, render_layout,
                                 table_rights)
 from ..kern.forms import RecordForm
+from ..kern.geraete import GeraeteNutzer
 from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
 from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf,
@@ -929,10 +930,11 @@ def api_docs_ui(request, app):
     return render(request, "builder/api_swagger.html", {"app": app, "spec_url": reverse("api_docs_spec", args=[app.slug])})
 
 
-def _shared_image(user, source, sha):
+def shared_image(user, source, sha):
     """Bild aus einer Tabelle, die source für eine andere App freigibt, in der user sie lesen darf: Ohne
-    Zugang zur Quell-App zeigten Bausteine dort sonst kaputte Bilder. Nur Bilder dieser Einträge."""
-    if not user.is_authenticated or not re.fullmatch(r"[0-9a-f]{64}", sha):
+    Zugang zur Quell-App zeigten Bausteine dort sonst kaputte Bilder. Nur Bilder dieser Einträge. Auch für
+    Tafeln (user = GeraeteNutzer): darf_lesen_in lässt nur Tabellen zu, die ihre Seiten zeigen."""
+    if not (user.is_authenticated or isinstance(user, GeraeteNutzer)) or not re.fullmatch(r"[0-9a-f]{64}", sha):
         return False
     for entity in source.entities.filter(shared_apps__isnull=False).distinct().prefetch_related("shared_apps"):
         if (any(darf_lesen_in(user, app, entity) for app in entity.shared_apps.all())
@@ -950,7 +952,7 @@ def attachment(request, app, name):
     sha = name.split(".", 1)[0][:64]
     allowed = darf(request.user, BENUTZEN, target)
     if not allowed and not (target.published and target.pages.filter(public=True).exists()) \
-            and not _shared_image(request.user, target, sha):
+            and not shared_image(request.user, target, sha):
         return deny(request)
     return attachment_response(get_object_or_404(Attachment, app=target, sha256=sha))
 

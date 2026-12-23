@@ -23,9 +23,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from ..bausteine.blocks import all_types, render_block, render_layout
-from ..kern import app_i18n, geraete
+from ..kern import app_i18n, freigaben, geraete
 from ..kern.page_path import set_page_path
-from ..kern.policy import NUR_BEDIENUNG, SEHEN, darf, geraete_seiten, sichtbare_seiten
+from ..kern.policy import NUR_BEDIENUNG, SEHEN, darf, darf_lesen_in, geraete_seiten, sichtbare_seiten
 from ..models import App, Attachment, Page
 from ..scripting.triggers import run_page
 
@@ -64,7 +64,7 @@ def tafel(request):
     geraete.gesehen(device)
     response = render(request, "builder/tafel.html", {"device": device, "zeitzone": settings.TIME_ZONE,
                                                       "version": _version(device)})
-    geraete.setze_cookie(response, request.COOKIES[geraete.COOKIE])  # Laufzeit verlängern
+    geraete.verlaengere_cookie(response, request, device)
     return response
 
 
@@ -112,13 +112,19 @@ def _vorbereiten(request, page):
     request.GET = QueryDict()  # keine Filter, kein ?id=…: nur, was die Seite von sich aus zeigt
 
 
-def _bilder(device, app, html):
-    """Bilder der App über /tafel/bild/ holen: Das Geräte-Cookie gilt unter /a/… nicht."""
+def _bilder(request, app, html):
+    """Bilder der App und der fremden Tabellen, die sie auf dieser Tafel zeigt (ADR 0018), über /tafel/bild/
+    holen: Das Geräte-Cookie gilt unter /a/… nicht."""
+    device = request.geraet
+    quellen = {app.slug}
+    if any(match["app"] != app.slug for match in BILD.finditer(html)):
+        quellen |= {e.app.slug for e in freigaben.fremde(app).values() if darf_lesen_in(request.user, app, e)}
+
     def ersetzen(match):
-        if match["app"] != app.slug:
+        if match["app"] not in quellen:
             return match[0]
-        url = reverse("tafel_bild", args=[app.slug, match["name"]])
-        return f"{match['vor']}{url}?s={geraete.bild_signatur(device, app.slug, match['name'])}{match['q']}"
+        url = reverse("tafel_bild", args=[match["app"], match["name"]])
+        return f"{match['vor']}{url}?s={geraete.bild_signatur(device, match['app'], match['name'])}{match['q']}"
 
     return BILD.sub(ersetzen, html)
 
@@ -143,9 +149,9 @@ def naechste(request):
                                     lazy=settings.BAUKASTEN_LAZY_QUERIES),
             "notes": notes, "script_failed": bool(errors)}, request=request)
         data.update(seite=page.pk, titel=app_i18n.t(page.title), app=app_i18n.t(page.app.name),
-                    html=_bilder(device, page.app, html))
+                    html=_bilder(request, page.app, html))
     response = JsonResponse(data)
-    geraete.setze_cookie(response, request.COOKIES[geraete.COOKIE])  # auch wenn die Tafel monatelang durchläuft
+    geraete.verlaengere_cookie(response, request, device)  # auch wenn die Tafel monatelang durchläuft
     return response
 
 
@@ -165,20 +171,22 @@ def baustein(request, seite, block):
     _vorbereiten(request, page)
     overrides = run_page(request, page.app, page)[0] if found.get("name") else {}
     html = render_block(request, page.app, found, all_types(), overrides) or ""
-    return HttpResponse(_bilder(device, page.app, html))
+    return HttpResponse(_bilder(request, page.app, html))
 
 
 @require_GET
 def bild(request, app, name):
-    """Foto oder Bild aus formatiertem Text, dessen Adresse der Server diesem Gerät gezeigt hat."""
-    from .views import attachment_response
+    """Foto oder Bild aus formatiertem Text, dessen Adresse der Server diesem Gerät gezeigt hat. Aus einer App
+    ohne eigene Seite auf der Tafel nur, wenn es in einer Tabelle steht, die eine freigegebene Seite zeigt."""
+    from .views import attachment_response, shared_image
 
     device = _geraet(request)
     if device is None:
         return _kein_zugang()
     target = App.objects.filter(slug=app, kind=App.APP).first()
     if (target is None or not geraete.bild_erlaubt(device, app, name, request.GET.get("s"))
-            or not sichtbare_seiten(request.user, target).exists()):
+            or not (sichtbare_seiten(request.user, target).exists()
+                    or shared_image(request.user, target, name.split(".", 1)[0]))):
         return HttpResponse(status=404)
     response = attachment_response(get_object_or_404(Attachment, app=target, sha256=name.split(".", 1)[0]))
     response["Cache-Control"] = "private, max-age=3600"
