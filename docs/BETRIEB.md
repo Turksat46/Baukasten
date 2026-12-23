@@ -43,7 +43,8 @@ Neues dazu. Kritisch sind allein Betrieb und Sicherungen.
 | vierteljährlich | Wiederherstellung üben | Abschnitt 4.3, Ergebnis kurz notieren |
 | monatlich | Rotation | Dependabot, Releases und Rechte-Review wechseln zwischen den beiden Zuständigen ([EINARBEITUNG.md](EINARBEITUNG.md)) |
 | halbjährlich | Urlaubstest | die Vertretung macht ein Release und eine Wiederherstellung allein; Lücken in EINARBEITUNG.md nachtragen |
-| vierteljährlich | Rechte prüfen | Wer ist Superuser, Designer, Automatisierer? `/admin/` → Gruppen; alte KI-Zugänge und API-Schlüssel löschen |
+| vierteljährlich | Rechte prüfen | Wer ist Superuser, Designer, Automatisierer? `/admin/` → Gruppen; alte KI-Zugänge und API-Schlüssel löschen; unter `/geraete/` Tafeln entziehen, die es nicht mehr gibt |
+| monatlich | Abgelaufene Sitzungen löschen | `kubectl -n baukasten exec deploy/baukasten -- python manage.py clearsessions`; das macht kein Hintergrunddienst |
 | alle zwei Jahre | Django-Hauptversion | Django-LTS-Plan beachten (5.2 bis April 2028); Versionshinweise lesen, Tests, einspielen |
 
 ## 3. Neue Version einspielen
@@ -148,9 +149,19 @@ behalten diese Bausteine. Regeln für Entwickler: TECHNISCHE_DOKUMENTATION.md,
 
 ## 4. Sicherung und Wiederherstellung
 
-Gesichert werden muss **nur die Datenbank**. Sie enthält alles: Apps, Einträge, Nutzer,
-Versionen, Skripte. Das Image lässt sich jederzeit neu bauen; Geheimnisse liegen in der
-Secret-Verwaltung.
+Regelmäßig gesichert werden muss **die Datenbank**. Sie enthält Apps, Einträge, Fotos, Nutzer,
+Versionen und Skripte. Das Image lässt sich jederzeit neu bauen (auch Logo und Erweiterungen stecken darin).
+
+Dazu einmal, und nach jeder Änderung wieder, was **nicht** in der Datenbank steht:
+
+| Was | Ohne es nach dem Zurückspielen |
+|---|---|
+| `KI_SCHLUESSEL_KEY`, sonst `SECRET_KEY` | die API-Schlüssel der KI-Modelle sind unlesbar (Störfall 6.17) |
+| `DATASOURCE_*`, `CONNECTION_SECRET_*`, `SCRIPT_SECRET_*`, `OIDC_CLIENT_SECRET` | Datenquellen, Automatisierungen oder Anmeldung gehen nicht, bis die Werte neu beschafft sind |
+| `gateway.toml` und Schlüsseldatei auf dem Rechner des Maschinendaten-Gateways | das Gateway muss neu eingerichtet werden |
+
+Den Puffer des Gateways (`puffer.sqlite3`) nicht aus einer alten Sicherung zurückholen. Fehlt er, legt das
+Gateway einen neuen an; nur die Teile zwischen Verlust und Neustart fehlen.
 
 ### 4.1 Sichern
 
@@ -161,7 +172,8 @@ pg_dump --format=custom --file=baukasten-$(date +%F).dump "$DATABASE_URL"
 ```
 
 Aufbewahren: mindestens 14 tägliche und 3 monatliche Sicherungen, außerhalb des Clusters.
-Die Dateien enthalten personenbezogene Daten: verschlüsselt und mit beschränktem Zugriff
+Die Dateien enthalten personenbezogene Daten, Geheimnisse der Webhooks und ggf. den Header der
+Alarmierung im Klartext: verschlüsselt und mit beschränktem Zugriff
 ablegen.
 
 **Lokal** (Docker Desktop):
@@ -254,13 +266,14 @@ _Zuletzt geübt: 2026-11-17, lokal, bestanden._
 hat eine eigene `livenessProbe` über eine Lebenszeichen-Datei.
 
 **Direkte Fehler-Alarmierung (Teams, E-Mail oder API-Call):** Schlägt im Hintergrunddienst
-(`baukasten-worker`) eine Automatisierung, ein zeitgesteuertes Skript oder ein
-Datenquellen-Abgleich fehl, kann der Baukasten sofort selbst alarmieren (`builder/anbindung/alerts.py`).
+(`baukasten-worker`) eine Automatisierung, ein zeitgesteuertes Skript, ein
+Datenquellen-Abgleich, die Prüfung einer Verbindung oder die Zustellung eines Webhooks (nach dem achten
+Versuch) fehl, kann der Baukasten sofort selbst alarmieren (`builder/anbindung/alerts.py`).
 Einrichtbar ohne Neustart unter `/admin/` → **Einstellungen** oder über Umgebungsvariablen:
 
 | Einstellung / Variable | Werte |
 |---|---|
-| `ALERT_CHANNEL` | `off` (Standard), `teams` (Microsoft-Teams-MessageCard-Webhook), `email` (komma-/semikolongetrennte Empfänger) oder `api` (HTTP-POST mit JSON-Payload `event: "baukasten.failure"`) |
+| `ALERT_CHANNEL` | `off` (Standard), `teams` (Microsoft-Teams-MessageCard-Webhook), `email` (komma-/semikolongetrennte Empfänger) oder `api` (HTTP-POST mit JSON-Payload `event: "baukasten.failure"`); Plugins können weitere Kanäle mitbringen |
 | `ALERT_TARGET` | Teams-Webhook-URL, E-Mail-Adresse(n) oder API-Endpunkt-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer <Token>`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler (Quelle, Titel, App) höchstens einmal in dieser Zeit; Standard `60`, `0` = jedes Mal |
@@ -298,12 +311,13 @@ ein Link „Problem melden“. Er füllt Version, Seite und ggf. Fehlerkennung s
 | leer (Standard) | kein Link |
 
 **Kennzahlen:** `METRICS_TOKEN` im Secret setzen, dann liefert `/metrics` Werte im Format
-von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
+von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`; ohne `METRICS_TOKEN` antwortet die Adresse 404,
+mit falschem Schlüssel 401):
 
 | Kennzahl | Bedeutung |
 |---|---|
 | `baukasten_info{version}` | eingespielte Version |
-| `baukasten_cache_up` | 1, wenn der Cache (Redis) antwortet; bei 0 laufen Seiten ohne Cache weiter |
+| `baukasten_cache_up` | 1, wenn der Cache (Redis) antwortet; bei 0 siehe Störfall 6.13 |
 | `baukasten_worker_up` | 1, wenn der Hintergrunddienst in den letzten 120 s lebte |
 | `baukasten_worker_heartbeat_age_seconds` | Sekunden seit dem letzten Lebenszeichen, -1 = keins |
 | `baukasten_automation_running` | laufende Skripte von Automatisierungen |
@@ -319,6 +333,8 @@ von Prometheus (Abruf mit `Authorization: Bearer <METRICS_TOKEN>`):
 
 `baukasten_worker_up` braucht einen gemeinsamen Cache (Redis oder Datenbank, Standard in
 der Produktion). Mit `CACHE_BACKEND=memory` bleibt der Wert 0, ebenso während `baukasten_cache_up` 0 ist.
+Im Nur-lesen-Modus prüft der Dienst keine Verbindungen; `baukasten_connection_up` zeigt dann den letzten Stand.
+Für Tafeln und Fehler des KI-Chats gibt es keine Kennzahl.
 
 **Empfohlene Alarme** (Prometheus-Regeln, Schwellen nach Erfahrung anpassen):
 
@@ -333,7 +349,7 @@ groups:
       - alert: BaukastenCacheAusgefallen
         expr: min(baukasten_cache_up) == 0
         for: 5m
-        annotations: {summary: "Redis nicht erreichbar – Seiten laufen ohne Cache (langsamer), Anmeldesperre und API-Limit zählen nicht"}
+        annotations: {summary: "Redis nicht erreichbar – Live-Abfragen und eigene Alarme des Baukastens fallen aus, Störfall 6.13"}
       - alert: BaukastenAutomatisierungenStauen
         expr: max(baukasten_automation_waiting_requests) > 0
         for: 10m
@@ -345,6 +361,14 @@ groups:
         expr: max(baukasten_datasource_sync_failed) > 0
         for: 30m
         annotations: {summary: "Abgleich mit einer Datenquelle schlägt fehl – Störfall 6.7"}
+      - alert: BaukastenVerbindungAusgefallen
+        expr: min by (name) (baukasten_connection_up) == 0
+        for: 30m
+        annotations: {summary: "Datenquelle oder KI-Modell nicht erreichbar – Störfall 6.7 bzw. 6.14"}
+      - alert: BaukastenDauerlaeuferScheitert
+        expr: max(baukasten_automation_continuous_failing) > 0
+        for: 30m
+        annotations: {summary: "Dauerläufer startet nach Fehlern immer wieder – Störfall 6.5"}
       - alert: BaukastenNichtErreichbar
         expr: probe_success{job="baukasten-healthz"} == 0   # Blackbox-Exporter auf /healthz
         for: 3m
@@ -461,10 +485,13 @@ kubectl -n baukasten exec -it deploy/baukasten -- python manage.py createsuperus
 ### 6.11 Verdacht auf Missbrauch (Sicherheitsvorfall)
 
 1. Betroffene Zugänge sofort löschen: API-Schlüssel (Designer der App), KI-Zugänge
-   (Profilseite oder `/admin/` → KI-Zugänge zum Designer), Konten deaktivieren.
+   (Profilseite oder `/admin/` → KI-Zugänge zum Designer), Konten deaktivieren, Tafeln
+   unter `/geraete/` mit „Zugang entziehen“ sperren. Schlüssel der KI-Modelle beim Anbieter sperren, Webhooks
+   mit unbekanntem Ziel im Designer löschen.
 2. Bei Automatisierungen: Skripte ausschalten, Geheimnisse im Secret
    `baukasten-skript-geheimnisse` an der Quelle (ERP, SFTP …) erneuern.
-3. `SECRET_KEY` erneuern meldet alle Personen ab.
+3. `SECRET_KEY` erneuern meldet alle Personen ab. API-Schlüssel, KI-Zugänge und gekoppelte Tafeln gelten
+   weiter, die einzeln entziehen. Folgen für KI-Modelle: 6.17.
 4. Spuren sichern: `/admin/` → Änderungsprotokoll (filtern nach Weg „API“, „KI-Zugang“ bzw.
    nach dem Schlüssel), als CSV aus dem Designer herunterladen; dazu `kubectl logs` aller Pods,
    „Letzte Läufe“ der betroffenen Skripte, Versionen der betroffenen Apps. Bei Bedarf
@@ -482,9 +509,65 @@ Meist ist der WSL-VM der Speicher zu knapp oder zu großzügig bemessen. In
   werden langsamer. Anmelden und Arbeiten gehen weiter: Sitzungen liegen in der Datenbank, der
   Cache gilt dann als leer (`builder/kern/cache.py`).
 - **Folgen, solange er fehlt:** Anmeldesperre und API-Begrenzung zählen nicht; `baukasten_worker_up`
-  zeigt 0, obwohl der Hintergrunddienst laufen kann.
+  zeigt 0, obwohl der Hintergrunddienst laufen kann. Live-Abfragen melden „ausgelastet“, der KI-Chat kann keine
+  Vorschläge speichern, Verbindungen werden nicht geprüft und der Baukasten **sendet keine Alarme**
+  (außer mit `ALERT_REPEAT_MINUTES=0`). Deshalb `baukasten_cache_up` von außen überwachen.
+- **Dauert es länger:** `CACHE_BACKEND=database` setzen und Web und Hintergrunddienst neu starten. Dann liegt
+  der Cache in PostgreSQL; die Tabelle dafür hat der Migrations-Job angelegt.
 - **Hilft:** `kubectl -n baukasten rollout restart deploy/baukasten-redis` bzw. die Redis-Instanz
   wiederherstellen. Nach der Rückkehr nutzt jeder Pod den Cache nach spätestens 10 Sekunden wieder.
+
+### 6.14 Der KI-Chat antwortet nicht
+
+Die Meldung im Chat nennt die Ursache, im Log des Web-Pods steht „KI-Modell … antwortet mit HTTP …“.
+
+| Meldung | Ursache und Abhilfe |
+|---|---|
+| „… ist gerade nicht erreichbar“ | Anbieter weg, Proxy oder Firewall, Host fehlt in `HTTP_ALLOWED_HOSTS`. Unter `/admin/` → Verbindungen „Jetzt prüfen“ |
+| „… hat nicht rechtzeitig geantwortet“ | `KI_TIMEOUT` erhöhen, aber unter `GUNICORN_TIMEOUT` bleiben, oder ein schnelleres Modell wählen |
+| „… lehnt den Schlüssel ab“ | Schlüssel abgelaufen: im Designer der App unter „KI-Modelle“ bzw. in `CONNECTION_SECRET_<NAME>` erneuern |
+| „… gerade ausgelastet“ | Grenze des Anbieters (HTTP 429); warten oder Kontingent erhöhen |
+| „Kein freigegebenes KI-Modell darf Daten der Schutzklasse …“ | gewollt; die Schutzklasse des Modells nur nach Freigabe erhöhen |
+| „… lässt sich nicht mehr lesen“ | Schlüssel zum Entschlüsseln geändert, siehe 6.17 |
+| „Du hast heute schon … Fragen gestellt“ | `KI_ANFRAGEN_PRO_TAG` |
+
+### 6.15 Eine Tafel zeigt nichts oder „Tafel koppeln“
+
+- Was auf dem Bildschirm steht und was dann hilft: [TAFELN.md](TAFELN.md#wenn-etwas-nicht-stimmt).
+- `/geraete/` zeigt den Status jeder Tafel. Sind **alle** ohne Verbindung, liegt es am Netz, am Ingress oder am
+  Nur-lesen-Modus (dann zeigen sie trotzdem weiter ihre Seiten).
+- 403 beim Koppeln: Die Adresse fehlt in `CSRF_TRUSTED_ORIGINS`, oder die Tafel nutzt `http://` statt `https://`.
+
+### 6.16 Das Maschinendaten-Gateway liefert nicht
+
+- Auf dem Rechner des Gateways `baukasten-gateway --config gateway.toml --status` aufrufen und das Protokoll
+  ansehen (`journalctl -u baukasten-gateway`). `puffer.status.json` zeigt `offen`, `zuletzt_gesendet` und `fehler`.
+- **`offen` wächst:** Der Baukasten ist nicht erreichbar, im Nur-lesen-Modus (503) oder der API-Schlüssel ist
+  gelöscht. Nach der Behebung holt das Gateway alles nach, von Hand ist nichts nachzutragen.
+- **`offen` ist 0, aber es kommen keine neuen Stunden:** Es liegt an der Quelle (Broker, OPC-UA-Server, Datenbank).
+  `--pruefen` testet die Einrichtung.
+- Meldungen im Einzelnen: [Maschinendaten übernehmen](anleitungen/maschinendaten.md#typische-fehler).
+
+### 6.17 `SECRET_KEY` oder `KI_SCHLUESSEL_KEY` verloren oder geändert
+
+- **`SECRET_KEY` neu:** Alle melden sich neu an, offene Kopplungscodes und gemerkte Arbeitsplätze
+  verfallen. Passwörter, API-Schlüssel, KI-Zugänge und gekoppelte Tafeln gelten weiter.
+- **API-Schlüssel der KI-Modelle** sind mit `KI_SCHLUESSEL_KEY` verschlüsselt, ohne ihn mit dem `SECRET_KEY`. Ist der
+  alte Wert bekannt, ihn als `KI_SCHLUESSEL_KEY` eintragen und die Pods neu starten, dann sind sie wieder lesbar.
+- Ist er verloren: Im Designer jeder betroffenen App unter „KI-Modelle“ den API-Schlüssel neu eingeben. Anderes
+  geht nicht verloren.
+
+### 6.18 Niemand kann speichern („Gerade nur ansehen, nicht speichern“)
+
+Der Nur-lesen-Modus ist noch an. Ein Superuser schaltet ihn unter `/admin/` → Einstellungen aus; steht dort nichts,
+kommt er aus `READ_ONLY` in der Umgebung. Danach laufen Skripte, Abgleiche und Webhooks von selbst weiter.
+
+### 6.19 Webhooks kommen nicht an
+
+- Der Host muss in `HTTP_ALLOWED_HOSTS` stehen, und der Hintergrunddienst muss laufen (6.4). Im Log steht
+  „Ereignisse: … zugestellt, … fehlgeschlagen“. Den genauen Fehler nennt erst der Alarm, der Designer zeigt ihn nicht.
+- Fehlgeschlagene Zustellungen wiederholt er bis zu acht Mal, mit wachsendem Abstand bis zwölf Stunden. Danach
+  gibt er auf und alarmiert.
 
 ## 7. Erste Diagnose in fünf Befehlen
 
