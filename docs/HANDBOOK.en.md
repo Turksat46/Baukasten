@@ -197,6 +197,8 @@ badge when scripts or data syncs failed.
   last changed in the designer (last 90 days, only apps you may still edit). Merely opening an app
   does not count. If you have not changed anything yet, the button is missing. The full designer
   overview is reachable via "Designer" in the top bar.
+
+  ![Window “Build a new app” on the start page](bilder/startseite-neue-app.png)
 - **For me to do:** entries where you are in a field of type **Person** that are still open. An
   entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
   "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You

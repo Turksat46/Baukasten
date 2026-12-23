@@ -11,7 +11,7 @@ Geprüft wird, was von Hand geschrieben bleibt, aber zum Code passen muss:
 - jede Umgebungsvariable aus config/settings.py steht in beiden Handbüchern,
 - jede Kennzahl aus builder/metrics.py steht im Betriebshandbuch,
 - jeder Standard-Baustein steht in der Bausteintabelle beider Handbücher,
-- deutsche und englische Fassung (Handbuch, Tafeln) haben dieselbe Gliederung,
+- deutsche und englische Fassung (Handbuch, Tafeln) haben dieselbe Gliederung und dieselben Bilder,
 - interne Verweise (#anker) und Verweise auf Dateien im Repository gehen ins Leere nicht,
 - Grenzen im Handbuch, die eine Funktion inzwischen aufhebt (GRENZEN unten).
 """
@@ -246,6 +246,11 @@ def check():
 
     for german, english in TRANSLATED:
         problems += _compare_outlines(german, english)
+        if english.exists():
+            images = [{link for link in _links(path.read_text(encoding="utf-8")) if link.startswith("bilder/")}
+                      for path in (german, english)]
+            problems += [f"{german.name} / {english.name}: Bild {name} steht nur in einer Sprachfassung"
+                         for name in sorted(images[0] ^ images[1])]
 
     for path in DOCS:
         if path.exists():
