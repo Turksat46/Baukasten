@@ -16,10 +16,11 @@ Tests waren danach grün.
 1. **Typ anmelden** in `builder/models.py`, Klasse `Field`. Der interne Schlüssel ist englisch
    und höchstens 12 Zeichen lang; die Beschriftung ist deutsch.
    ```python
-   HTML, PHOTO, PERSON, PHONE = "html", "photo", "person", "phone"
+   HTML, PHOTO, PERSON, CHECKLIST = "html", "photo", "person", "checklist"
+   PHONE = "phone"
    TYPES = [
        ...
-       (PERSON, _("Person")),
+       (CHECKLIST, _("Checkliste")),
        (PHONE, _("Telefon")),
    ]
    ```
@@ -58,7 +59,7 @@ Tests waren danach grün.
 
 6. **Textform** (`.baukasten`-Dateien) in `builder/appformat/dsl/syntax.py`: deutscher Name.
    ```python
-   "verweis": "reference", "foto": "photo", "person": "person", "telefon": "phone",
+   "verweis": "reference", "foto": "photo", "person": "person", "checkliste": "checklist", "telefon": "phone",
    ```
 
 7. **API-Beschreibung** in `builder/schnittstellen/openapi.py`, `TYPE_SCHEMAS` (gilt auch für MCP):

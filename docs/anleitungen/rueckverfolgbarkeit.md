@@ -32,7 +32,7 @@ python manage.py runserver
 ## Weg 1: spiegeln
 
 1. **Beispieldaten löschen:** nicht nötig, der erste Abgleich ersetzt sie.
-2. **Drei Abfragen anlegen:** App im Designer öffnen → **Datenquellen** → neue Abfrage, Datenquelle `mes`. Bei
+2. **Vier Abfragen anlegen:** App im Designer öffnen → **Datenquellen** → neue Abfrage, Datenquelle `mes`. Bei
    „In Tabelle spiegeln“ die Tabelle wählen, bei „Automatisch abgleichen“ z. B. `5` Minuten.
 
    Die Spalten müssen so heißen wie die **Kurznamen der Felder**, darum das `AS`.

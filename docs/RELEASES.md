@@ -284,6 +284,10 @@ Wenn nicht: unter `/admin/` → Seiten bei „Sichtbar für Gruppen“ eine Grup
 die neue Version beachtet Gruppen bei „Nur Eigentümer“ nicht, nach dem erneuten Ausrollen die
 Gruppe wieder entfernen.
 
+Dasselbe gilt für **Freigabe-Regeln** an Auswahlfeldern (`Field.approvals`, ADR 0020): Eine Version vor
+Migration 0039 setzt sie nicht durch. Dort kann jede Person mit Schreibrecht den geschützten Wert setzen, ohne
+Nachweis. Eigentümer/innen der betroffenen Apps vorher informieren.
+
 **Löschen kann während des Rolling Updates und nach dem Rückweg scheitern.** Neue Tabellen, die auf
 vorhandene zeigen, räumt nur der neue Code mit auf; der alte läuft gegen den Fremdschlüssel und meldet einen
 Serverfehler. Es wird nichts gelöscht und nichts halb geändert. Mit Tafeln, gemeinsamen Stammdaten und
@@ -323,6 +327,7 @@ erneut ausliefern, kurzer Rückblick (was lief schief, wie verhindern wir das k�
 | Mittwoch | „Release-Kandidat 1.4.0 ist in Test, bitte bis Do 10:00 ausprobieren“ mit Link auf die Release Notes | Kanal des Plattform-Teams, fachliche Abnahme |
 | Donnerstag nach dem Ausrollen | „Baukasten 1.4.0 ist da“ mit „Kurz gesagt“ und Link auf „Was ist neu“ | Kanal für alle Nutzer (z. B. Teams) |
 | Major-Release | Ankündigung **zwei Wochen vorher**: was sich ändert, was App-Eigentümer/innen tun müssen | Kanal für alle Nutzer und E-Mail an App-Eigentümer/innen |
+| Wartung mit Unterbrechung | vorher eine Systemmeldung (`/admin/` → Systemmeldungen), währenddessen „Nur lesen“ | Band auf jeder Seite des Baukastens |
 | Störung / Rollback | sofort kurze Info, was nicht geht und bis wann | Kanal für alle Nutzer, Statusseite falls vorhanden |
 
 Vorlage für die Ankündigung:
@@ -400,6 +405,7 @@ In der Testumgebung nach dem Ausrollen, mit den Testkonten:
       „Dafür fehlt dir die Berechtigung“; Controlling-Konto sieht sie.
 - [ ] Designer öffnet sich, eine Seite lässt sich speichern.
 - [ ] Ein Button-Skript und eine geplante Automatisierung laufen (Worker).
+- [ ] Eine gekoppelte Tafel zeigt ihre Seiten und wechselt weiter (falls Tafeln im Einsatz sind).
 - [ ] API: `GET /api/v1/<app>/` mit Testschlüssel antwortet.
 - [ ] `/metrics` zeigt die neue Version und `baukasten_worker_up 1`.
 - [ ] „Was ist neu“ zeigt die Release Notes der neuen Version.
@@ -412,7 +418,7 @@ In der Testumgebung nach dem Ausrollen, mit den Testkonten:
 - [ ] Migrationen in Test gelaufen; Dauer bekannt; Rückweg möglich (Abschnitt 8). Neue
       Pflichtfelder haben `db_default` (`sqlmigrate` zeigt `DEFAULT`).
 - [ ] Rückweg und Rechte besprochen: Was sieht nach einem Rückschritt wer? Bei 1.1.0 → 1.0.0:
-      Seiten „Nur Eigentümer“ werden für alle App-Nutzer sichtbar (Abschnitt 9).
+      Seiten „Nur Eigentümer“ werden für alle App-Nutzer sichtbar, Freigabe-Regeln gelten nicht (Abschnitt 9).
 - [ ] Keine Sperrzeit, Betrieb und Release-Verantwortliche/r im Fenster erreichbar.
 - [ ] Sicherung der letzten Nacht ist vorhanden.
 - [ ] Bei Major-Release: Ankündigung ist zwei Wochen vorher raus.
