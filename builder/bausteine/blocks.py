@@ -30,7 +30,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n, freigaben, kontext, policy
+from ..kern import app_i18n, checkliste, freigaben, kontext, policy
 from . import conditions
 from .. import hooks
 from ..kern.forms import RecordForm
@@ -252,6 +252,8 @@ def display_value(f, value, refs=None):
         from ..kern.personen import anzeigename
 
         return anzeigename(str(value))  # gespeichert ist der Benutzername
+    if f.type == Field.CHECKLIST:
+        return checkliste.zusammenfassung(value)
     return str(value)
 
 
@@ -267,6 +269,8 @@ def rich_value(f, value, refs=None):
         if is_photo_url(value):
             return format_html('<a href="{0}" target="_blank" rel="noopener"><img class="photo-view" src="{0}" alt="{1}"></a>',
                                value, app_i18n.t(f.label))
+    if f.type == Field.CHECKLIST and checkliste.eintraege(value):
+        return checkliste.als_tabelle(value)
     return display_value(f, value, refs)
 
 
@@ -287,6 +291,8 @@ def filter_value(f, raw):
         return None
     if f.type == Field.BOOL:
         return "1" if raw is True or str(raw).lower() in ("1", "true") else "0"
+    if f.type == Field.CHECKLIST:
+        return checkliste.status(raw) or None
     return str(raw)
 
 
@@ -325,6 +331,9 @@ def filtered(request, entity, records=None):
             except ValueError:
                 continue
             records = records.filter(**{f"data__{f.key}": number})
+        elif f.type == Field.CHECKLIST:  # nach dem Status: io, nio, offen
+            found = checkliste.filtere(records, f.key, value)
+            records = records if found is None else found
         else:
             records = records.filter(**{f"data__{f.key}": value[:200]})
     return records
@@ -346,8 +355,11 @@ def prep_table(request, app, block):
     size = min(max(int(props.get("page_size") or 20), 1), 200)
     page_obj = Paginator(records, size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(columns, page_obj.object_list)
+    # Durch eine Freigabe gesperrte Einträge: kein „Löschen“, „Bearbeiten“ zeigt den Grund.
+    gesperrt = {r.pk for r in page_obj.object_list if policy.sperre(request.user, r, fields)} if any(
+        f.approvals for f in fields) else set()
     rows = [
-        {"record": r, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
+        {"record": r, "gesperrt": r.pk in gesperrt, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
                                 for f in columns]}
         for r in page_obj.object_list
     ]
@@ -367,7 +379,7 @@ def prep_form(request, app, block):
         return {"error": gettext("In dieser Tabelle ist das Anlegen nicht erlaubt.")}
     return {
         "entity": entity,
-        "form": RecordForm(entity, prefix=block["id"], leser=request.user,
+        "form": RecordForm(entity, prefix=block["id"], user=request.user, leser=request.user,
                            initial=kontext.vorbelegung(request, entity)),
         "action_url": reverse("record_create", args=[app.slug, entity.slug]),
         "next": page_url(request),
@@ -473,6 +485,8 @@ def _groups(entity, f, limit=12, records=None, agg="count", value_field=None):
     Mit agg „sum“ oder „avg“ und einem Zahlenfeld value_field ist der Wert dessen Summe oder Durchschnitt.
     Der Filterwert (siehe filter_value) ist None, wenn sich nach dem Wert nicht filtern lässt."""
     records = entity.records.all() if records is None else records
+    if f.type == Field.CHECKLIST:
+        return _checklist_groups(f, records, agg, value_field)
     rows = records.annotate(v=KeyTextTransform(f.key, "data")).values("v")
     if agg in ("sum", "avg") and value_field is not None:
         number = Cast(KeyTextTransform(value_field.key, "data"), FloatField())
@@ -482,6 +496,22 @@ def _groups(entity, f, limit=12, records=None, agg="count", value_field=None):
     rows = rows.order_by(F("c").desc(nulls_last=True))[:limit]
     return [(_group_label(f, row["v"]), _whole(row["c"] or 0, value_field) if agg == "sum" else (row["c"] or 0),
              filter_value(f, row["v"])) for row in rows]
+
+
+def _checklist_groups(f, records, agg, value_field):
+    """Wie _groups, Checklisten nach ihrem Status (i. O., n. i. O., offen). Den kennt die Datenbank nicht."""
+    zahl = value_field if agg in ("sum", "avg") else None
+    werte = {}
+    for data in records.values_list("data", flat=True).iterator():
+        wert = (data or {}).get(zahl.key) if zahl else 1
+        werte.setdefault(checkliste.status((data or {}).get(f.key)), []).append(wert)
+    rows = []
+    for status, liste in werte.items():
+        zahlen = [w for w in liste if isinstance(w, (int, float))]
+        wert = sum(zahlen) / len(zahlen) if zahl and agg == "avg" and zahlen else sum(zahlen)
+        rows.append((str(dict(checkliste.STATUS).get(status) or gettext("(leer)")),
+                     _whole(wert, zahl) if zahl and agg == "sum" else wert, status or None))
+    return sorted(rows, key=lambda row: -row[1])
 
 
 def _entity_and_field(app, props):
@@ -1097,9 +1127,9 @@ def apply_overrides(block_type, props, ctx, values, request=None, app=None, bloc
     if block_type == "output" and ("value" in values or "rows" in values) and "text" not in values:
         props["text"] = ""  # der Platzhaltertext gilt nur, solange nichts gesetzt ist
     if block_type == "form" and isinstance(values.get("values"), dict) and ctx.get("entity"):
-        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"],
-                                 initial={**(ctx["form"].initial if ctx.get("form") else {}), **values["values"]},
-                                 leser=getattr(request, "user", None) or AnonymousUser())
+        person_ = getattr(request, "user", None) or AnonymousUser()
+        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], user=person_, leser=person_,
+                                 initial={**(ctx["form"].initial if ctx.get("form") else {}), **values["values"]})
     return True
 
 

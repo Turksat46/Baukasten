@@ -76,6 +76,8 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/schicht.py` | Schichtmodell: laufende und vorige Schicht, Schichttag |
 | `builder/kern/kontext.py` | Linie und Station dieses Geräts, Vorbelegung neuer Formulare |
 | `builder/kern/personen.py` | Feldtyp „Person“: Konto finden, Anzeigename, Suche |
+| `builder/kern/checkliste.py` | Feldtyp „Checkliste“: geltende Prüfpunkte, Prüfen, Status, Anzeige |
+| `builder/kern/freigabe.py` | Freigabe mit Rolle: Regeln durchsetzen, Sperre, Nachweis (ADR 0020) |
 | `builder/kern/auth.py` | Anmeldung über OpenID Connect |
 | `builder/kern/accounts.py` | Standardgruppen |
 | `builder/kern/forms.py` | Formulare, auch dynamisch aus den Feldern einer Tabelle |
@@ -156,6 +158,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/geraete.py` | Geräte verwalten `/geraete/`: anlegen, Seiten freigeben, koppeln, entziehen |
+| `builder/entwurf/freigaberegeln.py` | Freigabe-Regeln am Auswahlfeld: Zeilen im Formular, einlesen |
 | `builder/entwurf/galerie.py` | Baustein-Galerie mit Beispieldaten |
 | `builder/entwurf/tutorial.py` | Einführung „Deine erste App“ |
 | `builder/entwurf/tours.py` | Texte der Führungen |

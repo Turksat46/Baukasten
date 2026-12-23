@@ -15,10 +15,14 @@ from django.db.models.functions import Cast
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
+from .kern import freigabe, policy
 from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Device, Entity, Field,
                      GroupInfo, Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
@@ -213,9 +217,28 @@ class RecordForm(forms.ModelForm):
                            widget=forms.Textarea(attrs={"rows": 16, "cols": 80, "style": "font-family: monospace"}),
                            help_text=_("Die Werte des Eintrags, je Feld unter seinem Kurznamen."))
 
+    person = None  # angemeldete Person (RecordAdmin.get_form): Freigaben gelten auch hier
+
     class Meta:
         model = Record
         fields = ["entity", "data"]
+
+    def clean(self):
+        cleaned = super().clean()
+        entity, data = cleaned.get("entity"), cleaned.get("data")
+        if entity is None or not isinstance(data, dict):
+            if data is not None and not isinstance(data, dict):
+                self.add_error("data", _("Erwartet wird ein JSON-Objekt."))
+            return cleaned
+        stand = Record.objects.select_for_update(of=("self",)).filter(pk=self.instance.pk).first() if self.instance.pk else None
+        try:
+            if stand is not None and stand.entity_id != entity.pk:  # in eine andere Tabelle verschieben
+                freigabe.pruefe_aenderung(self.person, stand.entity, stand, {})
+                stand = Record(entity=entity, created_by=stand.created_by, data={})
+            freigabe.pruefe_aenderung(self.person, entity, stand, data)
+        except freigabe.Verweigert as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return cleaned
 
 
 @admin.register(Record)
@@ -226,9 +249,30 @@ class RecordAdmin(admin.ModelAdmin):
     list_filter = [app_filter("entity__app"), EntityFilter, "updated_at"]
     list_select_related = ["entity", "entity__app", "created_by"]
     search_fields = ["id"]
-    readonly_fields = ["fields_view", "created_by", "created_at", "updated_at"]
-    fields = ["entity", "fields_view", "data", "created_by", "created_at", "updated_at"]
+    readonly_fields = ["fields_view", "approvals_view", "created_by", "created_at", "updated_at"]
+    fields = ["entity", "fields_view", "approvals_view", "data", "created_by", "created_at", "updated_at"]
     list_per_page = 50
+
+    def get_form(self, request, obj=None, **kwargs):
+        return type("RecordForm", (super().get_form(request, obj, **kwargs),), {"person": request.user})
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user  # für „Vier Augen“ muss feststehen, wer den Eintrag angelegt hat
+        super().save_model(request, obj, form, change)
+
+    def has_delete_permission(self, request, obj=None):
+        """Gilt auch für die Sammelaktion und beim Löschen von Tabelle oder App: Django fragt je Eintrag."""
+        allowed = super().has_delete_permission(request, obj)
+        return allowed and (obj is None or policy.sperre(request.user, obj) is None)
+
+    @admin.display(description=_("Freigaben"))
+    def approvals_view(self, obj):
+        if not obj.pk:
+            return "–"
+        return format_html_join(mark_safe("<br>"), "{} → {}: {}, {}", (  # fester Text  # nosec B308 B703
+            (a.field_key, a.value, a.name, date_format(timezone.localtime(a.created_at), "SHORT_DATETIME_FORMAT"))
+            for a in obj.approvals.all())) or "–"
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("entity__fields")
@@ -288,7 +332,7 @@ class FieldAdmin(admin.ModelAdmin):
     list_filter = [app_filter("entity__app"), EntityFilter, "type"]
     list_select_related = ["entity", "entity__app"]
     search_fields = ["label", "key"]
-    readonly_fields = ["key"]
+    readonly_fields = ["key", "approvals"]  # Freigabe-Regeln pflegt der Designer (mit Prüfung)
 
     @admin.display(description=_("App"), ordering="entity__app__name")
     def app_name(self, obj):

@@ -20,13 +20,14 @@ from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
-from ..kern import app_i18n, audit, freigaben, platform, policy
+from ..kern import app_i18n, audit, freigabe, freigaben, platform, policy
 from .. import hooks
 from ..bausteine.blocks import (BUILTIN_PLACEHOLDERS, all_types, clean_layout, designer_config, make_block, render_custom_report, render_layout)
 from ..kern.page_path import set_page_path
 from ..kern.sanitize import sanitize_html_report
 from ..anbindung import datasources
 from ..kern.forms import (ApiKeyForm, AppForm, AutomationForm, AutomationScriptForm, CustomBlockForm, EntityForm, FieldForm, NewAppForm, NewEntityForm, NewPageForm, QueryForm, ScriptForm)
+from . import freigaberegeln
 from ..appformat import dsl, versions
 from ..models import (ApiKey, App, AppVersion, CustomBlock, DataQuery, Entity, Field, Page, Script, ScriptRun, Subscription, can_automate, can_design)
 from ..scripting import python as python_scripts
@@ -547,7 +548,14 @@ def _entity_rights(entity):
 @designer_required
 @require_POST
 def entity_delete(request, app, pk):
-    get_object_or_404(Entity, pk=pk, app__slug=app).delete()
+    entity = get_object_or_404(Entity, pk=pk, app__slug=app)
+    try:
+        with transaction.atomic():
+            freigabe.pruefe_loeschen(request.user, entity, entity.records.all())
+            entity.delete()
+    except freigabe.Verweigert as exc:  # enthält Einträge, die eine Freigabe sperrt
+        messages.error(request, str(exc))
+        return redirect("designer_entity", app, pk)
     messages.success(request, _("Tabelle samt Daten gelöscht."))
     return redirect("designer_app", app)
 
@@ -567,9 +575,13 @@ def field_edit(request, app, pk):
     field = get_object_or_404(Field, pk=pk, entity__app=app)
     form = FieldForm(request.POST or None, instance=field, app=app)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("designer_entity", app.slug, field.entity_id)
-    return render(request, "designer/field.html", {"app": app, "field": field, "form": form})
+        freigaberegeln.uebernehmen(form, Field.objects.get(pk=field.pk), request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("designer_entity", app.slug, field.entity_id)
+    return render(request, "designer/field.html", {
+        "app": app, "field": field, "form": form,
+        "freigaben": freigaberegeln.zeilen(Field.objects.get(pk=field.pk), request.POST or None)})
 
 
 @designer_required
@@ -1381,9 +1393,15 @@ def data_delete_selected(request, app, entity):
     if not ids:
         messages.error(request, _("Keine Einträge ausgewählt."))
         return _data_back(request, app, entity)
-    with transaction.atomic():
-        deleted = Record.objects.filter(entity=entity, pk__in=ids).delete()[1].get("builder.Record", 0)
-        images = remove_unused_images(app)
+    try:
+        with transaction.atomic():
+            chosen = Record.objects.filter(entity=entity, pk__in=ids)
+            freigabe.pruefe_loeschen(request.user, entity, chosen)
+            deleted = chosen.delete()[1].get("builder.Record", 0)
+            images = remove_unused_images(app)
+    except freigabe.Verweigert as exc:  # nichts gelöscht
+        messages.error(request, str(exc))
+        return _data_back(request, app, entity)
     messages.success(request, _data_deleted_message(deleted, images))
     return _data_back(request, app, entity)
 
@@ -1405,12 +1423,17 @@ def data_clear(request, app, entity):
         messages.error(request, _("Nichts gelöscht: Zur Bestätigung den Namen der Tabelle genau so eintippen, "
                                   "wie er hier steht („%(name)s“).") % {"name": entity.name})
         return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
-    with transaction.atomic():
-        with audit.quiet():
-            deleted = entity.records.all().delete()[1].get("builder.Record", 0)
-            images = remove_unused_images(app)
-        audit.log("delete", "record", app=app, label=f"{entity.name}: alle Einträge", scope=entity.slug,
-                  note=f"Tabelle geleert: {deleted} Einträge gelöscht" + (f", {images} Bilder entfernt" if images else ""))
+    try:
+        with transaction.atomic():
+            freigabe.pruefe_loeschen(request.user, entity, entity.records.all())
+            with audit.quiet():
+                deleted = entity.records.all().delete()[1].get("builder.Record", 0)
+                images = remove_unused_images(app)
+            audit.log("delete", "record", app=app, label=f"{entity.name}: alle Einträge", scope=entity.slug,
+                      note=f"Tabelle geleert: {deleted} Einträge gelöscht" + (f", {images} Bilder entfernt" if images else ""))
+    except freigabe.Verweigert as exc:  # nichts gelöscht
+        messages.error(request, str(exc))
+        return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
     messages.success(request, _data_deleted_message(deleted, images))
     return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
 

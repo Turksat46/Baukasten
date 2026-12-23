@@ -24,6 +24,7 @@
       </table>
       <p class="muted small">{% translate "Die Vorbelegung ist nur ein Vorschlag im Formular. API, Skripte und CSV-Import setzen sie nicht." %}</p>
     </details>
+    {% if freigaben %}{% include "designer/_freigaben.html" %}{% endif %}
     <div class="actions">
       <button class="btn">{% translate "Speichern" %}</button>
       <a class="btn btn-secondary" href="{% url 'designer_entity' app.slug field.entity.pk %}">{% translate "Abbrechen" %}</a>

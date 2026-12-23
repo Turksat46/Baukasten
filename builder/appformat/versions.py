@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 
 from ..bausteine.blocks import clean_layout, fremde_bezuege
 from ..kern import freigaben
+from ..kern.freigabe import saubere_regeln
 from ..models import SC1, App, AppVersion, DataQuery, DevicePage, Entity, Field, Page, Script, schutzklasse_rang
 
 FORMAT_PREFIX = "baukasten-app/"
@@ -50,7 +51,9 @@ def snapshot(app):
                     {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
                      "choices": f.choices, "reference": freigaben.ziel_adresse(f),
                      "show_in_list": f.show_in_list, "show_in_form": f.show_in_form,
-                     "formula": f.formula, "default": f.default, "order": f.order}
+                     "formula": f.formula, "default": f.default, "order": f.order,
+                     # Nur wenn vorhanden: Fehlt der Schlüssel, bleiben beim Einspielen vorhandene Regeln
+                     **({"approvals": f.approvals} if f.approvals else {})}
                     for f in e.fields.select_related("reference__app", "entity__app")
                 ],
             }
@@ -140,6 +143,7 @@ def upgrade(data):
         number += 1
     data["format"] = FORMAT
     notes.extend(_missing_blocks(data))
+    notes.extend(_missing_groups(data))
     return data, notes
 
 
@@ -155,6 +159,22 @@ def _missing_blocks(data):
             notes.append(_("Seite „%(page)s“: Diese Bausteine gibt es in dieser Version nicht. Sie bleiben "
                            "gespeichert, werden aber erst nach einem passenden Update angezeigt: %(types)s.") % {"page": page.get("title") or page.get("slug"), "types": ", ".join(missing)})
     return notes
+
+
+def _missing_groups(data):
+    """Gruppen aus Freigabe-Regeln, die es hier nicht gibt: Die Regel bleibt, berechtigt aber niemanden."""
+    names = set()
+    for entity in data.get("entities") or []:
+        for f in (entity.get("fields") or []) if isinstance(entity, dict) else []:
+            rules = f.get("approvals") if isinstance(f, dict) else None
+            if isinstance(rules, list):
+                names |= {str(n) for r in rules if isinstance(r, dict) and isinstance(r.get("groups"), list)
+                          for n in r["groups"]}
+    missing = sorted(names - set(Group.objects.filter(name__in=names).values_list("name", flat=True))) if names else []
+    if not missing:
+        return []
+    return [_("Freigabe-Regeln nennen Gruppen, die es hier nicht gibt: %(groups)s. Bis das im Designer geändert ist, "
+              "darf dort niemand freigeben.") % {"groups": ", ".join(missing)}]
 
 
 class AutomationNotAllowed(InvalidSnapshot):
@@ -227,6 +247,12 @@ def _apply_snapshot(app, data):
                 field.formula = _text(item.get("formula"), 200)
                 field.default = _text(item.get("default"), 200)
                 field.order = int(item.get("order") or position)
+                if item.get("approvals"):  # ohne Angabe (auch ältere Versionen) bleiben vorhandene Regeln
+                    try:
+                        field.approvals = saubere_regeln(item["approvals"])
+                    except ValueError as exc:
+                        raise InvalidSnapshot(_("Freigabe-Regeln im Feld „%(field)s“: %(error)s")
+                                              % {"field": field.label, "error": exc}) from exc
                 field.save()
                 keep.add(key)
             entity.fields.exclude(key__in=keep).delete()
@@ -432,6 +458,10 @@ def diff(current, target):
         t_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""),
                      f.get("default") or "")
                     for f in (t_ent.get("fields") or [])]
+        # Freigabe-Regeln zählen nur, wenn die Version welche nennt: Ohne Angabe bleiben die vorhandenen.
+        c_rules = {f.get("key"): f.get("approvals") for f in c_ent.get("fields") or []}
+        if any(f.get("approvals") and f["approvals"] != c_rules.get(f.get("key")) for f in t_ent.get("fields") or []):
+            return True
         c_rights = [sorted(c_ent.get(k) or []) for k in ("read_groups", "write_groups")]
         t_rights = [sorted(t_ent.get(k) or []) for k in ("read_groups", "write_groups")]
         return c_ent.get("name") != t_ent.get("name") or c_fields != t_fields or c_rights != t_rights

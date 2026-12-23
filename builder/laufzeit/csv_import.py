@@ -8,7 +8,7 @@ from django.core.validators import validate_email, URLValidator
 from django.db import transaction
 from django.utils.translation import gettext
 
-from ..kern import audit, freigaben
+from ..kern import audit, checkliste, freigabe, freigaben
 from ..models import Field, Record, apply_formulas
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
@@ -177,6 +177,16 @@ def coerce_value(field, raw, ref_lookups):
     return text[:500] if field.type == Field.TEXT else text
 
 
+def _checklist(field, raw, data):
+    """Zelle wie im Export („Punkt: i. O.“ je Zeile) oder JSON, geprüft gegen die Punkte dieser Zeile."""
+    punkte = checkliste.punkte(field, data)
+    try:
+        text = (raw or "").strip()
+        return checkliste.bereinige(checkliste.aus_text(text, punkte) if text else None, punkte, pflicht=field.required)
+    except ValidationError as exc:
+        raise CsvImportError(f"{field.label}: {' '.join(exc.messages)}") from exc
+
+
 def run_import(app, entity, rows, mapping, user, skip_errors=False):
     """Prüft und importiert die CSV-Zeilen in die Tabelle.
 
@@ -189,6 +199,8 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
     if not mapped:
         raise CsvImportError(gettext("Bitte mindestens eine Spalte einem Tabellenfeld zuordnen."))
 
+    # Checklisten zuletzt: Welche Prüfpunkte gelten, hängt an den übrigen Spalten (z. B. Station).
+    mapped.sort(key=lambda item: item[1].type == Field.CHECKLIST)
     mapped_keys = {f.key for _, f in mapped}
     missing_required = [f.label for f in fields_by_key.values() if f.required and f.show_in_form and not f.formula and f.key not in mapped_keys]
     if missing_required:
@@ -203,8 +215,14 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
         for idx, field in mapped:
             raw = row[idx] if idx < len(row) else ""
             try:
-                data[field.key] = coerce_value(field, raw, ref_lookups)
+                data[field.key] = (_checklist(field, raw, data) if field.type == Field.CHECKLIST
+                                   else coerce_value(field, raw, ref_lookups))
             except CsvImportError as exc:
+                row_errors.append(str(exc))
+        if not row_errors:
+            try:
+                freigabe.pruefe_aenderung(user, entity, None, data, all_fields)
+            except freigabe.Verweigert as exc:
                 row_errors.append(str(exc))
         if row_errors:
             errors.append(gettext("Zeile %(line)s: %(msg)s") % {"line": line_no, "msg": "; ".join(row_errors)})
@@ -219,6 +237,8 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
     if prepared:
         with transaction.atomic(), audit.quiet():
             Record.objects.bulk_create(prepared, batch_size=500)
+            for record in prepared:  # bulk_create löst keine Signale aus: Nachweis der Freigaben hier
+                freigabe.protokolliere(record, all_fields, user=user)
         audit.log(
             "create", "record", app=app, scope=entity.name,
             label=gettext("%(n)s Einträge") % {"n": len(prepared)},

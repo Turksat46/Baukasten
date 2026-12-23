@@ -15,7 +15,7 @@ from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n, freigaben
+from ..kern import app_i18n, checkliste, freigabe, freigaben
 from .blocks import (_PERSON, _entity, _format_number, display_value, filter_param, filtered, nur_eigene,
                      reference_labels, register, rich_value)
 from ..models import Field
@@ -79,6 +79,8 @@ def prep_filter(request, app, block):
             options = [(c, display_value(f, c)) for c in f.choice_list()]
         elif f.type == Field.BOOL:
             options = [("1", gettext("Ja")), ("0", gettext("Nein"))]
+        elif f.type == Field.CHECKLIST:
+            options = checkliste.STATUS
         elif f.type == Field.REFERENCE and f.reference_id:
             ziel = freigaben.verweisziel(f, _PERSON.get())
             options = [(str(r.pk), str(r)) for r in ziel.records.order_by("id")[:MAX_ITEMS]] if ziel else []
@@ -294,7 +296,10 @@ def _pivot_key(field, value, refs):
     """Normalisiert einen Feldwert zu (sort_key, anzeige_label)."""
     if value is None or value == "":
         return ("", "—")
-    label = display_value(field, value, refs)
+    if field.type == Field.CHECKLIST:
+        label = dict(checkliste.STATUS).get(checkliste.status(value)) or "—"
+    else:
+        label = display_value(field, value, refs)
     return (str(label).casefold(), str(label))
 
 
@@ -531,9 +536,14 @@ def prep_detail(request, app, block):
     rows = [{"label": app_i18n.t(f.label), "value": rich_value(f, record.data.get(f.key), refs) or "—"}
             for f in fields]
     show_actions = bool(props.get("show_actions", True))
+    gesperrt = freigabe.sperrtext(request.user, record, fields)
+    if gesperrt:
+        show_actions = False
     return {
         "entity": entity,
         "record": record,
+        "gesperrt": gesperrt,
+        "nachweise": freigabe.nachweise(record, fields),
         "title_text": str(record),
         "rows": rows,
         "edit_url": reverse("record_edit", args=[app.slug, entity.slug, record.pk]) if (show_actions and entity.allow_edit) else "",
@@ -633,15 +643,22 @@ def prep_stepper(request, app, block):
     current = record.data.get(field.key)
     current_idx = choices.index(current) if current in choices else -1
     steps = []
+    # Geschützte Schritte bleiben sichtbar, sind aber nicht wählbar; der Grund steht dabei.
+    fields = list(entity.fields.all())
+    gesperrt = freigabe.sperrtext(request.user, record, fields)
+    gruende = {} if gesperrt or not entity.allow_edit else freigabe.verbotene_werte(request.user, field, record)
     for i, c in enumerate(choices):
         state = "done" if (current_idx >= 0 and i < current_idx) else ("current" if i == current_idx else "upcoming")
-        steps.append({"value": c, "label": display_value(field, c), "state": state, "num": i + 1})
+        steps.append({"value": c, "label": display_value(field, c), "state": state, "num": i + 1,
+                      "grund": gruende.get(c, "") if i != current_idx else ""})
     return {
         "entity": entity,
         "record": record,
         "field_label": app_i18n.t(field.label),
         "steps": steps,
-        "editable": entity.allow_edit,
+        "gesperrt": gesperrt,
+        "nachweise": freigabe.nachweise(record, [f for f in fields if f.pk == field.pk]),
+        "editable": entity.allow_edit and not gesperrt,
         **_urls(request, app, block),
     }
 

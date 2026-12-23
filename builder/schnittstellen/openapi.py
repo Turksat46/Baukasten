@@ -26,7 +26,16 @@ TYPE_SCHEMAS = {
     Field.REFERENCE: {"type": "integer"},
     Field.PHOTO: {"type": "string"},  # Adresse des Fotos bzw. beim Schreiben data:image/…;base64
     Field.PERSON: {"type": "string"},  # Benutzername
+    Field.CHECKLIST: {"type": "array", "items": {"type": "object", "properties": {
+        "punkt": {"type": "string"}, "ergebnis": {"type": "string", "nullable": True, "enum": ["io", "nio", "entfaellt"]},
+        "bemerkung": {"type": "string", "maxLength": 500}}, "required": ["punkt"]}},
 }
+
+
+def approval_note(field):
+    """Hinweis für API und MCP: Diese Werte setzt nur eine Person in der App, nie ein API-Schlüssel."""
+    values = ", ".join(f"„{r['value']}“" for r in field.approvals or [])
+    return " – " + _("nur durch eine berechtigte Person in der App: %(values)s") % {"values": values} if values else ""
 
 
 # Diese Adress-Parameter hat jede Liste schon; ein Feld mit gleichem Kurznamen bekommt keinen zweiten.
@@ -73,7 +82,9 @@ def _field_schema(field):
         schema["enum"] = field.choice_list()  # eine leere Liste ist in OpenAPI ungültig
     if field.type == Field.REFERENCE and freigaben.verweis_erlaubt(field):
         description += " – " + _("Nummer (id) eines Eintrags aus „%(table)s“") % {"table": field.reference.name}
-    schema["description"] = description
+    if field.type == Field.CHECKLIST:
+        description += " – " + _("Prüfpunkte mit Ergebnis; „nio“ braucht eine Bemerkung")
+    schema["description"] = description + approval_note(field)
     schema["nullable"] = True
     return schema
 
@@ -91,6 +102,8 @@ def _params(entity, fields):
             continue
         # Ohne Beispielwert: Bruno und Postman setzen ihn sonst als aktiven Filter, und die Liste bleibt leer.
         schema = {k: v for k, v in _field_schema(f).items() if k not in ("nullable", "description", "example")}
+        if f.type == Field.CHECKLIST:
+            schema = {"type": "string", "enum": ["io", "nio", "offen"]}
         params.append({"name": f.key, "in": "query", "schema": schema,
                        "description": _("Filter: nur Einträge, bei denen „%(label)s“ genau diesen Wert hat") % {"label": f.label}})
     return params

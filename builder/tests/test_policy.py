@@ -51,6 +51,11 @@ ERWARTET = {
     (policy.TEAM_VERWALTEN, "team"): {"leitung"},
     (policy.MITGLIEDER_PFLEGEN, "gruppe_idp"): set(),
     (policy.TEAM_VERWALTEN, "gruppe_idp"): set(),
+    # Freigaben (ADR 0020): nur die Gruppe der Regel, auch nicht der Designer der App. „freigabe_offen“ ist
+    # ein offener Prüfbericht, „bericht_gesperrt“ ein freigegebener mit Sperre.
+    (policy.FREIGEBEN, "freigabe_offen"): {"controller"},
+    (policy.AENDERN, "bericht_gesperrt"): {"controller"},
+    (policy.LOESCHEN, "bericht_gesperrt"): {"controller"},
 }
 
 
@@ -84,10 +89,17 @@ class RechteMatrixTests(TestCase):
         oeffentlich = Page.objects.create(app=app, title="Melden", slug="melden", order=3, public=True, layout=[
             make_block("form", entity="meldungen"),
             make_block("button", label="Danke", target="script", script="danke")])
+        berichte = Entity.objects.create(app=app, name="Prüfberichte", slug="berichte")
+        status = Field.objects.create(entity=berichte, label="Status", key="status", type=Field.CHOICE, order=1,
+                                      choices="offen\nfreigegeben", approvals=[
+                                          {"value": "freigegeben", "groups": ["Controlling"], "four_eyes": False, "lock": True}])
+        offen = Record.objects.create(entity=berichte, data={"status": "offen"})
         team = GroupInfo.objects.create(group=Group.objects.create(name="Linie 3"), origin=GroupInfo.TEAM,
                                         owner=cls.users["leitung"], deputy=cls.users["werker"])
         cls.objects = {
             "geraet": Device.objects.create(name="Tafel", created_by=cls.users["designer"]),
+            "freigabe_offen": policy.Statuswechsel(status, "freigegeben", offen),
+            "bericht_gesperrt": Record.objects.create(entity=berichte, data={"status": "freigegeben"}),
             "team": team, "gruppe_idp": GroupInfo.objects.create(group=werk, origin=GroupInfo.IDP),
             "app": app, "kosten": kosten, "meldungen": meldungen, "seite_start": start,
             "seite_kosten": seite_kosten, "seite_oeffentlich": oeffentlich,
@@ -107,7 +119,21 @@ class RechteMatrixTests(TestCase):
         if key is None:
             return None
         obj = self.objects[key]
+        if isinstance(obj, policy.Statuswechsel):
+            return policy.Statuswechsel(Field.objects.get(pk=obj.field.pk), obj.value, Record.objects.get(pk=obj.record.pk))
         return type(obj).objects.get(pk=obj.pk)
+
+    def _http_eintrag(self, action, obj):
+        # eigener Eintrag je Versuch, damit die Rollen sich nicht beeinflussen
+        stand = obj.record if isinstance(obj, policy.Statuswechsel) else obj
+        record = Record.objects.create(entity=stand.entity, data=stand.data)
+        if action == policy.LOESCHEN:
+            self.client.post(reverse("record_delete", args=["werk", "berichte", record.pk]))
+            return not Record.objects.filter(pk=record.pk).exists()
+        wert = "freigegeben" if action == policy.FREIGEBEN else "offen"
+        self.client.post(reverse("record_edit", args=["werk", "berichte", record.pk]), {"status": wert})
+        record.refresh_from_db()
+        return record.data["status"] == wert
 
     def _http(self, action, key):
         """Ergebnis des echten Zugriffswegs: True (erlaubt), False (abgelehnt) oder None (kein Weg)."""
@@ -116,6 +142,8 @@ class RechteMatrixTests(TestCase):
         if action in (policy.GERAET_ANLEGEN, policy.GERAET_VERWALTEN, policy.TAFEL_FREIGEBEN):
             return self._http_geraet(action, key)
         obj = self.objects[key]
+        if isinstance(obj, policy.Statuswechsel) or isinstance(obj, Record):
+            return self._http_eintrag(action, obj)
         if isinstance(obj, GroupInfo):
             url = reverse("team", args=[obj.pk])
             if action == policy.MITGLIEDER_PFLEGEN:

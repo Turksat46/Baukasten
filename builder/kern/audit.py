@@ -196,7 +196,8 @@ def _tracked():
               lambda o: o.name, lambda o: o, lambda o: ""),
         Entity: (["name", "allow_create", "allow_edit", "allow_delete", "api_enabled"], "entity",
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),
-        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form", "default"], "field",
+        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form", "default",
+                 "approvals"], "field",
                 lambda o: f"{o.entity.name}: {o.label}", lambda o: o.entity.app, lambda o: o.entity.slug),
         Page: (["title", "show_in_nav", "public", "display", "layout"], "page", lambda o: o.title, lambda o: o.app,
                lambda o: ""),
@@ -367,5 +368,9 @@ def describe(entry):
 def _short(value):
     if value is None or value == "":
         return "–"
+    if isinstance(value, list) and value and isinstance(value[0], dict) and "punkt" in value[0]:
+        from .checkliste import zusammenfassung
+
+        return zusammenfassung(value)
     text = str(value)
     return text if len(text) <= 60 else text[:57] + "…"

@@ -360,6 +360,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Reference to table | an entry of another table | choose the target table under "References" |
 | Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
 | Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
+| Checklist | per item OK, not OK or not applicable | see [Checklist and approval](#checklist-and-approval) |
 
 Every field has a technical short name (for example `anschaffung`). It is
 derived from the label, stays fixed afterwards and is used in the API and in
@@ -409,6 +410,51 @@ the entry, for yes/no `ja` or `nein`) or one of these words (German, like the ot
 
 If a value is missing (no shift running, no workplace set) or is not among the choices, the field
 stays empty. Values from the address (`?field=value`) take precedence and understand the same words.
+
+### Checklist and approval
+
+**"Checklist" field type:** check items as part of an entry, for example first-article inspection, 5S
+rounds or shift handover. The items are either fixed at the field (under the choices, one per line)
+or come from a table (under "refers to"; its first field is the text).
+
+- **Items per station:** if the item table and the form share a field with the same key, for example
+  `station`, only items with that value and items without a value appear. Best pass the value in the
+  address (`…/neu/?station=10`, e.g. from the "Scan" block). If someone changes the station in the
+  form, nothing is saved; the matching list is shown instead.
+- **Filling in:** "not OK" needs a remark. In a required field every item must be answered. If no
+  items apply, a required field cannot be saved.
+- **Evidence:** the item texts are stored with the entry; later changes to the items do not touch it.
+- **Evaluating:** lists show "5 of 6 OK · 1 not OK", the detail view a table. Conditions, filters and
+  charts use the status: `pruefung = nio`, `= io` or `= offen`. In Python scripts
+  `checkliste_status(entry["pruefung"])` returns `"nio"`, `"io"` or `"offen"`.
+- **API and scripts** send a list or, in short, `{"Check size": "io"}`; items not named then stay as
+  they are. The AI chat never fills in checklists.
+- **Not to be confused:** the "Checklist" *block* ticks off entries of a table (yes/no field). The
+  *field type* records check results inside one entry.
+
+**Approval by role:** at a choice field in the Designer (table → click the field → "Approval") you
+decide who may set a value, e.g. "Released" only the group "Quality". For a new field the section
+appears once it is saved with its choices.
+
+| Setting | Effect |
+|---|---|
+| Groups | only their members set the value; none selected: everyone with write access |
+| Four eyes | not the person who created the entry |
+| Lock | while the value is set, only authorized people change, delete or reset the entry |
+
+- The rules apply everywhere: form, Kanban, status bar, JavaScript, CSV import, AI chat, "Data" in the
+  Designer and `/admin/`. App editors and administrators are **not** exempt; they need the group.
+- **API and MCP keys and guests** can never set protected values or change locked entries. Tables with
+  rules cannot be filled from a data source.
+- **Python scripts of the app may do anything**, including approve. They run with the rights of the
+  app, not of the person. A button script that approves must check by itself, e.g.
+  `if "Quality" not in user["groups"]: raise ScriptError("Quality only")`.
+- The evidence (who set the value and when) appears below the status bar, in the detail view and in
+  the form. It cannot be changed.
+- If an entry has no creator (API, guest), "four eyes" has no effect.
+- A group that does not exist authorizes nobody. Renaming a team updates the rules; for Keycloak
+  groups adjust the rule in the Designer.
+- App editors can change the rules. The audit log records it.
 
 ### Page designer
 
@@ -487,7 +533,7 @@ The model is the same for all apps and every day. Gaps are allowed (then no shif
 overlaps are not. The **shift day** is the day the shift starts: what the night shift records at
 2 am belongs to the day before.
 
-**"Workplace" (Arbeitsplatz) block.** It shows "This workplace: Line … · Station …" and lets you
+**"Workplace" block.** It shows "This workplace: Line … · Station …" and lets you
 choose both, once when setting up the line PC. The choices come from a field of your app (choice
 or reference, e.g. "Line" in the table "Reports"). The workplace is remembered **in the browser**,
 not with the person: it applies to every shift at this device and in all apps. Paired devices
@@ -676,7 +722,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | CSV import | load entries from a CSV file into the table, with preview |
 | | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
-| | Arbeitsplatz (workplace) | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
+| | Workplace | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
 | | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
@@ -1078,8 +1124,11 @@ seite start "Übersicht"
   "Create app from file" and "Heruntergeladene Version einspielen". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis, foto; fields know `formel="…"` and `vorbelegung="…"`, pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
+  auswahl, email, link, verweis, foto, person, checkliste; fields know `formel="…"` and `vorbelegung="…"`, pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
   Designer). Lines starting with `#` are comments.
+- **Approval rules** are indented below the field:
+  `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. If they are missing in the text,
+  existing rules stay when loading; only the Designer removes them.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.
 

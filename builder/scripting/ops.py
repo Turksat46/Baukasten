@@ -8,12 +8,13 @@ erlaubt, und nur in Tabellen, die die Person lesen bzw. ändern darf (Tabellenre
 from datetime import date, datetime
 from decimal import Decimal
 
+from django.db import transaction
 from django.db.models import Avg, FloatField, Sum, TextField
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
 from django.utils.translation import gettext as _
 
-from ..kern import freigaben, policy
+from ..kern import checkliste, freigabe, freigaben, policy
 from ..models import Field, Record
 
 MAX_ROWS = 10000
@@ -53,9 +54,12 @@ def coerce(field, raw):
     return raw
 
 
-def check_record(entity, payload, record=None, partial=False, leser=None):
+def check_record(entity, payload, record=None, partial=False, user=None, als_app=False, leser=None):
     """Prüft wie das Formular, ohne zu speichern. Gibt das gültige Formular zurück, sonst OpsError
-    mit den Fehlern je Feld (z. B. für Vorschläge des KI-Chats, die die Person erst bestätigt)."""
+    mit den Fehlern je Feld (z. B. für Vorschläge des KI-Chats, die die Person erst bestätigt).
+
+    user: Person, deren Freigaben gelten; ohne sie sind geschützte Statuswechsel verboten (API-Schlüssel).
+    als_app: Python-Skript der App, ohne diese Prüfung (ADR 0020)."""
     from ..kern.forms import RecordForm
 
     if not isinstance(payload, dict):
@@ -63,18 +67,38 @@ def check_record(entity, payload, record=None, partial=False, leser=None):
     fields = {f.key: f for f in entity.fields.all()}
     data = {key: coerce(fields[key], value) if key in fields and not isinstance(value, str) else value
             for key, value in payload.items()}
+    nur = None
     if record and partial:
+        nur = set(data)  # nur die genannten Felder schreiben, der Rest bleibt unangetastet
         data = {**record.data, **data}
-    form = RecordForm(entity, data, record=record, leser=leser)
+    form = RecordForm(entity, data, record=record, user=user, leser=leser, als_app=als_app, nur=nur)
     if not form.is_valid():
+        verboten = [e for errors in form.errors.as_data().values() for e in errors if e.code == "approval"]
+        if verboten:  # der Grund als Meldung, nicht nur bei den Feldern
+            raise OpsError(" ".join(verboten[0].messages), fields=form.errors.get_json_data())
         raise OpsError(_("Die Daten sind ungültig."), fields=form.errors.get_json_data())
     return form
 
 
-def save_record(entity, payload, user=None, record=None, partial=False, leser=None):
+def save_record(entity, payload, user=None, record=None, partial=False, als_app=False, api=False, leser=None):
     """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld.
-    leser: siehe RecordForm; ohne ihn zählt bei Verweisen auf andere Apps nur die Freigabe."""
-    return check_record(entity, payload, record, partial, leser).save(user)
+    api=True: Der Aufruf kommt mit einem API-Schlüssel; user gilt dann nicht als freigebende Person.
+    leser: siehe RecordForm; ohne ihn zählt bei Verweisen auf andere Apps nur die Freigabe der Tabelle."""
+    form = check_record(entity, payload, record, partial, user=None if api else user, als_app=als_app, leser=leser)
+    try:
+        return form.save(user)
+    except freigabe.Verweigert as exc:
+        raise OpsError(str(exc)) from exc
+
+
+def delete_records(entity, records, user=None):
+    """Löscht Einträge (QuerySet), wenn keine Freigabe sie sperrt. Gibt die Anzahl der Einträge zurück."""
+    try:
+        with transaction.atomic():
+            freigabe.pruefe_loeschen(user, entity, records)
+            return records.delete()[1].get("builder.Record", 0)
+    except freigabe.Verweigert as exc:
+        raise OpsError(str(exc)) from exc
 
 
 class TableOps:
@@ -125,6 +149,11 @@ class TableOps:
                 records = records.filter(pk=value)
             elif key == "q":
                 records = records.annotate(_text=Cast("data", TextField())).filter(_text__icontains=str(value))
+            elif key in fields and fields[key].type == Field.CHECKLIST:
+                found = checkliste.filtere(records, key, value)
+                if found is None:
+                    raise OpsError(_("Nach einer Checkliste filtert man mit io, nio oder offen."))
+                records = found
             elif key in fields:
                 records = records.filter(**{f"data__{key}": coerce(fields[key], value)})
             else:
@@ -159,7 +188,7 @@ class TableOps:
         entity = self.entity(table, write="create")
         if self.enforce_flags and not entity.allow_create:
             raise OpsError(_("In dieser Tabelle ist das Anlegen nicht erlaubt."))
-        record = save_record(entity, data, self.user, leser=self._leser)
+        record = save_record(entity, data, self.user, leser=self._leser, als_app=not self.enforce_flags)
         return serialize(record, list(entity.fields.all()))
 
     def update(self, table, id, data):
@@ -169,12 +198,14 @@ class TableOps:
         record = Record.objects.filter(pk=id, entity=entity).first()
         if record is None:
             raise OpsError(_("Diesen Eintrag gibt es nicht."))
-        record = save_record(entity, data, self.user, record, partial=True, leser=self._leser)
+        record = save_record(entity, data, self.user, record, partial=True, leser=self._leser, als_app=not self.enforce_flags)
         return serialize(record, list(entity.fields.all()))
 
     def delete(self, table, id):
         entity = self.entity(table, write=True)
         if self.enforce_flags and not entity.allow_delete:
             raise OpsError(_("In dieser Tabelle ist das Löschen nicht erlaubt."))
-        deleted, _detail = Record.objects.filter(pk=id, entity=entity).delete()
-        return bool(deleted)
+        records = Record.objects.filter(pk=id, entity=entity)
+        if self.enforce_flags:
+            return bool(delete_records(entity, records, self.user))
+        return bool(records.delete()[0])  # Python-Skripte laufen mit den Rechten der App

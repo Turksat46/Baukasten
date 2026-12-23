@@ -307,7 +307,7 @@ class Entity(models.Model):
 class Field(models.Model):
     TEXT, LONGTEXT, NUMBER, DECIMAL, DATE = "text", "longtext", "number", "decimal", "date"
     BOOL, CHOICE, EMAIL, URL, REFERENCE = "bool", "choice", "email", "url", "reference"
-    HTML, PHOTO, PERSON = "html", "photo", "person"
+    HTML, PHOTO, PERSON, CHECKLIST = "html", "photo", "person", "checklist"
     TYPES = [
         (TEXT, _("Text")),
         (LONGTEXT, _("Langer Text")),
@@ -322,6 +322,7 @@ class Field(models.Model):
         (REFERENCE, _("Verweis auf Tabelle")),
         (PHOTO, _("Foto")),
         (PERSON, _("Person")),
+        (CHECKLIST, _("Checkliste")),
     ]
 
     entity = models.ForeignKey(Entity, related_name="fields", on_delete=models.CASCADE)
@@ -330,7 +331,7 @@ class Field(models.Model):
     type = models.CharField(_("Typ"), max_length=12, choices=TYPES, default=TEXT)
     required = models.BooleanField(_("Pflichtfeld"), default=False)
     choices = models.TextField(
-        _("Auswahlwerte"), blank=True, help_text=_("Nur für Typ „Auswahl“: ein Wert pro Zeile.")
+        _("Auswahlwerte"), blank=True, help_text=_("Für „Auswahl“: ein Wert pro Zeile. Für „Checkliste“: ein Prüfpunkt pro Zeile.")
     )
     reference = models.ForeignKey(
         Entity,
@@ -339,7 +340,7 @@ class Field(models.Model):
         on_delete=models.SET_NULL,
         related_name="referenced_by",
         verbose_name=_("Verweist auf"),
-        help_text=_("Nur für Typ „Verweis auf Tabelle“."),
+        help_text=_("Für „Verweis auf Tabelle“. Bei „Checkliste“: Tabelle mit den Prüfpunkten (erstes Feld = Text)."),
     )
     # Ziel „app:tabelle“ eines Verweises, das es (noch) nicht gibt oder das nicht freigegeben ist, z. B. nach
     # einem Import. Mit der Freigabe wird daraus wieder ein echter Verweis (freigaben.setze).
@@ -359,6 +360,11 @@ class Field(models.Model):
                     "heute, schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich."),
     )
     order = models.PositiveIntegerField(default=0)
+    # Freigabe mit Rolle (ADR 0020), nur für Auswahlfelder: wer einen Wert setzen darf. Liste von
+    # {"value", "groups", "four_eyes", "lock"}, siehe kern/freigabe.py. db_default: alte Pods legen
+    # beim Rolling Update weiter Felder ohne diese Spalte an.
+    approvals = models.JSONField(_("Freigabe-Regeln"), default=list, db_default=models.Value([], models.JSONField()),
+                                 blank=True, editable=False, encoder=UnicodeJSONEncoder)
 
     class Meta:
         verbose_name = _("Feld")
@@ -412,8 +418,53 @@ class Record(models.Model):
         if self.entity_id and self.entity.fremd_in is not None:
             raise PermissionDenied("Einträge einer Tabelle einer anderen App sind nur lesbar.")
         if isinstance(self.data, dict) and self.entity_id:
-            apply_formulas(self.entity, self.data)
+            self._felder = list(self.entity.fields.all())  # auch für den Freigabe-Nachweis (kern/freigabe.py)
+            apply_formulas(self.entity, self.data, self._felder)
         super().save(*args, **kwargs)
+
+
+class RecordApprovalQuerySet(models.QuerySet):
+    """Freigaben sind ein Nachweis: Sammel-Änderungen und -Löschungen gibt es nicht."""
+
+    def _refuse(self, *args, **kwargs):
+        raise TypeError("Freigaben sind unveränderlich.")
+
+    update = bulk_update = delete = _refuse
+    update.alters_data = delete.alters_data = True
+
+
+class RecordApproval(models.Model):
+    """Nachweis einer Freigabe: wer einen Eintrag wann in einen geschützten Wert gesetzt hat (ADR 0020).
+
+    Entsteht automatisch (kern/freigabe.py) und wird nie geändert; gelöscht wird er nur mit dem Eintrag.
+    Der Name wird mitgespeichert, damit der Nachweis das Konto überlebt."""
+
+    record = models.ForeignKey(Record, related_name="approvals", on_delete=models.CASCADE)
+    field_key = models.CharField(max_length=50)
+    value = models.CharField(max_length=500)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="+")
+    username = models.CharField(max_length=150, blank=True)
+    name = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = RecordApprovalQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = _("Freigabe")
+        verbose_name_plural = _("Freigaben")
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.field_key}: {self.value} – {self.name}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("Freigaben sind unveränderlich.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Freigaben sind unveränderlich.")
 
 
 FORMULA_FUNCS = {"round": round, "abs": abs, "min": min, "max": max}

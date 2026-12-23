@@ -22,7 +22,7 @@ from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 
 from .blocks import _PERSON, _entity, display_value, filtered, register
-from ..kern import freigaben
+from ..kern import freigabe, freigaben, policy
 from ..models import Field, Record
 from ..kern.page_path import page_url
 
@@ -368,15 +368,21 @@ def prep_kanban(request, app, block):
     records = list(filtered(request, entity).order_by("id")[:MAX_SOURCES])
     from .blocks import reference_labels
     refs = reference_labels([detail], records) if detail else {}
+    fields = list(entity.fields.all())
+    geschuetzt = any(f.approvals for f in fields)
     for r in records:
         value = r.data.get(column_field.key)
         card = {"id": r.pk, "label": str(r),
+                "gesperrt": geschuetzt and policy.sperre(request.user, r, fields) is not None,
                 "detail": display_value(detail, r.data.get(detail.key), refs) if detail else ""}
         columns.get(value, loose)["cards"].append(card)
     result = list(columns.values())
     if loose["cards"]:
         result.insert(0, loose)
+    # Spalten, deren Wert die Person bei keinem Eintrag setzen darf, nehmen keine Karten an (Grund steht dabei).
+    gruende = freigabe.verbotene_werte(request.user, column_field) if entity.allow_edit else {}
     for column in result:
+        column["grund"] = gruende.get(column["value"], "")
         column["count"] = len(column["cards"])
         column["over"] = bool(limit and column["value"] and column["count"] > limit)
         column["full"] = bool(limit and column["value"] and column["count"] >= limit)

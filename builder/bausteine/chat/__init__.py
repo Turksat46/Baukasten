@@ -31,7 +31,7 @@ from django.utils.translation import gettext_lazy as _
 from builder.anbindung import ki
 from builder.bausteine.blocks import _PERSON, register
 from builder.bausteine.widgets import _urls
-from builder.kern import app_i18n, audit, freigaben, policy
+from builder.kern import app_i18n, audit, checkliste, freigaben, policy
 from builder.models import Field, Record
 from builder.scripting.ops import OpsError, TableOps, check_record, coerce, serialize
 
@@ -76,6 +76,8 @@ def _filter_schema(field, app):
         schema["enum"] = field.choice_list()
     if field.type == Field.DATE:
         schema["description"] += " (Format JJJJ-MM-TT)"
+    if field.type == Field.CHECKLIST:
+        schema["enum"] = ["io", "nio", "offen"]
     return schema
 
 
@@ -87,6 +89,10 @@ def _suchen(entity, fields, params):
         records = records.annotate(_text=Cast("data", TextField())).filter(_text__icontains=query[:200])
     for f in fields:
         if params.get(f.key) is not None:
+            if f.type == Field.CHECKLIST:
+                found = checkliste.filtere(records, f.key, params[f.key])
+                records = records.none() if found is None else found
+                continue
             records = records.filter(**{f"data__{f.key}": coerce(f, params[f.key])})
     try:
         size = min(max(int(params.get("page_size") or 20), 1), SEITENGROESSE)
@@ -102,8 +108,9 @@ def _tabellen(props):
 
 
 def _schreibfelder(fields):
-    """Felder, die das Modell füllen darf: die des Formulars ohne Formeln und Fotos."""
-    return [f for f in fields if f.show_in_form and not f.formula and f.type != Field.PHOTO]
+    """Felder, die das Modell füllen darf: die des Formulars ohne Formeln, Fotos und Checklisten
+    (Prüfergebnisse trägt die Person ein, die geprüft hat)."""
+    return [f for f in fields if f.show_in_form and not f.formula and f.type not in (Field.PHOTO, Field.CHECKLIST)]
 
 
 def _wert_schema(field, app):
@@ -243,9 +250,9 @@ def _vorschlagen(app, user, entity, record, args, vorschlaege):
     if not args:
         raise ToolError("Keine Werte angegeben.")
     try:
-        form = check_record(entity, args, record, partial=record is not None, leser=user)
+        form = check_record(entity, args, record, partial=record is not None, user=user, leser=user)
     except OpsError as exc:
-        return {"error": "Die Werte sind ungültig. Korrigiere sie oder frage die Person.", "fields": _feldfehler(exc)}
+        return {"error": f"{exc} Korrigiere die Werte oder frage die Person.", "fields": _feldfehler(exc)}
     neu = form.json_data()
     daten = {k: neu.get(k) for k in args}
     if record is not None:

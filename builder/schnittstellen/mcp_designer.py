@@ -53,8 +53,11 @@ def guide():
             "name": "Name der App (Pflicht)", "description": "kurze Beschreibung", "icon": "ein Emoji",
             "kind": "app (Standard) oder automation (nur Python-Skripte im Hintergrund, keine Seiten)",
             "entities": "Tabellen: [{name, slug?, allow_create?, allow_edit?, allow_delete?, fields: [...]}]",
-            "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice), "
-                      "reference? (slug der Zieltabelle, nur reference), formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
+            "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice und checklist), "
+                      "reference? (slug der Zieltabelle, nur reference; bei checklist die Tabelle mit den Prüfpunkten statt choices), "
+                      "approvals? (nur choice: [{value, groups: [Gruppennamen], four_eyes, lock}] – wer einen Wert setzen darf; "
+                      "vorhandene Regeln ändert nur ein Mensch im Designer), "
+                      "formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
                       "show_in_list?, show_in_form?, default? (Vorbelegung im neuen Formular: fester Wert oder heute, "
                       "schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich)}]",
             "pages": "Seiten: [{title, slug?, show_in_nav?, display? (standard|shopfloor: groß für Touch und Linien-PCs), layout: [Bausteine]}]",
