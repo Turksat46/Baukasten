@@ -117,9 +117,9 @@ As an example you build an app for leave requests. You need the "Designer"
 permission (see [Permissions](#permissions)). Prefer to be guided directly in the
 interface? Start the [guided introduction](#guided-introduction-your-first-app).
 
-**1. Create the app (1 minute).** On the start page click "Neue App bauen" (build
-new app), or open "Designer" in the top right and use "Neu anlegen" (create new).
-Enter the name *Leave* and an icon, for example 🌴, then "App anlegen" (create app). You land on the app overview with three numbered boxes.
+**1. Create the app (1 minute).** On the start page click "Build a new app", or open
+"Designer" in the top right and use "Create new". Enter the name *Leave* and an icon, for
+example 🌴, then "Create app". You land on the app overview with three numbered boxes.
 
 **2. Define the data (5 minutes).** In the box "1 Data: tables" create the table
 *Requests*. It automatically gets the field "Bezeichnung" (name). On the right,
@@ -132,7 +132,7 @@ under "Add field", add these fields:
 | Days | Whole number | yes |
 | Status | Choice, values: *open*, *approved*, *rejected* (one per line) | yes |
 
-**3. Generate a page (1 minute).** Click "Generate page from this table" at the
+**3. Generate a page (1 minute).** Click "Generate a page from this table" at the
 top. The page "Requests" now has a list with search, "New", "Edit" and
 "Delete". "Open app" shows it the way users see it. Create two or three requests
 to try it out.
@@ -175,7 +175,8 @@ widgets (**My widgets**, loaded asynchronously; "+ Widget" opens an Android-styl
 picker grouped by app, with search and preview – one click pins a widget, "×"
 removes it; **"Arrange"** moves widgets by dragging or with the arrows and sets their
 width: ⅓, ½, ⅔ or full. "Done" saves the arrangement, "Cancel" discards it; on a
-phone all widgets are stacked) and your apps as tiles, each with its own color, the number of pages
+phone all widgets are stacked; you can choose from evaluations, lists, cards, checklists,
+notices, queries, outputs and custom blocks) and your apps as tiles, each with its own color, the number of pages
 and important notices (`notice` blocks) from its pages. You only see apps that
 are published and shared with you; designers also see their drafts and an error
 badge when scripts or data syncs failed.
@@ -189,17 +190,17 @@ badge when scripts or data syncs failed.
   after you first saw it on the start page. On your first visit to the start page, all existing
   apps count as known.
 - **Recently opened:** the last five apps you used, each with the page you opened last.
-- **For designers:** **"Neue App bauen"** (build new app) opens a small window right on the start
-  page: enter name, icon and description, "App anlegen" (create app), and you land in the new app in
+- **For designers:** **"Build a new app"** opens a small window right on the start
+  page: enter name, icon and description, "Create app", and you land in the new app in
   the designer. Automations and apps from a file are still created on the designer overview (link
-  in the window). **"Weiterbearbeiten: ‹App›"** (continue editing) takes you straight to the app you
+  in the window). **"Continue editing: ‹App›"** takes you straight to the app you
   last changed in the designer (last 90 days, only apps you may still edit). Merely opening an app
   does not count. If you have not changed anything yet, the button is missing. The full designer
   overview is reachable via "Designer" in the top bar.
 - **For me to do:** entries where you are in a field of type **Person** that are still open. An
   entry counts as done when a choice field shows "erledigt", "abgeschlossen", "geschlossen",
   "fertig", "storniert", "abgelehnt", "abgebrochen" (or done, closed, cancelled, rejected). You
-  only see tables you may read.
+  see at most eight, last changed first, and only from tables you may read.
 
 ![Search on the start page with results](bilder/startseite-suche.png)
 
@@ -223,7 +224,8 @@ person who built the app. Typical are:
   $r$ and $R^2$), **boxplots** (quantiles and outliers), **heatmaps / correlation
   matrices** and **spec charts** (Vega-Lite JSON on a table or `DataQuery`). They
   always calculate with the current data.
-- **CSV export:** downloads all entries of a table for Excel.
+- **CSV export:** downloads the entries of a table for Excel, with all fields. If the page is
+  currently filtered, only the filtered ones.
 - **Tableau dashboards**, if your company uses Tableau.
 
 ### Language
@@ -247,7 +249,7 @@ documentation.
 
 Baukasten can be installed like an app on a phone, tablet or PC: with its own icon
 on the home screen, without an address bar, in its own window. Every page has
-**"Als App installieren"** at the bottom.
+**"Install as app"** at the bottom.
 
 - **Android (Chrome), Windows and macOS (Chrome, Edge):** the button opens the
   browser's install dialog.
@@ -258,7 +260,7 @@ on the home screen, without an address bar, in its own window. Every page has
 A real installation only works over **HTTPS**, i.e. with the address provided by
 operations (e.g. `https://baukasten.example.com`). Over an `http` address on the
 local network the browser only creates a shortcut. The installed app always shows
-the current state; without a connection a "Keine Verbindung" notice appears. App
+the current state; without a connection a "No connection" notice appears. App
 data is not stored on the device.
 
 ### Page transitions
@@ -288,6 +290,8 @@ that belongs to you:
 - **My scripts:** with the result of the last run and the latest errors, so you
   notice problems early.
 - **My queries and blocks.**
+- **Build apps with AI** (designers only): your personal AI access, see
+  [Building apps with AI](#building-apps-with-ai-mcp-for-the-designer).
 - **Settings:** language, appearance (light, dark, system), show tours again
   and, for a local account, change your password.
 
@@ -305,7 +309,7 @@ Designer you see apps you own or were invited to as a co-editor (see
 1. **Create the app:** in the Designer enter name and icon, "Create".
 2. **Define the data:** create a table (for example "Devices") and give it
    fields.
-3. **Generate a page:** in the table click "Generate page from this table". This
+3. **Generate a page:** in the table click "Generate a page from this table". This
    immediately gives you a list with search, create, edit and delete.
 
 Then adjust pages in the page designer and publish the app.
@@ -332,7 +336,7 @@ as usual and it shows what comes next:
 | 8 | publish | sharing |
 | 9 | save a version | versions |
 
-- **"Go there"** jumps to the page where the step happens; there **"Show me
+- **"Here"** jumps to the page where the step happens; there **"Show me
   where"** scrolls to the spot and makes it light up briefly.
 - A step **ticks itself off** as soon as the app contains it. What counts is
   what is in the app, not which buttons you pressed. If you do things in a
@@ -361,7 +365,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Yes/No | checkbox | |
 | Choice | fixed values | one value per line under "Choices" |
 | Email, Link | validated input | |
-| Reference to table | an entry of another table | choose the target table under "References" |
+| Reference to a table | an entry of another table | choose the target table under "Refers to" |
 | Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
 | Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
 | Checklist | per item OK, not OK or not applicable | see [Checklist and approval](#checklist-and-approval) |
@@ -373,7 +377,8 @@ Python extensions. In the Designer it is shown in grey next to the label.
 For every field you can also decide whether it appears **in lists** and **in
 the form**. Fields that a script fills (for example a generated link) are
 switched off in the form; their value is kept when editing. Fields of type
-"Link" are clickable in lists.
+"Link" are clickable in lists. The order of the fields (↑ and ↓ in the table) also applies to columns
+and the form. Only change a field's type while no data has been entered yet.
 
 **Calculated fields (formula):** For numeric fields ("Whole number" and "Decimal
 number") you can enter an arithmetic expression under **"Formula (optional)"**,
@@ -381,7 +386,10 @@ e.g. `preis * menge`, `round(ausschuss - prognose, 2)`, `abs(ist - soll)` or
 `max(0, bestand - mindestbestand)`. Allowed are `+`, `-`, `*`, `/` and the
 functions `round`, `abs`, `min` and `max` referencing the short names (`key`) of
 other fields in the same table. The value is evaluated safely via the abstract
-syntax tree (AST, without `eval`) whenever a record is saved.
+syntax tree (AST, without `eval`) whenever a record is saved (form, API, CSV import, script).
+The field does not appear in the form. If a value is missing or the formula divides by 0, it stays empty.
+If you add or change the formula later, existing entries are only recalculated the next time they are
+saved.
 
 **Calculating with dates:** In formulas, date fields count as days. A field of type
 "Date" can have a formula itself, e.g. "Next due" = `letzte + intervall` (interval in
@@ -401,7 +409,8 @@ good.
 **Default value:** under **"Default value (optional)"** you enter what a new form
 already shows in the field. It is only a suggestion the person can change; the API, scripts and CSV
 import do not set it. Use a fixed value (for a choice one of its values, for a reference the name of
-the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords):
+the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords).
+Photo and checklist have no default value.
 
 | Word | Value | Field type |
 |---|---|---|
@@ -419,7 +428,7 @@ stays empty. Values from the address (`?field=value`) take precedence and unders
 
 **"Checklist" field type:** check items as part of an entry, for example first-article inspection, 5S
 rounds or shift handover. The items are either fixed at the field (under the choices, one per line)
-or come from a table (under "refers to"; its first field is the text).
+or come from a table (under "Refers to"; its first field is the text).
 
 - **Items per station:** if the item table and the form share a field with the same key, for example
   `station`, only items with that value and items without a value appear. Best pass the value in the
@@ -474,15 +483,27 @@ On the left you pick blocks, in the middle you arrange them, on the right you
 configure the selected block.
 
 - **Add:** drag a block onto the page or click it.
-- **Move:** drag a block to another place on the page, or use "Forward" /
-  "Back" on the right.
+- **Move:** drag a block to another place on the page, or use "Move forward" /
+  "Move back" on the right.
+- **Duplicate and remove:** on the right, for the selected block. The copy is placed right after it.
+  A step cannot be undone; before saving, "Discard" when switching pages or reloading brings back the
+  saved state.
+- **Keyboard:** the arrow keys go from block to block, Enter selects, `Alt` + arrow key moves,
+  `Del` removes, `Esc` clears the selection, `Ctrl+S` saves.
 - **Width:** a page has twelve columns. Blocks take a quarter, a third, half,
   two thirds or the full width. On narrow screens they are stacked.
+- **Refresh automatically:** every block can reload itself on the open page, from "every 10 seconds"
+  to "every 5 minutes". The default is "Off".
 - **Preview:** the canvas shows every block with real data before you save.
 - **Save:** changes only apply after "Save". "Preview" opens the whole page in a
   new tab, with your unsaved changes. A notice at the top marks it as a preview.
   Nothing is saved or published, and the preview is view-only: forms, buttons and
   page scripts are switched off. To see what users see right now, open the page itself.
+- **Not saved?** Your browser remembers the title and the blocks. The next time you open the page, the
+  designer offers "Restore" or "Discard". If someone else has saved the page in the meantime, saving
+  is refused until you reload.
+- **"Show in menu":** without the tick the page is missing from the menu and from the "Page tiles",
+  for example because it is only opened from a list. This does not protect it, the link still works.
 - **Display:** "Shopfloor" in the bar at the top shows the page large, for line
   PCs, terminals and phones (see [Shop floor](#shop-floor-scanning-photos-large-display)).
 - **Switch page:** if the app has several pages, a list of all pages sits at the
@@ -502,20 +523,22 @@ scanner, or phones.
 - **"Shopfloor" display** (page designer, top): large text, buttons and input
   fields at least 52 pixels high, large checkboxes, nothing depends on mouse
   hover. Usable with gloves. Forms opened from such a page are large as well.
-- **"Scannen" (scan) block:** the input has focus right away. Hand scanners act
+- **"Scan" block:** the input has focus right away. Hand scanners act
   like a keyboard: scan, the scanner presses Enter, done. On a phone (Chrome,
   over HTTPS) a "Camera" button appears as well. Settings:
   - *Field with the code:* text, number, choice or reference. For a reference
     the code is looked up in the name (first field) of the linked table, e.g.
     the vehicle number "STP-01". Case does not matter; control characters from
     DataMatrix codes are removed.
-  - *After scanning:* "open entry" (the entry's form, or a target page with
-    `?id=…`; several matches filter the list) or "create a new entry with the
+  - *After scanning:* "Open entry" (the entry's form, or a target page with
+    `?id=…`; several matches filter the list) or "Create a new entry with the
     code filled in".
   - *Target page:* besides `?id=…` it also gets the scanned code as `code=…`. A
     list with the condition `Part ID = {code}` then shows everything about that
     part. With "also open the target page if nothing was found" it opens for an
     unknown code as well, then only with `code=…`.
+  - *Create unknown codes:* if "Open entry" finds nothing, the form for a new entry with the code
+    appears.
   - *Further defaults:* e.g. `datum=heute; schicht=aktuelle-schicht`. The words
     for default values apply (see [Tables and fields](#tables-and-fields)).
   - Permissions as usual: whoever may not read the table cannot scan; the
@@ -612,7 +635,7 @@ only for the group "Controlling".
   person may use it) or to the home page.
 - The owner, co-editors and administrators always see all pages, except those
   marked "App owner only" (see below).
-- A public page ("Reachable without sign-in") is visible to anyone; the groups
+- A public page ("Reachable without signing in") is visible to anyone; the groups
   do not matter then.
 - **App owner only:** this tick sits at the very top of the list, e.g. for a
   review or admin page. Then only the app owner and administrators see the
@@ -660,7 +683,7 @@ for a figure on a board.
 
 1. **Share:** in the app that owns the table, Designer → table → "Share with other
    apps (read only)", tick the apps. You can choose apps you may edit yourself.
-2. **Use:** in the other app, blocks and the field type "Reference to table" offer
+2. **Use:** in the other app, blocks and the field type "Reference to a table" offer
    the table as "App › Table". In scripts it is `app.table("plant:lines")` (short
    names of app and table).
 
@@ -683,7 +706,7 @@ What applies:
 
 ### Public pages
 
-At the top of the page designer, the tick **"Reachable without sign-in"** makes
+At the top of the page designer, the tick **"Reachable without signing in"** makes
 a page public: anyone with the link can open it, even without an account and
 without permissions for the app. Use it for registration forms, surveys or
 consents from external people. The app's page list then shows "public".
@@ -732,15 +755,15 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Image | image from an https address or from `/static/` |
 | | Greeting | "Hello <name>" with date |
 | | Expandable section | a heading that expands a text when clicked, e.g. for questions and answers |
-| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`) |
-| | Cards | the same entries as cards, with the same sorting and target page |
+| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`). "CSV import" sits next to "New" |
+| | Cards | the same entries as cards, with the same sorting and target page; the first field is the heading, plus up to four more fields shown "in lists" and the first photo |
 | | Form | capture a new entry directly on the page |
-| | CSV export | download all entries of a table |
-| | CSV import | load entries from a CSV file into the table, with preview |
-| | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
-| | Search box | quick search on a field, optionally jumping to a target page |
+| | CSV export | download the entries of a table with all fields; a filter on the page applies as well |
+| | CSV import | load entries from a CSV file into the table, with preview, see [below](#csv-import) |
+| | Scan | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
+| | Search box | quick search on a field, optionally jumping to a target page; filters there like the filter bar |
 | | Workplace | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
-| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
+| | Detail view | all fields of a single entry (`?id=…`), including those hidden in lists and forms, e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
 | | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
@@ -751,10 +774,10 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Calendar | monthly view by a date field, optionally with an end date (several days) and colour by a choice field; “+” creates an entry for that day |
 | | Checklist | tick a yes/no field, with progress; done items can be hidden |
 | | Gantt chart | entries as bars between start and end date over four weeks, optionally grouped and coloured |
-| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
-| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
+| | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field; a click on a step sets the value if you may edit |
+| Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow). With a comparison, the number itself also counts only the last days you set |
 | | Progress | value relative to a target |
-| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share |
+| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share. Shows the 12 largest values, in the order of the choices up to 24 |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
 | | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
@@ -763,12 +786,12 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Boxplot & distribution | median, quartiles ($Q_1$, $Q_3$), mean, whiskers and $1.5\times\text{IQR}$ outliers, optionally grouped |
 | | Heatmap & correlation | Pearson correlation matrix across all numeric fields or colour-coded crosstab |
 | | Histogram & drift | frequency distribution in 3–20 intervals (bins) with optional group comparison and **Population Stability Index (PSI)** for data drift detection |
-| | Spec chart (Vega-Lite) | declarative JSON specification (`mark`, `encoding`) on a table or live query |
+| | Spec chart (Vega-Lite) | bars, line, area or points from a table or live query. The "Chart assistant" sets chart type, axes and calculation (also median, minimum, maximum) by selection; below it you can edit the JSON specification (`mark`, `encoding`) by hand |
 | Navigation | Button | opens a page or a link, or runs a script or Python action |
 | | Page tiles | tiles for all pages of the app |
 | Layout | Divider, Spacer | structure the page |
 | Integration | Web request | fetches JSON from an allowed address and shows it |
-| | KI-Chat (chat) | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
+| | AI chat | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
 | | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
@@ -783,6 +806,29 @@ Esc closes.
 
 ![Line chart with a box showing date and value](bilder/tooltip-linie-hell.png)
 
+**Many entries:** Some blocks show only part of a large table, mostly without a notice. Checklist, slider
+and Gantt chart take the 200 oldest matching entries, the Kanban board the 500 oldest, calendar and pivot
+table the 2,000 oldest. New entries are then missing. Narrow such blocks down with a condition, for example
+`Status != Done` (see [Filtering](#filtering)). Scatter plot and spec chart calculate with the 500 newest
+entries, boxplot, heatmap and histogram with the 1,000 newest.
+
+#### CSV import
+
+- **File:** UTF-8 (in Excel "CSV UTF-8"), separated by semicolon, comma or tab, first row with the column
+  names, at most 2 MB and 2,000 rows.
+- **Mapping:** columns named like a field (label or short name) are already mapped. Everything set to
+  "— ignore —" is left out.
+- **Values:** dates as `2026-12-24` or `24.12.2026`, decimal numbers with comma or point but without
+  thousands separators, yes/no as `yes`/`no` or `1`/`0`, references by name or number of the entry,
+  persons by user name.
+- **Always new entries:** the import does not change existing ones. Loading the same file twice gives you
+  everything twice.
+- **Errors:** one invalid row aborts the entire import, unless you tick "Skip invalid rows".
+- **Afterwards:** formulas are calculated. "After saving" scripts and webhooks do not run on import.
+
+A CSV export is not a backup and cannot always be loaded again: decimal numbers contain thousands
+separators, persons their display name, formatted text is shortened and photos only appear as "📷 Photo".
+
 ### Filtering
 
 The **Filter bar** shows an input for up to four fields of a table: choice and
@@ -790,12 +836,17 @@ reference fields as a list, yes/no as yes/no, dates as a from–to range, text a
 “contains”. A change filters right away. The filter is part of the address, e.g.
 `?aufgaben.status=Offen&aufgaben.faellig.von=2026-11-01`, so it can be shared as a
 link. It applies to **all** blocks of the same table on the page: list, cards, key
-figure, progress, charts, timeline, line chart, Kanban board, calendar, checklist
-and sliders. Other parameters of the address are kept when filtering.
+figure, progress, charts, timeline, line chart, pivot table, Kanban board, calendar, Gantt chart,
+checklist, sliders, related list, report feed and CSV export. Other parameters of the address are kept
+when filtering.
 
-**Fixed condition per block:** Table, cards, metric, progress, the charts, kanban
-board, calendar, checklist and sliders have the setting **"Only entries for which
-applies"**. One condition per line, all must match:
+**Filtering by click:** a click on a bar, a legend entry of a donut chart or scatter plot, a group in the
+boxplot or a row of the heatmap sets the same filter for the whole page. A second click removes it.
+
+**Fixed condition per block:** List, cards, key figure, progress, the charts (except spec chart),
+pivot table, Kanban board, calendar, Gantt chart, checklist, sliders and report feed have the setting
+**"Only entries for which applies"**. One condition per line, all must match. At most ten lines count,
+further ones are skipped without a notice:
 
 ```
 Status != Erledigt
@@ -884,11 +935,11 @@ If the built-in blocks are not enough, there are two ways without programming.
 Both are under **Designer → Custom blocks**; the results are available in the
 page designer of all apps.
 
-**Presets** are pre-configured standard blocks. Configure a block in the page
-designer, enter a name on the right under "Reuse" and click "Save as preset".
-The preset appears on the left under "Presets". Inserting it creates an
-independent copy: later changes on a page do not change the preset, and vice
-versa.
+**Templates** are pre-configured standard blocks. Configure a block in the page
+designer, enter a name on the right under "Reuse" and click "Save as template".
+The template appears on the left under "Templates". Inserting it creates an
+independent copy: later changes on a page do not change the template, and vice
+versa. In another app you choose the table and fields again.
 
 **HTML blocks** consist of your own HTML and settings you define yourself:
 
@@ -902,6 +953,9 @@ versa.
   including security-sanitization notices.
 - *Always available:* `{{ nutzer }}` (signed-in person), `{{ app }}` (name of
   the app), `{{ datum }}` (today's date).
+
+Unlike a template, an HTML block stays linked: if you change its HTML, all pages that use it change. If
+you delete it, these pages no longer show it.
 
 Example:
 

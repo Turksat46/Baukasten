@@ -177,7 +177,8 @@ persönlich angepinnten Widgets (**Meine Widgets**, die asynchron nachgeladen we
 und Vorschau – ein Klick pinnt das Widget an, „×“ entfernt es wieder; **„Anordnen“**
 verschiebt Widgets per Ziehen oder mit den Pfeilen und stellt ihre Breite ein: ⅓, ½, ⅔
 oder ganz. „Fertig“ speichert die Anordnung, „Abbrechen“ verwirft sie; am Handy stehen
-alle Widgets untereinander)
+alle Widgets untereinander; zur Auswahl stehen Auswertungen, Listen, Karten, Checklisten,
+Hinweise, Abfragen, Ausgaben und eigene Bausteine)
 und deine Apps als Kacheln, jede mit eigener Farbe, der Zahl ihrer Seiten sowie
 wichtigen Hinweisen (`notice`-Bausteine) aus ihren Seiten. Du siehst nur Apps, die
 veröffentlicht und für dich freigegeben sind; Designer sehen zusätzlich ihre Entwürfe
@@ -205,7 +206,8 @@ und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
 - **Für mich zu tun:** Einträge, in denen du in einem Feld vom Typ **Person** stehst und die noch
   offen sind. Als erledigt gilt ein Eintrag, wenn ein Auswahlfeld „erledigt“, „abgeschlossen“,
   „geschlossen“, „fertig“, „storniert“, „abgelehnt“ oder „abgebrochen“ (oder das englische
-  Gegenstück) zeigt. Du siehst nur Tabellen, die du lesen darfst.
+  Gegenstück) zeigt. Du siehst höchstens acht, zuletzt geänderte zuerst, und nur aus Tabellen, die
+  du lesen darfst.
 
 ![Suche auf der Startseite mit Trefferliste](bilder/startseite-suche.png)
 
@@ -229,7 +231,8 @@ die die App gebaut hat. Typisch sind:
   / Bubble-Charts** (mit Regressionslinie, $r$ und $R^2$), **Boxplots** (Quantile
   und Ausreißer), **Heatmaps / Korrelationsmatrizen** und **Spec-Charts**
   (Vega-Lite-JSON auf Tabelle oder `DataQuery`). Sie rechnen immer mit den aktuellen Daten.
-- **CSV-Export:** lädt alle Einträge einer Tabelle für Excel herunter.
+- **CSV-Export:** lädt die Einträge einer Tabelle für Excel herunter, mit allen Feldern. Ist die
+  Seite gerade gefiltert, nur die gefilterten.
 - **Tableau-Dashboards**, wenn eure Firma Tableau nutzt.
 
 ### Sprache
@@ -296,6 +299,8 @@ zu dir gehört:
 - **Meine Skripte:** mit dem Ergebnis des letzten Laufs und den letzten
   Fehlern, damit du Probleme früh siehst.
 - **Meine Abfragen und Bausteine.**
+- **Apps mit KI bauen** (nur Designer): dein persönlicher KI-Zugang, siehe
+  [Apps mit KI bauen](#apps-mit-ki-bauen-mcp-für-den-designer).
 - **Einstellungen:** Sprache, Erscheinungsbild (Hell, Dunkel, System),
   Führungen wieder anzeigen und, bei einem lokalen Konto, das Passwort ändern.
 
@@ -381,7 +386,9 @@ Python-Erweiterungen verwendet. Im Designer steht er grau neben der Bezeichnung.
 Bei jedem Feld lässt sich außerdem festlegen, ob es **in Listen** und **im
 Formular** erscheint. Felder, die ein Skript füllt (zum Beispiel ein erzeugter
 Link), schaltest du im Formular ab; ihr Wert bleibt beim Bearbeiten erhalten.
-Felder vom Typ „Link“ sind in Listen anklickbar.
+Felder vom Typ „Link“ sind in Listen anklickbar. Die Reihenfolge der Felder (↑ und ↓ in der Tabelle)
+gilt auch für Spalten und Formular. Den Typ eines Felds änderst du am besten nur, solange noch keine
+Daten erfasst sind.
 
 **Berechnete Felder (Formel):** Bei Zahlenfeldern („Ganze Zahl“ und „Kommazahl“)
 kannst du unter **„Formel (optional)“** einen arithmetischen Ausdruck hinterlegen,
@@ -390,6 +397,9 @@ z. B. `preis * menge`, `round(ausschuss - prognose, 2)`, `abs(ist - soll)` oder
 Funktionen `round`, `abs`, `min` und `max` mit den Kurznamen (`key`) anderer Felder
 derselben Tabelle. Der Wert wird bei jedem Speichern eines Eintrags (Formular, API,
 CSV-Import, Skript) sicher über den Syntaxbaum (AST, ohne `eval`) berechnet.
+Im Formular erscheint das Feld nicht. Fehlt ein Wert oder wird durch 0 geteilt, bleibt es leer.
+Legst du die Formel erst später an oder änderst sie, rechnen vorhandene Einträge erst beim nächsten
+Speichern neu.
 
 **Mit Datumsfeldern rechnen:** Datumsfelder zählen in Formeln als Tage. Ein Feld vom
 Typ „Datum“ kann selbst eine Formel haben, z. B. „Nächste Fälligkeit“ =
@@ -409,7 +419,8 @@ sind ihre Einträge endgültig weg.
 **Vorbelegung:** Unter **„Vorbelegung (optional)“** trägst du ein, was in einem neuen
 Formular schon im Feld steht. Das ist nur ein Vorschlag, die Person kann ihn ändern; API,
 Skripte und CSV-Import setzen ihn nicht. Möglich ist ein fester Wert (bei Auswahl einer der
-Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort:
+Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort.
+Foto und Checkliste haben keine Vorbelegung.
 
 | Wort | Wert | Feldtyp |
 |---|---|---|
@@ -488,9 +499,16 @@ den gewählten Baustein ein.
 - **Hinzufügen:** Baustein auf die Seite ziehen oder anklicken.
 - **Verschieben:** Baustein auf der Seite an eine andere Stelle ziehen, oder
   rechts „Nach vorn“ / „Nach hinten“.
+- **Duplizieren und Entfernen:** rechts am gewählten Baustein. Die Kopie steht direkt dahinter.
+  Rückgängig machen lässt sich ein Schritt nicht; vor dem Speichern holt „Verwerfen“ beim
+  Seitenwechsel oder Neuladen den gespeicherten Stand zurück.
+- **Tastatur:** Pfeiltasten gehen von Baustein zu Baustein, Enter wählt aus, `Alt` + Pfeiltaste
+  verschiebt, `Entf` entfernt, `Esc` hebt die Auswahl auf, `Strg+S` speichert.
 - **Breite:** Eine Seite hat zwölf Spalten. Bausteine belegen ein Viertel, ein
   Drittel, die Hälfte, zwei Drittel oder die ganze Breite. Auf schmalen
   Bildschirmen stehen alle untereinander.
+- **Automatisch aktualisieren:** Jeder Baustein kann sich auf der offenen Seite selbst neu laden,
+  von „alle 10 Sekunden“ bis „alle 5 Minuten“. Voreingestellt ist „Aus“.
 - **Vorschau:** Die Arbeitsfläche zeigt jeden Baustein mit echten Daten, noch
   bevor gespeichert ist.
 - **Speichern:** Änderungen gelten erst nach „Speichern“. „Vorschau“ öffnet die
@@ -498,6 +516,11 @@ den gewählten Baustein ein.
   Ein Hinweis oben kennzeichnet sie als Vorschau. Gespeichert oder veröffentlicht
   wird dabei nichts, und die Vorschau ist nur zum Ansehen: Formulare, Buttons und
   Seitenskripte sind abgeschaltet. Was Nutzer gerade sehen, zeigt die Seite selbst.
+- **Nicht gespeichert?** Titel und Bausteine merkt sich dein Browser. Beim nächsten Öffnen der Seite
+  bietet der Designer „Wiederherstellen“ oder „Verwerfen“ an. Hat inzwischen jemand anderes die
+  Seite gespeichert, wird dein Speichern abgelehnt, bis du neu lädst.
+- **„Im Menü anzeigen“:** Ohne den Haken fehlt die Seite im Menü und in den „Seitenkacheln“, etwa
+  weil sie nur über eine Liste geöffnet wird. Geschützt ist sie dadurch nicht, der Link geht weiter.
 - **Darstellung:** „Shopfloor“ oben in der Leiste zeigt die Seite groß, für
   Linien-PCs, Terminals und Handys (siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung)).
 - **Seite wechseln:** Hat die App mehrere Seiten, steht oben neben „Zurück zu …“
@@ -533,6 +556,8 @@ Handscanner oder am Handy.
     Eine Liste mit der Bedingung `Teile-ID = {code}` zeigt dann alles zu diesem Teil.
     Mit „Zielseite auch öffnen, wenn nichts gefunden wurde“ öffnet sie sich auch
     bei einem unbekannten Code, dann nur mit `code=…`.
+  - *Unbekannten Code neu anlegen:* Gibt es bei „Eintrag öffnen“ keinen Treffer, erscheint das
+    Formular für einen neuen Eintrag mit dem Code.
   - *Weitere Vorbelegung:* z. B. `datum=heute; schicht=aktuelle-schicht`. Es gelten
     die Wörter der Vorbelegung (siehe [Tabellen und Felder](#tabellen-und-felder)).
   - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
@@ -759,15 +784,15 @@ prüfen.
 | | Bild | Bild von einer https-Adresse oder aus `/static/` |
 | | Begrüßung | „Hallo <Name>“ mit Datum |
 | | Aufklappbereich | Überschrift, die beim Klick einen Text aufklappt, z. B. für Fragen und Antworten |
-| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`) |
-| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite |
+| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`). Neben „Neu“ steht „CSV-Import“ |
+| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite; das erste Feld ist die Überschrift, dazu bis zu vier weitere Felder „in Listen“ und das erste Foto |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
-| | CSV-Export | alle Einträge einer Tabelle herunterladen |
-| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
-| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
+| | CSV-Export | Einträge einer Tabelle mit allen Feldern herunterladen; ein Filter der Seite gilt mit |
+| | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau, siehe [unten](#csv-import) |
+| | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite; filtert dort wie die Filterleiste |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
-| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), auch die in Listen und Formular ausgeblendeten, z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
@@ -778,10 +803,10 @@ prüfen.
 | | Kalender | Monatsansicht nach einem Datumsfeld, optional mit Enddatum (mehrtägig) und Farbe nach Auswahlfeld; „+“ legt einen Eintrag für den Tag an |
 | | Checkliste | Ja/Nein-Feld per Häkchen setzen, mit Fortschritt; Erledigte optional ausblenden |
 | | Zeitstrahl | Einträge als Balken zwischen Start- und Enddatum über vier Wochen (Gantt), optional gruppiert und farbig |
-| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
-| Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
+| | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld; ein Klick auf einen Schritt setzt den Wert, wenn du ändern darfst |
+| Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil). Mit Vergleich zählt auch die Zahl selbst nur die eingestellten letzten Tage |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
-| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil |
+| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil. Zeigt die 12 größten Werte, in Reihenfolge der Auswahlwerte bis zu 24 |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
 | | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
@@ -790,7 +815,7 @@ prüfen.
 | | Boxplot & Verteilung | Median, Quartile ($Q_1$, $Q_3$), Mittelwert, Whisker und $1{,}5\times\text{IQR}$-Ausreißer, optional gruppiert |
 | | Heatmap & Korrelation | Pearson-Korrelationsmatrix über alle Zahlenfelder oder farbcodierte Kreuztabelle |
 | | Histogramm & Drift | Häufigkeitsverteilung in 3–20 Intervallen (Bins) mit optionalem Gruppenvergleich und **Population Stability Index (PSI)** zur Drift-Erkennung |
-| | Spec-Chart (Vega-Lite) | deklarative JSON-Spezifikation (`mark`, `encoding`) auf Tabelle oder Live-Abfrage |
+| | Spec-Chart (Vega-Lite) | Balken, Linie, Fläche oder Punkte aus Tabelle oder Live-Abfrage. Der „Diagramm-Assistent“ stellt Diagrammart, Achsen und Berechnung (auch Median, Minimum, Maximum) per Auswahl ein; darunter lässt sich die JSON-Beschreibung (`mark`, `encoding`) von Hand ändern |
 | Navigation | Button | öffnet eine Seite oder einen Link, oder führt ein Skript oder eine Python-Aktion aus |
 | | Seitenkacheln | Kacheln zu allen Seiten der App |
 | Layout | Trennlinie, Abstand | gliedern die Seite |
@@ -810,6 +835,31 @@ Tastatur führt Tab auf das Diagramm, die Pfeiltasten wandern durch die Werte, E
 
 ![Liniendiagramm mit Kästchen für Datum und Wert](bilder/tooltip-linie-hell.png)
 
+**Viele Einträge:** Manche Bausteine zeigen nur einen Teil einer großen Tabelle, meist ohne Hinweis.
+Checkliste, Schieberegler und Zeitstrahl nehmen die 200 ältesten passenden Einträge, das Kanban-Board
+die 500 ältesten, Kalender und Kreuztabelle die 2.000 ältesten. Neue Einträge fehlen dann. Grenze
+solche Bausteine mit einer Bedingung ein, zum Beispiel `Status != Erledigt` (siehe [Filtern](#filtern)).
+Streudiagramm und Spec-Chart rechnen mit den 500 neuesten Einträgen, Boxplot, Heatmap und Histogramm
+mit den 1.000 neuesten.
+
+#### CSV-Import
+
+- **Datei:** UTF-8 (in Excel „CSV UTF-8“), Trennzeichen Semikolon, Komma oder Tabulator, erste Zeile
+  mit den Spaltennamen, höchstens 2 MB und 2.000 Zeilen.
+- **Zuordnen:** Spalten, die wie ein Feld heißen (Bezeichnung oder Kurzname), sind schon zugeordnet.
+  Alles auf „— ignorieren —“ bleibt draußen.
+- **Werte:** Datum als `2026-12-24` oder `24.12.2026`, Kommazahlen mit Komma oder Punkt, aber ohne
+  Tausenderpunkte, Ja/Nein als `ja`/`nein` oder `1`/`0`, Verweise mit Name oder Nummer des Eintrags,
+  Personen mit dem Benutzernamen.
+- **Immer neue Einträge:** Der Import ändert keine vorhandenen. Dieselbe Datei zweimal geladen ergibt
+  alles doppelt.
+- **Fehler:** Eine fehlerhafte Zeile bricht den ganzen Import ab, außer du setzt den Haken „Fehlerhafte
+  Zeilen überspringen“.
+- **Danach:** Formeln werden berechnet. Skripte „nach dem Speichern“ und Webhooks laufen beim Import nicht.
+
+Ein CSV-Export ist keine Sicherung und lässt sich nicht immer wieder einlesen: Kommazahlen stehen dort mit
+Tausenderpunkt, Personen mit Anzeigenamen, formatierter Text gekürzt und Fotos nur als „📷 Foto“.
+
 ### Filtern
 
 Die **Filterleiste** zeigt für bis zu vier Felder einer Tabelle je ein
@@ -818,12 +868,17 @@ Zeitraum von–bis, Text als „enthält“. Eine Änderung filtert sofort. Der 
 steht in der Adresse, z. B. `?aufgaben.status=Offen&aufgaben.faellig.von=2026-11-01`,
 lässt sich also als Link weitergeben. Er gilt für **alle** Bausteine derselben
 Tabelle auf der Seite: Liste, Karten, Kennzahl, Fortschritt, Diagramme, Verlauf,
-Liniendiagramm, Kanban-Board, Kalender, Checkliste und Schieberegler. Andere
-Parameter der Adresse bleiben beim Filtern erhalten.
+Liniendiagramm, Kreuztabelle, Kanban-Board, Kalender, Zeitstrahl, Checkliste, Schieberegler,
+Unterliste, Berichte-Feed und CSV-Export. Andere Parameter der Adresse bleiben beim Filtern erhalten.
 
-**Feste Bedingung je Baustein:** Liste, Karten, Kennzahl, Fortschritt, die Diagramme,
-Kanban-Board, Kalender, Checkliste und Schieberegler haben die Einstellung **„Nur
-Einträge, für die gilt“**. Eine Bedingung je Zeile, alle müssen zutreffen:
+**Filtern per Klick:** Ein Klick auf einen Balken, einen Eintrag in der Legende von Kreis- oder
+Streudiagramm, eine Gruppe im Boxplot oder eine Zeile der Heatmap setzt denselben Filter für die ganze
+Seite. Ein zweiter Klick nimmt ihn zurück.
+
+**Feste Bedingung je Baustein:** Liste, Karten, Kennzahl, Fortschritt, die Diagramme (außer
+Spec-Chart), Kreuztabelle, Kanban-Board, Kalender, Zeitstrahl, Checkliste, Schieberegler und
+Berichte-Feed haben die Einstellung **„Nur Einträge, für die gilt“**. Eine Bedingung je Zeile, alle
+müssen zutreffen. Es zählen höchstens zehn Zeilen, weitere werden ohne Hinweis übergangen:
 
 ```
 Status != Erledigt
@@ -914,7 +969,8 @@ Ergebnisse stehen im Seiten-Designer aller Apps.
 Seiten-Designer einen Baustein ein, trage rechts unter „Wiederverwenden“ einen
 Namen ein und klicke „Als Vorlage speichern“. Die Vorlage erscheint links unter
 „Vorlagen“. Beim Einfügen entsteht eine unabhängige Kopie: Spätere Änderungen
-an einer Seite ändern die Vorlage nicht, und umgekehrt.
+an einer Seite ändern die Vorlage nicht, und umgekehrt. In einer anderen App wählst du Tabelle
+und Felder neu.
 
 **HTML-Bausteine** bestehen aus eigenem HTML und aus Einstellungen, die du
 selbst festlegst:
@@ -929,6 +985,9 @@ selbst festlegst:
   Live-Vorschau samt Hinweisen zur Sicherheitsbereinigung direkt prüfen.
 - *Immer verfügbar:* `{{ nutzer }}` (angemeldete Person), `{{ app }}` (Name
   der App), `{{ datum }}` (heutiges Datum).
+
+Anders als eine Vorlage bleibt ein HTML-Baustein verbunden: Änderst du sein HTML, ändern sich alle
+Seiten, auf denen er steht. Löschst du ihn, zeigen diese Seiten ihn nicht mehr.
 
 Beispiel:
 
