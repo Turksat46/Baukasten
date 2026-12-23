@@ -1245,13 +1245,15 @@ class HomeWidget(models.Model):
 
 
 class AppUsage(models.Model):
-    """Persönliche Nutzung einer App für die Startseite: Favorit (Stern) und zuletzt geöffnete Seite."""
+    """Persönliche Nutzung einer App für die Startseite: Favorit (Stern), zuletzt geöffnete Seite, Badge „Neu“."""
 
     user = models.ForeignKey(settings_module.AUTH_USER_MODEL, related_name="app_usage", on_delete=models.CASCADE)
     app = models.ForeignKey(App, related_name="usage", on_delete=models.CASCADE)
     favorite = models.BooleanField(default=False)
     last_page = models.ForeignKey(Page, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     last_opened_at = models.DateTimeField(null=True, blank=True)
+    # Wann die App zum ersten Mal auf der Startseite dieser Person stand (für das Badge „Neu“)
+    first_seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "app"], name="app_usage_per_user")]

@@ -187,6 +187,10 @@ und bei fehlgeschlagenen Skripten oder Abgleichen ein Fehler-Badge.
   **Strg+K** (Mac: ⌘K) springt von jeder Seite hierher ins Suchfeld, auf der Startseite auch „/“.
 - **Favoriten:** Der Stern oben rechts auf einer Kachel merkt die App als Favorit; Favoriten
   stehen vorne.
+- **Neu:** Das Badge „Neu“ steht an Apps, die für dich dazugekommen sind: neu angelegt, installiert,
+  veröffentlicht oder für dich freigegeben. Es verschwindet, sobald du die App öffnest, spätestens
+  14 Tage nachdem du sie zum ersten Mal auf der Startseite gesehen hast. Bei deinem ersten Besuch
+  der Startseite gelten alle vorhandenen Apps als bekannt.
 - **Zuletzt geöffnet:** die letzten fünf Apps, die du benutzt hast, jeweils mit der zuletzt
   geöffneten Seite.
 - **Für Designer:** **„Neue App bauen“** öffnet ein kleines Fenster direkt auf der Startseite:

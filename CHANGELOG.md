@@ -24,6 +24,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Badge „Neu“ auf der Startseite:** Apps, die für dich dazugekommen sind (angelegt, installiert, veröffentlicht oder
+  freigegeben), tragen ein Badge, bis du sie öffnest, höchstens 14 Tage. Apps, die es vor dem Update schon gab, gelten als bekannt.
 - **Sieben neue Shopfloor-Apps** (`python manage.py beispiel_werk`, jetzt 31 Werks-Apps):
   - **Schichtstart & Arbeitsplatzfreigabe:** Station scannen, Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch
     Einrichter oder Meister mit Name und Zeit. Ohne Freigabe steht die Station rot, auch wenn noch niemand etwas eingetragen hat.
@@ -157,6 +159,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Badge „Neu“** (Migration 0041): `AppUsage.first_seen_at` hält fest, wann eine App zum ersten Mal auf der Startseite einer
+  Person stand; `startseite.neue_apps()` und `NEU_TAGE`. Der erste Besuch nach dem Update setzt den Ausgangspunkt.
 - Bausteine „Liste“ und „Karten“: `columns` (nur Liste), Sortierung und Zielseite je Eintrag (`?id=…&code=…`). Balkendiagramm:
   `target_field`, `order`.
 - Python-Skripte: `platz` (Linie und Station des Geräts, auch auf Tafeln), `letzte_schichten` (bis zu 6 beendete Schichten zum

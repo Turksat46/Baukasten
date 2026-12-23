@@ -109,6 +109,22 @@
     if (/[?&]suche\b/.test(window.location.search)) input.focus();
   }
 
+  // Badge „Neu“ beim Öffnen gleich wegnehmen. Bei „Zurück“ zeigt der Browser die alte Seite aus seinem
+  // Speicher, dort stünde es sonst noch; deshalb merkt sich der Tab die geöffneten Apps.
+  var opened = [];
+  try { opened = JSON.parse(sessionStorage.getItem("baukasten-neu-geoeffnet") || "[]"); } catch (e) { opened = []; }
+  var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  var isBack = !!nav && nav.type === "back_forward";
+  document.querySelectorAll(".tile [data-new]").forEach(function (badge) {
+    var tile = badge.closest(".tile"), url = tile.getAttribute("href");
+    if (isBack && opened.indexOf(url) !== -1) { badge.remove(); return; }
+    tile.addEventListener("click", function () {
+      badge.remove();
+      opened.push(url);
+      try { sessionStorage.setItem("baukasten-neu-geoeffnet", JSON.stringify(opened)); } catch (e) { /* ohne Speicher: bis zum Neuladen */ }
+    });
+  });
+
   // Stern auf der Kachel: ohne Neuladen umschalten (ohne JavaScript schickt das Formular ab)
   document.querySelectorAll(".tile-fav-form").forEach(function (form) {
     form.addEventListener("submit", function (ev) {

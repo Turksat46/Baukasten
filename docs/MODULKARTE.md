@@ -155,7 +155,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/arbeitsplatz.py` | Linie und Station dieses Browsers setzen (Baustein „Arbeitsplatz“) |
 | `builder/laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `builder/laufzeit/teams.py` | Teams: Gruppen, die der Baukasten pflegt (Mitglieder, Verantwortliche, Protokoll) |
-| `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
+| `builder/laufzeit/startseite.py` | Startseite: Favoriten, zuletzt geöffnet, Badge „Neu“, „Für mich zu tun“, Suchindex, „Weiterbearbeiten“ |
 | `builder/entwurf/designer.py` | Designer: Apps, Tabellen, Seiten, Skripte, Automatisierungen, Protokoll |
 | `builder/entwurf/geraete.py` | Geräte verwalten `/geraete/`: anlegen, Seiten freigeben, koppeln, entziehen |
 | `builder/entwurf/freigaberegeln.py` | Freigabe-Regeln am Auswahlfeld: Zeilen im Formular, einlesen |
