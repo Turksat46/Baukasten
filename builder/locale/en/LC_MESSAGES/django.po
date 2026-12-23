@@ -4655,7 +4655,7 @@ msgid "Felder hinzufügen"
 msgstr "Add fields"
 
 #: tutorial.py
-msgid "Im Designer unter „Neue App“: Name „Urlaub“, Symbol 🌴, dann „Anlegen“."
+msgid "Im Designer unter „Neu anlegen“: Name „Urlaub“, Symbol 🌴, dann „Anlegen“."
 msgstr "In the designer under “Create new”: name “Urlaub”, icon 🌴, then “Create”."
 
 #: tutorial.py
@@ -9336,3 +9336,15 @@ msgstr "after saving"
 #: builder/templates/designer/script.html
 msgid "oder None"
 msgstr "or None"
+
+#: builder/templates/builder/help.html
+msgid "Tafeln: Bildschirme in der Halle"
+msgstr "Boards: screens on the shop floor"
+
+#: builder/templates/builder/help.html
+msgid "Zum Handbuch"
+msgstr "Back to the handbook"
+
+#: builder/templates/designer/geraete.html
+msgid "Anleitung"
+msgstr "Guide"

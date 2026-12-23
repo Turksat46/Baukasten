@@ -443,7 +443,7 @@ sobald klar ist, um welche App es geht.
 | `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
 | `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
 | `/mcp/designer/` | `schnittstellen/mcp_designer.py` | MCP-Server für den Designer |
-| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
+| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch mit Bildern (`/hilfe/bilder/`), Tafel-Anleitung (`/hilfe/tafeln/`) |
 | `/admin/` | Django Admin | Verwaltung, Daten je App (`/verwaltung/` leitet hierher) |
 | `/ueber/`, `/verwaltung/plugins/` | `laufzeit/about.py` | Version und Release Notes, installierte Plugins |
 | `/manifest.webmanifest`, `/sw.js`, `/offline/` | `laufzeit/pwa.py` | als App installieren, Offline-Seite |

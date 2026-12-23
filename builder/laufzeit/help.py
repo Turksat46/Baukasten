@@ -66,6 +66,8 @@ def _render(path, mtime):
     # Erste Überschrift steht schon im Seitenkopf.
     if text.startswith("# "):
         text = text.split("\n", 1)[1]
+    # Der Verweis auf die andere Sprachfassung hilft nur auf GitHub, hier wählt der Sprachumschalter.
+    text = re.sub(r"^\[(English version|Deutsche Fassung)\]\([^)]*\)\n", "", text, flags=re.M)
     html = md.convert(text)
     return _links_anpassen(html), md.toc_tokens
 

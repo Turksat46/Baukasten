@@ -24,6 +24,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Hilfe vollständiger:** Unter „Hilfe“ erscheinen jetzt auch die Bilder, und Verweise führen ans Ziel. Die Anleitung zu
+  Tafeln öffnet sich direkt im Baukasten (auch über „Geräte“) und gibt es auch auf Englisch. Neu beschrieben sind unter
+  anderem CSV-Import, Tastatur im Seiten-Designer, Filtern per Klick, Obergrenzen bei vielen Einträgen und die Textform.
+- **Englische Oberfläche ohne deutsche Reste:** Fehlermeldungen beim App-Import, Hilfetexte in den Einstellungen, Alarm-Mails
+  und Kurzreferenzen sind übersetzt; „Änderungsprotokoll“ heißt überall „Audit log“.
 - **Badge „Neu“ auf der Startseite:** Apps, die für dich dazugekommen sind (angelegt, installiert, veröffentlicht oder
   freigegeben), tragen ein Badge, bis du sie öffnest, höchstens 14 Tage. Apps, die es vor dem Update schon gab, gelten als bekannt.
 - **Sieben neue Shopfloor-Apps** (`python manage.py beispiel_werk`, jetzt 31 Werks-Apps):
@@ -162,6 +167,11 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Doku gegen den Code abgeglichen:** Handbuch (DE/EN), Betriebshandbuch (Störfälle 6.14 bis 6.19, was außer der Datenbank zu
+  sichern ist), technische Doku (rund 30 Umgebungsvariablen, neue Modelle und Adressen), Rechtekonzept (Ist-Stand),
+  Anleitungen, SECURITY.md, ADR 0021 (KI-Modelle je App), `docs/TAFELN.en.md`.
+- `/hilfe/tafeln/` und `/hilfe/bilder/<name>` (`laufzeit/help.py`): relative Verweise aus `docs/` werden für die Oberfläche
+  umgeschrieben. `doku pruefen` prüft jetzt alle Dokumente auf tote Verweise und die Gliederung beider Tafel-Anleitungen.
 - **Badge „Neu“** (Migration 0041): `AppUsage.first_seen_at` hält fest, wann eine App zum ersten Mal auf der Startseite einer
   Person stand; `startseite.neue_apps()` und `NEU_TAGE`. Der erste Besuch nach dem Update setzt den Ausgangspunkt.
 - Bausteine „Liste“ und „Karten“: `columns` (nur Liste), Sortierung und Zielseite je Eintrag (`?id=…&code=…`). Balkendiagramm:
@@ -436,6 +446,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Hilfe:** Bilder im Handbuch und Verweise auf andere Dokumente liefen in der Oberfläche ins Leere (404).
+- **Baustein „Einbettung“:** Die Anbieter-Auswahl blieb in der englischen Oberfläche deutsch.
 - **Kamera beim Scannen und bei Fotos:** Der Header `Permissions-Policy: camera=()` sperrte die
   Kamera auch für den Baukasten selbst; jetzt `camera=(self)`.
 - **Begrüßung auf öffentlichen Seiten:** Der Baustein „Begrüßung“ zeigt Gästen keine leere Anrede mehr.

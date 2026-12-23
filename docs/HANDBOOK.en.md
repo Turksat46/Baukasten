@@ -122,7 +122,7 @@ interface? Start the [guided introduction](#guided-introduction-your-first-app).
 example 🌴, then "Create app". You land on the app overview with three numbered boxes.
 
 **2. Define the data (5 minutes).** In the box "1 Data: tables" create the table
-*Requests*. It automatically gets the field "Bezeichnung" (name). On the right,
+*Requests*. It automatically gets the field "Label". On the right,
 under "Add field", add these fields:
 
 | Label | Type | Required |
@@ -845,7 +845,7 @@ boxplot or a row of the heatmap sets the same filter for the whole page. A secon
 
 **Fixed condition per block:** List, cards, key figure, progress, the charts (except spec chart),
 pivot table, Kanban board, calendar, Gantt chart, checklist, sliders and report feed have the setting
-**"Only entries for which applies"**. One condition per line, all must match. At most ten lines count,
+**"Only entries that match"**. One condition per line, all must match. At most ten lines count,
 further ones are skipped without a notice:
 
 ```
@@ -921,12 +921,12 @@ places at the top. With “Clicking a cell opens this page”, a click leads to 
 day’s planning.
 
 The **Kanban board** shows entries in columns by the values of a choice field.
-Moving a card changes the value. With “At most cards per column” Baukasten asks
+Moving a card changes the value. With “Maximum cards per column” Baukasten asks
 for confirmation when a column is full.
 
 Saving uses the person’s permissions: if creating, editing or deleting is
 switched off in the assignment table, scheduling, moving or removing doesn’t work
-either. Everything appears in the change log. In the designer preview the blocks
+either. Everything appears in the audit log. In the designer preview the blocks
 are view-only.
 
 ### Custom blocks
@@ -1257,12 +1257,12 @@ The **person** is the account; **with** names an API key, AI access or script, a
 appear as "Gast". If an "after saving" script changes an entry, both the person *and* the
 script are recorded. Changed formulas and translations are not recorded.
 
-**Viewing:** In the app's Designer, card "Change log" → "Full log". There you
+**Viewing:** In the app's Designer, card "Audit log" → "Full log". There you
 can filter by entries, structure or exports, search, and download everything as CSV (this
 download is logged as well). In an entry's
 form, "Timeline" shows its latest changes. Both are visible only to people who may edit the
 app. Administrators find the log of all apps, including deleted ones, under `/admin/` →
-Change log. Only there you find what belongs to no app: teams, devices (paired, access
+Audit log. Only there you find what belongs to no app: teams, devices (paired, access
 revoked), AI accesses and the Baukasten settings. It cannot be changed or deleted there.
 
 Reading through the API or the MCP server is **not** logged, only CSV exports from the
@@ -1288,7 +1288,7 @@ a version first if you want to keep the structure.
 
 In the app under "Interface (API)":
 
-1. Tick the tables that should be reachable and click "Save shares".
+1. Tick the tables that should be reachable and click "Save access".
 2. Create a key. It is shown **only once**; copy it immediately. Without the
    tick "May write", the key can only read.
 3. Give the key to the program or person who needs it.
@@ -1430,7 +1430,7 @@ in front of Azure OpenAI or an internal model farm.
   12 to done". It **never saves by itself**: below its answer a card shows the values (for
   changes old → new) with the buttons **Save** and **Discard**. Only "Save" creates or changes
   the entry.
-  - The person's rights and the table's switches ("create allowed", "edit allowed") apply: where
+  - The person's rights and the table's switches ("Creating allowed", "Editing allowed") apply: where
     they may not create or change, the chat does not get the tool at all, and saving checks
     again.
   - Values are checked like the form (required fields, choices, dates, references). If something
@@ -1485,7 +1485,7 @@ result as a CSV file (`/a/<app>/q/<query>/export.csv`). In addition, all data
 science blocks (**Scatter plot**, **Boxplot**, **Heatmap**, **Histogram & drift**
 and **Spec chart**) can run directly on a live `DataQuery` instead of an app table.
 Under "Refresh automatically" (available for every block), the block
-reloads regularly in the browser without reloading the page. "Cache result" on
+reloads regularly in the browser without reloading the page. "Cache the result (seconds)" on
 the query decides how long a result is reused; this way 50 open browsers do not
 query the database 50 times.
 
@@ -1589,8 +1589,8 @@ environment (such as `requests`, `openpyxl`), files in their own working
 folder (deleted after every run), threads, runs of any length.
 
 Only members of the group **Automatisierer** and administrators may create them
-(see [Permissions](#permissions)). They get the card "New automation" on the
-Designer start page. Normal users never see automations.
+(see [Permissions](#permissions)). For them the card "Create new" on the
+Designer start page has the tab "Automation". Normal users never see automations.
 
 **When a script runs:**
 
@@ -2299,9 +2299,9 @@ English). With GNU gettext, `django-admin makemessages -l en` and
 the repository: startup (local, Codespaces, tests) creates them when they are missing or older than
 the `.po` file, the image does so while building; gettext is not needed for this. Another language is added via `LANGUAGES` in
 `config/settings.py` and a new folder under `locale/`; the language switch in
-`templates/builder/_language.html` then needs another button. The handbook has
-one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); the help page
-shows the one matching the interface language. `python manage.py doku pruefen` reports when
+`templates/builder/_language.html` then needs another button. The handbook and the board guide
+have one file per language in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`, `TAFELN.md`, `TAFELN.en.md`);
+the help shows the one matching the interface language. `python manage.py doku pruefen` reports when
 the two differ in structure, code blocks or table rows.
 
 ---
@@ -2351,7 +2351,7 @@ Settings; what is set there takes precedence (see [Administration](#administrati
 | `AUDIT_RETENTION_DAYS` | delete audit log entries after this many days, default 365, 0 = never |
 | `METRICS_TOKEN` | key for `/metrics` (metrics for Prometheus, see docs/BETRIEB.md); empty = switched off |
 | `AI_WRITES` | changes per AI access in 10 minutes (`/mcp/designer/`), default 30, 0 = no limit |
-| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the KI-Chat block, default 200, 0 = no limit |
+| `KI_ANFRAGEN_PRO_TAG` | questions per person and day to the "AI chat" block, default 200, 0 = no limit |
 | `KI_TIMEOUT` | total time for one answer of the AI chat in seconds (several model calls), default 45; keep below `GUNICORN_TIMEOUT` |
 | `KI_LITELLM_URL`, `KI_MODELFARM_URL` | address of the providers for per-app AI models, up to `/v1`, e.g. `https://litellm.example.com/v1`. The host counts as allowed |
 | `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | highest protection class of data that may go to the provider (`SC1`–`SC3`), default `SC1` |
@@ -2547,7 +2547,7 @@ slow source (typically Databricks) does not slow down the whole of Baukasten:
 | Mechanism | Effect | Setting |
 |---|---|---|
 | Lazy loading | pages appear immediately; query blocks load afterwards. A block that would have to wait does not occupy a thread; the browser asks again after 2 seconds. | `LAZY_QUERIES` |
-| Shared result | the same query runs only once at a time in the whole cluster; everyone else gets its result or the last state. On errors the last state is shown for up to 24 hours. | "Cache result" per query |
+| Shared result | the same query runs only once at a time in the whole cluster; everyone else gets its result or the last state. On errors the last state is shown for up to 24 hours. | "Cache the result (seconds)" per query |
 | Limit per source | at most this many simultaneous queries per source, across all pods. Whoever gets no slot receives "busy" instead of waiting. | `QUERY_PARALLEL`, `QUERY_PARALLEL_<NAME>`, `QUERY_WAIT` |
 | Timeouts | pages wait at most `QUERY_TIMEOUT` (25 s). Mirroring in the background may take `SYNC_TIMEOUT` (300 s). | `QUERY_TIMEOUT`, `SYNC_TIMEOUT` |
 
@@ -2781,7 +2781,7 @@ The administration is organised by app:
   JSON for editing.
 
 **More areas:** "Group origins" (teams with owners and deputies), "AI access keys to the designer" (also delete
-those of others), "Connections" (superusers only), "Devices" and "Change log" (both view only; boards are managed
+those of others), "Connections" (superusers only), "Devices" and "Audit log" (both view only; boards are managed
 under `/geraete/`). Superusers see installed plugins and their errors under `/verwaltung/plugins/`.
 
 **Settings** (superusers only): under `/admin/` → Settings a few business
@@ -3006,7 +3006,7 @@ app's [protection class](#protection-class-and-data-owner). If it "cannot be rea
 
 **The screen on the shop floor shows "Pair board".**
 Its access was revoked, or the browser deleted its cookies. Create a new code under `/geraete/` and type it
-in on the screen. More: [Boards](TAFELN.en.md#XXX).
+in on the screen. More: [Boards](TAFELN.en.md#when-something-is-wrong).
 
 **I cannot set a status or can no longer change an entry.**
 An [approval](#checklist-and-approval) applies to this value: only certain groups may set it, or you created

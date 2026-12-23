@@ -120,8 +120,8 @@ of Baukasten the board reloads itself as well.
 | read tables of other apps if they are [shared](HANDBOOK.en.md#master-data-for-several-apps) with the app | show pages marked "App owner only" |
 | run the page's Python scripts read-only | create, change or delete anything; run JavaScript scripts |
 
-Buttons, forms, filters, search, scanning and AI chat are missing on the board. A form on the page does not give the
-device access to the table behind it either.
+Anything that is only for operating is missing on the board: buttons, input fields, forms, filters, search, scanning, CSV
+export and import, page tiles and AI chat. A form on the page does not give the device access to the table behind it either.
 
 **The performance of individual people never belongs on a board**, not even through names in a list. On the shop floor
 everyone can read along, including visitors and external companies. Baukasten cannot detect this automatically: whoever

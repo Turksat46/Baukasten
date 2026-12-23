@@ -21,7 +21,7 @@ Im Beispiel: **Werkzeugausgabe**. Wer hat welches Werkzeug, was ist überfällig
 
 ## Weg A: im Designer
 
-1. **Designer → Neue App** (Name, Symbol, Schutzklasse). Die Einführung „Deine erste App“ zeigt jeden Schritt.
+1. **Designer → Neu anlegen** (Name, Symbol, Schutzklasse). Die Einführung „Deine erste App“ zeigt jeden Schritt.
 2. **Tabellen und Felder** anlegen: `Werkzeuge` (Nummer, Bezeichnung) und `Ausleihen`
    (Werkzeug = *Verweis auf Tabelle* Werkzeuge, Name, Ausgeliehen am = *Datum*, Zurück bis = *Datum*,
    Zurück = *Ja/Nein*). Das **erste Feld** ist der Name eines Eintrags, darum bei Werkzeugen die Nummer zuerst.

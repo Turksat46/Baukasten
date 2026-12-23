@@ -1644,8 +1644,8 @@ Dateien im eigenen Arbeitsordner (er wird nach jedem Lauf gelöscht), Threads,
 beliebig lange Läufe.
 
 Anlegen dürfen sie nur Mitglieder der Gruppe **Automatisierer** und Verwalter
-(siehe [Rechte](#rechte)). Für sie gibt es auf der Designer-Startseite die
-Karte „Neue Automatisierung“. Normale Nutzer sehen Automatisierungen nirgends.
+(siehe [Rechte](#rechte)). Für sie hat die Karte „Neu anlegen“ auf der
+Designer-Startseite den Reiter „Automatisierung“. Normale Nutzer sehen Automatisierungen nirgends.
 
 **Wann ein Skript läuft:**
 
@@ -2365,9 +2365,9 @@ Build-Ausgabe und nicht im Repository: Der Start (lokal, Codespaces, Tests) erze
 fehlen oder älter als die `.po`-Datei sind, das Image beim Bauen; gettext ist dafür nicht nötig. Eine weitere Sprache kommt
 über `LANGUAGES` in `config/settings.py` und einen neuen Ordner unter
 `locale/` dazu; der Sprachumschalter in `templates/builder/_language.html`
-braucht dann einen weiteren Knopf. Das Handbuch hat je Sprache eine Datei in
-`docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`); die Hilfe-Seite zeigt die zur
-Sprache der Oberfläche passende. `python manage.py doku pruefen` meldet, wenn beide in Gliederung,
+braucht dann einen weiteren Knopf. Handbuch und Tafel-Anleitung haben je Sprache
+eine Datei in `docs/` (`HANDBUCH.md`, `HANDBOOK.en.md`, `TAFELN.md`, `TAFELN.en.md`);
+die Hilfe zeigt die zur Sprache der Oberfläche passende. `python manage.py doku pruefen` meldet, wenn beide in Gliederung,
 Codeblöcken oder Tabellenzeilen voneinander abweichen.
 
 ---
