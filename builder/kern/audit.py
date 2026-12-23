@@ -39,6 +39,7 @@ ACTION_LABELS = {
     "create": _("angelegt"), "update": _("geändert"), "delete": _("gelöscht"), "restore": _("wiederhergestellt"),
     "import": _("importiert"), "sync": _("abgeglichen"), "share": _("Freigabe"), "start": _("gestartet"),
     "stop": _("gestoppt"), "export": _("exportiert"),
+    "pair": _("gekoppelt"), "revoke": _("Zugang entzogen"),
 }
 
 
@@ -80,7 +81,7 @@ def via_for_path(path):
         return "ki"
     if path.startswith("/mcp/"):
         return "mcp"
-    if path.startswith("/designer/"):
+    if path.startswith(("/designer/", "/geraete/")):
         return "designer"
     if path.startswith("/admin/"):
         return "admin"
@@ -188,7 +189,7 @@ def _summary_layout(value):
 
 # Modell -> (verfolgte Felder, Typ im Protokoll, Bezeichnung, App, Tabelle für „scope“)
 def _tracked():
-    from ..models import ApiKey, App, DataQuery, DesignerToken, Entity, Field, Page, PlatformSettings, Script
+    from ..models import ApiKey, App, DataQuery, DesignerToken, Device, Entity, Field, Page, PlatformSettings, Script
 
     return {
         App: (["name", "description", "icon", "published", "kind", "schutzklasse", "eingestuft", "data_owner_id"], "app",
@@ -206,6 +207,8 @@ def _tracked():
                     "query", lambda o: o.name, lambda o: o.app, lambda o: ""),
         ApiKey: (["name", "can_write"], "key", lambda o: f"{o.name} ({o.prefix}…)", lambda o: o.app, lambda o: ""),
         DesignerToken: (["name"], "token", lambda o: f"{o.name} ({o.prefix}…)", lambda o: None, lambda o: ""),
+        Device: (["name", "linie", "station", "rotation_seconds", "theme", "active"], "device",
+                 lambda o: o.name, lambda o: None, lambda o: ""),
         PlatformSettings: (["public_rate", "ai_writes", "audit_retention_days", "script_timeout",
                             "script_max_calls", "automation_max_timeout_minutes", "shifts"], "settings",
                            lambda o: "Einstellungen des Baukastens", lambda o: None, lambda o: ""),

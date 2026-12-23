@@ -46,7 +46,7 @@
 {% elif type == "greeting" %}
   <div class="greeting">
     <p class="greeting-date">{{ today }}</p>
-    <h1>{% blocktranslate %}Hallo {{ name }}{% endblocktranslate %}</h1>
+    {% if name %}<h1>{% blocktranslate %}Hallo {{ name }}{% endblocktranslate %}</h1>{% endif %}
     {% if p.text %}<p class="subtitle">{{ p.text }}</p>{% endif %}
   </div>
 

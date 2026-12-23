@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from ..kern.geraete import GeraeteNutzer
 from ..models import App, Script, ScriptRun
 from . import python
 from .ops import serialize
@@ -16,10 +17,12 @@ KEEP_RUNS = 20
 MAX_TEXT = 20000
 
 
-def execute(script, trigger, user=None, event=None, record=None, params=None, store="always", request=None):
+def execute(script, trigger, user=None, event=None, record=None, params=None, store="always", request=None,
+            nur_lesen=False):
     """Führt ein Python-Skript aus und protokolliert den Lauf.
 
     store: "always" oder "errors" (Seitenaufrufe: nur Fehler speichern, sonst entstünde pro Aufruf ein Eintrag).
+    nur_lesen: kein Schreiben in Tabellen, keine ausgehenden Nachrichten, keine Plugin-Funktionen (Tafeln).
     """
     started = time.monotonic()
     event = {"trigger": trigger, **(event or {})}
@@ -28,7 +31,7 @@ def execute(script, trigger, user=None, event=None, record=None, params=None, st
 
     with audit.context(via="script", actor=f"Skript {script.name}"):
         result = python.run(script.code, script.app, user=user, event=event, record=record, params=params,
-                            session=session)
+                            session=session, nur_lesen=nur_lesen)
     if request is not None and result.ok and result.session is not None and result.session != session:
         save_session(request, script.app, result.session)
     result.duration_ms = int((time.monotonic() - started) * 1000)
@@ -81,10 +84,11 @@ def page_scripts(app, page, language=Script.PYTHON):
 def run_page(request, app, page):
     """Python-Skripte einer Seite. Gibt (Änderungen je Baustein, Meldungen, Fehler) zurück."""
     ui, messages, errors = {}, [], []
+    tafel = isinstance(request.user, GeraeteNutzer)  # nur lesen und kein Merkzettel in der Sitzung
     for script in page_scripts(app, page):
         result = execute(script, Script.PAGE, user=request.user,
                          event={"page": page.slug if page else ""}, params=request.GET.dict(), store="errors",
-                         request=request)
+                         request=None if tafel else request, nur_lesen=tafel)
         for name, values in result.ui.items():
             ui.setdefault(name, {}).update(values)
         messages.extend(result.messages)

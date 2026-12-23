@@ -21,7 +21,7 @@
   <script src="{% asset 'builder/menu.js' %}" defer></script>
   <script src="{% asset 'builder/chart_tips.js' %}" defer></script>
 </head>
-<body data-user="{{ user.get_username }}">
+<body data-user="{{ user.get_username }}"{% block body_attrs %}{% endblock %}>
 {% include "builder/_splash.html" %}
 {% block body %}
   <a class="skip-link" href="#inhalt">{% translate "Zum Inhalt springen" %}</a>

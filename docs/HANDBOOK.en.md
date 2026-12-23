@@ -497,6 +497,43 @@ bring their own workplace; there the block only displays it.
 list with `Line = my-line` shows only that line's entries at every line, with a single page for all
 lines. The workplace is a convenience, not access control: whoever may read the table can change it.
 
+### Boards: screens on the shop floor
+
+A **board** is a screen at the line that shows pages without anyone signing in:
+full screen, in turn, view only. The pages do not have to be public, and should
+not be.
+
+1. **Create a device:** Designer → **Devices**, enter a name and the location.
+2. **Release pages:** tick the pages; the number sets the order. You can choose
+   pages of the apps you may edit. Notes below each page say what differs on a
+   board. Page change: 5 to 3600 seconds.
+3. **Pair:** "Create new code", open `/tafel/` on the screen, type the code. It
+   is valid for 15 minutes and once. The pairing lasts until you revoke it or the
+   device is off for more than a year.
+
+The board picks a text size so that the page fits without scrolling if possible; longer pages are shown section by section.
+So keep board pages short: a few key figures, short lists. If the network fails,
+the last picture stays and "No connection since …" appears above it.
+
+What a board may and may not do:
+
+- **Only released pages** of published apps, never pages marked "App owner only".
+  Tables that only certain groups may read stay locked.
+- **Change nothing.** Buttons, forms and filters are missing. Python scripts of
+  the page run read-only and without `session`, JavaScript scripts not at all.
+- **No performance of individual people**, not even through names in a list.
+  Everyone on the shop floor can read along.
+
+**Revoke access** (or switching "Active" off) takes effect at once; the screen
+notices within 20 seconds. A device is managed by the person who created it and
+by administrators. Anyone who edits an app also sees other people's boards showing
+its pages under "Devices" and can withdraw the release. Pairing, revoking and
+releases are recorded in the audit log.
+
+**Board mode for signed-in people:** below every page there is "Board mode" (or
+add `?ansicht=tafel` to the address): the same page in full screen without header
+and footer, with your permissions and usable. Leave it with "Leave board mode" or `Esc`.
+
 ### Who sees a page
 
 At the top of the page designer it says **"Visible to: everyone"**. A click
@@ -2467,6 +2504,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Who | May |
 |---|---|
 | Users | use published apps that are shared with everyone or with one of their groups; within them the pages visible to everyone or to one of their groups ([Who sees a page](#who-sees-a-page)) and the tables they may read or change ([table permissions](#who-reads-and-changes-a-table)); public pages need no sign-in at all |
+| Device (board) | only view the pages released for it, see [Boards](#boards-screens-on-the-shop-floor) |
 | Designers | edit their own apps and apps they were invited to; create new apps and custom blocks, create teams |
 | Team owners and deputies | maintain the members of their [team](#teams); owners additionally rename, hand over, delete |
 | Automators | additionally create and edit [automations](#automations) (real Python in the background) |
@@ -2585,6 +2623,9 @@ the Dockerfile).
 
 - **Sign-in** is required for all pages, except pages a designer explicitly
   made public. The API and the MCP server require a key.
+- **Boards** sign in as a device, not as a person. Their cookie only works under
+  `/tafel/`, code and token are stored only as a hash, and failed pairing attempts
+  are throttled like the sign-in.
 - **Permissions** are checked on the server: access to apps, designer
   permission per app (owner, co-editors), creating/editing/deleting per table,
   write permission of the API key, and for guests only the forms and script

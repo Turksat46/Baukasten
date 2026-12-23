@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("builder", "0036_seite_db_default"),
+        ("builder", "0037_geraete"),
     ]
 
     operations = [

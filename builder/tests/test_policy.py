@@ -13,7 +13,7 @@ from django.urls import reverse
 
 from ..kern import policy
 from ..bausteine.blocks import make_block
-from ..models import App, Entity, Field, GroupInfo, Page, Record, Script
+from ..models import App, Device, DevicePage, Entity, Field, GroupInfo, Page, Record, Script
 from .base import TestCase
 
 ROLLEN = ["gast", "fremd", "werker", "controller", "leitung", "designer"]
@@ -23,6 +23,10 @@ ERWARTET = {
     (policy.SEHEN, "seite_start"): {"werker", "controller", "leitung", "designer"},
     (policy.SEHEN, "seite_kosten"): {"controller", "designer"},
     (policy.SEHEN, "seite_oeffentlich"): set(ROLLEN),
+    # Geräte (ADR 0019): „designer“ hat App und Gerät angelegt; das Gerät selbst prüft tests/test_geraete.py
+    (policy.FREIGEBEN, "seite_kosten"): {"designer"},
+    (policy.GERAET_ANLEGEN, None): {"designer"},
+    (policy.GERAET_VERWALTEN, "geraet"): {"designer"},
     (policy.LESEN, "kosten"): {"controller", "leitung", "designer"},
     (policy.ANLEGEN, "kosten"): {"controller", "designer"},
     (policy.AENDERN, "kosten"): {"controller", "designer"},
@@ -83,6 +87,7 @@ class RechteMatrixTests(TestCase):
         team = GroupInfo.objects.create(group=Group.objects.create(name="Linie 3"), origin=GroupInfo.TEAM,
                                         owner=cls.users["leitung"], deputy=cls.users["werker"])
         cls.objects = {
+            "geraet": Device.objects.create(name="Tafel", created_by=cls.users["designer"]),
             "team": team, "gruppe_idp": GroupInfo.objects.create(group=werk, origin=GroupInfo.IDP),
             "app": app, "kosten": kosten, "meldungen": meldungen, "seite_start": start,
             "seite_kosten": seite_kosten, "seite_oeffentlich": oeffentlich,
@@ -108,6 +113,8 @@ class RechteMatrixTests(TestCase):
         """Ergebnis des echten Zugriffswegs: True (erlaubt), False (abgelehnt) oder None (kein Weg)."""
         if action == policy.TEAM_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Hinweis
             return self._ok(self.client.post(reverse("teams"), {"name": ""}))
+        if action in (policy.GERAET_ANLEGEN, policy.GERAET_VERWALTEN, policy.FREIGEBEN):
+            return self._http_geraet(action, key)
         obj = self.objects[key]
         if isinstance(obj, GroupInfo):
             url = reverse("team", args=[obj.pk])
@@ -156,6 +163,17 @@ class RechteMatrixTests(TestCase):
             # erlaubt heißt: gespeichert; ein abgelehnter Wert führt mit Fehlermeldung zurück, ohne zu speichern
             return response.status_code == 302 and App.objects.get(pk=obj.pk).schutzklasse == wanted
         return None  # Skripte: Ausführen startet einen Kindprozess, hier nur die Policy
+
+    def _http_geraet(self, action, key):
+        if action == policy.GERAET_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Fehler
+            return self._ok(self.client.post(reverse("devices"), {"name": ""}))
+        device = self.objects["geraet"]
+        if action == policy.GERAET_VERWALTEN:
+            return self._ok(self.client.get(reverse("device", args=[device.pk])))
+        page = self.objects[key]
+        DevicePage.objects.get_or_create(device=device, page=page)
+        self.client.post(reverse("device_release_withdraw", args=[device.pk, page.pk]))
+        return not DevicePage.objects.filter(page=page).exists()
 
     @staticmethod
     def _ok(response):

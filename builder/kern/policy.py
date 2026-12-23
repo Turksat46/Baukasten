@@ -15,12 +15,16 @@ Begriffe:
 - Mitglied: angemeldet und darf die App benutzen (App-Gruppen oder Bearbeiter).
 - Gast: alle anderen. Gäste erreichen nur öffentliche Seiten veröffentlichter Apps und was dort
   steht (Formulare, Buttons; siehe App.public_reach).
+- Gerät: gekoppelter Bildschirm (GeraeteNutzer, ADR 0019). Sieht nur Seiten, die für ihn freigegeben
+  sind, und liest nur Tabellen, die dort vorkommen. Alles andere ist verboten, auch öffentliche Seiten.
 """
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
-from ..models import App, Entity, GroupInfo, Page, Script, can_automate, can_design
+from .. import hooks
+from ..models import App, Device, Entity, Field, GroupInfo, Page, Script, can_automate, can_design
 from . import freigaben
+from .geraete import GeraeteNutzer
 
 # ---------- Aktionen ----------
 
@@ -28,6 +32,7 @@ from . import freigaben
 DESIGNEN = "designen"              # Designer öffnen, Apps anlegen
 AUTOMATISIEREN = "automatisieren"  # Automatisierungen mit echtem Python
 TEAM_ANLEGEN = "team_anlegen"      # neues Team (Gruppe, die im Baukasten gepflegt wird)
+GERAET_ANLEGEN = "geraet_anlegen"  # Bildschirm („Tafel“) anlegen
 
 # App
 BENUTZEN = "benutzen"              # Seiten der App öffnen (ohne Gäste-Zugang)
@@ -38,6 +43,7 @@ SC3_EINSTUFEN = "sc3_einstufen"    # auf SC3 hochstufen bzw. neu als SC3 anlegen
 
 # Seite
 SEHEN = "sehen"
+FREIGEBEN = "freigeben"            # für ein Gerät freigeben oder die Freigabe entziehen
 
 # Tabelle
 LESEN = "lesen"                    # Einträge sehen: Listen, Kennzahlen, Diagramme, Bearbeiten-Formular
@@ -56,6 +62,9 @@ AUSFUEHREN = "ausfuehren"
 # Team (GroupInfo mit Herkunft „Team“; Gruppen aus dem IdP pflegt das IdP, hier niemand)
 MITGLIEDER_PFLEGEN = "mitglieder_pflegen"  # Personen hinzufügen und entfernen
 TEAM_VERWALTEN = "team_verwalten"          # Name, Verantwortliche/r, Vertretung ändern; Team löschen
+
+# Gerät
+GERAET_VERWALTEN = "geraet_verwalten"      # ändern, koppeln, Zugang entziehen, löschen
 
 
 # ---------- Fakten ----------
@@ -104,6 +113,9 @@ def _app(user, action, app):
 
 
 def _seite(user, action, page):
+    if action == FREIGEBEN:
+        # Wer die App bearbeitet, verantwortet, was in der Halle zu sehen ist. „Nur Eigentümer“ nie.
+        return not page.owner_only and _app(user, BEARBEITEN, page.app)
     if action != SEHEN:
         raise ValueError(f"Unbekannte Aktion {action!r} für eine Seite")
     if page.public and (_gast_erreicht(page.app) or mitglied(user, page.app)):
@@ -117,17 +129,23 @@ def darf_lesen_in(user, app, entity):
     - eigene Tabelle: wie darf(user, LESEN, entity)
     - fremde: Sie ist für app freigegeben, user benutzt app regulär (kein Gast; Zugang zur Quell-App ist
       nicht nötig), und die Lesegruppen der Quelltabelle lassen user zu.
+    - fremde auf einer Tafel: Zusätzlich muss sie auf einer freigegebenen Seite von app vorkommen.
     Schreiben, Import und Export fremder Tabellen gibt es nicht, für niemanden."""
     if entity.app_id == app.pk:
         return darf(user, LESEN, entity)
     if not freigaben.freigegeben(app, entity):
+        return False
+    if isinstance(user, GeraeteNutzer) and entity.pk not in _geraet_liest_fremde(user, app):
         return False
     return sieht_fremde(user, app) and entity.user_can_read(user)
 
 
 def sieht_fremde(user, app):
     """Darf user in app überhaupt Tabellen anderer Apps sehen? Nur Mitglieder, nie Gäste öffentlicher
-    Seiten. Je Anfrage einmal ausgerechnet, eine Tafel fragt für jeden Baustein."""
+    Seiten. Tafeln nur in Apps, deren Seiten für sie freigegeben sind; welche Tabellen, prüft
+    darf_lesen_in. Je Anfrage einmal ausgerechnet, eine Seite fragt für jeden Baustein."""
+    if isinstance(user, GeraeteNutzer):
+        return geraete_seiten(user.geraet).filter(app=app).exists()
     return _gemerkt(app, ("mitglied", getattr(user, "pk", None)), lambda: mitglied(user, app))
 
 
@@ -179,15 +197,105 @@ def _team(user, action, info):
     return action == MITGLIEDER_PFLEGEN and info.deputy_id is not None and info.deputy_id == user.pk
 
 
+# ---------- Geräte (Tafeln) ----------
+
+# Bausteine, die nur zum Bedienen da sind: Auf der Tafel fehlen sie, und sie öffnen dem Gerät keine Tabelle
+# (ein Formular auf der Seite heißt nicht, dass die Einträge in der Halle zu sehen sein sollen).
+NUR_BEDIENUNG = {"button", "input", "form", "export", "csv_import", "scan", "search", "filter", "pagelinks", "chat"}
+# Einstellungen, die eine Tabelle nennen (Typ „entity“): bei allen Bausteinen „entity“, bei der Planung
+# mehrere. Bausteine aus Erweiterungen melden ihre über hooks.CUSTOM_BLOCKS. Fehlt hier eine, bleibt der
+# Baustein auf der Tafel gesperrt; ein Test hält die Liste gegen das Register (tests/test_geraete.py).
+TABELLEN_EINSTELLUNGEN = {"assign": {"source", "target", "link"}, "weekplan": {"source", "target", "link"}}
+
+
+def geraete_seiten(geraet):
+    """Seiten, die das Gerät gerade zeigen darf, in der eingestellten Reihenfolge."""
+    if not geraet.active:
+        return Page.objects.none()
+    return (Page.objects.filter(releases__device=geraet, owner_only=False, app__published=True, app__kind=App.APP)
+            .select_related("app").order_by("releases__order", "app__name", "order", "id"))
+
+
+def tabellen_der_seite(page):
+    """Kurznamen der Tabellen, die auf dieser Seite angezeigt werden."""
+    slugs = set()
+    for block in page.layout or []:
+        props, block_type = block.get("props") or {}, str(block.get("type") or "")
+        if block_type in NUR_BEDIENUNG or block_type.startswith("c-"):  # eigene HTML-Bausteine lesen keine Tabellen
+            continue
+        keys = TABELLEN_EINSTELLUNGEN.get(block_type, {"entity"})
+        if block_type.startswith("x-"):
+            custom = hooks.CUSTOM_BLOCKS.get(block_type[2:]) or {}
+            keys = {spec.get("key") for spec in custom.get("fields") or [] if spec.get("type") == "entity"}
+        slugs.update(props[k] for k in keys if isinstance(props.get(k), str) and props[k])
+    return slugs
+
+
+def _geraet_liest(user, app):
+    """Kurznamen der Tabellen von app, die auf den freigegebenen Seiten derselben App vorkommen."""
+    cache = user.__dict__.setdefault("_tabellen", {})
+    if app.pk not in cache:
+        cache[app.pk] = set().union(*(tabellen_der_seite(p) for p in geraete_seiten(user.geraet).filter(app=app)))
+    return cache[app.pk]
+
+
+def _geraet_liest_fremde(user, app):
+    """Nummern der Tabellen anderer Apps, die das Gerät in app sieht: Bausteine der freigegebenen Seiten zeigen
+    sie selbst oder zeigen eine Tabelle, die auf sie verweist (dort stehen die Namen der Einträge)."""
+    cache = user.__dict__.setdefault("_fremde", {})
+    if app.pk not in cache:
+        gezeigt = _geraet_liest(user, app)
+        direkt = {ref: e.pk for ref, e in freigaben.fremde(app).items() if ref in gezeigt}
+        verwiesen = (Field.objects.filter(entity__app=app, entity__slug__in=gezeigt, type=Field.REFERENCE)
+                     .exclude(reference=None).exclude(reference__app=app).values_list("reference", flat=True))
+        cache[app.pk] = set(direkt.values()) | set(verwiesen)
+    return cache[app.pk]
+
+
+def _geraet(user, action, obj):
+    """Alles, was ein Gerät darf. Was hier nicht steht, darf es nicht."""
+    if action == SEHEN and isinstance(obj, Page):
+        return geraete_seiten(user.geraet).filter(pk=obj.pk).exists()
+    if action == LESEN and isinstance(obj, Entity) and obj.fremd_in is not None:
+        return darf_lesen_in(user, obj.fremd_in, obj)
+    if action == LESEN and isinstance(obj, Entity):
+        # Tabellen mit „Lesen dürfen“ bleiben zu: Ein Gerät ist in keiner Gruppe.
+        return obj.slug in _geraet_liest(user, obj.app) and obj.user_can_read(user)
+    return False
+
+
+def _geraet_verwalten(user, action, device):
+    if action != GERAET_VERWALTEN:
+        raise ValueError(f"Unbekannte Aktion {action!r} für ein Gerät")
+    return (_angemeldet(user) and can_design(user)
+            and (user.is_superuser or (device.created_by_id is not None and device.created_by_id == user.pk)))
+
+
+def verwaltbare_geraete(user):
+    """Geräte, die user verwalten darf, als QuerySet. Gleiche Regel wie darf(user, GERAET_VERWALTEN, …)."""
+    if not (_angemeldet(user) and can_design(user)):
+        return Device.objects.none()
+    return Device.objects.all() if user.is_superuser else Device.objects.filter(created_by=user)
+
+
+def freigebbare_seiten(user):
+    """Seiten, die user für ein Gerät freigeben darf. Gleiche Regel wie darf(user, FREIGEBEN, seite)."""
+    if not _angemeldet(user):
+        return Page.objects.none()
+    return Page.objects.filter(app__in=App.editable_by(user).filter(kind=App.APP), owner_only=False)
+
+
 def darf(user, action, obj=None):
     """True, wenn user die Aktion an obj ausführen darf. Unbekannte Kombinationen sind ein
     Programmierfehler (ValueError), kein stilles Nein."""
+    if isinstance(user, GeraeteNutzer):
+        return _geraet(user, action, obj)
     if obj is None:
         if action == DESIGNEN:
             return _angemeldet(user) and can_design(user)
         if action == AUTOMATISIEREN:
             return _angemeldet(user) and can_automate(user)
-        if action == TEAM_ANLEGEN:
+        if action in (TEAM_ANLEGEN, GERAET_ANLEGEN):
             return _angemeldet(user) and can_design(user)
         raise ValueError(f"Aktion {action!r} braucht ein Objekt")
     if isinstance(obj, Entity):
@@ -200,6 +308,8 @@ def darf(user, action, obj=None):
         return _skript(user, action, obj)
     if isinstance(obj, GroupInfo):
         return _team(user, action, obj)
+    if isinstance(obj, Device):
+        return _geraet_verwalten(user, action, obj)
     raise ValueError(f"Für {type(obj).__name__} gibt es keine Rechte")
 
 
@@ -213,6 +323,8 @@ def sichtbare_seiten(user, app, queryset=None):
     """Seiten der App, die user sehen darf, als QuerySet (Menü, Seitenlinks, Startseite).
     Gleiche Regel wie darf(user, SEHEN, seite), nur für viele Seiten auf einmal."""
     pages = app.pages.all() if queryset is None else queryset
+    if isinstance(user, GeraeteNutzer):
+        return pages.filter(pk__in=geraete_seiten(user.geraet).values("pk"))
     if not mitglied(user, app):
         return pages.filter(public=True) if _gast_erreicht(app) else pages.none()
     return Page.visible_to(app, user, pages)

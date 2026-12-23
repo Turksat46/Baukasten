@@ -2,9 +2,10 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
-from .laufzeit import about, arbeitsplatz as laufzeit_arbeitsplatz, help, personen as laufzeit_personen, profile, pwa, startseite, teams, views
+from .laufzeit import (about, arbeitsplatz as laufzeit_arbeitsplatz, help, personen as laufzeit_personen, profile, pwa,
+                       startseite, tafel, teams, views)
 from .schnittstellen import api, mcp, mcp_designer
-from .entwurf import designer, einstufung, ki_zugang, personen
+from .entwurf import designer, einstufung, geraete, ki_zugang, personen
 
 urlpatterns = [
     path("jsi18n/", JavaScriptCatalog.as_view(packages=["builder"]), name="javascript-catalog"),
@@ -28,6 +29,15 @@ urlpatterns = [
     path("teams/", teams.team_list, name="teams"),
     path("teams/personen.json", teams.team_people_search, name="team_people_search"),
     path("teams/<int:pk>/", teams.team_detail, name="team"),
+    # Tafeln: Verwaltung der Geräte und der Bildschirm selbst (nur unter /tafel/ gilt das Geräte-Cookie)
+    path("geraete/", geraete.device_list, name="devices"),
+    path("geraete/<int:pk>/", geraete.device_detail, name="device"),
+    path("geraete/<int:pk>/seite/<int:page>/entziehen/", geraete.release_withdraw, name="device_release_withdraw"),
+    path("tafel/", tafel.tafel, name="tafel"),
+    path("tafel/puls/", tafel.puls, name="tafel_puls"),
+    path("tafel/naechste/", tafel.naechste, name="tafel_naechste"),
+    path("tafel/seite/<int:seite>/b/<str:block>/", tafel.baustein, name="tafel_baustein"),
+    path("tafel/bild/<slug:app>/<str:name>", tafel.bild, name="tafel_bild"),
     path("fuehrung/<slug:tour_id>/gesehen/", profile.tour_seen, name="tour_seen"),
     # Laufzeit
     path("", views.home, name="home"),

@@ -325,7 +325,8 @@ erDiagram
 Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
 `Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
 `PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“ und das Schichtmodell), `ReleaseNote` und
-`Announcement` (Release Notes und Systemmeldungen), `HomeWidget`, `AppUsage` (Favoriten und
+`Announcement` (Release Notes und Systemmeldungen), `Device` und `DevicePage` (Tafeln und
+ihre freigegebenen Seiten, Token und Kopplungscode nur als Hash), `HomeWidget`, `AppUsage` (Favoriten und
 „Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
 `Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
 Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
@@ -384,6 +385,8 @@ sobald klar ist, um welche App es geht.
 | `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
 | `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
+| `/geraete/…` | `entwurf/geraete.py` | Tafeln anlegen, Seiten freigeben, koppeln, Zugang entziehen |
+| `/tafel/…` | `laufzeit/tafel.py` | Tafel: koppeln, nächste Seite, einzelner Baustein, Bild, Puls; nur mit Geräte-Cookie |
 | `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
 | `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
 | `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
@@ -463,6 +466,7 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | Rolle | Herkunft | Rechte |
 |---|---|---|
 | Gast | nicht angemeldet | nur öffentliche Seiten, deren Formulare und Skript-Buttons |
+| Gerät (Tafel) | gekoppeltes `Device`, Cookie nur unter `/tafel/` | freigegebene Seiten und deren Tabellen lesen, sonst nichts |
 | Nutzer/in | jedes Konto, Standardgruppe `Viewer` (`DEFAULT_USER_GROUPS`) | veröffentlichte Apps benutzen, die für alle oder eine eigene Gruppe frei sind |
 | Designer/in | Recht `design_apps`, Mitarbeiter-Status oder Keycloak-Rolle `baukasten-designer` | eigene und geteilte Apps bauen |
 | Automatisierer/in | Gruppe „Automatisierer“ (Recht `automate_apps`) zusätzlich zum Designer-Recht | Automatisierungen mit echtem Python |
@@ -484,6 +488,12 @@ markiert sie mit `fremd_in`; an ihr erlaubt die Policy nur `LESEN`, geprüft in
 nie Gäste). Je Anfrage sind die freigegebenen Tabellen am App-Objekt gemerkt; `TableOps` fragt die
 Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit einer Person:
 `blocks.person(user)` bzw. `RecordForm(leser=…)`, ohne sie steht „#id“.
+
+**Tafeln** (`Device`, ADR 0019): In den Ansichten unter `/tafel/` ist `request.user` ein
+`GeraeteNutzer` (nicht angemeldet, mit `.geraet`) und `request.geraet` das Gerät; sonst wird das
+Cookie nirgends gelesen. Lesbar sind Tabellen, die ein Baustein einer freigegebenen Seite zeigt
+(`policy.tabellen_der_seite`). Rechte: `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `FREIGEBEN`.
+Seitenskripte laufen dort mit `nur_lesen=True` (`scripting/python.py`, `Handler.NUR_LESEN`).
 
 ---
 

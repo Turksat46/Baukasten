@@ -1,0 +1,6 @@
+{% load i18n %}{% if script_failed %}<div class="notice notice-warning script-note"><span>{% translate "Ein Skript dieser Seite konnte auf der Tafel nicht laufen. Skripte dürfen hier nur lesen." %}</span></div>{% endif %}
+{% for note in notes %}<div class="notice notice-info script-note"><span>{{ note }}</span></div>{% endfor %}
+{% if not blocks %}<p class="tafel-leer">{% translate "Diese Seite ist noch leer." %}</p>{% endif %}
+<div class="grid">
+  {% for block in blocks %}<div class="col col-{{ block.width }}" data-block="{{ block.id }}"{% if block.refresh %} data-refresh="{{ block.refresh }}"{% endif %}{% if block.lazy %} data-lazy{% endif %}>{{ block.html }}</div>{% endfor %}
+</div>

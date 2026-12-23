@@ -941,7 +941,10 @@ def attachment(request, app, name):
     if not allowed and not (target.published and target.pages.filter(public=True).exists()) \
             and not _shared_image(request.user, target, sha):
         return deny(request)
-    found = get_object_or_404(Attachment, app=target, sha256=sha)
+    return attachment_response(get_object_or_404(Attachment, app=target, sha256=sha))
+
+
+def attachment_response(found):
     response = HttpResponse(bytes(found.data), content_type=found.content_type)
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     response["X-Content-Type-Options"] = "nosniff"
