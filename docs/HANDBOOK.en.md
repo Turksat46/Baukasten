@@ -184,6 +184,10 @@ badge when scripts or data syncs failed.
   opens. **Ctrl+K** (Mac: ⌘K) jumps here from any page, on the start page "/" works too.
 - **Favourites:** the star at the top right of a tile marks the app as a favourite; favourites
   come first.
+- **New:** the "New" badge marks apps that have been added for you: newly created, installed,
+  published or shared with you. It disappears as soon as you open the app, at the latest 14 days
+  after you first saw it on the start page. On your first visit to the start page, all existing
+  apps count as known.
 - **Recently opened:** the last five apps you used, each with the page you opened last.
 - **For designers:** **"Neue App bauen"** (build new app) opens a small window right on the start
   page: enter name, icon and description, "App anlegen" (create app), and you land in the new app in

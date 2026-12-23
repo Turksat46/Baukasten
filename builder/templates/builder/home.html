@@ -203,6 +203,7 @@
         <span class="tile-body">
           <span class="tile-name">
             {{ app.name|tr:app }}
+            {% if app.is_new %}<span class="badge badge-new" data-new title="{% translate 'Neu für dich, bis du die App öffnest' %}">{% translate "Neu" %}</span>{% endif %}
             {% if not app.published %}<span class="badge">{% translate "Entwurf" %}</span>{% endif %}
             {% if app.error_count %}<span class="badge badge-warn">{% blocktranslate count n=app.error_count %}{{ n }} Fehler{% plural %}{{ n }} Fehler{% endblocktranslate %}</span>{% endif %}
           </span>

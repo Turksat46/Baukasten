@@ -1,7 +1,9 @@
-"""Persönliche Teile der Startseite: Favoriten, zuletzt geöffnet, „Für mich zu tun“, Suchindex.
+"""Persönliche Teile der Startseite: Favoriten, zuletzt geöffnet, „Neu“, „Für mich zu tun“, Suchindex.
 
 - Favoriten und zuletzt geöffnete Seite stehen in AppUsage (je Person und App eine Zeile).
   Seitenaufrufe schreiben höchstens einmal je Minute und Seite, damit Seitenwechsel billig bleiben.
+- „Neu“ ist eine App, die nach dem ersten Besuch der Startseite dazugekommen ist (angelegt,
+  installiert, veröffentlicht oder freigegeben) und die die Person noch nicht geöffnet hat.
 - „Für mich zu tun“ sind Einträge, in denen die Person in einem Feld vom Typ „Person“ steht und die
   nicht erledigt sind. Erledigt heißt: Ein Auswahlfeld des Eintrags hat einen Wert wie „erledigt“,
   „abgeschlossen“ oder „storniert“ (ERLEDIGT). Nur Tabellen, die die Person lesen darf.
@@ -10,7 +12,7 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Min, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -21,6 +23,7 @@ from ..kern.policy import BENUTZEN, LESEN, darf
 from ..models import App, AppUsage, AuditEntry, Field, Record
 
 ZULETZT_ANZAHL = 5
+NEU_TAGE = 14  # so lange bleibt das Badge „Neu“ höchstens stehen, gezählt ab dem ersten Anzeigen
 WEITER_TAGE = 90  # „Weiterbearbeiten“ nur für Änderungen der letzten 90 Tage
 WEITER_PRUEFEN = 50  # so viele jüngste Protokolleinträge werden dafür höchstens angesehen
 AUFGABEN_ANZAHL = 8
@@ -45,6 +48,33 @@ def merke_besuch(user, app, page):
 def nutzung(user, apps):
     """{app_id: AppUsage} der Person für die gegebenen Apps."""
     return {u.app_id: u for u in AppUsage.objects.filter(user=user, app__in=[a.pk for a in apps])}
+
+
+def neue_apps(user, apps, usage):
+    """IDs der Apps mit Badge „Neu“; merkt sich dabei, welche Apps die Person jetzt zum ersten Mal sieht.
+
+    Der erste Besuch der Startseite ist der Ausgangspunkt: Was dann schon da ist, gilt als bekannt.
+    So ist weder nach dem Ausrollen noch für ein neues Konto alles auf einmal neu.
+    """
+    from ..kern import platform
+
+    now = timezone.now()
+    start = AppUsage.objects.filter(user=user).aggregate(first=Min("first_seen_at"))["first"]
+    unseen = [a.pk for a in apps if a.pk not in usage or usage[a.pk].first_seen_at is None]
+    if unseen and not platform.read_only():  # Wartung: nichts schreiben
+        AppUsage.objects.bulk_create([AppUsage(user=user, app_id=pk, first_seen_at=now)
+                                      for pk in unseen if pk not in usage], ignore_conflicts=True)
+        AppUsage.objects.filter(user=user, app__in=[pk for pk in unseen if pk in usage],
+                                first_seen_at__isnull=True).update(first_seen_at=now)
+    if start is None:
+        return set()
+    new = set()
+    for app in apps:
+        u = usage.get(app.pk)
+        seen = u.first_seen_at if u and u.first_seen_at else now
+        if not (u and u.last_opened_at) and seen > start and now - seen < timedelta(days=NEU_TAGE):
+            new.add(app.pk)
+    return new
 
 
 def zuletzt(apps, usage):

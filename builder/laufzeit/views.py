@@ -201,7 +201,9 @@ def home(request):
     from . import startseite
 
     usage = startseite.nutzung(request.user, apps)
+    new_ids = startseite.neue_apps(request.user, apps, usage)
     for app in apps:
+        app.is_new = app.pk in new_ids
         app.favorite = bool(usage.get(app.pk) and usage[app.pk].favorite)
     apps.sort(key=lambda a: not a.favorite)  # Favoriten zuerst, sonst Reihenfolge wie bisher
 
