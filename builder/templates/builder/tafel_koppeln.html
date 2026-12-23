@@ -1,0 +1,27 @@
+{% load i18n %}{% get_current_language as LANG %}<!doctype html>
+<html lang="{{ LANG }}">
+<head>
+  {% include "builder/_tafel_kopf.html" %}
+  {% if pausiert %}<meta http-equiv="refresh" content="60">{% endif %}
+  <title>{% translate "Tafel koppeln" %} – Baukasten</title>
+</head>
+<body class="tafel-koppeln">
+  <main>
+    {% if pausiert %}
+      <h1>{{ device.name }}</h1>
+      <p>{% translate "Diese Tafel ist gerade pausiert. Sobald sie im Baukasten wieder aktiv ist, geht es hier von selbst weiter." %}</p>
+    {% else %}
+      <h1>{% translate "Tafel koppeln" %}</h1>
+      {% if entzogen and not fehler %}<p class="notice notice-warning" role="status">{% translate "Dieser Bildschirm hat keinen Zugang mehr. Zum Weitermachen neu koppeln." %}</p>{% endif %}
+      {% if fehler %}<p class="notice notice-danger" role="alert">{{ fehler }}</p>{% endif %}
+      <form method="post" class="form">
+        {% csrf_token %}
+        <label for="code">{% translate "Kopplungscode" %}</label>
+        <input id="code" type="text" name="code" maxlength="20" required autofocus autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">
+        <button class="btn">{% translate "Koppeln" %}</button>
+      </form>
+      <p class="muted">{% translate "Den Code gibt es im Baukasten: Designer → Geräte → Gerät → „Neuen Code erzeugen“." %}</p>
+    {% endif %}
+  </main>
+</body>
+</html>

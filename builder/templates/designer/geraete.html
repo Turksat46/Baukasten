@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Geräte" %} – {% translate "Designer" %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / {% translate "Geräte" %}</p>
+<div class="page-head">
+  <div>
+    <h1>{% translate "Geräte" %}</h1>
+    <p class="subtitle">{% translate "Bildschirme in der Halle („Tafeln“): zeigen freigegebene Seiten ohne Anmeldung, nur zum Ansehen." %}</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col col-8">
+    <section class="card">
+      <h3>{% translate "Tafeln" %}</h3>
+      {% if devices %}
+        <div class="table-wrap">
+        <table class="compact-table">
+          <thead><tr><th>{% translate "Gerät" %}</th><th>{% translate "Seiten" %}</th><th>{% translate "Status" %}</th><th>{% translate "Zuletzt gesehen" %}</th></tr></thead>
+          <tbody>
+            {% for device in devices %}
+              <tr>
+                <td><a href="{% url 'device' device.pk %}">{{ device.name }}</a>{% if device.linie or device.station %}<br><span class="muted small">{{ device.linie }}{% if device.linie and device.station %} · {% endif %}{{ device.station }}</span>{% endif %}</td>
+                <td>{{ device.pages.all|length }}</td>
+                <td><span class="badge{% if device.tone %} badge-{{ device.tone }}{% endif %}">{{ device.status }}</span></td>
+                <td class="small">{% if device.last_seen %}{{ device.last_seen|date:"SHORT_DATETIME_FORMAT" }}{% else %}<span class="muted">{% translate "noch nie" %}</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="empty">{% translate "Noch kein Gerät." %}</p>
+      {% endif %}
+    </section>
+
+    {% if foreign %}
+    <section class="card" id="freigaben">
+      <h3>{% translate "Deine Seiten auf Geräten anderer" %}</h3>
+      <div class="table-wrap">
+      <table class="compact-table">
+        <thead><tr><th>{% translate "Seite" %}</th><th>{% translate "Gerät" %}</th><th>{% translate "Angelegt von" %}</th><th></th></tr></thead>
+        <tbody>
+          {% for release in foreign %}
+            <tr>
+              <td>{{ release.page.app.name }}: {{ release.page.title }}</td>
+              <td>{{ release.device.name }}{% if release.device.linie %} <span class="muted small">{{ release.device.linie }}</span>{% endif %}</td>
+              <td class="small">{{ release.device.created_by.get_full_name|default:release.device.created_by.get_username|default:"–" }}</td>
+              <td class="row-actions"><form method="post" action="{% url 'device_release_withdraw' release.device_id release.page_id %}">{% csrf_token %}<button class="link danger">{% translate "Freigabe entziehen" %}</button></form></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col col-4">
+    <section class="card" id="neues-geraet">
+      <h3>{% translate "Neues Gerät" %}</h3>
+      <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.name.as_field_group }}
+        {{ form.linie.as_field_group }}
+        {{ form.station.as_field_group }}
+        <input type="hidden" name="rotation_seconds" value="30"><input type="hidden" name="theme" value="auto"><input type="hidden" name="active" value="on">
+        <button class="btn">{% translate "Anlegen" %}</button>
+      </form>
+    </section>
+    {% include "designer/_geraete_hinweis.html" %}
+  </div>
+</div>
+{% endblock %}

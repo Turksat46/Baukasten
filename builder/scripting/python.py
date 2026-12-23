@@ -108,9 +108,14 @@ def _environment():
 class Handler:
     """Beantwortet die Anfragen des Skripts. Alles bleibt auf die eigene App begrenzt."""
 
-    def __init__(self, app, user=None, secrets=False):
+    # Was im Nur-lesen-Betrieb (Tafeln, ADR 0019) erlaubt ist. Alles andere, auch künftige Anfragen, nicht.
+    NUR_LESEN = {"table.filter", "table.get", "table.count", "table.aggregate", "http.get_json", "db.query", "db.saved"}
+
+    def __init__(self, app, user=None, secrets=False, nur_lesen=False):
         self.app = app
-        self.tables = TableOps(app, user=user, enforce_flags=False)
+        # Auf Tafeln gelten zusätzlich die Tabellenrechte des Geräts (policy), sonst darf das Skript alles.
+        self.tables = TableOps(app, user=user, enforce_flags=nur_lesen)
+        self.nur_lesen = nur_lesen
         self.secrets = secrets  # nur Automatisierungen (Hintergrunddienst)
 
     def _plugin_call(self, args):
@@ -128,6 +133,8 @@ class Handler:
         return result
 
     def __call__(self, op, args):
+        if self.nur_lesen and op not in self.NUR_LESEN:
+            raise OpsError(_("Auf Tafeln dürfen Skripte nur lesen."))
         if op == "secret" and self.secrets:
             return script_secret(args.get("name"))
         if op == "plugin.call":
@@ -187,13 +194,14 @@ def user_info(user):
     }
 
 
-def run(code, app, user=None, event=None, record=None, params=None, timeout=None, session=None):
+def run(code, app, user=None, event=None, record=None, params=None, timeout=None, session=None,
+        nur_lesen=False):
     """Führt Python-Code aus und gibt ein Result zurück. Wirft keine Ausnahmen für Fehler im Skript."""
     from ..kern import platform
 
     timeout = timeout or platform.value("script_timeout")
     started = time.monotonic()
-    handler = Handler(app, user)
+    handler = Handler(app, user, nur_lesen=nur_lesen)
     context = {
         "code": code, "app": {"name": app.name, "slug": app.slug, "translations": app_i18n.mapping(app)},
         "user": user_info(user),

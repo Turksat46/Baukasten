@@ -19,7 +19,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
-from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
+from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Device, Entity, Field,
                      GroupInfo, Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
@@ -495,6 +495,26 @@ class AuditEntryAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False  # gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS
+
+
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    """Tafeln nur zum Ansehen: Koppeln, Freigaben und Löschen laufen über /geraete/, damit sie im Protokoll stehen."""
+
+    list_display = ["name", "linie", "station", "active", "created_by", "last_seen"]
+    list_filter = ["active"]
+    list_select_related = ["created_by"]
+    search_fields = ["name", "linie", "station"]
+    exclude = ["token_hash", "code_hash"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(GroupInfo)

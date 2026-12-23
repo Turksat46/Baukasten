@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
 from ..bausteine.blocks import clean_layout
-from ..models import SC1, App, AppVersion, DataQuery, Entity, Field, Page, Script, schutzklasse_rang
+from ..models import SC1, App, AppVersion, DataQuery, DevicePage, Entity, Field, Page, Script, schutzklasse_rang
 
 FORMAT_PREFIX = "baukasten-app/"
 FORMAT_VERSION = 2
@@ -229,6 +229,8 @@ def _apply_snapshot(app, data):
                 keep.add(key)
             entity.fields.exclude(key__in=keep).delete()
 
+        # Freigaben für Tafeln hängen an der Seite, nicht am Stand: über den Kurznamen wieder anhängen
+        freigaben = list(DevicePage.objects.filter(page__app=app).values_list("page__slug", "device_id", "order"))
         app.pages.all().delete()
         for position, item in enumerate(pages, start=1):
             page = Page.objects.create(
@@ -243,6 +245,8 @@ def _apply_snapshot(app, data):
             names = [str(n) for n in item.get("groups") or [] if isinstance(n, str)]
             if names:
                 page.groups.set(Group.objects.filter(name__in=names))
+            DevicePage.objects.bulk_create([DevicePage(page=page, device_id=device, order=order)
+                                            for slug, device, order in freigaben if slug == page.slug])
         _apply_logic(app, data)
     except (KeyError, TypeError, ValueError, IntegrityError) as exc:
         if isinstance(exc, InvalidSnapshot):

@@ -1,0 +1,33 @@
+/* Tafel (/tafel/): Bildschirm in der Halle, aus 3 bis 5 m lesbar. Die Größe stellt tafel.js über „zoom“ ein. */
+body.tafel { height: 100vh; overflow: hidden; display: flex; flex-direction: column; cursor: none; user-select: none; }
+.tafel-flaeche { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.tafel-seite { padding: .8rem 1rem .4rem; pointer-events: none; }
+.tafel-wartet { position: absolute; inset: 0 0 auto; visibility: hidden; }
+.tafel-neu { animation: tafel-ein .5s ease; }
+@keyframes tafel-ein { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tafel-neu { animation: none; } }
+.tafel-leer { margin: 20vh auto; text-align: center; font-size: 1.6rem; color: var(--muted); }
+
+/* Bedienelemente der Bausteine: auf der Tafel ohne Wirkung, darum nicht zeigen */
+.tafel-seite :is(.btn, button, form, .row-actions, .report-chips, .report-edit, .link-add, .pager a, .tableau-hint) { display: none; }
+.tafel-seite .stepper-btn { display: flex; }
+.tafel-seite a { color: inherit; text-decoration: none; }
+.tafel-seite .table-wrap { overflow: hidden; }
+.tafel-seite th:has(> .visually-hidden:only-child) { display: none; }
+/* Blasse Nebentexte sind aus der Entfernung nicht lesbar */
+.tafel-seite { --muted: #3f4955; }
+html[data-dark="1"] .tafel-seite { --muted: #bcc6d1; }
+.tafel-seite .small { font-size: .95rem; }
+
+.tafel-fuss { flex: none; display: flex; align-items: baseline; gap: 1.5rem; padding: .7vh 1.6vh; font-size: max(2.2vh, 14px); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
+.tafel-titel { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tafel-fuss time { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tafel-offline { flex: none; padding: 1.2vh 1.6vh; font-size: max(3.2vh, 18px); font-weight: 600; text-align: center; background: #b3261e; color: #fff; }
+
+/* Kopplung */
+body.tafel-koppeln { min-height: 100vh; display: grid; place-items: center; }
+.tafel-koppeln main { width: min(92vw, 46rem); padding: 2rem; text-align: center; font-size: 1.3rem; }
+.tafel-koppeln h1 { font-size: 2.6rem; margin: 0 0 1.2rem; }
+.tafel-koppeln .form label { font-size: 1.2rem; }
+.tafel-koppeln .form input[type=text] { width: 100%; font-size: 3rem; text-align: center; letter-spacing: .12em; text-transform: uppercase; padding: .5rem; margin-bottom: 1rem; }
+.tafel-koppeln .btn { font-size: 1.4rem; padding: .8rem 2.2rem; }

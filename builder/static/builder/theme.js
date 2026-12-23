@@ -11,6 +11,8 @@
   var lauf = 0;
 
   function stored() {
+    // Tafeln haben niemanden, der umschaltet: Dort gibt das Gerät das Erscheinungsbild vor (tafel.html).
+    if (MODES.indexOf(root.dataset.themeFest) >= 0) return root.dataset.themeFest;
     try { var m = localStorage.getItem(KEY); return MODES.indexOf(m) >= 0 ? m : "auto"; }
     catch (e) { return "auto"; }
   }

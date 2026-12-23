@@ -1362,3 +1362,58 @@ class GroupInfo(models.Model):
     def team_ids(cls):
         """Primärschlüssel aller Gruppen, die Teams sind."""
         return set(cls.objects.filter(origin=cls.TEAM).values_list("group_id", flat=True))
+
+
+class Device(models.Model):
+    """Gekoppelter Bildschirm („Tafel“) in der Halle: zeigt freigegebene Seiten ohne Personen-Anmeldung,
+    nur lesend (ADR 0019, builder/kern/geraete.py). Token und Kopplungscode liegen nur als Hash vor."""
+
+    AUTO, LIGHT, DARK = "auto", "light", "dark"
+    THEMES = [(AUTO, _("Wie der Browser")), (LIGHT, _("Hell")), (DARK, _("Dunkel"))]
+    ROTATION_MIN, ROTATION_MAX = 5, 3600
+
+    name = models.CharField(_("Name"), max_length=80, help_text=_("z. B. „Tafel Montage 3“"))
+    linie = models.CharField(_("Linie"), max_length=80, blank=True, default="", help_text=_("Wo das Gerät steht."))
+    station = models.CharField(_("Station"), max_length=80, blank=True, default="")
+    pages = models.ManyToManyField(Page, through="DevicePage", related_name="devices", blank=True,
+                                   verbose_name=_("Freigegebene Seiten"))
+    rotation_seconds = models.PositiveIntegerField(
+        _("Seitenwechsel alle … Sekunden"), default=30,
+        validators=[MinValueValidator(ROTATION_MIN), MaxValueValidator(ROTATION_MAX)],
+        help_text=_("Bei nur einer Seite: so oft wird sie neu geladen."))
+    theme = models.CharField(_("Erscheinungsbild"), max_length=5, choices=THEMES, default=AUTO)
+    active = models.BooleanField(_("Aktiv"), default=True,
+                                 help_text=_("Aus: Das Gerät zeigt nichts mehr, bleibt aber gekoppelt."))
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+", verbose_name=_("Angelegt von"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    paired_at = models.DateTimeField(null=True, blank=True, editable=False)
+    last_seen = models.DateTimeField(null=True, blank=True, editable=False)
+    token_hash = models.CharField(max_length=64, blank=True, default="", db_index=True, editable=False)
+    code_hash = models.CharField(max_length=64, blank=True, default="", db_index=True, editable=False)
+    code_expires = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = _("Gerät")
+        verbose_name_plural = _("Geräte")
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class DevicePage(models.Model):
+    """Freigabe einer Seite für ein Gerät, mit Reihenfolge."""
+
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="releases")
+    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="releases")
+    order = models.PositiveIntegerField(_("Reihenfolge"), default=0)
+
+    class Meta:
+        verbose_name = _("Freigabe für ein Gerät")
+        verbose_name_plural = _("Freigaben für Geräte")
+        ordering = ["order", "page__app__name", "page__order", "page_id"]
+        constraints = [models.UniqueConstraint(fields=["device", "page"], name="device_page_once")]
+
+    def __str__(self):
+        return f"{self.device} – {self.page}"

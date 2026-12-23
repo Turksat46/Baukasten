@@ -1569,3 +1569,19 @@ main.shopfloor .notice { font-size: 1.1rem; }
 .clear-table-row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .clear-table-row input { max-width: 22rem; flex: 1 1 14rem; }
 .data-table .row-actions form.row-delete { margin-left: 0; }
+
+/* Tafel-Modus einer Seite (?ansicht=tafel, tafel_ansicht.js) */
+.tafel-an { margin-left: 1rem; }
+.tafel-aus { display: none; }
+body.tafel-ansicht :is(.topbar, .site-footer, .edit-link, .tafel-an) { display: none; }
+body.tafel-ansicht main.container { max-width: none; padding-bottom: 1.8rem; }
+body.tafel-ansicht .tafel-aus { display: inline-block; position: fixed; right: .8rem; bottom: .8rem; z-index: 30; opacity: .55; }
+body.tafel-ansicht .tafel-aus:is(:hover, :focus-visible) { opacity: 1; }
+
+/* Geräte (/geraete/) */
+.device-pages { border: 0; padding: 0; margin: 0 0 1.2rem; }
+.device-pages legend { font-weight: 600; margin-bottom: .4rem; }
+.device-page { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; align-items: center; column-gap: .8rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.device-page .check-line { margin: 0 !important; }
+.device-page p { grid-column: 1 / -1; margin: 0 0 .2rem 1.6rem; }
+.device-code { font-size: 2.2rem; font-weight: 700; letter-spacing: .08em; text-align: center; padding: .5rem; border-radius: var(--radius); background: var(--accent-soft); font-variant-numeric: tabular-nums; }

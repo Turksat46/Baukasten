@@ -880,7 +880,7 @@ def prep_image(request, app, block):
 
 def prep_greeting(request, app, block):
     user = request.user
-    name = user.first_name or user.get_username()
+    name = getattr(user, "first_name", "") or user.get_username()  # Gäste und Tafeln haben keinen Namen
     return {"name": name, "today": date_format(timezone.localdate(), gettext("l, j. F Y"))}
 
 

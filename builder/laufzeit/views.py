@@ -913,7 +913,10 @@ def attachment(request, app, name):
     allowed = darf(request.user, BENUTZEN, target)
     if not allowed and not (target.published and target.pages.filter(public=True).exists()):
         return deny(request)
-    found = get_object_or_404(Attachment, app=target, sha256=name.split(".", 1)[0][:64])
+    return attachment_response(get_object_or_404(Attachment, app=target, sha256=name.split(".", 1)[0][:64]))
+
+
+def attachment_response(found):
     response = HttpResponse(bytes(found.data), content_type=found.content_type)
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     response["X-Content-Type-Options"] = "nosniff"
