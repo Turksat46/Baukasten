@@ -21,7 +21,7 @@
           {% for field in fields %}
             <tr>
               <td><a href="{% url 'designer_field' app.slug field.pk %}">{{ field.label }}</a> <code class="key">{{ field.key }}</code></td>
-              <td>{{ field.get_type_display }}{% if field.reference %} → {{ field.reference.name }}{% endif %}</td>
+              <td>{{ field.get_type_display }}{% if field.target %} → {{ field.target.name }}{% if field.target.missing %} <span class="badge" title="{% translate 'Die andere App gibt diese Tabelle nicht (mehr) frei. Werte bleiben gespeichert, Namen fehlen.' %}">{% translate "nicht freigegeben" %}</span>{% endif %}{% endif %}{% if field.approvals %} <a class="badge" href="{% url 'designer_field' app.slug field.pk %}#freigaben">{% translate "Freigabe" %}</a>{% endif %}</td>
               <td>{% if field.required %}{% translate "Ja" %}{% else %}–{% endif %}</td>
               <td>{% if field.show_in_list %}{% translate "Ja" %}{% else %}–{% endif %}{% if field.formula %} <span class="badge" title="{{ field.formula }}">= {{ field.formula }}</span>{% elif not field.show_in_form %} <span class="badge" title="{% translate 'Nicht im Formular, wird von einem Skript gefüllt' %}">{% translate "Skript" %}</span>{% endif %}</td>
               <td class="row-actions">
@@ -47,9 +47,34 @@
         <p class="muted small">{% translate "Bearbeiter der App dürfen immer alles. Nicht eingeschränkt sind Python-Skripte, gespeicherte SQL-Abfragen und API-Schlüssel: Die legen Bearbeiter an, sie laufen mit deren Rechten." %}</p>
         <div class="actions"><button class="btn">{% translate "Speichern" %}</button></div>
       </form>
+      {% if nutzung %}
+        <div class="notice notice-warning"><span>{% translate "Andere Apps nutzen diese Tabelle. Nach dem Löschen fehlen dort Daten und Namen:" %}</span></div>
+        {% include "designer/_genutzt_von.html" %}
+      {% endif %}
       <form method="post" action="{% url 'designer_entity_delete' app.slug entity.pk %}" data-confirm="{% blocktranslate with name=entity.name count=record_count %}Tabelle „{{ name }}“ mit allen {{ count }} Einträgen löschen?{% endblocktranslate %}">
         {% csrf_token %}<button class="link danger">{% translate "Tabelle löschen" %}</button>
       </form>
+    </section>
+
+    <section class="card" id="freigabe">
+      <h3>{% translate "Für andere Apps freigeben (nur lesen)" %}</h3>
+      <p class="muted">{% blocktranslate with ref=app.slug|add:":"|add:entity.slug %}Stammdaten einmal pflegen, überall nutzen: Diese Apps dürfen die Einträge in Bausteinen, Verweisfeldern und Skripten lesen (Adresse {{ ref }}), nie ändern.{% endblocktranslate %}</p>
+      <p class="muted small">{% translate "Wer eine dieser Apps benutzt, sieht die Einträge dort auch ohne Zugang zu dieser App. „Lesen dürfen“ oben gilt weiter, Gäste öffentlicher Seiten sehen sie nie." %}</p>
+      {% if share_apps %}
+        <form method="post" class="form">
+          {% csrf_token %}<input type="hidden" name="kind" value="freigabe">
+          {% for other, checked in share_apps %}
+            <label class="check-line"><input type="checkbox" name="share_app" value="{{ other.pk }}"{% if checked %} checked{% endif %}> {{ other.icon }} {{ other.name }} <code class="key">{{ other.slug }}</code></label>
+          {% endfor %}
+          <button class="btn btn-secondary btn-small">{% translate "Freigabe speichern" %}</button>
+        </form>
+      {% else %}
+        <p class="empty">{% translate "Es gibt keine andere App, die du bearbeiten darfst." %}</p>
+      {% endif %}
+      {% if nutzung %}
+        <h4>{% translate "Genutzt von" %}</h4>
+        {% include "designer/_genutzt_von.html" %}
+      {% endif %}
     </section>
   </div>
 

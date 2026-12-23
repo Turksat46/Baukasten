@@ -9,6 +9,22 @@
   <form method="post" class="form">
     {% csrf_token %}
     {{ form.as_div }}
+    <details class="field-default-help">
+      <summary>{% translate "Was kann ich vorbelegen?" %}</summary>
+      <p class="muted small">{% translate "Einen festen Wert (bei Auswahl einen der Auswahlwerte, bei Verweisen den Namen des Eintrags, bei Ja/Nein ja oder nein) oder eines dieser Wörter:" %}</p>
+      <table>
+        <tbody>
+          <tr><td><code>heute</code></td><td>{% translate "heutiges Datum (Datumsfeld)" %}</td></tr>
+          <tr><td><code>schichttag</code></td><td>{% translate "Tag, an dem die laufende Schicht begonnen hat (Datumsfeld); nachts um 2 Uhr also gestern" %}</td></tr>
+          <tr><td><code>aktuelle-schicht</code></td><td>{% translate "Name der laufenden Schicht, z. B. Früh" %}</td></tr>
+          <tr><td><code>aktuelle-stunde</code></td><td>{% translate "angefangene Stunde, z. B. 06:00" %}</td></tr>
+          <tr><td><code>meine-linie</code>, <code>meine-station</code></td><td>{% translate "Linie und Station dieses Geräts, eingestellt im Baustein „Arbeitsplatz“" %}</td></tr>
+          <tr><td><code>ich</code></td><td>{% translate "die angemeldete Person (Feldtyp Person)" %}</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">{% translate "Die Vorbelegung ist nur ein Vorschlag im Formular. API, Skripte und CSV-Import setzen sie nicht." %}</p>
+    </details>
+    {% if freigaben %}{% include "designer/_freigaben.html" %}{% endif %}
     <div class="actions">
       <button class="btn">{% translate "Speichern" %}</button>
       <a class="btn btn-secondary" href="{% url 'designer_entity' app.slug field.entity.pk %}">{% translate "Abbrechen" %}</a>

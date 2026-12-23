@@ -137,8 +137,8 @@ baukasten/
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
 ├── extensions/             eigene Python-Erweiterungen (beispiel.py)
-├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md)
-├── beispiele/werk/         23 Werks-Apps als JSON (manage.py beispiel_werk)
+├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md); maschinendaten/: Edge-Gateway
+├── beispiele/werk/         31 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
 ├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
 └── docs/                   Dokumentation
@@ -227,6 +227,7 @@ erDiagram
     ENTITY ||--o{ FIELD : "Felder"
     ENTITY ||--o{ RECORD : "Einträge"
     FIELD }o--o| ENTITY : "Verweis (reference)"
+    ENTITY }o--o{ APP : "freigegeben für (shared_apps, nur lesen)"
 
     APP {
         string name
@@ -250,6 +251,7 @@ erDiagram
         bool required
         text choices
         string formula "optionaler AST-Formelausdruck"
+        string default "Vorbelegung im neuen Formular"
         int order
     }
     RECORD {
@@ -322,8 +324,9 @@ erDiagram
 
 Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
 `Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
-`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“), `ReleaseNote` und
-`Announcement` (Release Notes und Systemmeldungen), `HomeWidget`, `AppUsage` (Favoriten und
+`PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“ und das Schichtmodell), `ReleaseNote` und
+`Announcement` (Release Notes und Systemmeldungen), `Device` und `DevicePage` (Tafeln und
+ihre freigegebenen Seiten, Token und Kopplungscode nur als Hash), `HomeWidget`, `AppUsage` (Favoriten und
 „Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
 `Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
 Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
@@ -345,8 +348,21 @@ Verweise fehlen im Diagramm der Übersicht halber.
 
 `text`, `longtext`, `html` (formatierter Text), `number`, `decimal`, `date`, `bool`, `choice`,
 `email`, `url`, `reference` (Verweis auf eine andere Tabelle der App), `photo` (Foto, abgelegt
-als `Attachment`, über API und Skripte als `data:image/…`) und `person` (Benutzername einer
-Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite).
+als `Attachment`, über API und Skripte als `data:image/…`), `person` (Benutzername einer
+Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite) und
+`checklist` (Prüfpunkte mit Ergebnis, `kern/checkliste.py`; gespeichert als Liste von
+`{"punkt", "ergebnis": "io"|"nio"|"entfaellt"|null, "bemerkung"}`, der Text wandert mit in den
+Eintrag). Den Status einer Checkliste (io, nio, offen) kennt die Datenbank nicht; Filter danach
+lesen die Einträge der Tabelle.
+
+### Freigaben
+
+`Field.approvals` hält Regeln je Auswahlwert (`value`, `groups`, `four_eyes`, `lock`),
+`RecordApproval` den Nachweis. Die Policy entscheidet (`FREIGEBEN`, `AENDERN` und `LOESCHEN` an
+einem Eintrag), `kern/freigabe.py` setzt durch: `RecordForm.save()` sperrt die Zeile und prüft
+gegen ihren jetzigen Stand; CSV-Import, Löschwege und `/admin/` rufen dieselben Funktionen auf.
+`RecordForm(…, user=…)` braucht die Person: Ohne sie ist jeder geschützte Wechsel verboten.
+Einzelheiten und Grenzen: ADR 0020.
 
 ---
 
@@ -382,6 +398,8 @@ sobald klar ist, um welche App es geht.
 | `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
 | `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
+| `/geraete/…` | `entwurf/geraete.py` | Tafeln anlegen, Seiten freigeben, koppeln, Zugang entziehen |
+| `/tafel/…` | `laufzeit/tafel.py` | Tafel: koppeln, nächste Seite, einzelner Baustein, Bild, Puls; nur mit Geräte-Cookie |
 | `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
 | `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
 | `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
@@ -461,6 +479,7 @@ Automatisierungen haben keine Laufzeit; sie werden nur im Designer bedient.
 | Rolle | Herkunft | Rechte |
 |---|---|---|
 | Gast | nicht angemeldet | nur öffentliche Seiten, deren Formulare und Skript-Buttons |
+| Gerät (Tafel) | gekoppeltes `Device`, Cookie nur unter `/tafel/` | freigegebene Seiten und deren Tabellen lesen, sonst nichts |
 | Nutzer/in | jedes Konto, Standardgruppe `Viewer` (`DEFAULT_USER_GROUPS`) | veröffentlichte Apps benutzen, die für alle oder eine eigene Gruppe frei sind |
 | Designer/in | Recht `design_apps`, Mitarbeiter-Status oder Keycloak-Rolle `baukasten-designer` | eigene und geteilte Apps bauen |
 | Automatisierer/in | Gruppe „Automatisierer“ (Recht `automate_apps`) zusätzlich zum Designer-Recht | Automatisierungen mit echtem Python |
@@ -474,6 +493,20 @@ Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern
 Anmeldung behält sie und übergeht IdP-Gruppen mit dem Namen eines Teams. Gruppen ohne
 `GroupInfo` gelten als IdP. Rechte: `TEAM_ANLEGEN`, `MITGLIEDER_PFLEGEN`, `TEAM_VERWALTEN` in der
 Policy.
+
+**Tabellen anderer Apps** (`builder/kern/freigaben.py`, ADR 0018): `Entity.shared_apps` erlaubt
+anderen Apps das Lesen. `freigaben.tabelle(app, "werk:linien")` liefert die Tabelle oder `None` und
+markiert sie mit `fremd_in`; an ihr erlaubt die Policy nur `LESEN`, geprüft in
+`policy.darf_lesen_in(user, app, entity)` (Mitglied der nutzenden App, Lesegruppen der Quelltabelle,
+nie Gäste). Je Anfrage sind die freigegebenen Tabellen am App-Objekt gemerkt; `TableOps` fragt die
+Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit einer Person:
+`blocks.person(user)` bzw. `RecordForm(leser=…)`, ohne sie steht „#id“.
+
+**Tafeln** (`Device`, ADR 0019): In den Ansichten unter `/tafel/` ist `request.user` ein
+`GeraeteNutzer` (nicht angemeldet, mit `.geraet`) und `request.geraet` das Gerät; sonst wird das
+Cookie nirgends gelesen. Lesbar sind Tabellen, die ein Baustein einer freigegebenen Seite zeigt
+(`policy.tabellen_der_seite`). Rechte: `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `TAFEL_FREIGEBEN`.
+Seitenskripte laufen dort mit `nur_lesen=True` (`scripting/python.py`, `Handler.NUR_LESEN`).
 
 ---
 
@@ -532,6 +565,22 @@ bei Automatisierungen zusätzlich `secret`.
 
 Automatisierungen nutzen denselben Kindprozess im Modus „full“: echtes `exec`,
 Ausgaben gehen laufend als Protokollzeilen an den Elternprozess, Stoppen per SIGTERM.
+
+Beide bekommen beim Start `schicht` und `vorige_schicht` mit (`kern/schicht.py`, als Text; der
+Kindprozess rechnet nicht selbst). Ein Dauerläufer sieht die Schicht seines Starts. Skripte in Seiten
+bekommen zusätzlich `platz` (`kontext.arbeitsplatz(request)`), auch auf Tafeln.
+
+### Schicht, Arbeitsplatz und Vorbelegung
+
+| Was | Wo | Wichtig |
+|---|---|---|
+| Schicht | `kern/schicht.py`: `aktuelle()`, `vorige()`, `schichttag()` | `beginn`/`ende` mit festem UTC-Abstand, damit die Differenz auch bei der Zeitumstellung stimmt; ein ungültiges `SHIFTS` wird protokolliert, dann gilt der Standard |
+| Platz | `kern/kontext.py`: `arbeitsplatz(request)` | `request.geraet` vor Cookie `baukasten_platz` (signiert, HttpOnly, 400 Tage, ohne Person); setzen nur über `laufzeit/arbeitsplatz.py` mit Werten, die der Baustein anbietet |
+| Vorbelegung | `kern/kontext.py`: `vorbelegung(request, entity)` | einzige Stelle für `Field.default` und `?feld=wert`; genutzt von Formularseite und Baustein „Formular“ |
+| Bedingungen | `bausteine/conditions.py`: `parse(text, entity, request)` | setzt Wörter und `{parameter}` beim Lesen ein; eingesetzte Werte sind `_Fixed` und werden nie mehr gedeutet. Fehlt einer, steht rechts `("never", Grund)` und nichts trifft zu |
+
+`runtime.js` hängt beim Nachladen eines Bausteins die Parameter der Seite an, damit Filter, `?id=…` und
+`{parameter}` nach der automatischen Aktualisierung weiter gelten.
 
 ### Auslöser normaler Apps
 
@@ -766,6 +815,11 @@ erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die 
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
 
+**Tabellen anderer Apps** stehen als `app:tabelle` im Stand, die Freigabe selbst nie. Fehlt sie beim
+Einspielen, bleibt `Field.reference` leer und `reference_offen` hält die Adresse (auch für den
+nächsten Export); `freigaben.setze()` macht daraus wieder einen Verweis. `versions.missing_shares(app)`
+liefert die Hinweise dazu.
+
 ### Textform (`dsl/`)
 
 Zweite Schreibweise desselben Stands, keine zweite Engine (ADR 0014). `dsl.parse()` macht aus Text
@@ -893,6 +947,7 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `3`, `4`, `60` | Webserver |
 | `REDIS_PASSWORD` | – | Passwort für Redis aus `k8s/redis.yaml` |
 | `READ_ONLY`, `READ_ONLY_TEXT` | `0`, – | Modus „Nur lesen“ für Wartungen und Text des Wartungs-Bands (auch unter `/admin/` → Einstellungen) |
+| `SHIFTS` | Früh, Spät, Nacht zu je 8 h ab 06:00 | Schichtmodell (auch unter `/admin/` → Einstellungen), siehe `kern/schicht.py` |
 | `PROBLEM_MELDEN_URL` | – | Ziel für „Problem melden“ (GitHub-Issue-Adresse oder `mailto:`); leer = kein Link |
 | `COOKIE_SECURE`, `LOG_LEVEL` | `true`, `INFO` | Sonstiges |
 
@@ -937,6 +992,25 @@ Im Einzelnen:
 | `builder/anbindung/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
 | `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
 | `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
+
+### Maschinendaten (`plugins/maschinendaten/`)
+
+Der Baukasten spricht nicht selbst mit Maschinen. Das Edge-Gateway läuft als eigenes Programm nahe an der
+Linie, liest MQTT, OPC UA, SQL oder CSV und schreibt Stundenwerte über die REST-API:
+
+```
+Maschine / MES ──nur lesen──► Gateway: Punkte → Stundenwerte → Puffer (SQLite) ──HTTPS──► /api/v1/<app>/maschinenstunden/
+```
+
+- **Verdichtet, keine Rohsignale:** Im Baukasten steht je Anlage und Stunde eine Zeile. Punkte bleiben
+  nur lokal und nur für den Nachlauf (24 Stunden), damit verspätete Werte ihre Stunde noch ändern.
+- **Idempotent:** Gespeichert werden Punkte statt Summen; Stunden werden daraus neu gerechnet. Die API hat
+  kein Upsert, deshalb sucht das Gateway nach `schluessel` (`ANLAGE|JJJJ-MM-TT|HH`, zweite 02-Uhr-Stunde im
+  Herbst `02B`) und ändert oder legt an. Voraussetzung: je Anlage ein Gateway.
+- **Netz:** nur ausgehende Verbindungen; der Baukasten braucht keinen Weg ins Maschinennetz.
+
+Rechenregeln und Grenzen: `plugins/maschinendaten/README.md`; Einrichten:
+[anleitungen/maschinendaten.md](anleitungen/maschinendaten.md).
 
 ## 15. Entwicklung und Tests
 
@@ -1022,7 +1096,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `query` | Datenbank-Abfrage | Anbindung | `query`, `title`, `max_rows`, `show_time` |  |
 | `tableau` | Tableau-Ansicht | Anbindung | `label`, `url`, `height`, `toolbar`, `hide_tabs`, `filters`, `selection_map` |  |
 | `boxplot` | Boxplot & Verteilung | Auswertung | `title`, `entity`, `query`, `field`, `group_field`, `show_outliers`, `where` |  |
-| `chart` | Balkendiagramm | Auswertung | `label`, `entity`, `field`, `agg`, `value_field`, `pareto`, `where` |  |
+| `chart` | Balkendiagramm | Auswertung | `label`, `entity`, `field`, `agg`, `value_field`, `pareto`, `target_field`, `order`, `where` |  |
 | `donut` | Kreisdiagramm | Auswertung | `label`, `entity`, `field`, `where` |  |
 | `heatmap` | Heatmap & Korrelation | Auswertung | `title`, `entity`, `query`, `mode`, `row_field`, `col_field`, `agg`, `value_field`, `where` |  |
 | `histogram` | Histogramm & Drift | Auswertung | `title`, `entity`, `query`, `field`, `bins`, `group_field`, `where` |  |
@@ -1033,7 +1107,8 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `spec_chart` | Spec-Chart (Vega-Lite) | Auswertung | `title`, `entity`, `query`, `spec` |  |
 | `stat` | Kennzahl | Auswertung | `label`, `entity`, `aggregate`, `field`, `unit`, `direction`, `warn_at`, `alarm_at`, `compare_field`, `compare_days`, `where` |  |
 | `timeline` | Verlauf | Auswertung | `label`, `entity`, `field`, `months`, `where` |  |
-| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `where` |  |
+| `arbeitsplatz` | Arbeitsplatz | Daten | `title`, `entity`, `line_field`, `station_field` |  |
+| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `csv_import` | CSV-Import | Daten | `entity`, `label` |  |
 | `detail` | Detailansicht | Daten | `title`, `entity`, `param`, `show_actions` |  |
 | `export` | CSV-Export | Daten | `entity`, `label` |  |
@@ -1041,10 +1116,10 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `form` | Formular | Daten | `entity`, `submit_label` |  |
 | `related_list` | Unterliste | Daten | `title`, `entity`, `ref_field`, `param`, `show_add` |  |
 | `report_feed` | Berichte-Feed | Daten | `title`, `entity`, `field`, `title_field`, `source_field`, `page_size`, `where` |  |
-| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `placeholder` |  |
+| `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `open_unknown`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
-| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |
+| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `columns`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `details` | Aufklappbereich | Inhalt | `title`, `text`, `open` |  |
 | `greeting` | Begrüßung | Inhalt | `text` |  |
 | `heading` | Überschrift | Inhalt | `text`, `subtitle`, `level` |  |

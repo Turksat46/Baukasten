@@ -20,13 +20,14 @@ from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
-from ..kern import app_i18n, audit, platform, policy
+from ..kern import app_i18n, audit, freigabe, freigaben, platform, policy
 from .. import hooks
 from ..bausteine.blocks import (BUILTIN_PLACEHOLDERS, all_types, clean_layout, designer_config, make_block, render_custom_report, render_layout)
 from ..kern.page_path import set_page_path
 from ..kern.sanitize import sanitize_html_report
 from ..anbindung import datasources
 from ..kern.forms import (ApiKeyForm, AppForm, AutomationForm, AutomationScriptForm, CustomBlockForm, EntityForm, FieldForm, NewAppForm, NewEntityForm, NewPageForm, QueryForm, ScriptForm)
+from . import freigaberegeln
 from ..appformat import dsl, versions
 from ..models import (ApiKey, App, AppVersion, CustomBlock, DataQuery, Entity, Field, Page, Script, ScriptRun, Subscription, can_automate, can_design)
 from ..scripting import python as python_scripts
@@ -322,6 +323,7 @@ def app_detail(request, app):
         "subscriptions": app.subscriptions.select_related("entity"),
         "event_choices": Subscription.EVENTS,
         "can_manage": policy.darf(request.user, policy.VERWALTEN, app),
+        "nutzung": freigaben.nutzung(entities),
         "translation_progress": translation_progress(app),
         "editors": app.editors.order_by("username"),
         "editor_groups": app.editor_groups.order_by("name"),
@@ -335,7 +337,9 @@ def version_restore(request, app, pk):
     version = get_object_or_404(AppVersion, pk=pk, app__slug=app)
     try:
         _data, notes = versions.upgrade(version.snapshot)
+        notes += [text for _field, _regeln, text in versions.regel_aenderungen(version.app, version.snapshot)]
         kept = versions.restore(version, request.user)
+        notes += versions.missing_shares(version.app)
     except versions.InvalidSnapshot as exc:
         messages.error(request, _("Diese Version lässt sich nicht wiederherstellen: %(error)s") % {"error": exc})
         return redirect("designer_app", app)
@@ -406,6 +410,8 @@ def app_clone(request, app):
         request,
         _("App „%(name)s“ wurde als Entwurf dupliziert (ohne Datensätze).") % {"name": cloned.name},
     )
+    for note in cloned.import_notes:  # vor allem: Freigaben anderer Apps gelten nicht für die Kopie
+        messages.warning(request, note)
     return redirect("designer_app", cloned.slug)
 
 
@@ -485,6 +491,9 @@ def entity_detail(request, app, pk):
                               note="Rechte der Tabelle geändert")
                 messages.success(request, _("Tabelle gespeichert."))
                 return redirect("designer_entity", app.slug, entity.pk)
+        elif request.POST.get("kind") == "freigabe":
+            _share_entity(request, app, entity)
+            return redirect(reverse("designer_entity", args=[app.slug, entity.pk]) + "#freigabe")
         else:
             field_form = FieldForm(request.POST, app=app, entity=entity, prefix="field")
             if field_form.is_valid():
@@ -492,10 +501,44 @@ def entity_detail(request, app, pk):
                 field.entity = entity
                 field.save()
                 return redirect("designer_entity", app.slug, entity.pk)
+    fields = list(entity.fields.select_related("reference__app", "entity__app"))
+    for f in fields:
+        f.target = _target_info(app, f)
+    shared_with = set(entity.shared_apps.values_list("pk", flat=True))
     return render(request, "designer/entity.html", {
         "app": app, "entity": entity, "form": form, "field_form": field_form,
-        "fields": entity.fields.all(), "record_count": entity.records.count(),
+        "fields": fields, "record_count": entity.records.count(),
+        "share_apps": [(a, a.pk in shared_with) for a in freigaben.waehlbare_apps(request.user, entity)],
+        "nutzung": freigaben.nutzung([entity]),
     })
+
+
+def _target_info(app, field):
+    """Ziel eines Verweisfelds für die Feldliste: Name („App › Tabelle“) und ob die Freigabe fehlt."""
+    if field.type != Field.REFERENCE or not (field.reference_id or field.reference_offen):
+        return None
+    if not field.reference_id:
+        return {"name": field.reference_offen, "missing": True}
+    return {"name": freigaben.anzeigename(app, field.reference), "missing": not freigaben.verweis_erlaubt(field)}
+
+
+def _share_entity(request, app, entity):
+    """Tabelle für andere Apps zum Lesen freigeben. Wer hierher kommt, darf app (die Quell-App) bearbeiten;
+    neu freigeben lässt sich nur für Apps, die die Person selbst bearbeiten darf. Entziehen geht immer."""
+    choices = {str(a.pk): a for a in freigaben.waehlbare_apps(request.user, entity)}
+    wanted = request.POST.getlist("share_app")
+    if any(pk not in choices for pk in wanted):
+        raise PermissionDenied
+    before = sorted(a.name for a in entity.shared_apps.all())
+    added, removed = freigaben.setze(entity, [choices[pk] for pk in wanted])
+    if added or removed:  # M2M erfassen die Signale nicht
+        after = sorted(a.name for a in entity.shared_apps.all())
+        notes = [f"Zum Lesen freigegeben für: {', '.join(sorted(a.name for a in added))}"] if added else []
+        notes += [f"Freigabe entzogen: {', '.join(sorted(a.name for a in removed))}"] if removed else []
+        audit.log("share", "entity", app=app, target_id=entity.pk, label=entity.name,
+                  changes={"shared_apps": [", ".join(before) or "keine", ", ".join(after) or "keine"]},
+                  note="; ".join(notes))
+    messages.success(request, _("Freigabe gespeichert."))
 
 
 def _entity_rights(entity):
@@ -506,7 +549,14 @@ def _entity_rights(entity):
 @designer_required
 @require_POST
 def entity_delete(request, app, pk):
-    get_object_or_404(Entity, pk=pk, app__slug=app).delete()
+    entity = get_object_or_404(Entity, pk=pk, app__slug=app)
+    try:
+        with transaction.atomic():
+            freigabe.pruefe_loeschen(request.user, entity, entity.records.all())
+            entity.delete()
+    except freigabe.Verweigert as exc:  # enthält Einträge, die eine Freigabe sperrt
+        messages.error(request, str(exc))
+        return redirect("designer_entity", app, pk)
     messages.success(request, _("Tabelle samt Daten gelöscht."))
     return redirect("designer_app", app)
 
@@ -526,9 +576,13 @@ def field_edit(request, app, pk):
     field = get_object_or_404(Field, pk=pk, entity__app=app)
     form = FieldForm(request.POST or None, instance=field, app=app)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("designer_entity", app.slug, field.entity_id)
-    return render(request, "designer/field.html", {"app": app, "field": field, "form": form})
+        freigaberegeln.uebernehmen(form, Field.objects.get(pk=field.pk), request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("designer_entity", app.slug, field.entity_id)
+    return render(request, "designer/field.html", {
+        "app": app, "field": field, "form": form,
+        "freigaben": freigaberegeln.zeilen(Field.objects.get(pk=field.pk), request.POST or None)})
 
 
 @designer_required
@@ -536,6 +590,10 @@ def field_edit(request, app, pk):
 def field_delete(request, app, pk):
     field = get_object_or_404(Field, pk=pk, entity__app__slug=app)
     entity_id = field.entity_id
+    if field.approvals:  # wie Typ und geschützte Werte: erst die Regeln bewusst entfernen
+        messages.error(request, _("Das Feld „%(field)s“ hat Freigabe-Regeln. Bitte zuerst die Regeln am Feld "
+                                  "entfernen, dann lässt es sich löschen.") % {"field": field.label})
+        return redirect("designer_entity", app, entity_id)
     field.delete()
     return redirect("designer_entity", app, entity_id)
 
@@ -1302,7 +1360,7 @@ def entity_data(request, app):
             match |= Q(pk=int(query.lstrip("#")))
         records = records.annotate(_text=Cast("data", TextField())).filter(match)
     page = Paginator(records, 50).get_page(request.GET.get("seite"))
-    refs = reference_labels(fields, page.object_list)
+    refs = reference_labels(fields, page.object_list, request.user)
     rows = [{"record": r, "cells": [display_value(f, r.data.get(f.key), refs) for f in fields]}
             for r in page.object_list]
     params = request.GET.copy()
@@ -1311,7 +1369,7 @@ def entity_data(request, app):
         "fields": [app_i18n.t(f.label) for f in fields], "rows": rows, "page_obj": page, "query": query,
         "params": params.urlencode(), "here": request.get_full_path(),
         "can_clear": policy.darf(request.user, policy.VERWALTEN, app),
-        "referenced_by": sorted({f.entity.name for f in Field.objects.filter(reference=entity).select_related("entity")
+        "referenced_by": sorted({freigaben.anzeigename(app, f.entity) for f in Field.objects.filter(reference=entity).select_related("entity")
                                  if f.entity_id != entity.pk}),
     })
     return render(request, "designer/data.html", context)
@@ -1340,9 +1398,15 @@ def data_delete_selected(request, app, entity):
     if not ids:
         messages.error(request, _("Keine Einträge ausgewählt."))
         return _data_back(request, app, entity)
-    with transaction.atomic():
-        deleted = Record.objects.filter(entity=entity, pk__in=ids).delete()[1].get("builder.Record", 0)
-        images = remove_unused_images(app)
+    try:
+        with transaction.atomic():
+            chosen = Record.objects.filter(entity=entity, pk__in=ids)
+            freigabe.pruefe_loeschen(request.user, entity, chosen)
+            deleted = chosen.delete()[1].get("builder.Record", 0)
+            images = remove_unused_images(app)
+    except freigabe.Verweigert as exc:  # nichts gelöscht
+        messages.error(request, str(exc))
+        return _data_back(request, app, entity)
     messages.success(request, _data_deleted_message(deleted, images))
     return _data_back(request, app, entity)
 
@@ -1364,12 +1428,17 @@ def data_clear(request, app, entity):
         messages.error(request, _("Nichts gelöscht: Zur Bestätigung den Namen der Tabelle genau so eintippen, "
                                   "wie er hier steht („%(name)s“).") % {"name": entity.name})
         return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
-    with transaction.atomic():
-        with audit.quiet():
-            deleted = entity.records.all().delete()[1].get("builder.Record", 0)
-            images = remove_unused_images(app)
-        audit.log("delete", "record", app=app, label=f"{entity.name}: alle Einträge", scope=entity.slug,
-                  note=f"Tabelle geleert: {deleted} Einträge gelöscht" + (f", {images} Bilder entfernt" if images else ""))
+    try:
+        with transaction.atomic():
+            freigabe.pruefe_loeschen(request.user, entity, entity.records.all())
+            with audit.quiet():
+                deleted = entity.records.all().delete()[1].get("builder.Record", 0)
+                images = remove_unused_images(app)
+            audit.log("delete", "record", app=app, label=f"{entity.name}: alle Einträge", scope=entity.slug,
+                      note=f"Tabelle geleert: {deleted} Einträge gelöscht" + (f", {images} Bilder entfernt" if images else ""))
+    except freigabe.Verweigert as exc:  # nichts gelöscht
+        messages.error(request, str(exc))
+        return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
     messages.success(request, _data_deleted_message(deleted, images))
     return redirect(f"{reverse('designer_data', args=[app.slug])}?tabelle={entity.slug}")
 

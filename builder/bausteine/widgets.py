@@ -15,8 +15,9 @@ from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n
-from .blocks import _entity, _format_number, display_value, filter_param, filtered, reference_labels, register, rich_value
+from ..kern import app_i18n, checkliste, freigabe, freigaben
+from .blocks import (_PERSON, _entity, _format_number, display_value, filter_param, filtered, nur_eigene,
+                     reference_labels, register, rich_value)
 from ..models import Field
 from ..kern.page_path import page_url
 
@@ -78,8 +79,11 @@ def prep_filter(request, app, block):
             options = [(c, display_value(f, c)) for c in f.choice_list()]
         elif f.type == Field.BOOL:
             options = [("1", gettext("Ja")), ("0", gettext("Nein"))]
+        elif f.type == Field.CHECKLIST:
+            options = checkliste.STATUS
         elif f.type == Field.REFERENCE and f.reference_id:
-            options = [(str(r.pk), str(r)) for r in f.reference.records.order_by("id")[:MAX_ITEMS]]
+            ziel = freigaben.verweisziel(f, _PERSON.get())
+            options = [(str(r.pk), str(r)) for r in ziel.records.order_by("id")[:MAX_ITEMS]] if ziel else []
         else:
             controls.append({"kind": "number" if f.type in (Field.NUMBER, Field.DECIMAL) else "text",
                              "label": label, "name": name, "value": current})
@@ -209,7 +213,7 @@ def handle_checklist(app, block, payload, user):
     if not entity or not done_field or not isinstance(payload, dict) or payload.get("op") != "toggle":
         raise OpsError(gettext("Unbekannte Aktion."))
     record = _record(entity, payload.get("record"))
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {done_field.key: payload.get("value") is True})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {done_field.key: payload.get("value") is True})
     return {"ok": True}
 
 
@@ -282,7 +286,7 @@ def handle_sliders(app, block, payload, user):
         raise OpsError(gettext("Erlaubt sind Werte von %(min)s bis %(max)s.") % {"min": low, "max": high})
     value = low + round((value - low) / step) * step  # auf das Raster ziehen
     value = int(value) if value_field.type == Field.NUMBER else float(value)
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {value_field.key: value})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {value_field.key: value})
     return {"ok": True, "value": value}
 
 
@@ -292,7 +296,10 @@ def _pivot_key(field, value, refs):
     """Normalisiert einen Feldwert zu (sort_key, anzeige_label)."""
     if value is None or value == "":
         return ("", "—")
-    label = display_value(field, value, refs)
+    if field.type == Field.CHECKLIST:
+        label = dict(checkliste.STATUS).get(checkliste.status(value)) or "—"
+    else:
+        label = display_value(field, value, refs)
     return (str(label).casefold(), str(label))
 
 
@@ -526,12 +533,17 @@ def prep_detail(request, app, block):
         return {"error": gettext("Der ausgewählte Eintrag wurde nicht gefunden.")}
     fields = list(entity.fields.all())
     refs = reference_labels(fields, [record])
-    rows = [{"label": app_i18n.t(f.label), "value": rich_value(f, record.data.get(f.key), refs) or "—"}
+    rows = [{"label": app_i18n.t(f.label), "value": rich_value(f, record.data.get(f.key), refs) or "—", "long": f.type == Field.LONGTEXT}
             for f in fields]
     show_actions = bool(props.get("show_actions", True))
+    gesperrt = freigabe.sperrtext(request.user, record, fields)
+    if gesperrt:
+        show_actions = False
     return {
         "entity": entity,
         "record": record,
+        "gesperrt": gesperrt,
+        "nachweise": freigabe.nachweise(record, fields),
         "title_text": str(record),
         "rows": rows,
         "edit_url": reverse("record_edit", args=[app.slug, entity.slug, record.pk]) if (show_actions and entity.allow_edit) else "",
@@ -631,15 +643,22 @@ def prep_stepper(request, app, block):
     current = record.data.get(field.key)
     current_idx = choices.index(current) if current in choices else -1
     steps = []
+    # Geschützte Schritte bleiben sichtbar, sind aber nicht wählbar; der Grund steht dabei.
+    fields = list(entity.fields.all())
+    gesperrt = freigabe.sperrtext(request.user, record, fields)
+    gruende = {} if gesperrt or not entity.allow_edit else freigabe.verbotene_werte(request.user, field, record)
     for i, c in enumerate(choices):
         state = "done" if (current_idx >= 0 and i < current_idx) else ("current" if i == current_idx else "upcoming")
-        steps.append({"value": c, "label": display_value(field, c), "state": state, "num": i + 1})
+        steps.append({"value": c, "label": display_value(field, c), "state": state, "num": i + 1,
+                      "grund": gruende.get(c, "") if i != current_idx else ""})
     return {
         "entity": entity,
         "record": record,
         "field_label": app_i18n.t(field.label),
         "steps": steps,
-        "editable": entity.allow_edit,
+        "gesperrt": gesperrt,
+        "nachweise": freigabe.nachweise(record, [f for f in fields if f.pk == field.pk]),
+        "editable": entity.allow_edit and not gesperrt,
         **_urls(request, app, block),
     }
 
@@ -656,7 +675,7 @@ def handle_stepper(app, block, payload, user):
     value = payload.get("value")
     if value not in field.choice_list():
         raise OpsError(gettext("Ungültiger Status."))
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {field.key: value})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {field.key: value})
     return {"ok": True, "value": value}
 
 
@@ -664,6 +683,8 @@ def prep_csv_import(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für diesen CSV-Import ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     if not entity.allow_create or not getattr(request.user, "is_authenticated", False):
         return {"entity": entity, "href": ""}
     return {"entity": entity, "href": reverse("entity_import", args=[app.slug, entity.slug]), "next": _next(request)}
@@ -763,7 +784,7 @@ register("stepper", _("Status-Leiste"), "🚦", [
 ], prep_stepper, "Planung", _("Fortschritts- und Freigabeschritte eines Datensatzes (?id=…)"), action=handle_stepper)
 
 register("csv_import", _("CSV-Import"), "⬆️", [
-    {"key": "entity", "label": _("Tabelle"), "type": "entity"},
+    {"key": "entity", "label": _("Tabelle"), "type": "entity", "own": True},
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("CSV-Datei importieren")},
 ], prep_csv_import, "Daten", _("Einträge aus einer CSV-Datei in diese Tabelle laden"))
 

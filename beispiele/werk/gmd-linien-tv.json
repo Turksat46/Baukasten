@@ -1,0 +1,522 @@
+{
+ "slug": "gmd-linien-tv",
+ "name": "Linien-TV",
+ "icon": "📺",
+ "description": "Bildschirm an der Linie: Störungen, Soll/Ist, Freigaben, Sicherheit; richtet sich nach der Linie des Geräts",
+ "rolle": "alle in der Halle",
+ "komplexitaet": "mittel",
+ "entities": [],
+ "pages": [
+  {
+   "title": "Jetzt an der Linie",
+   "slug": "jetzt",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 8,
+     "props": {
+      "text": "Jetzt an der Linie",
+      "subtitle": "",
+      "level": "1"
+     },
+     "name": "kopf"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Ziel je Schicht",
+      "entity": "gmd-stammdaten:linien",
+      "where": "Name = meine-linie",
+      "aggregate": "sum",
+      "field": "ziel_schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Offene Störungen",
+      "entity": "gmd-andon:stoerungen",
+      "where": "Linie = meine-linie\nStatus != Behoben",
+      "warn_at": "1",
+      "alarm_at": "3"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Fehlerteile heute",
+      "entity": "gmd-fehlerteile:fehlerteile",
+      "where": "Linie = meine-linie\nGefunden am = heute",
+      "aggregate": "sum",
+      "field": "menge",
+      "unit": "Stk.",
+      "warn_at": "1",
+      "alarm_at": "5"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Abweichungen aktiv",
+      "entity": "gmd-abweichung:abweichungen",
+      "where": "Linie = meine-linie\nStatus = Freigegeben\nGültig ab <= heute\nGültig bis >= heute",
+      "warn_at": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Soll bis jetzt",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "aggregate": "sum",
+      "field": "soll",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Ist",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "aggregate": "sum",
+      "field": "ist",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Erfüllung",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "name": "erfuellung"
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Störungen",
+      "entity": "gmd-andon:stoerungen",
+      "where": "Linie = meine-linie\nStatus != Behoben",
+      "columns": "titel, prioritaet, status",
+      "searchable": false,
+      "page_size": 4
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Gilt heute anders",
+      "entity": "gmd-abweichung:abweichungen",
+      "where": "Linie = meine-linie\nStatus = Freigegeben\nGültig ab <= heute\nGültig bis >= heute",
+      "columns": "titel, bis",
+      "searchable": false,
+      "page_size": 3
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Diese Schicht",
+   "slug": "schicht",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Diese Schicht",
+      "subtitle": "",
+      "level": "1"
+     },
+     "name": "kopf"
+    },
+    {
+     "type": "stat",
+     "width": 6,
+     "props": {
+      "label": "Ist",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "aggregate": "sum",
+      "field": "ist",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 6,
+     "props": {
+      "label": "Erfüllung",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "name": "erfuellung"
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Ist je Stunde, Strich = Soll (Stück)",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "field": "stunde",
+      "agg": "sum",
+      "value_field": "ist",
+      "target_field": "soll",
+      "order": "field",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Fehlmenge nach Grund (Stück)",
+      "entity": "gmd-stundentafel:stundenwerte",
+      "field": "grund",
+      "agg": "sum",
+      "value_field": "fehlmenge",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht\nGrund bei Abweichung ist nicht leer"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Freigaben",
+   "slug": "freigaben",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Freigaben",
+      "subtitle": "",
+      "level": "1"
+     },
+     "name": "kopf"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Stationen frei",
+      "entity": "gmd-schichtstart:freigaben",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht\nStatus = Freigegeben"
+     },
+     "name": "frei"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Stationen",
+      "entity": "gmd-stammdaten:stationen",
+      "where": "Linie = meine-linie"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Ziel je Schicht",
+      "entity": "gmd-stammdaten:linien",
+      "where": "Name = meine-linie",
+      "aggregate": "sum",
+      "field": "ziel_schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station1"
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station2"
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station3"
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station4"
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station5"
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "station6"
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Sicherheit und Werk",
+   "slug": "werk",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Sicherheit und Werk",
+      "subtitle": "Gilt für alle Linien",
+      "level": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Tage ohne Unfall mit Ausfall",
+      "entity": "gmd-sicherheit:meldungen",
+      "aggregate": "days_since",
+      "field": "datum",
+      "where": "Art = Unfall mit Ausfall",
+      "direction": "lower_worse",
+      "warn_at": "30",
+      "alarm_at": "7"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gefahren gemeldet (7 Tage)",
+      "entity": "gmd-sicherheit:meldungen",
+      "where": "Datum >= heute-7"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrte Lose",
+      "entity": "gmd-fehlerteile:sperrungen",
+      "where": "Status = Gesperrt, In Klärung",
+      "warn_at": "1",
+      "alarm_at": "10"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Liefertreue (7 Tage)",
+      "entity": "gmd-sfm:kennzahlen",
+      "aggregate": "avg",
+      "field": "d",
+      "where": "Datum >= heute-7",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "90"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Produktivität (7 Tage)",
+      "entity": "gmd-sfm:kennzahlen",
+      "aggregate": "avg",
+      "field": "c",
+      "where": "Datum >= heute-7",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "90",
+      "alarm_at": "80"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Überfällige Themen",
+      "entity": "gmd-sfm:themen",
+      "where": "Status != Erledigt\nFällig < heute",
+      "warn_at": "1",
+      "alarm_at": "5"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Themen bei Abteilung und Werksleitung",
+      "entity": "gmd-sfm:themen",
+      "where": "Status != Erledigt\nEskalationsstufe = 3 Abteilung, 4 Werksleitung",
+      "columns": "thema, bereich, stufe, faellig",
+      "searchable": false,
+      "page_size": 4,
+      "sort": "faellig",
+      "sort_dir": "asc"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Einrichten",
+   "slug": "einrichten",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Linien-TV einrichten",
+      "subtitle": "Diese Seite gehört nicht auf den Bildschirm",
+      "level": "1"
+     }
+    },
+    {
+     "type": "arbeitsplatz",
+     "width": 6,
+     "props": {
+      "title": "Vorschau für eine Linie",
+      "entity": "gmd-schichtstart:freigaben",
+      "line_field": "linie"
+     }
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "Nur für die Vorschau",
+      "tone": "info",
+      "text": "Die Auswahl links gilt für diesen Browser. Ein gekoppelter Bildschirm bekommt seine Linie beim Gerät eingetragen."
+     }
+    },
+    {
+     "type": "text",
+     "width": 12,
+     "props": {
+      "text": "So kommt der Linien-TV auf einen Bildschirm:\n1. „Geräte“ öffnen und ein Gerät anlegen. Bei „Linie“ den Namen genau wie in der Liste unten eintragen.\n2. Die vier Seiten „Jetzt an der Linie“, „Diese Schicht“, „Freigaben“ und „Sicherheit und Werk“ anhaken, diese Seite nicht.\n3. „Neuen Code erzeugen“. Am Bildschirm die Adresse mit /tafel/ öffnen und den Code eintippen (15 Minuten gültig).\n4. Auf den Bildschirm klicken: Vollbild."
+     }
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Geräte öffnen (für Designer)",
+      "target": "url",
+      "url": "/geraete/"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Linien in den Stammdaten",
+      "entity": "gmd-stammdaten:linien",
+      "columns": "name, bereich",
+      "searchable": false,
+      "sort": "name",
+      "sort_dir": "asc"
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Kopf Jetzt an der Linie",
+   "language": "python",
+   "trigger": "page",
+   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Jetzt an der Linie\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n\nsoll = ist = 0\nif linie and schicht:\n    for r in app.table(\"gmd-stundentafel:stundenwerte\").filter(linie=linie, datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        soll += r[\"soll\"] or 0\n        ist += r[\"ist\"] or 0\nif soll:\n    prozent = round(ist / soll * 100)\n    ui.set(\"erfuellung\", value=prozent, tone=\"success\" if prozent >= 95 else \"warning\" if prozent >= 85 else \"danger\")\n",
+   "page": "jetzt"
+  },
+  {
+   "name": "Kopf Diese Schicht",
+   "language": "python",
+   "trigger": "page",
+   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Diese Schicht, Soll und Ist\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n\nsoll = ist = 0\nif linie and schicht:\n    for r in app.table(\"gmd-stundentafel:stundenwerte\").filter(linie=linie, datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        soll += r[\"soll\"] or 0\n        ist += r[\"ist\"] or 0\nif soll:\n    prozent = round(ist / soll * 100)\n    ui.set(\"erfuellung\", value=prozent, tone=\"success\" if prozent >= 95 else \"warning\" if prozent >= 85 else \"danger\")\n",
+   "page": "schicht"
+  },
+  {
+   "name": "Stand der Stationen",
+   "language": "python",
+   "trigger": "page",
+   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Freigaben zum Schichtstart\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n\nstationen = app.table(\"gmd-stammdaten:stationen\").all()\nletzter = {}\nif schicht:\n    for r in app.table(\"gmd-schichtstart:freigaben\").filter(datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        letzter[r[\"station\"]] = r  # nach Nummer sortiert: Der jüngste Eintrag zählt\n\ndef stand(station):\n    # (frei?, Text) einer Station. Ohne Freigabe heißt immer: nicht frei.\n    r = letzter.get(station[\"id\"])\n    if r is None:\n        return False, \"Kein Schichtstart\"\n    if r[\"status\"] == \"Freigegeben\":\n        return True, \"Frei, Auflage beachten\" if checkliste_status(r[\"pruefung\"]) == \"nio\" else \"Frei\"\n    return False, {\"Zur Freigabe\": \"Wartet auf Freigabe\", \"Gesperrt\": \"Gesperrt\"}.get(r[\"status\"], \"Prüfung offen\")\n\ndef kurz(station):\n    return station[\"name\"].split(\" \", 1)[-1]  # „LG-2 St. 10 Vormontage“ -> „St. 10 Vormontage“\n\nmeine = [li[\"id\"] for li in app.table(\"gmd-stammdaten:linien\").all() if linie and li[\"name\"].lower() == linie.lower()]\nhier = sorted([s for s in stationen if s[\"linie\"] in meine], key=lambda s: s[\"nummer\"] or 0)\nstaende = [stand(s) for s in hier]\nfor i in range(6):\n    if i >= len(hier):\n        ui.hide(f\"station{i + 1}\")\n    else:\n        frei, text = staende[i]\n        ui.set(f\"station{i + 1}\", title=kurz(hier[i]), text=(\"🔴 \" if not frei else \"🟢 \" if text == \"Frei\" else \"🟡 \") + text,\n               tone=\"danger\" if not frei else \"success\" if text == \"Frei\" else \"warning\")\nif len(hier) > 6:\n    message(f\"{len(hier) - 6} weitere Stationen stehen in der App „Schichtstart“.\")\nn = len([1 for frei, text in staende if frei])\nui.set(\"frei\", value=f\"{n} von {len(hier)}\", tone=\"success\" if hier and n == len(hier) else \"danger\")\n",
+   "page": "freigaben"
+  }
+ ],
+ "beispieldaten": {},
+ "nachbauten": [
+  {
+   "baustein": "tafel_modus",
+   "ersatz": "Für die Halle gab es nur öffentliche Seiten oder ein angemeldetes Konto am Fernseher, und je Linie eine Seite.",
+   "geloest": true,
+   "jetzt": "Gekoppeltes Gerät mit vier Seiten im Wechsel. „Linie = meine-linie“ nimmt die Linie des Geräts, eine Seite reicht für alle."
+  },
+  {
+   "baustein": "fremde_tabellen",
+   "ersatz": "Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert.",
+   "geloest": true,
+   "jetzt": "Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie."
+  }
+ ]
+}

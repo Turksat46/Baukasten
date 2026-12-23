@@ -65,14 +65,14 @@
           <thead><tr><th>{% translate "Feld" %}</th><th>{% translate "Kurzname" %}</th><th>{% translate "Typ" %}</th><th>{% translate "Pflicht" %}</th></tr></thead>
           <tbody>
             <tr><td class="muted">{% translate "Nummer" %}</td><td><code>id</code></td><td>{% translate "Ganze Zahl" %}</td><td class="muted">{% translate "automatisch" %}</td></tr>
-            {% for field in table.fields.all %}
+            {% for row in table.fields %}{% with field=row.field %}
               <tr>
                 <td>{{ field.label }}</td>
                 <td><code>{{ field.key }}</code></td>
-                <td>{{ field.get_type_display }}{% if field.type == "choice" %}: <span class="muted">{{ field.choice_list|join:", " }}</span>{% endif %}{% if field.reference %} → {{ field.reference.name }}{% endif %}</td>
+                <td>{{ field.get_type_display }}{% if field.type == "choice" %}: <span class="muted">{{ field.choice_list|join:", " }}</span>{% endif %}{% if row.target %} → {{ row.target }}{% endif %}</td>
                 <td>{% if field.required %}{% translate "Ja" %}{% else %}–{% endif %}</td>
               </tr>
-            {% endfor %}
+            {% endwith %}{% endfor %}
           </tbody>
         </table>
       </section>

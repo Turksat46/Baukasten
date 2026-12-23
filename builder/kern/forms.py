@@ -2,9 +2,13 @@
 from datetime import date
 
 from django import forms
+from django.db import transaction
+from django.db.models import Case, IntegerField, Q, When
+from django.utils.html import format_html
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from . import app_i18n
+from . import app_i18n, checkliste, freigabe, freigaben, policy
 from .. import hooks
 from ..models import ApiKey, App, CustomBlock, DataQuery, Entity, Field, Page, Record, Script
 from .sanitize import sanitize_html
@@ -53,7 +57,6 @@ class PhotoInput(forms.FileInput):
         return data.get(name)  # API und Skripte schicken Text (Adresse oder data:image/…)
 
     def render(self, name, value, attrs=None, renderer=None):
-        from django.utils.html import format_html
 
         from .rich import is_photo_url
 
@@ -145,6 +148,107 @@ class PhotoFormField(forms.Field):
         raise forms.ValidationError(_("Ein Foto lässt sich hochladen oder als data:image/…;base64 übergeben."))
 
 
+class LockedReferenceField(forms.CharField):
+    """Verweis, dessen Zieltabelle es nicht gibt, nicht (mehr) freigegeben ist oder die Person nicht lesen
+    darf. Der gespeicherte Wert bleibt und erscheint als „#id“; neu wählen lässt sich nichts. Nie Pflicht:
+    Sonst ließe sich nach dem Entzug einer Freigabe in der eigenen Tabelle nichts mehr speichern."""
+
+    def __init__(self, reason, **kwargs):
+        self.reason = reason
+        super().__init__(required=False, disabled=True, help_text=f"{reason} " + _("Der gespeicherte Wert bleibt."),
+                         **kwargs)
+
+    def prepare_value(self, value):
+        return "" if value in (None, "") else f"#{value}"
+
+    def to_python(self, value):  # unverändert: kommt immer aus dem gespeicherten Eintrag
+        return value
+
+    def validate(self, value):
+        pass
+
+    def run_validators(self, value):
+        pass
+
+
+class ChecklistInput(forms.Widget):
+    """Je Prüfpunkt drei große Knöpfe (Radio-Gruppe) und eine Bemerkung; braucht kein JavaScript.
+    punkte: Funktion, die beim Anzeigen die geltenden Prüfpunkte liefert (siehe RecordForm)."""
+
+    template_name = "builder/felder/checkliste.html"
+    use_fieldset = True
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs)
+        self.punkte = list
+
+    def value_from_datadict(self, data, files, name):
+        try:
+            count = int(data.get(f"{name}-anzahl", ""))
+        except (TypeError, ValueError):
+            return data.get(name)  # API und Skripte schicken eine Liste oder {punkt: ergebnis}
+        return checkliste.Formularliste(
+            {"punkt": str(data.get(f"{name}-{i}-punkt") or ""), "ergebnis": data.get(f"{name}-{i}-ergebnis"),
+             "bemerkung": str(data.get(f"{name}-{i}-bemerkung") or "")}
+            for i in range(max(0, min(count, checkliste.MAX_PUNKTE + 1))))
+
+    def value_omitted_from_data(self, data, files, name):
+        return name not in data and f"{name}-anzahl" not in data
+
+    def id_for_label(self, id_):
+        return ""  # die Beschriftung ist die Legende der Gruppe
+
+    def render(self, name, value, attrs=None, renderer=None):
+        from django.template.loader import render_to_string
+
+        werte = {" ".join(p["punkt"].split()): p for p in checkliste.eintraege(value) if isinstance(p["punkt"], str)}
+        punkte = self.punkte()
+        zeilen = []
+        for i, punkt in enumerate(punkte[:checkliste.MAX_PUNKTE]):
+            wert = werte.get(punkt) or {}
+            zeilen.append({"name": f"{name}-{i}", "punkt": punkt, "label": app_i18n.t(punkt),
+                           "ergebnis": wert.get("ergebnis"), "bemerkung": wert.get("bemerkung") or ""})
+        return render_to_string(self.template_name, {
+            "name": name, "zeilen": zeilen, "max_text": checkliste.MAX_TEXT, "required": self.is_required,
+            "ergebnisse": [(key, checkliste.SYMBOLE[key], label) for key, label in checkliste.ERGEBNISSE]})
+
+
+class ChecklistFormField(forms.Field):
+    """Feldtyp Checkliste. Geprüft wird in RecordForm.clean(), wenn alle Angaben bekannt sind, die
+    bestimmen, welche Prüfpunkte gelten."""
+
+    widget = ChecklistInput
+
+    def __init__(self, **kwargs):
+        self.pflicht = kwargs.pop("required", False)
+        super().__init__(required=False, **kwargs)
+        self.widget.is_required = self.pflicht
+
+
+VORHER = "-vorher"
+
+
+class ProtectedSelect(forms.Select):
+    """Auswahl mit Freigabe-Regeln: Werte, die die Person nicht setzen darf, sind nicht wählbar und
+    nennen den Grund. Geprüft wird unabhängig davon beim Speichern."""
+
+    gesperrt = {}  # Wert -> Grund
+    vorher = None  # Wert beim Öffnen des Formulars; geht versteckt mit (RecordForm._unberuehrt)
+
+    def render(self, name, value, attrs=None, renderer=None):
+        html = super().render(name, value, attrs, renderer)
+        if self.vorher is None:
+            return html
+        return html + format_html('<input type="hidden" name="{}" value="{}">', name + VORHER, self.vorher)
+
+    def create_option(self, name, value, label, *args, **kwargs):
+        grund = self.gesperrt.get(str(value))
+        option = super().create_option(name, value, f"{label} ({grund})" if grund else label, *args, **kwargs)
+        if grund:
+            option["attrs"]["disabled"] = True
+        return option
+
+
 def _form_field(field):
     # Beschriftungen in der Sprache der Person; die Werte (z. B. Auswahlwerte) bleiben in der Quellsprache.
     kw = {"label": app_i18n.t(field.label), "required": field.required}
@@ -173,41 +277,148 @@ def _form_field(field):
         return forms.BooleanField(label=kw["label"], required=False)
     if t == Field.CHOICE:
         options = [("", _("– bitte wählen –"))] + [(c, app_i18n.t(c)) for c in field.choice_list()]
-        return forms.ChoiceField(choices=options, **kw)
+        return forms.ChoiceField(choices=options, **({"widget": ProtectedSelect} if field.approvals else {}), **kw)
+    if t == Field.CHECKLIST:
+        return ChecklistFormField(**kw)
     if t == Field.EMAIL:
         return forms.EmailField(**kw)
     if t == Field.URL:
         return forms.URLField(assume_scheme="https", **kw)
-    if t == Field.REFERENCE and field.reference_id:
+    if t == Field.REFERENCE and not freigaben.verweis_erlaubt(field, frisch=True):
+        return LockedReferenceField(freigaben.fehlt(freigaben.ziel_adresse(field)) if freigaben.ziel_adresse(field) else
+                                    _("Die Tabelle, auf die dieses Feld verweist, gibt es nicht mehr."), label=kw["label"])
+    if t == Field.REFERENCE:
         queryset = Record.objects.filter(entity_id=field.reference_id).prefetch_related("entity__fields")
         return forms.ModelChoiceField(queryset=queryset, empty_label=_("– bitte wählen –"), **kw)
     return forms.CharField(max_length=500, **kw)
 
 
 class RecordForm(forms.Form):
-    def __init__(self, entity, *args, record=None, **kwargs):
+    """user: Person, deren Freigaben gelten (Field.approvals). Ohne Person (API-Schlüssel, Gast) ist jeder
+    geschützte Statuswechsel verboten. als_app=True: Python-Skripte der App, sie sind davon ausgenommen.
+    leser: Person, deren Leserecht für Verweise auf Tabellen anderer Apps gilt (Gäste: AnonymousUser). None nur
+    ohne Bezug zu einer Person: Skripte und API-Schlüssel, dort zählt allein die Freigabe der Tabelle.
+    nur: nur diese Felder schreiben (Teil-Update), alle anderen bleiben, wie sie in der Datenbank stehen."""
+
+    inzwischen = ()  # nach save(): [(Feld, Wert)], die jemand anderes geändert hat und die so geblieben sind
+
+    def __init__(self, entity, *args, record=None, user=None, leser=None, als_app=False, nur=None, **kwargs):
         self.entity = entity
         self.record = record
+        self.user = user
+        self.als_app = als_app
+        self.nur = nur
         # Felder, die ein Skript füllt (show_in_form aus), erscheinen nicht im Formular,
-        # Formelfelder auch nicht: Ihr Wert wird beim Speichern berechnet.
-        self.entity_fields = [f for f in entity.fields.all() if f.show_in_form and not f.formula]
+        # Formelfelder auch nicht: Ihr Wert wird beim Speichern berechnet. Nennt ein Python-Skript der App ein
+        # solches Feld ausdrücklich (app.table(…).update(id, feld=…)), schreibt es den Wert.
+        genannt = set(nur if nur is not None else (args[0] if args and args[0] else {})) if als_app else set()
+        self.entity_fields = [f for f in entity.fields.all() if (f.show_in_form or f.key in genannt) and not f.formula]
         if record is not None and "initial" not in kwargs:
             kwargs["initial"] = self._initial(record)
         super().__init__(*args, **kwargs)
         for f in self.entity_fields:
             self.fields[f.key] = _form_field(f)
+            if (leser is not None and isinstance(self.fields[f.key], forms.ModelChoiceField)
+                    and not freigaben.verweis_sichtbar(f, leser)):
+                self.fields[f.key] = LockedReferenceField(
+                    _("Für die Tabelle „%(name)s“ fehlt dir die Berechtigung.") % {"name": f.reference.name},
+                    label=self.fields[f.key].label)
             if f.type == Field.PHOTO:
                 self.fields[f.key].widget.current = (record.data or {}).get(f.key) if record is not None else None
+            elif f.type == Field.CHECKLIST:
+                self.fields[f.key].widget.punkte = lambda f=f: self._pruefpunkte(f)
+        self._freigaben_zeigen()
+
+    # ---------- Freigaben ----------
+
+    def _freigaben_zeigen(self):
+        """gesperrt: Hinweis, wenn die Person diesen Eintrag nicht ändern darf („“: sie darf)."""
+        self.gesperrt, self.nachweise = "", []
+        alle = [f for f in self.entity.fields.all() if f.approvals]
+        if self.als_app or not alle:
+            return
+        gruppen = policy.gruppen_von(self.user)
+        if self.record is not None:
+            self.gesperrt = freigabe.sperrtext(self.user, self.record, alle)
+            self.nachweise = freigabe.nachweise(self.record, alle)
+        for f in alle:
+            if f.key not in self.fields or f.type != Field.CHOICE:
+                continue
+            jetzt = (self.record.data or {}).get(f.key) if self.record is not None else None
+            if self.record is not None:
+                gesendet = self.data.get(self.add_prefix(f.key) + VORHER) if self.is_bound else jetzt
+                self.fields[f.key].widget.vorher = "" if gesendet is None else gesendet
+            self.fields[f.key].widget.gesperrt = {
+                r["value"]: freigabe.grund(self.user, r, self.record, gruppen) for r in f.approvals
+                if r["value"] != jetzt
+                and not policy.darf(self.user, policy.FREIGEBEN, policy.Statuswechsel(f, r["value"], self.record))}
+
+    def _unberuehrt(self, field):
+        """Hat die Person die Auswahl mit Freigabe-Regeln so gelassen, wie sie beim Öffnen stand? Dann wird sie
+        nicht geschrieben: Ein lange offenes Formular nähme sonst eine Freigabe zurück, ohne dass das jemand will."""
+        if self.record is None or not field.approvals or field.type != Field.CHOICE:
+            return False
+        vorher = self.data.get(self.add_prefix(field.key) + VORHER)
+        return vorher is not None and vorher == (self.cleaned_data.get(field.key) or "")
+
+    def _pruefe_freigabe(self, record, data):
+        if not self.als_app:
+            freigabe.pruefe_aenderung(self.user, self.entity, record, data)
+
+    # ---------- Checkliste ----------
+
+    def _angaben(self):
+        """Werte, die bestimmen, welche Prüfpunkte gelten: gesendete Daten, beim Öffnen die Vorbelegung."""
+        werte = dict((self.record.data or {}) if self.record is not None else {})
+        cleaned = getattr(self, "cleaned_data", None) or {}
+        for f in self.entity_fields:
+            if f.type not in checkliste.FILTER_TYPES:
+                continue
+            if not self.is_bound:
+                werte[f.key] = self.get_initial_for_field(self.fields[f.key], f.key)
+            else:
+                werte[f.key] = cleaned[f.key] if f.key in cleaned else self[f.key].value()
+        return werte
+
+    def _pruefpunkte(self, field):
+        gespeichert = checkliste.eintraege((self.record.data or {}).get(field.key)) if self.record is not None else []
+        return [p["punkt"] for p in gespeichert] or checkliste.punkte(field, self._angaben())
+
+    def _clean_checklisten(self, cleaned):
+        for f in self.entity_fields:
+            if f.type != Field.CHECKLIST or f.key in self.errors:
+                continue
+            gespeichert = (self.record.data or {}).get(f.key) if self.record is not None else None
+            try:
+                cleaned[f.key] = checkliste.bereinige(cleaned.get(f.key), self._pruefpunkte(f), gespeichert,
+                                                      self.fields[f.key].pflicht)
+            except forms.ValidationError as exc:
+                self.add_error(f.key, exc)
 
     def clean(self):
         cleaned = super().clean()
         for f in self.entity_fields:
+            if isinstance(self.fields[f.key], LockedReferenceField):
+                sent = self.data.get(self.add_prefix(f.key)) if self.data else None
+                stored = self.initial.get(f.key) if self.record is not None else None
+                if sent not in (None, "") and str(sent) not in (str(stored), f"#{stored}"):
+                    self.add_error(f.key, forms.ValidationError(self.fields[f.key].reason, code="locked_reference"))
+                continue
             if f.type != Field.PHOTO or not self.fields[f.key].photo_required or f.key in self.errors:
                 continue
             value = cleaned.get(f.key)
             existing = (self.record.data or {}).get(f.key) if self.record is not None else None
             if value == REMOVE_PHOTO or (value is None and not existing):
                 self.add_error(f.key, forms.ValidationError(self.fields[f.key].error_messages["required"], code="required"))
+        self._clean_checklisten(cleaned)
+        if not self.errors:
+            # Gegen den Stand der Datenbank, nicht gegen den beim Öffnen; save() prüft noch einmal unter Sperre.
+            stand = Record.objects.filter(pk=self.record.pk).first() if self.record is not None else None
+            try:
+                self._pruefe_freigabe(stand, self.json_data())
+            except freigabe.Verweigert as exc:
+                self.add_error(exc.field if exc.field in self.fields else None,
+                               forms.ValidationError(str(exc), code="approval"))
         return cleaned
 
     def _initial(self, record):
@@ -224,6 +435,8 @@ class RecordForm(forms.Form):
     def json_data(self):
         data = {}
         for f in self.entity_fields:
+            if (self.nur is not None and f.key not in self.nur) or self._unberuehrt(f):
+                continue
             value = self.cleaned_data.get(f.key)
             if f.type == Field.PHOTO:
                 if value == REMOVE_PHOTO:
@@ -243,10 +456,25 @@ class RecordForm(forms.Form):
     def save(self, user=None):
         created = self.record is None
         record = self.record or Record(entity=self.entity, created_by=user if user and user.is_authenticated else None)
-        # Zusammenführen statt ersetzen: Werte von Feldern, die nicht im Formular stehen
-        # (gelöschte Felder, von Skripten gefüllte Felder), bleiben erhalten.
-        record.data = {**(record.data or {}), **self.json_data()}
-        record.save()
+        with transaction.atomic():
+            # Die Zeile sperren und ihren jetzigen Stand nehmen: Seit dem Öffnen des Formulars kann jemand
+            # freigegeben oder den Eintrag geändert haben. Wirft freigabe.Verweigert.
+            stand = None
+            if not created:
+                stand = Record.objects.select_for_update(of=("self",)).filter(pk=record.pk).first()
+                if stand is None:
+                    raise freigabe.Verweigert(_("Diesen Eintrag gibt es nicht mehr."))
+                record.data = stand.data
+            data = self.json_data()
+            self._pruefe_freigabe(stand, data)
+            self.inzwischen = [(app_i18n.t(f.label), app_i18n.t(jetzt) if jetzt else "–") for f in self.entity_fields
+                               for jetzt in [(record.data or {}).get(f.key)]
+                               if self._unberuehrt(f) and (jetzt or "") != self.cleaned_data.get(f.key)]
+            # Zusammenführen statt ersetzen: Werte von Feldern, die nicht im Formular stehen
+            # (gelöschte Felder, von Skripten gefüllte Felder), bleiben erhalten.
+            record.data = {**(record.data or {}), **data}
+            record._freigabe_person = self.user or user
+            record.save()
         hooks.fire_save(record, created, user)
         from ..scripting.triggers import on_save
 
@@ -308,16 +536,27 @@ class NewEntityForm(forms.ModelForm):
 class FieldForm(forms.ModelForm):
     class Meta:
         model = Field
-        fields = ["label", "type", "required", "show_in_list", "show_in_form", "formula", "choices", "reference"]
+        fields = ["label", "type", "required", "show_in_list", "show_in_form", "formula", "choices", "reference", "default"]
         widgets = {"choices": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, app, entity=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.app = app
         self.entity = entity or (self.instance.entity if self.instance.entity_id else None)
-        self.fields["reference"].queryset = app.entities.all()
-        self.fields["reference"].empty_label = "–"
+        # Eigene Tabellen, freigegebene anderer Apps und das bisherige Ziel (auch nach Entzug der Freigabe)
+        reference = self.fields["reference"]
+        ids = {e.pk for e in freigaben.fremde(app).values()} | {self.instance.reference_id}
+        reference.queryset = (Entity.objects.filter(Q(app=app) | Q(pk__in=ids - {None})).select_related("app")
+                              .annotate(_fremd=Case(When(app=app, then=0), default=1, output_field=IntegerField()))
+                              .order_by("_fremd", "app__name", "name"))
+        reference.label_from_instance = lambda e: freigaben.anzeigename(app, e) + (
+            "" if freigaben.freigegeben(app, e) else " – " + gettext("nicht mehr freigegeben"))
+        reference.empty_label = "–"
+        if self.instance.reference_offen:
+            reference.help_text = freigaben.fehlt(self.instance.reference_offen)
 
     def clean(self):
+        from .kontext import vorbelegung_problem
         from ..models import formula_problem
 
         cleaned = super().clean()
@@ -333,8 +572,18 @@ class FieldForm(forms.ModelForm):
                     self.add_error("formula", problem)
         if cleaned.get("type") == Field.CHOICE and not cleaned.get("choices", "").strip():
             self.add_error("choices", _("Bitte mindestens einen Auswahlwert eintragen."))
-        if cleaned.get("type") == Field.REFERENCE and not cleaned.get("reference"):
+        if cleaned.get("type") == Field.CHECKLIST and bool(cleaned.get("choices", "").strip()) == bool(cleaned.get("reference")):
+            self.add_error("choices", _("Eine Checkliste braucht entweder Prüfpunkte (einer pro Zeile) oder eine "
+                                        "Tabelle mit den Prüfpunkten, nicht beides."))
+        elif (cleaned.get("type") == Field.CHECKLIST and cleaned.get("reference")
+                and cleaned["reference"].app_id != self.app.pk):
+            self.add_error("reference", _("Prüfpunkte kommen aus einer Tabelle dieser App."))
+        if (cleaned.get("type") == Field.REFERENCE and not cleaned.get("reference")
+                and not self.instance.reference_offen):
             self.add_error("reference", _("Bitte die Tabelle wählen, auf die verwiesen wird."))
+        problem = vorbelegung_problem(cleaned.get("type"), cleaned.get("default"), cleaned.get("choices"))
+        if problem:
+            self.add_error("default", problem)
         return cleaned
 
 

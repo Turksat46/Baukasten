@@ -24,6 +24,50 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Sieben neue Shopfloor-Apps** (`python manage.py beispiel_werk`, jetzt 31 Werks-Apps):
+  - **Schichtstart & Arbeitsplatzfreigabe:** Station scannen, Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch
+    Einrichter oder Meister mit Name und Zeit. Ohne Freigabe steht die Station rot, auch wenn noch niemand etwas eingetragen hat.
+  - **Linien-TV:** vier Seiten für den Bildschirm an der Linie. Jeder gekoppelte Bildschirm zeigt seine eigene Linie, ohne Namen.
+  - **Prozessabweichungen & Sonderfreigaben:** befristet, Freigabe nur durch die Qualität und nie durch die Person, die
+    beantragt hat. Nach dem Ablaufdatum gilt sie von selbst nicht mehr.
+  - **Rückverfolgbarkeit:** Teil oder Charge scannen und sehen, ob es weiterverwendet werden darf, mit Prozessdaten, Fehlerteilen
+    und Sperrungen (erfundene MES-Daten; Anbindung in docs/anleitungen/rueckverfolgbarkeit.md).
+  - **Werkzeug-Standzeiten:** fällige Wechsel nach gefertigter Stückzahl, Wechsel per Scan buchen, Ist gegen Soll.
+  - **Störungswissen:** bewährte Lösungen je Störcode und Anlage, Reihenfolge nach „Hat geholfen“, Gefahrenhinweis immer zuerst.
+  - **Automatischer Schichtbericht:** eine Viertelstunde nach Schichtende ein kurzer Bericht, Auffälliges oben, ohne Namen.
+- LPA und Fahrzeug-Tagescheck fragen Punkt für Punkt ab; ein Mangel an Bremse oder Gabel sperrt das Fahrzeug. Bei Fehlerteilen
+  setzt „Sonderfreigabe“ und „Freigegeben“ nur die Qualität. Die Stunden-Tafel kennt die laufende Schicht.
+- Listen: Spalten auswählen, nach einem Feld sortieren, je Eintrag eine Seite öffnen. Balkendiagramm mit Vergleichswert (Soll).
+  Die Detailansicht behält Zeilenumbrüche in langen Texten.
+- **Tafeln in der Halle:** Ein Bildschirm an der Linie zeigt jetzt Seiten im Vollbild, ohne dass
+  sich jemand anmeldet. Designer legen ihn unter „Geräte“ an, geben Seiten dafür frei und koppeln
+  ihn mit einem Code, der 15 Minuten gilt. Die Tafel wechselt die Seiten selbst, aktualisiert sie
+  und zeigt bei Netzausfall „Keine Verbindung seit …“ über dem letzten Stand. Sie kann nichts
+  ändern, sieht nur freigegebene Seiten, und „Zugang entziehen“ wirkt sofort. Leistung einzelner
+  Personen gehört nicht auf eine Tafel.
+- **Tafel-Modus:** Unter jeder Seite steht „Tafel-Modus“: dieselbe Seite im Vollbild ohne Kopf-
+  und Fußzeile, mit deinen Rechten.
+- **Schicht und Arbeitsplatz:** Der Baukasten kennt jetzt eure Schichten (Verwalter: `/admin/` →
+  Einstellungen → „Schichtmodell“, Standard Früh/Spät/Nacht ab 6 Uhr). Der neue Baustein
+  „Arbeitsplatz“ merkt sich Linie und Station des Geräts, nicht der Person.
+- **Felder vorbelegen:** Jedes Feld kann im neuen Formular schon gefüllt sein, mit einem festen Wert
+  oder mit `heute`, `schichttag`, `aktuelle-schicht`, `aktuelle-stunde`, `meine-linie`,
+  `meine-station`, `ich`. Die Person kann den Vorschlag ändern.
+- **Listen für die eigene Linie:** Bedingungen kennen `Linie = meine-linie`, `Schicht =
+  aktuelle-schicht`, `Datum >= schichtbeginn` und `Teil = {code}` (Parameter der Adresse). Eine Seite
+  reicht so für alle Linien.
+- **Scannen:** Die Zielseite bekommt auch den gescannten Code (`code=…`) und öffnet sich auf Wunsch
+  auch bei einem unbekannten Code.
+- **Checkliste im Formular:** Prüfpunkte mit i. O., n. i. O. oder entfällt direkt im Eintrag ausfüllen, mit großen Knöpfen und je Station den passenden Punkten.
+- **Freigabe mit Rolle:** Einen Status wie „Freigegeben“ kann nur die festgelegte Gruppe setzen, auf Wunsch nie die Person, die den Eintrag angelegt hat. Danach ist der Eintrag gesperrt; wer wann freigegeben hat, steht darunter.
+- **Status-Leiste:** Ein Klick auf einen Schritt speichert wieder.
+- **Stammdaten für mehrere Apps:** Linien, Anlagen oder Stationen pflegt ihr einmal und nutzt sie in
+  anderen Apps: in Listen, Kennzahlen, Diagrammen und Verweisfeldern, auch auf Tafeln. Freigeben unter
+  Designer → Tabelle → „Für andere Apps freigeben (nur lesen)“; dort steht auch, welche Apps die Tabelle
+  nutzen. Die andere App liest nur, ändern geht weiter nur in der App, der die Tabelle gehört.
+- **Maschinendaten je Stunde:** Gutteile, Ausschuss, Stillstand und Störcodes einer Linie können jetzt ohne
+  Abtippen in eine Tabelle kommen. Ein kleines Programm an der Linie liest sie aus Steuerung, MQTT, MES oder
+  CSV-Datei, fasst sie je Stunde zusammen und trägt sie ein. Zum Ausprobieren gibt es einen Simulator.
 - **Schutzklasse und Data Owner:** Jede App hat jetzt eine Schutzklasse (SC1, SC2, SC3) und einen
   Data Owner, die fachlich verantwortliche Person. Beim Anlegen einer App ist die Schutzklasse
   Pflicht (vorausgewählt SC2); bestehende Apps zeigen im Designer „Bitte einstufen“. Nutzt eine App
@@ -113,6 +157,46 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- Bausteine „Liste“ und „Karten“: `columns` (nur Liste), Sortierung und Zielseite je Eintrag (`?id=…&code=…`). Balkendiagramm:
+  `target_field`, `order`.
+- Python-Skripte: `platz` (Linie und Station des Geräts, auch auf Tafeln), `letzte_schichten` (bis zu 6 beendete Schichten zum
+  Nachholen); `app.table(…)` schreibt auch Felder, die nicht im Formular stehen.
+- `beispiel_werk --tafel "EPS-3 Servoeinheit"` legt einen Bildschirm an und gibt den Kopplungscode aus; zeitgesteuerte Skripte
+  laufen nach dem Laden einmal.
+- **Geräte-Zugang** (`/geraete/`, `/tafel/`, ADR 0019, Migration 0037): Modelle `Device` und
+  `DevicePage`; Token und Kopplungscode nur als Hash, Cookie nur unter `/tafel/`, Kopplung
+  gedrosselt über `LOGIN_MAX_FAILURES`/`LOGIN_LOCK_MINUTES`. In den Tafel-Ansichten ist
+  `request.user` ein `GeraeteNutzer`, `request.geraet` das Gerät. Neue Policy-Aktionen
+  `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `TAFEL_FREIGEBEN`. Python-Seitenskripte laufen dort nur lesend.
+  Kopplung, Entzug und Freigaben stehen im Änderungsprotokoll.
+- **Schichtmodell** (Migration 0038): `PlatformSettings.shifts`, Umgebungsvariable `SHIFTS`,
+  `builder/kern/schicht.py` (`aktuelle()`, `vorige()`, `schichttag()`; Schichttag = Tag des Beginns,
+  Zeitumstellung berücksichtigt). Python-Skripte und Automatisierungen haben `schicht` und `vorige_schicht`.
+- **Vorbelegung** `Field.default` (Migration 0038), auch in Versionen, Textform (`vorbelegung="…"`),
+  KI-Designer und Protokoll; einzige Auswertung ist `kern/kontext.py: vorbelegung()`. API, Skripte und
+  CSV-Import setzen sie nicht. Der Baustein „Formular“ übernimmt jetzt auch `?feld=wert` seiner Seite.
+- **Arbeitsplatz** im signierten Cookie `baukasten_platz` (HttpOnly, je Browser); gekoppelte Geräte gehen vor.
+- **Bedingungen:** `conditions.parse(text, entity, request)` setzt Kontextwörter und `{parameter}` ein, eingesetzte
+  Werte werden nie gedeutet. Verweisfelder lassen sich mit dem Namen vergleichen (`Linie = Linie 3`, `enthält`);
+  ein unbekannter Name traf bisher leere Einträge, jetzt keinen.
+- Feldtyp „Checkliste“ (`checklist`, Textform `checkliste`): Prüfpunkte fest oder aus einer Tabelle, gefiltert über gleichnamige Felder; gespeichert mit Text. Filter, Bedingungen und Diagramme nach Status (io, nio, offen), `checkliste_status()` in Python-Skripten.
+- Freigabe-Regeln am Auswahlfeld (`Field.approvals`: Gruppen, Vier Augen, Sperre) mit Nachweis `RecordApproval`, durchgesetzt auf allen Schreibwegen (ADR 0020). API- und MCP-Schlüssel sowie Gäste setzen nie geschützte Werte.
+- Version oder App-Datei einspielen: Fallen Freigabe-Regeln weg oder ändern sie sich, steht ein Hinweis da und im Änderungsprotokoll. Der KI-Zugang darf solche Versionen nicht wiederherstellen. Ein Feld mit Regeln lässt sich erst nach dem Entfernen der Regeln löschen.
+- Migration `0039_checkliste_und_freigabe`. Rückweg: Ältere Versionen setzen Freigabe-Regeln nicht durch und können Einträge mit Nachweis nicht löschen.
+- **Tabellen anderer Apps** (Migration 0040, ADR 0018): `Entity.shared_apps`, Adresse `app:tabelle` in Bausteinen,
+  Verweisfeldern, `app.table(…)` (nur lesend, auch JavaScript und Automatisierungen), Versionen, Textform und KI-Designer.
+  Auflösung in `kern/freigaben.py`, Leserecht in `policy.darf_lesen_in(user, app, entity)`. REST, MCP je App, CSV-Export
+  und Gäste bekommen sie nicht.
+- Freigaben stehen nie in Dateien. Fehlt sie nach Import, Kopie oder Löschen der Quelle, merkt sich
+  `Field.reference_offen` das Ziel und wird mit der Freigabe wieder ein echter Verweis; eine Warnung nennt die Stellen.
+- Einstellungen vom Typ `entity` kennen `"own": True` (nur eigene Tabellen: Formular, CSV-Import, CSV-Export).
+- Aktionen eines Bausteins, den die Person nur gesperrt sieht, lehnt der Server jetzt schon vor dem Baustein ab (403).
+- `plugins/maschinendaten/`: Edge-Gateway ohne Django (`python -m baukasten_maschinendaten --config gateway.toml`)
+  - MQTT-Mengen (`art = "menge"`) brauchen `zeit_feld`, sonst startet das Gateway nicht: Ohne Zeit zählten erneut zugestellte Nachrichten doppelt.
+  mit Quellen Simulator, MQTT, OPC UA, SQL und CSV (nur lesend). Verdichtet je Stunde in die Tabelle
+  `maschinenstunden`, puffert bei Netzausfall (SQLite) und zählt nach Neustart nichts doppelt. Dazu der
+  Datenquellen-Treiber `mesdemo` mit erfundenen MES-Daten. Nicht im Image (`requirements-plugins.in` unverändert).
+  Anleitung: `docs/anleitungen/maschinendaten.md`.
 - **Schutzklasse und Data Owner (Rechtekonzept Schritt 2):** Migration 0035, nur neue Spalten mit
   `db_default`: `App.schutzklasse` (SC1), `App.eingestuft` (False, Hinweis „Bitte einstufen“),
   `App.data_owner` (optional), `Connection.schutzklasse` (SC1, nur für Datenquellen, setzt der Betrieb
@@ -291,6 +375,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Rückwärtskompatibel bei Updates
+- **Freigaben, Tafeln und gemeinsame Tabellen:** Während des Rolling Updates und nach einem Rückweg kann der
+  alte Code manches nicht löschen (docs/RELEASES.md, Abschnitt 9).
 - **Schutzklasse und alte Pods:** Migration 0035 fügt nur Spalten mit Standardwert in der Datenbank
   hinzu; ältere Pods legen Apps weiter an (SC1, „Bitte einstufen“) und ignorieren `schutzklasse` in
   App-Dateien. Ein Formular „Neue App“ aus einer alten Seite ohne Schutzklasse zeigt beim neuen Pod
@@ -303,6 +389,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Die Tabelle von Migration 0034 stört die alte Version nicht. Siehe docs/RELEASES.md, Abschnitt 9.
 
 ### Geändert
+- Teil-Updates (Skripte, API PATCH, MCP) schreiben nur die genannten Felder.
 - **GitOps lokal: KI-Modelle mit eigenem API-Schlüssel** (`k8s/gitops-lokal/kustomization.yaml`):
   `HTTP_ALLOWED_HOSTS` erlaubt `api.anthropic.com` und `api.openai.com`, damit App-Verwalter auf
   https://baukasten.localhost im Designer unter „KI-Modelle“ eine eigene Adresse mit eigenem
@@ -342,6 +429,14 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Kamera beim Scannen und bei Fotos:** Der Header `Permissions-Policy: camera=()` sperrte die
+  Kamera auch für den Baukasten selbst; jetzt `camera=(self)`.
+- **Begrüßung auf öffentlichen Seiten:** Der Baustein „Begrüßung“ zeigt Gästen keine leere Anrede mehr.
+- Automatisch aktualisierte und nachgeladene Bausteine behalten die Filter und Parameter der Seite.
+- `?feld=0` hakt ein Ja/Nein-Feld im neuen Formular nicht mehr an.
+- Scannen eines Verweises findet unter SQLite auch Namen mit Umlauten in Großschreibung.
+- Die Status-Leiste schickte Klicks an eine falsche Adresse (`data-url` statt `data-action-url`), der Status wurde nicht gespeichert.
+- Ein Speichern-Skript überschreibt keine Werte mehr, die jemand geändert hat, während es lief.
 - **Skript-Sandbox (Sicherheit):** Python-Skripte bekommen aus `functools` nur noch `reduce`,
   `partial`, `lru_cache`, `cache`, `cmp_to_key` und `total_ordering`, aus `string` nicht mehr
   `Formatter`. Helfer wie `functools.update_wrapper` setzten Attribute am Schutz der Sandbox

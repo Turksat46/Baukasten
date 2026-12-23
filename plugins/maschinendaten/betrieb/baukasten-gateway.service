@@ -1,0 +1,38 @@
+# systemd-Unit für einen Linux-Rechner an der Linie. Einrichten: README.md, „Dauerbetrieb“.
+#   /opt/baukasten-gateway/venv                eigene Python-Umgebung mit dem Paket
+#   /etc/baukasten-gateway/gateway.toml        puffer = "/var/lib/baukasten-gateway/puffer.sqlite3"
+#   /etc/baukasten-gateway/api-key             nur für root lesbar (chmod 600)
+# In gateway.toml:  schluessel_datei = "/run/credentials/baukasten-gateway.service/api-key"
+[Unit]
+Description=Baukasten Edge-Gateway für Maschinendaten
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/opt/baukasten-gateway/venv/bin/baukasten-gateway --config /etc/baukasten-gateway/gateway.toml
+LoadCredential=api-key:/etc/baukasten-gateway/api-key
+Restart=on-failure
+RestartSec=10
+# Falsche Konfiguration (Exit-Code 2) braucht einen Menschen, kein Neustarten in Schleife
+RestartPreventExitStatus=2
+TimeoutStopSec=60
+
+# Eigener, rechteloser Benutzer; schreibbar ist nur /var/lib/baukasten-gateway
+DynamicUser=yes
+StateDirectory=baukasten-gateway
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

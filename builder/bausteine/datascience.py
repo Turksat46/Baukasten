@@ -7,9 +7,9 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.utils.translation import gettext, gettext_lazy as _
 
-from ..kern import app_i18n
+from ..kern import app_i18n, freigaben
 from ..anbindung import datasources
-from .blocks import (ENTITY, LAZY_WITH_QUERY, _entity, _format_number, decimals_for, display_value, filter_param,
+from .blocks import (_PERSON, ENTITY, LAZY_WITH_QUERY, _entity, _format_number, decimals_for, display_value, filter_param,
                      filtered, register)
 from ..models import DataQuery, Field
 from ..kern.page_path import page_path
@@ -600,8 +600,9 @@ def prep_spec_chart(request, app, block):
     x_field = entity.fields.filter(key=x_key).first() if entity is not None else None
     if x_field is not None:
         refs = {}
-        if x_field.type == Field.REFERENCE and x_field.reference:
-            refs = {r.pk: str(r) for r in x_field.reference.records.prefetch_related("entity__fields").filter(
+        ziel = freigaben.verweisziel(x_field, _PERSON.get()) if x_field.type == Field.REFERENCE else None
+        if ziel:
+            refs = {r.pk: str(r) for r in ziel.records.prefetch_related("entity__fields").filter(
                 pk__in=[v for v in raw_x.values() if isinstance(v, int)])}
         series = [(display_value(x_field, raw_x.get(k), refs) or k, v) for k, v in series]
 

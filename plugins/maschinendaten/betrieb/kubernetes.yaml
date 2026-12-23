@@ -1,0 +1,86 @@
+# Beispiel: Gateway in einem Cluster am Werk. Genau EIN Pod (Recreate): Zwei Gateways für dieselbe
+# Anlage könnten Zeilen doppelt anlegen. Der Puffer liegt auf einem PersistentVolume.
+#   kubectl create configmap baukasten-gateway --from-file=gateway.toml
+#   kubectl create secret generic baukasten-gateway --from-file=api-key=./api-key
+# In gateway.toml: puffer = "/daten/puffer.sqlite3", schluessel_datei = "/geheim/api-key"
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: baukasten-gateway
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: baukasten-gateway
+  labels: {app: baukasten-gateway}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: baukasten-gateway}
+  template:
+    metadata:
+      labels: {app: baukasten-gateway}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: registry.example.com/baukasten-gateway:0.1.0   # ANPASSEN
+          livenessProbe:
+            exec:
+              command: ["baukasten-gateway", "--config", "/konfig/gateway.toml", "--status"]
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: konfig, mountPath: /konfig, readOnly: true}
+            - {name: geheim, mountPath: /geheim, readOnly: true}
+            - {name: daten, mountPath: /daten}
+      volumes:
+        - name: konfig
+          configMap: {name: baukasten-gateway}
+        - name: geheim
+          secret: {secretName: baukasten-gateway, defaultMode: 0440}
+        - name: daten
+          persistentVolumeClaim: {claimName: baukasten-gateway}
+---
+# Kein Zugang von außen; hinaus nur Namensauflösung, Maschinennetz und Baukasten.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baukasten-gateway
+spec:
+  podSelector:
+    matchLabels: {app: baukasten-gateway}
+  policyTypes: ["Ingress", "Egress"]
+  egress:
+    - ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock: {cidr: 192.0.2.10/32}      # ANPASSEN: Broker oder OPC-UA-Server
+      ports:
+        - {protocol: TCP, port: 8883}
+    - to:
+        - ipBlock: {cidr: 198.51.100.20/32}   # ANPASSEN: Adresse des Baukastens
+      ports:
+        - {protocol: TCP, port: 443}

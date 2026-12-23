@@ -293,6 +293,16 @@
       "entity": "stoerungen",
       "searchable": true
      }
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "🧠 Was hat hier schon geholfen?",
+      "target": "url",
+      "url": "/a/gmd-stoerwissen/p/offen/",
+      "style": "secondary"
+     }
     }
    ]
   }
@@ -935,5 +945,12 @@
    "geloest": true,
    "jetzt": "Balkendiagramm mit Summe der Minuten und Pareto-Anteil."
   }
- ]
+ ],
+ "freigaben": {
+  "stoerungen": [
+   "gmd-linien-tv",
+   "gmd-stoerwissen",
+   "gmd-schichtbericht"
+  ]
+ }
 }

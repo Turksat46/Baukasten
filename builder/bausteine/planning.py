@@ -21,7 +21,8 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 
-from .blocks import _entity, display_value, filtered, register
+from .blocks import _PERSON, _entity, display_value, filtered, register
+from ..kern import freigabe, freigaben, policy
 from ..models import Field, Record
 from ..kern.page_path import page_url
 
@@ -113,7 +114,10 @@ class Plan:
         self.source_active = _field(self.source, props.get("source_active"), [Field.BOOL])
         self.capacity = _field(self.target, props.get("capacity_field"), [Field.NUMBER, Field.DECIMAL])
         self.group = _field(self.target, props.get("group_field"), [Field.REFERENCE, Field.CHOICE, Field.TEXT])
-        group_entity = self.group.reference if self.group and self.group.type == Field.REFERENCE else None
+        # Eine Gruppe aus einer anderen App (z. B. Linien) nur, wenn die Person sie dort lesen darf
+        group_entity = (freigaben.verweisziel(self.group, _PERSON.get())
+                        if self.group and self.group.type == Field.REFERENCE else None)
+        self.group_visible = group_entity is not None
         self.priority = _field(group_entity, props.get("priority_field"), [Field.NUMBER, Field.DECIMAL])
         self.link_source = _field(self.link, props.get("link_source"), [Field.REFERENCE])
         self.link_target = _field(self.link, props.get("link_target"), [Field.REFERENCE])
@@ -140,7 +144,7 @@ class Plan:
         records = list(self.target.records.order_by("id")[:MAX_TARGETS])
         groups = {}
         if self.group and self.group.type == Field.REFERENCE:
-            ids = {_int(r.data.get(self.group.key)) for r in records} - {None}
+            ids = {_int(r.data.get(self.group.key)) for r in records} - {None} if self.group_visible else set()
             for g in Record.objects.filter(pk__in=ids, entity_id=self.group.reference_id).select_related("entity"):
                 prio = _number(g.data.get(self.priority.key)) if self.priority else None
                 groups[g.pk] = {"key": g.pk, "label": str(g), "priority": prio}
@@ -152,7 +156,8 @@ class Plan:
         for r in records:
             raw = r.data.get(self.group.key) if self.group else None
             key = _int(raw) if self.group and self.group.type == Field.REFERENCE else raw
-            group = groups.get(key) or {"key": key or "", "label": str(raw or "") or gettext("Ohne Gruppe"),
+            unknown = f"#{raw}" if raw and self.group.type == Field.REFERENCE else str(raw or "")
+            group = groups.get(key) or {"key": key or "", "label": unknown or gettext("Ohne Gruppe"),
                                         "priority": None}
             capacity = _int(r.data.get(self.capacity.key)) if self.capacity else None
             result.append({"id": r.pk, "label": str(r), "capacity": capacity or 0, "group": group})
@@ -260,6 +265,8 @@ def prep_assign(request, app, block):
         "groups": groups, "people": people, "total": total, "unassigned": sum(1 for p in people if not p["count"]),
         "show_priority": bool(plan.priority), **_urls(request, app, block),
     }
+    if plan.link.fremd_in is not None:  # Zuordnungen einer anderen App: nur ansehen
+        ctx.pop("action_url", None)
     if day:
         ctx.update({
             "day": day.isoformat(), "day_label": date_format(day, gettext("l, j. F Y")),
@@ -361,15 +368,22 @@ def prep_kanban(request, app, block):
     records = list(filtered(request, entity).order_by("id")[:MAX_SOURCES])
     from .blocks import reference_labels
     refs = reference_labels([detail], records) if detail else {}
+    fields = list(entity.fields.all())
+    geschuetzt = any(f.approvals for f in fields)
+    gruppen = policy.gruppen_von(request.user) if geschuetzt else None
     for r in records:
         value = r.data.get(column_field.key)
         card = {"id": r.pk, "label": str(r),
+                "gesperrt": geschuetzt and policy.sperre(request.user, r, fields, gruppen) is not None,
                 "detail": display_value(detail, r.data.get(detail.key), refs) if detail else ""}
         columns.get(value, loose)["cards"].append(card)
     result = list(columns.values())
     if loose["cards"]:
         result.insert(0, loose)
+    # Spalten, deren Wert die Person bei keinem Eintrag setzen darf, nehmen keine Karten an (Grund steht dabei).
+    gruende = freigabe.verbotene_werte(request.user, column_field) if entity.allow_edit else {}
     for column in result:
+        column["grund"] = gruende.get(column["value"], "")
         column["count"] = len(column["cards"])
         column["over"] = bool(limit and column["value"] and column["count"] > limit)
         column["full"] = bool(limit and column["value"] and column["count"] >= limit)
@@ -413,7 +427,7 @@ def handle(app, block, payload, user):
         raise OpsError(problem)
     if op == "unassign":
         link = _link_record(plan, payload.get("link"))
-        ops.delete(plan.link.slug, link.pk)
+        ops.delete(plan.link.adresse, link.pk)
         return {"ok": True}
     if op not in ("assign", "move"):
         raise OpsError(gettext("Unbekannte Aktion."))
@@ -438,12 +452,12 @@ def handle(app, block, payload, user):
 
     _check(plan, target, source, day, moving, force)
     if moving:
-        ops.update(plan.link.slug, moving.pk, {plan.link_target.key: target.pk})
+        ops.update(plan.link.adresse, moving.pk, {plan.link_target.key: target.pk})
     else:
         data = {plan.link_source.key: source.pk, plan.link_target.key: target.pk}
         if plan.link_date:
             data[plan.link_date.key] = day.isoformat()
-        ops.create(plan.link.slug, data)
+        ops.create(plan.link.adresse, data)
     return {"ok": True}
 
 
@@ -538,7 +552,7 @@ def _kanban_move(app, props, payload, ops, force):
             raise Refused(gettext("Spalte ist voll"), [
                 gettext("In „%(column)s“ sind schon %(count)s von höchstens %(limit)s Einträgen.") % {
                     "column": display_value(column_field, value), "count": count, "limit": limit}], confirm=True)
-    ops.update(entity.slug, record.pk, {column_field.key: value})
+    ops.update(entity.adresse, record.pk, {column_field.key: value})
     return {"ok": True}
 
 

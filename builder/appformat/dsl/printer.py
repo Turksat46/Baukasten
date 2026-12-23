@@ -2,8 +2,8 @@
 weggelassen. Gleicher Stand ergibt immer denselben Text, damit Diffs nur echte Änderungen zeigen."""
 import json
 
-from .parser import FORMAT
-from .syntax import (ATTRIBUTE_RE, FIELD_TYPE_NAMES, KIND_NAMES, SLUG_RE, TRIGGER_NAMES, format_attribute,
+from .parser import APPROVAL_FLAGS, FORMAT
+from .syntax import (ADDRESS_RE, ATTRIBUTE_RE, FIELD_TYPE_NAMES, KIND_NAMES, SLUG_RE, TRIGGER_NAMES, format_attribute,
                      format_list, format_word, quote)
 
 
@@ -11,9 +11,9 @@ def _name(value):
     return quote(str(value if value is not None else ""))
 
 
-def _slug(value):
+def _slug(value, pattern=SLUG_RE):
     value = str(value or "")
-    if not SLUG_RE.match(value):
+    if not pattern.match(value):
         raise ValueError(f"Kurzname „{value}“ lässt sich nicht als Text schreiben.")
     return value
 
@@ -35,7 +35,7 @@ def _app(meta, out):
 def _field(f, position):
     parts = [_slug(f.get("key")), FIELD_TYPE_NAMES.get(f.get("type"), str(f.get("type"))), _name(f.get("label"))]
     if f.get("reference"):
-        parts += ["->", _slug(f["reference"])]
+        parts += ["->", _slug(f["reference"], ADDRESS_RE)]
     if f.get("choices"):
         parts.append(format_list(str(f["choices"]).split("\n")))
     if f.get("required"):
@@ -46,9 +46,19 @@ def _field(f, position):
         parts.append("nicht-im-formular")
     if f.get("formula"):
         parts.append(f"formel={quote(f['formula'])}")
+    if f.get("default"):
+        parts.append(f"vorbelegung={quote(f['default'])}")
     if f.get("order") not in (None, position):
         parts.append(f"reihenfolge={format_word(f['order'])}")
     return "  " + " ".join(parts)
+
+
+def _approval(rule):
+    parts = ["    freigabe", _name(rule.get("value"))]
+    if rule.get("groups"):
+        parts.append(f"gruppen={format_list(rule['groups'])}")
+    parts += [flag for flag, key in APPROVAL_FLAGS.items() if rule.get(key)]
+    return " ".join(parts)
 
 
 def _entity(e, out):
@@ -63,6 +73,7 @@ def _entity(e, out):
             out += format_attribute(key, list(e[relation]), 2)
     for position, f in enumerate(e.get("fields") or [], start=1):
         out.append(_field(f, position))
+        out += [_approval(rule) for rule in f.get("approvals") or []]
 
 
 def _block(block, out, ids):

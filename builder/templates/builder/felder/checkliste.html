@@ -1,0 +1,17 @@
+{% load i18n %}<div class="pruefliste">
+  <input type="hidden" name="{{ name }}-anzahl" value="{{ zeilen|length }}">
+  {% for z in zeilen %}
+    <fieldset class="pruefpunkt">
+      <legend>{{ z.label }}</legend>
+      <input type="hidden" name="{{ z.name }}-punkt" value="{{ z.punkt }}">
+      <div class="pruef-knoepfe">
+        {% for key, symbol, label in ergebnisse %}
+          <label class="pruef-knopf pruef-{{ key }}"><input type="radio" name="{{ z.name }}-ergebnis" value="{{ key }}"{% if z.ergebnis == key %} checked{% endif %}{% if required %} required{% endif %}><span><span aria-hidden="true">{{ symbol }}</span> {{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <input type="text" class="pruef-bemerkung" name="{{ z.name }}-bemerkung" value="{{ z.bemerkung }}" maxlength="{{ max_text }}" autocomplete="off" aria-label="{% blocktranslate with punkt=z.label %}Bemerkung zu {{ punkt }}{% endblocktranslate %}" placeholder="{% translate 'Bemerkung (Pflicht bei n. i. O.)' %}">
+    </fieldset>
+  {% empty %}
+    <p class="muted">{% translate "Für diese Angaben gibt es keine Prüfpunkte." %}</p>
+  {% endfor %}
+</div>

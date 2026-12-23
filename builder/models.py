@@ -14,6 +14,7 @@ import secrets
 from django.conf import settings
 from django.conf import settings as settings_module
 from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -239,6 +240,14 @@ class Entity(models.Model):
     write_groups = models.ManyToManyField(
         Group, blank=True, related_name="writable_entities", verbose_name=_("Ändern dürfen"),
         help_text=_("Anlegen, Bearbeiten, Löschen. Leer lassen: alle, die die App benutzen dürfen."))
+    # Gemeinsame Stammdaten (ADR 0018): Apps, die diese Tabelle als „app:tabelle“ nur lesen dürfen.
+    # Eingestellt nur im Designer der Quell-App (kern/freigaben.py); steht nie in Export oder Version.
+    shared_apps = models.ManyToManyField(
+        App, blank=True, related_name="geteilte_tabellen", verbose_name=_("Für andere Apps freigeben (nur lesen)"),
+        help_text=_("Diese Apps dürfen die Einträge auf ihren Seiten, in Verweisen und Skripten lesen, nie ändern."))
+
+    # Nur im Speicher: die App, in der diese Tabelle als fremde Tabelle gezeigt wird (freigaben.tabelle).
+    fremd_in = None
 
     class Meta:
         verbose_name = _("Tabelle")
@@ -248,6 +257,11 @@ class Entity(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def adresse(self):
+        """Kurzname, wie ihn die gerade nutzende App schreibt: „tabelle“ oder, fremd, „app:tabelle“."""
+        return f"{self.app.slug}:{self.slug}" if self.fremd_in is not None else self.slug
 
     def label_key(self):
         """Schlüssel des Feldes, das einen Eintrag benennt (das erste Feld), oder None.
@@ -261,6 +275,8 @@ class Entity(models.Model):
         return self._label_key
 
     def save(self, *args, **kwargs):
+        if self.fremd_in is not None:  # Schalter sind hier nur für die Anzeige auf „aus“ gestellt
+            raise PermissionDenied("Eine Tabelle einer anderen App ist nur lesbar.")
         if not self.slug:
             self.slug = unique_slug(self.app.entities, slugify(self.name) or "tabelle")
         self.__dict__.pop("_label_key", None)
@@ -291,7 +307,7 @@ class Entity(models.Model):
 class Field(models.Model):
     TEXT, LONGTEXT, NUMBER, DECIMAL, DATE = "text", "longtext", "number", "decimal", "date"
     BOOL, CHOICE, EMAIL, URL, REFERENCE = "bool", "choice", "email", "url", "reference"
-    HTML, PHOTO, PERSON = "html", "photo", "person"
+    HTML, PHOTO, PERSON, CHECKLIST = "html", "photo", "person", "checklist"
     TYPES = [
         (TEXT, _("Text")),
         (LONGTEXT, _("Langer Text")),
@@ -306,6 +322,7 @@ class Field(models.Model):
         (REFERENCE, _("Verweis auf Tabelle")),
         (PHOTO, _("Foto")),
         (PERSON, _("Person")),
+        (CHECKLIST, _("Checkliste")),
     ]
 
     entity = models.ForeignKey(Entity, related_name="fields", on_delete=models.CASCADE)
@@ -314,7 +331,7 @@ class Field(models.Model):
     type = models.CharField(_("Typ"), max_length=12, choices=TYPES, default=TEXT)
     required = models.BooleanField(_("Pflichtfeld"), default=False)
     choices = models.TextField(
-        _("Auswahlwerte"), blank=True, help_text=_("Nur für Typ „Auswahl“: ein Wert pro Zeile.")
+        _("Auswahlwerte"), blank=True, help_text=_("Für „Auswahl“: ein Wert pro Zeile. Für „Checkliste“: ein Prüfpunkt pro Zeile.")
     )
     reference = models.ForeignKey(
         Entity,
@@ -323,8 +340,11 @@ class Field(models.Model):
         on_delete=models.SET_NULL,
         related_name="referenced_by",
         verbose_name=_("Verweist auf"),
-        help_text=_("Nur für Typ „Verweis auf Tabelle“."),
+        help_text=_("Für „Verweis auf Tabelle“. Bei „Checkliste“: Tabelle mit den Prüfpunkten (erstes Feld = Text)."),
     )
+    # Ziel „app:tabelle“ eines Verweises, das es (noch) nicht gibt oder das nicht freigegeben ist, z. B. nach
+    # einem Import. Mit der Freigabe wird daraus wieder ein echter Verweis (freigaben.setze).
+    reference_offen = models.CharField(max_length=110, blank=True, default="", db_default="", editable=False)
     show_in_list = models.BooleanField(_("In Listen anzeigen"), default=True)
     show_in_form = models.BooleanField(
         _("Im Formular anzeigen"), default=True,
@@ -334,7 +354,17 @@ class Field(models.Model):
         _("Formel (optional)"), max_length=200, blank=True,
         help_text=_("Berechnet den Wert beim Speichern automatisch aus anderen Zahlenfeldern, z. B. preis * menge oder ausschuss - prognose."),
     )
+    default = models.CharField(
+        _("Vorbelegung (optional)"), max_length=200, blank=True, default="", db_default="",
+        help_text=_("Steht beim Öffnen eines neuen Formulars schon im Feld, lässt sich aber ändern: ein fester Wert oder "
+                    "heute, schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich."),
+    )
     order = models.PositiveIntegerField(default=0)
+    # Freigabe mit Rolle (ADR 0020), nur für Auswahlfelder: wer einen Wert setzen darf. Liste von
+    # {"value", "groups", "four_eyes", "lock"}, siehe kern/freigabe.py. db_default: alte Pods legen
+    # beim Rolling Update weiter Felder ohne diese Spalte an.
+    approvals = models.JSONField(_("Freigabe-Regeln"), default=list, db_default=models.Value([], models.JSONField()),
+                                 blank=True, editable=False, encoder=UnicodeJSONEncoder)
 
     class Meta:
         verbose_name = _("Feld")
@@ -352,6 +382,8 @@ class Field(models.Model):
         if not self.pk and not self.order:
             last = self.entity.fields.order_by("-order").first()
             self.order = (last.order + 1) if last else 1
+        if self.reference_id or self.type != self.REFERENCE:
+            self.reference_offen = ""
         super().save(*args, **kwargs)
         self.entity.__dict__.pop("_label_key", None)
 
@@ -383,9 +415,56 @@ class Record(models.Model):
         return str(value) if value not in (None, "") else f"#{self.pk}"
 
     def save(self, *args, **kwargs):
+        if self.entity_id and self.entity.fremd_in is not None:
+            raise PermissionDenied("Einträge einer Tabelle einer anderen App sind nur lesbar.")
         if isinstance(self.data, dict) and self.entity_id:
-            apply_formulas(self.entity, self.data)
+            self._felder = list(self.entity.fields.all())  # auch für den Freigabe-Nachweis (kern/freigabe.py)
+            apply_formulas(self.entity, self.data, self._felder)
         super().save(*args, **kwargs)
+
+
+class RecordApprovalQuerySet(models.QuerySet):
+    """Freigaben sind ein Nachweis: Sammel-Änderungen und -Löschungen gibt es nicht."""
+
+    def _refuse(self, *args, **kwargs):
+        raise TypeError("Freigaben sind unveränderlich.")
+
+    update = bulk_update = delete = _refuse
+    update.alters_data = delete.alters_data = True
+
+
+class RecordApproval(models.Model):
+    """Nachweis einer Freigabe: wer einen Eintrag wann in einen geschützten Wert gesetzt hat (ADR 0020).
+
+    Entsteht automatisch (kern/freigabe.py) und wird nie geändert; gelöscht wird er nur mit dem Eintrag.
+    Der Name wird mitgespeichert, damit der Nachweis das Konto überlebt."""
+
+    record = models.ForeignKey(Record, related_name="approvals", on_delete=models.CASCADE)
+    field_key = models.CharField(max_length=50)
+    value = models.CharField(max_length=500)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="+")
+    username = models.CharField(max_length=150, blank=True)
+    name = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = RecordApprovalQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = _("Freigabe")
+        verbose_name_plural = _("Freigaben")
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.field_key}: {self.value} – {self.name}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise TypeError("Freigaben sind unveränderlich.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise TypeError("Freigaben sind unveränderlich.")
 
 
 FORMULA_FUNCS = {"round": round, "abs": abs, "min": min, "max": max}
@@ -1050,6 +1129,11 @@ class PlatformSettings(models.Model):
     read_only_text = models.CharField(
         _("Text im Nur-lesen-Modus"), max_length=300, blank=True, default="", db_default="",
         help_text=_("Optional, z. B. „Großes Update bis ca. 19 Uhr.“"))
+    # Geprüft im Formular unter /admin/ (admin.py) mit builder/kern/schicht.py
+    shifts = models.TextField(
+        _("Schichtmodell"), blank=True, default="", db_default="",
+        help_text=_("Je Zeile Name=Beginn-Ende, z. B. „Früh=06:00-14:00“. Lücken sind erlaubt, Überlappungen nicht. "
+                    "Eine Nachtschicht gehört zu dem Tag, an dem sie beginnt."))
     updated_at = models.DateTimeField(_("Zuletzt geändert"), auto_now=True)
     updated_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name="+", editable=False,
@@ -1362,3 +1446,58 @@ class GroupInfo(models.Model):
     def team_ids(cls):
         """Primärschlüssel aller Gruppen, die Teams sind."""
         return set(cls.objects.filter(origin=cls.TEAM).values_list("group_id", flat=True))
+
+
+class Device(models.Model):
+    """Gekoppelter Bildschirm („Tafel“) in der Halle: zeigt freigegebene Seiten ohne Personen-Anmeldung,
+    nur lesend (ADR 0019, builder/kern/geraete.py). Token und Kopplungscode liegen nur als Hash vor."""
+
+    AUTO, LIGHT, DARK = "auto", "light", "dark"
+    THEMES = [(AUTO, _("Wie der Browser")), (LIGHT, _("Hell")), (DARK, _("Dunkel"))]
+    ROTATION_MIN, ROTATION_MAX = 5, 3600
+
+    name = models.CharField(_("Name"), max_length=80, help_text=_("z. B. „Tafel Montage 3“"))
+    linie = models.CharField(_("Linie"), max_length=80, blank=True, default="", help_text=_("Wo das Gerät steht."))
+    station = models.CharField(_("Station"), max_length=80, blank=True, default="")
+    pages = models.ManyToManyField(Page, through="DevicePage", related_name="devices", blank=True,
+                                   verbose_name=_("Freigegebene Seiten"))
+    rotation_seconds = models.PositiveIntegerField(
+        _("Seitenwechsel alle … Sekunden"), default=30,
+        validators=[MinValueValidator(ROTATION_MIN), MaxValueValidator(ROTATION_MAX)],
+        help_text=_("Bei nur einer Seite: so oft wird sie neu geladen."))
+    theme = models.CharField(_("Erscheinungsbild"), max_length=5, choices=THEMES, default=AUTO)
+    active = models.BooleanField(_("Aktiv"), default=True,
+                                 help_text=_("Aus: Das Gerät zeigt nichts mehr, bleibt aber gekoppelt."))
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+", verbose_name=_("Angelegt von"))
+    created_at = models.DateTimeField(auto_now_add=True)
+    paired_at = models.DateTimeField(null=True, blank=True, editable=False)
+    last_seen = models.DateTimeField(null=True, blank=True, editable=False)
+    token_hash = models.CharField(max_length=64, blank=True, default="", db_index=True, editable=False)
+    code_hash = models.CharField(max_length=64, blank=True, default="", db_index=True, editable=False)
+    code_expires = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = _("Gerät")
+        verbose_name_plural = _("Geräte")
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class DevicePage(models.Model):
+    """Freigabe einer Seite für ein Gerät, mit Reihenfolge."""
+
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="releases")
+    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="releases")
+    order = models.PositiveIntegerField(_("Reihenfolge"), default=0)
+
+    class Meta:
+        verbose_name = _("Freigabe für ein Gerät")
+        verbose_name_plural = _("Freigaben für Geräte")
+        ordering = ["order", "page__app__name", "page__order", "page_id"]
+        constraints = [models.UniqueConstraint(fields=["device", "page"], name="device_page_once")]
+
+    def __str__(self):
+        return f"{self.device} – {self.page}"

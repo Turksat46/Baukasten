@@ -6,6 +6,7 @@
     {% if p.create_unknown %}<input type="hidden" name="neu" value="1">{% endif %}
     {% if p.prefill %}<input type="hidden" name="vorbelegung" value="{{ p.prefill }}">{% endif %}
     {% if p.target_page %}<input type="hidden" name="seite" value="{{ p.target_page }}">{% endif %}
+    {% if p.open_unknown and p.target_page %}<input type="hidden" name="leer" value="1">{% endif %}
     <input type="hidden" name="next" value="{{ next }}">
     <label class="scan-field">
       <span class="sr-only">{{ field_label }}</span>

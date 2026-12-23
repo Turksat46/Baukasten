@@ -183,7 +183,8 @@ class SecurityHeadersMiddleware:
             return response
         header = "Content-Security-Policy-Report-Only" if mode == "report-only" else "Content-Security-Policy"
         response.setdefault(header, content_security_policy(nonce))
-        response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        # camera=(self): Der Baustein „Scannen“ liest Codes mit der Handy-Kamera (shopfloor.js, getUserMedia).
+        response.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=()")
         return response
 
 

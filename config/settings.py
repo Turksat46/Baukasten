@@ -339,6 +339,10 @@ BAUKASTEN_PROBLEM_MELDEN_URL = os.environ.get("PROBLEM_MELDEN_URL", "").strip()
 # Datenbank-Umzug, Rücksicherung. Normale Updates brauchen das nicht (siehe BETRIEB.md).
 BAUKASTEN_READ_ONLY = env_bool("READ_ONLY")
 BAUKASTEN_READ_ONLY_TEXT = os.environ.get("READ_ONLY_TEXT", "").strip()
+# Schichtmodell: je Zeile (oder mit Semikolon getrennt) Name=Beginn-Ende. Auch unter /admin/ → Einstellungen.
+# Lücken sind erlaubt, Überlappungen nicht (builder/kern/schicht.py).
+BAUKASTEN_SHIFTS = (os.environ.get("SHIFTS", "").replace(";", "\n").strip()
+                    or "Früh=06:00-14:00\nSpät=14:00-22:00\nNacht=22:00-06:00")
 BAUKASTEN_TABLEAU_USER_ATTRIBUTE = os.environ.get("TABLEAU_USER_ATTRIBUTE", "email")
 BAUKASTEN_HTTP_TIMEOUT = float(os.environ.get("HTTP_TIMEOUT", "10"))
 

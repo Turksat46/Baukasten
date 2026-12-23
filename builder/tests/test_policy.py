@@ -13,7 +13,7 @@ from django.urls import reverse
 
 from ..kern import policy
 from ..bausteine.blocks import make_block
-from ..models import App, Entity, Field, GroupInfo, Page, Record, Script
+from ..models import App, Device, DevicePage, Entity, Field, GroupInfo, Page, Record, Script
 from .base import TestCase
 
 ROLLEN = ["gast", "fremd", "werker", "controller", "leitung", "designer"]
@@ -23,6 +23,10 @@ ERWARTET = {
     (policy.SEHEN, "seite_start"): {"werker", "controller", "leitung", "designer"},
     (policy.SEHEN, "seite_kosten"): {"controller", "designer"},
     (policy.SEHEN, "seite_oeffentlich"): set(ROLLEN),
+    # Geräte (ADR 0019): „designer“ hat App und Gerät angelegt; das Gerät selbst prüft tests/test_geraete.py
+    (policy.TAFEL_FREIGEBEN, "seite_kosten"): {"designer"},
+    (policy.GERAET_ANLEGEN, None): {"designer"},
+    (policy.GERAET_VERWALTEN, "geraet"): {"designer"},
     (policy.LESEN, "kosten"): {"controller", "leitung", "designer"},
     (policy.ANLEGEN, "kosten"): {"controller", "designer"},
     (policy.AENDERN, "kosten"): {"controller", "designer"},
@@ -47,6 +51,11 @@ ERWARTET = {
     (policy.TEAM_VERWALTEN, "team"): {"leitung"},
     (policy.MITGLIEDER_PFLEGEN, "gruppe_idp"): set(),
     (policy.TEAM_VERWALTEN, "gruppe_idp"): set(),
+    # Freigaben (ADR 0020): nur die Gruppe der Regel, auch nicht der Designer der App. „freigabe_offen“ ist
+    # ein offener Prüfbericht, „bericht_gesperrt“ ein freigegebener mit Sperre.
+    (policy.FREIGEBEN, "freigabe_offen"): {"controller"},
+    (policy.AENDERN, "bericht_gesperrt"): {"controller"},
+    (policy.LOESCHEN, "bericht_gesperrt"): {"controller"},
 }
 
 
@@ -80,9 +89,17 @@ class RechteMatrixTests(TestCase):
         oeffentlich = Page.objects.create(app=app, title="Melden", slug="melden", order=3, public=True, layout=[
             make_block("form", entity="meldungen"),
             make_block("button", label="Danke", target="script", script="danke")])
+        berichte = Entity.objects.create(app=app, name="Prüfberichte", slug="berichte")
+        status = Field.objects.create(entity=berichte, label="Status", key="status", type=Field.CHOICE, order=1,
+                                      choices="offen\nfreigegeben", approvals=[
+                                          {"value": "freigegeben", "groups": ["Controlling"], "four_eyes": False, "lock": True}])
+        offen = Record.objects.create(entity=berichte, data={"status": "offen"})
         team = GroupInfo.objects.create(group=Group.objects.create(name="Linie 3"), origin=GroupInfo.TEAM,
                                         owner=cls.users["leitung"], deputy=cls.users["werker"])
         cls.objects = {
+            "geraet": Device.objects.create(name="Tafel", created_by=cls.users["designer"]),
+            "freigabe_offen": policy.Statuswechsel(status, "freigegeben", offen),
+            "bericht_gesperrt": Record.objects.create(entity=berichte, data={"status": "freigegeben"}),
             "team": team, "gruppe_idp": GroupInfo.objects.create(group=werk, origin=GroupInfo.IDP),
             "app": app, "kosten": kosten, "meldungen": meldungen, "seite_start": start,
             "seite_kosten": seite_kosten, "seite_oeffentlich": oeffentlich,
@@ -102,13 +119,31 @@ class RechteMatrixTests(TestCase):
         if key is None:
             return None
         obj = self.objects[key]
+        if isinstance(obj, policy.Statuswechsel):
+            return policy.Statuswechsel(Field.objects.get(pk=obj.field.pk), obj.value, Record.objects.get(pk=obj.record.pk))
         return type(obj).objects.get(pk=obj.pk)
+
+    def _http_eintrag(self, action, obj):
+        # eigener Eintrag je Versuch, damit die Rollen sich nicht beeinflussen
+        stand = obj.record if isinstance(obj, policy.Statuswechsel) else obj
+        record = Record.objects.create(entity=stand.entity, data=stand.data)
+        if action == policy.LOESCHEN:
+            self.client.post(reverse("record_delete", args=["werk", "berichte", record.pk]))
+            return not Record.objects.filter(pk=record.pk).exists()
+        wert = "freigegeben" if action == policy.FREIGEBEN else "offen"
+        self.client.post(reverse("record_edit", args=["werk", "berichte", record.pk]), {"status": wert})
+        record.refresh_from_db()
+        return record.data["status"] == wert
 
     def _http(self, action, key):
         """Ergebnis des echten Zugriffswegs: True (erlaubt), False (abgelehnt) oder None (kein Weg)."""
         if action == policy.TEAM_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Hinweis
             return self._ok(self.client.post(reverse("teams"), {"name": ""}))
+        if action in (policy.GERAET_ANLEGEN, policy.GERAET_VERWALTEN, policy.TAFEL_FREIGEBEN):
+            return self._http_geraet(action, key)
         obj = self.objects[key]
+        if isinstance(obj, policy.Statuswechsel) or isinstance(obj, Record):
+            return self._http_eintrag(action, obj)
         if isinstance(obj, GroupInfo):
             url = reverse("team", args=[obj.pk])
             if action == policy.MITGLIEDER_PFLEGEN:
@@ -156,6 +191,17 @@ class RechteMatrixTests(TestCase):
             # erlaubt heißt: gespeichert; ein abgelehnter Wert führt mit Fehlermeldung zurück, ohne zu speichern
             return response.status_code == 302 and App.objects.get(pk=obj.pk).schutzklasse == wanted
         return None  # Skripte: Ausführen startet einen Kindprozess, hier nur die Policy
+
+    def _http_geraet(self, action, key):
+        if action == policy.GERAET_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Fehler
+            return self._ok(self.client.post(reverse("devices"), {"name": ""}))
+        device = self.objects["geraet"]
+        if action == policy.GERAET_VERWALTEN:
+            return self._ok(self.client.get(reverse("device", args=[device.pk])))
+        page = self.objects[key]
+        DevicePage.objects.get_or_create(device=device, page=page)
+        self.client.post(reverse("device_release_withdraw", args=[device.pk, page.pk]))
+        return not DevicePage.objects.filter(page=page).exists()
 
     @staticmethod
     def _ok(response):

@@ -15,11 +15,15 @@ from django.db.models.functions import Cast
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
-from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Entity, Field,
+from .kern import freigabe, policy
+from .models import (Announcement, ApiKey, App, AppVersion, AuditEntry, CustomBlock, DataQuery, DesignerToken, Device, Entity, Field,
                      GroupInfo, Page, PlatformSettings, Record, ReleaseNote, Script, ScriptRun, UnicodeJSONEncoder, Connection)
 
 admin.site.site_header = "Baukasten – Verwaltung"
@@ -192,7 +196,7 @@ class AppAdmin(admin.ModelAdmin):
         for entity in app.entities.prefetch_related("fields"):
             fields = list(entity.fields.all())
             page = Paginator(entity.records.order_by("-id"), 50).get_page(request.GET.get(f"s_{entity.pk}"))
-            refs = reference_labels(fields, page.object_list)
+            refs = reference_labels(fields, page.object_list, request.user)
             rows = [{"record": r, "cells": [display_value(f, r.data.get(f.key), refs) for f in fields]}
                     for r in page.object_list]
             tables.append({"entity": entity, "fields": fields, "rows": rows, "page": page,
@@ -213,9 +217,39 @@ class RecordForm(forms.ModelForm):
                            widget=forms.Textarea(attrs={"rows": 16, "cols": 80, "style": "font-family: monospace"}),
                            help_text=_("Die Werte des Eintrags, je Feld unter seinem Kurznamen."))
 
+    person = None  # angemeldete Person (RecordAdmin.get_form): Freigaben gelten auch hier
+
     class Meta:
         model = Record
         fields = ["entity", "data"]
+
+    def clean(self):
+        cleaned = super().clean()
+        entity, data = cleaned.get("entity"), cleaned.get("data")
+        if entity is None or not isinstance(data, dict):
+            if data is not None and not isinstance(data, dict):
+                self.add_error("data", _("Erwartet wird ein JSON-Objekt."))
+            return cleaned
+        stand = Record.objects.select_for_update(of=("self",)).filter(pk=self.instance.pk).first() if self.instance.pk else None
+        try:
+            if stand is not None and stand.entity_id != entity.pk:  # in eine andere Tabelle verschieben
+                freigabe.pruefe_aenderung(self.person, stand.entity, stand, {})
+                stand = Record(entity=entity, created_by=stand.created_by, data={})
+            freigabe.pruefe_aenderung(self.person, entity, stand, data)
+            self._pruefe_auswahl(entity, stand, data)
+        except freigabe.Verweigert as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return cleaned
+
+    def _pruefe_auswahl(self, entity, stand, data):
+        """Der Inhalt ist hier frei. In Feldern mit Freigabe-Regeln zählen trotzdem nur die Auswahlwerte: Sonst
+        stünde „freigegeben“ statt „Freigegeben“ da, für Auswertungen dasselbe, aber ohne Freigabe."""
+        alt = (stand.data or {}) if stand is not None else {}
+        for f in entity.fields.all():
+            wert = data.get(f.key)
+            if f.approvals and wert not in (None, "", *f.choice_list()) and wert != alt.get(f.key):
+                raise forms.ValidationError(_("„%(field)s“ hat Freigabe-Regeln. Erlaubt sind nur die Auswahlwerte: %(values)s.")
+                                            % {"field": f.label, "values": ", ".join(f.choice_list())})
 
 
 @admin.register(Record)
@@ -226,9 +260,30 @@ class RecordAdmin(admin.ModelAdmin):
     list_filter = [app_filter("entity__app"), EntityFilter, "updated_at"]
     list_select_related = ["entity", "entity__app", "created_by"]
     search_fields = ["id"]
-    readonly_fields = ["fields_view", "created_by", "created_at", "updated_at"]
-    fields = ["entity", "fields_view", "data", "created_by", "created_at", "updated_at"]
+    readonly_fields = ["fields_view", "approvals_view", "created_by", "created_at", "updated_at"]
+    fields = ["entity", "fields_view", "approvals_view", "data", "created_by", "created_at", "updated_at"]
     list_per_page = 50
+
+    def get_form(self, request, obj=None, **kwargs):
+        return type("RecordForm", (super().get_form(request, obj, **kwargs),), {"person": request.user})
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user  # für „Vier Augen“ muss feststehen, wer den Eintrag angelegt hat
+        super().save_model(request, obj, form, change)
+
+    def has_delete_permission(self, request, obj=None):
+        """Gilt auch für die Sammelaktion und beim Löschen von Tabelle oder App: Django fragt je Eintrag."""
+        allowed = super().has_delete_permission(request, obj)
+        return allowed and (obj is None or policy.sperre(request.user, obj) is None)
+
+    @admin.display(description=_("Freigaben"))
+    def approvals_view(self, obj):
+        if not obj.pk:
+            return "–"
+        return format_html_join(mark_safe("<br>"), "{} → {}: {}, {}", (  # fester Text  # nosec B308 B703
+            (a.field_key, a.value, a.name, date_format(timezone.localtime(a.created_at), "SHORT_DATETIME_FORMAT"))
+            for a in obj.approvals.all())) or "–"
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("entity__fields")
@@ -274,6 +329,7 @@ class EntityAdmin(admin.ModelAdmin):
     list_select_related = ["app"]
     search_fields = ["name", "slug"]
     readonly_fields = ["slug"]
+    exclude = ["shared_apps"]  # Freigaben nur im Designer: dort geprüft und protokolliert
 
     @admin.display(description=_("Einträge"))
     def n_records(self, obj):
@@ -287,7 +343,13 @@ class FieldAdmin(admin.ModelAdmin):
     list_filter = [app_filter("entity__app"), EntityFilter, "type"]
     list_select_related = ["entity", "entity__app"]
     search_fields = ["label", "key"]
-    readonly_fields = ["key"]
+    readonly_fields = ["key", "approvals"]  # Freigabe-Regeln pflegt der Designer (mit Prüfung)
+
+    def get_readonly_fields(self, request, obj=None):
+        """Typ und Auswahlwerte eines Felds mit Freigabe-Regeln ändert nur der Designer: Er prüft, dass kein
+        geschützter Wert verloren geht."""
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "type", "choices"] if obj is not None and obj.approvals else fields
 
     @admin.display(description=_("App"), ordering="entity__app__name")
     def app_name(self, obj):
@@ -467,6 +529,10 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
             form.base_fields["alert_channel"] = django_forms.ChoiceField(
                 label=channel.label, required=False, help_text=channel.help_text,
                 choices=[("", _("Standard aus der Umgebung")), ("off", _("Aus")), *plugins.channel_choices()])
+        if "shifts" in form.base_fields:
+            from .kern import schicht
+
+            form.base_fields["shifts"].validators.append(schicht.pruefen)
         for name in platform.FALLBACK:
             field = form.base_fields.get(name)
             if field is not None:
@@ -495,6 +561,26 @@ class AuditEntryAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False  # gelöscht wird nur nach Ablauf von AUDIT_RETENTION_DAYS
+
+
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    """Tafeln nur zum Ansehen: Koppeln, Freigaben und Löschen laufen über /geraete/, damit sie im Protokoll stehen."""
+
+    list_display = ["name", "linie", "station", "active", "created_by", "last_seen"]
+    list_filter = ["active"]
+    list_select_related = ["created_by"]
+    search_fields = ["name", "linie", "station"]
+    exclude = ["token_hash", "code_hash"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(GroupInfo)

@@ -22,7 +22,8 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.text import slugify
 
-from ..kern import audit
+from ..kern import audit, freigabe, freigaben
+from ..kern.kontext import vorbelegung_problem
 from . import versions
 from ..bausteine.blocks import WIDTHS, all_types
 from ..models import App, Field, Script, can_automate
@@ -51,15 +52,27 @@ def export(app):
     meta.pop("translations", None)
     for entity in data["entities"]:
         for f in entity["fields"]:
-            if f["type"] == Field.CHOICE:
+            if f["type"] in (Field.CHOICE, Field.CHECKLIST):
                 f["choices"] = [c.strip() for c in (f["choices"] or "").splitlines() if c.strip()]
             else:
                 f.pop("choices", None)
-            if f["type"] != Field.REFERENCE:
+            if f["type"] not in (Field.REFERENCE, Field.CHECKLIST):
                 f.pop("reference", None)
             if not f.get("formula"):
                 f.pop("formula", None)
-    return {"slug": app.slug, **meta, "published": app.published, **data}
+            if not f.get("default"):
+                f.pop("default", None)
+    result = {"slug": app.slug, **meta, "published": app.published, **data}
+    if shared := shared_tables(app):
+        result["available_shared_tables"] = shared
+    return result
+
+
+def shared_tables(app):
+    """Tabellen anderer Apps, die diese App nur lesen darf (nur zur Auskunft, beim Ändern ignoriert)."""
+    return [{"slug": ref, "name": freigaben.anzeigename(app, e), "read_only": True,
+             "fields": [{"key": f.key, "label": f.label, "type": f.type} for f in e.fields.all()]}
+            for ref, e in freigaben.fremde(app).items()]
 
 
 def export_text(app):
@@ -119,7 +132,11 @@ def normalize(definition, app=None, kind=App.APP):
         entities = _entities(data.get("entities", []), errors, warnings)
     # je Tabelle: Feld-Key -> Zieltabelle (nur bei Verweisen, sonst None)
     entity_fields = {e["slug"]: {f["key"]: f.get("reference") for f in e["fields"]} for e in entities}
-    _check_references(entities, errors)
+    own = set(entity_fields)
+    foreign = _foreign_tables(app, current)
+    for ref, fields in foreign.items():
+        entity_fields[ref] = fields or {}
+    _check_references(entities, errors, foreign)
 
     if kind == App.AUTOMATION and data.get("pages"):
         errors.append("pages: Automatisierungen haben keine Seiten.")
@@ -127,17 +144,56 @@ def normalize(definition, app=None, kind=App.APP):
         pages = current["pages"]
     else:
         pages = [] if kind == App.AUTOMATION else _pages(data.get("pages", []), entity_fields, errors, warnings)
+    for ref in sorted(_used_foreign(entities, pages) & {r for r, f in foreign.items() if f is None}):
+        warnings.append(f"„{ref}“: Diese Tabelle einer anderen App ist nicht (mehr) freigegeben; Verweise und "
+                        "Bausteine darauf bleiben leer, bis jemand sie im Designer der anderen App freigibt.")
 
     if kind == App.APP and not pages:
         warnings.append("pages: Die App hat keine Seiten; Nutzer sehen dann nichts. Tipp: eine Seite mit einem "
                         "Baustein „table“ je Tabelle.")
     snapshot = {"format": versions.FORMAT, "app": meta, "entities": entities, "pages": pages}
     if "scripts" in data:
-        snapshot["scripts"] = _scripts(data["scripts"], kind, {p["slug"] for p in pages}, entity_fields,
+        snapshot["scripts"] = _scripts(data["scripts"], kind, {p["slug"] for p in pages}, own,
                                        errors, warnings)
     if errors:
         raise Invalid(errors, warnings)
     return snapshot, warnings
+
+
+def _used_foreign(entities, pages):
+    """Adressen „app:tabelle“, die Verweisfelder und Bausteine nennen."""
+    refs = {f.get("reference") for e in entities for f in e["fields"]}
+    types = all_types()
+    for block in (b for p in pages for b in p["layout"] if isinstance(b, dict) and b.get("type") in types):
+        props = block.get("props") if isinstance(block.get("props"), dict) else {}
+        refs |= {props.get(spec["key"]) for spec in types[block["type"]].fields
+                 if spec["type"] == "entity" and isinstance(props.get(spec["key"]), str)}
+    return {ref for ref in refs if freigaben.ist_fremd(ref)}
+
+
+def _foreign_tables(app, current):
+    """{Adresse: {Feld: Zieltabelle}} der freigegebenen Tabellen anderer Apps. None statt der Felder: die App
+    nutzt die Tabelle schon, darf sie aber nicht (mehr) lesen. Eine KI darf solche Stellen stehen lassen,
+    aber keine neuen, nicht freigegebenen Tabellen ansprechen (und erfährt nicht, ob es sie gibt)."""
+    if app is None:
+        return {}
+    result = {ref: {f.key: freigaben.adresse(app, f.reference) if f.reference_id else None for f in e.fields.all()}
+              for ref, e in freigaben.fremde(app).items()}
+    for ref in _used_foreign(current["entities"], current["pages"]):
+        result.setdefault(ref, None)
+    return result
+
+
+def _approvals(raw, ftype, choices, path, errors):
+    try:
+        rules = freigabe.saubere_regeln(raw)
+    except ValueError as exc:
+        errors.append(f"{path}.approvals: {exc}")
+        return []
+    values = [c.strip() for c in choices.splitlines()]
+    if ftype != Field.CHOICE or any(r["value"] not in values for r in rules):
+        errors.append(f"{path}.approvals: Freigabe-Regeln gibt es nur für Auswahlwerte (choices) eines Auswahlfelds.")
+    return rules
 
 
 def _entities(raw, errors, warnings):
@@ -181,14 +237,27 @@ def _entities(raw, errors, warnings):
             choices = str(choices)
             if ftype == Field.CHOICE and not choices.strip():
                 errors.append(f"{fpath}.choices: Ein Auswahlfeld braucht Auswahlwerte (Liste von Texten).")
-            reference = f.get("reference") if ftype == Field.REFERENCE else None
+            reference = f.get("reference") if ftype in (Field.REFERENCE, Field.CHECKLIST) else None
             if ftype == Field.REFERENCE and not reference:
                 errors.append(f"{fpath}.reference: Ein Verweis braucht den Kurznamen (slug) der Zieltabelle.")
+            default = f.get("default")
+            default = ("ja" if default else "nein") if isinstance(default, bool) else str(default if default is not None else "")
+            default = default.strip()[:200]
+            problem = vorbelegung_problem(ftype, default, choices)
+            if problem:
+                warnings.append(f"{fpath}.default: {problem}")
+            if ftype == Field.CHECKLIST and bool(choices.strip()) == bool(reference):
+                errors.append(f"{fpath}: Eine Checkliste braucht entweder choices (Prüfpunkte) oder reference (Tabelle "
+                              "mit den Prüfpunkten), nicht beides.")
+            elif ftype == Field.CHECKLIST and freigaben.ist_fremd(reference):
+                errors.append(f"{fpath}.reference: Prüfpunkte kommen aus einer Tabelle dieser App.")
             fields.append({"key": key, "label": label[:80] or key, "type": ftype, "required": bool(f.get("required")),
-                           "choices": choices[:5000], "reference": str(reference)[:50] if reference else None,
+                           "choices": choices[:5000], "reference": str(reference)[:101] if reference else None,
                            "show_in_list": _bool(f.get("show_in_list"), True),
                            "show_in_form": _bool(f.get("show_in_form"), True),
-                           "formula": str(f.get("formula") or "").strip()[:200], "order": j + 1})
+                           "formula": str(f.get("formula") or "").strip()[:200], "default": default, "order": j + 1})
+            if f.get("approvals"):
+                fields[-1]["approvals"] = _approvals(f["approvals"], ftype, choices, fpath, errors)
         result.append({"slug": slug, "name": name[:80] or slug,
                        "allow_create": _bool(item.get("allow_create"), True),
                        "allow_edit": _bool(item.get("allow_edit"), True),
@@ -197,11 +266,11 @@ def _entities(raw, errors, warnings):
     return result
 
 
-def _check_references(entities, errors):
-    slugs = {e["slug"] for e in entities}
+def _check_references(entities, errors, foreign=()):
+    slugs = {e["slug"] for e in entities} | set(foreign)
     for i, e in enumerate(entities):
         for j, f in enumerate(e["fields"]):
-            if f["type"] == Field.REFERENCE and f["reference"] and f["reference"] not in slugs:
+            if f["type"] in (Field.REFERENCE, Field.CHECKLIST) and f["reference"] and f["reference"] not in slugs:
                 errors.append(f"entities[{i}].fields[{j}].reference: Eine Tabelle „{f['reference']}“ gibt es nicht. "
                               f"Vorhanden: {', '.join(sorted(slugs)) or 'keine'}.")
 
@@ -261,12 +330,16 @@ def _check_block(block, path, types, entity_fields, errors, warnings):
         value = props.get(key)
         if value in (None, ""):
             continue
-        if spec["type"] == "entity" and value not in entity_fields:
+        if spec["type"] == "entity" and spec.get("own") and freigaben.ist_fremd(value):
+            errors.append(f"{path}.props.{key}: „{value}“ gehört zu einer anderen App und lässt sich nur lesen; der "
+                          f"Baustein „{block['type']}“ braucht eine eigene Tabelle.")
+        elif spec["type"] == "entity" and value not in entity_fields:
             errors.append(f"{path}.props.{key}: Eine Tabelle „{value}“ gibt es nicht. "
                           f"Vorhanden: {', '.join(sorted(entity_fields)) or 'keine'}.")
         elif spec["type"] == "field":
             entity = field_entity(spec, specs, props, entity_fields)
-            if entity in entity_fields and value not in entity_fields[entity]:
+            unreadable = freigaben.ist_fremd(entity) and not entity_fields.get(entity)
+            if entity in entity_fields and not unreadable and value not in entity_fields[entity]:
                 errors.append(f"{path}.props.{key}: Die Tabelle „{entity}“ hat kein Feld „{value}“. "
                               f"Vorhanden: {', '.join(sorted(entity_fields[entity]))}.")
         elif spec["type"] == "select":
@@ -333,12 +406,44 @@ def _scripts(raw, kind, pages, entity_fields, errors, warnings):
     return result
 
 
+def _protect_approvals(snapshot, app):
+    new = {(e["slug"], f["key"]): f for e in snapshot["entities"] for f in e["fields"]}
+    warnings = []
+    for slug, key in Field.objects.filter(entity__app=app, approvals=[]).values_list("entity__slug", "key"):
+        # Regeln vorschlagen darf die KI nur mit einem neuen Feld: An einem vorhandenen sperrten sie Einträge,
+        # ohne dass ein Mensch das wollte.
+        if new.get((slug, key), {}).pop("approvals", None):
+            warnings.append(f"entities.{slug}.fields.{key}: Freigabe-Regeln an einem vorhandenen Feld legt nur ein "
+                            "Mensch im Designer an; die Angabe wurde weggelassen.")
+    kept_entities, errors = {e["slug"] for e in snapshot["entities"]}, []
+    for field in Field.objects.filter(entity__app=app).exclude(approvals=[]).select_related("entity"):
+        slug = field.entity.slug
+        item = new.get((slug, field.key))
+        if item is None:
+            if slug in kept_entities:  # fehlende Tabellen bleiben beim Einspielen samt Feldern bestehen
+                errors.append(f"entities.{slug}.fields.{field.key}: Das Feld hat Freigabe-Regeln und darf nur im "
+                              "Designer entfernt werden.")
+            continue
+        values = [c.strip() for c in item["choices"].splitlines()]
+        lost = [r["value"] for r in field.approvals if r["value"] not in values]
+        if item["type"] != field.type or lost:
+            errors.append(f"entities.{slug}.fields.{field.key}: Typ und geschützte Werte ({', '.join(lost) or 'alle'}) "
+                          "müssen bleiben, solange im Designer Freigabe-Regeln dafür stehen.")
+        item["approvals"] = copy.deepcopy(field.approvals)
+    if errors:
+        raise Invalid(errors)
+    return warnings
+
+
 def protect(snapshot, app):
     """Was nur Menschen freigeben: öffentliche Seiten, Seitenrechte („Sichtbar für“: Gruppen und
     „Nur Eigentümer“), API-Freigaben und geprüfte Skripte bleiben, wie sie im Designer eingestellt
-    sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar."""
+    sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar. Vorhandene Freigabe-Regeln
+    bleiben ebenso; würde die Änderung sie aushebeln (Feld, Typ oder Wert weg), wird sie abgelehnt.
+    Ändert snapshot und gibt Hinweise zurück."""
     if app is None:
-        return snapshot
+        return []
+    warnings = _protect_approvals(snapshot, app)
     existing = {p.slug: p for p in app.pages.prefetch_related("groups")}
     for page in snapshot["pages"]:
         old = existing.get(page["slug"])
@@ -355,7 +460,7 @@ def protect(snapshot, app):
             unchanged = old and old.code == item["code"] and old.trigger == item["trigger"] \
                 and old.language == item["language"]
             item["enabled"] = bool(unchanged and old.enabled)
-    return snapshot
+    return warnings
 
 
 # ---------- Schreiben ----------
@@ -389,6 +494,7 @@ def create(user, definition, label):
     except versions.InvalidSnapshot as exc:
         raise Invalid([f"definition: {exc}"], warnings) from exc
     versions.create_version(app, user, f"Angelegt über den KI-Zugang „{label}“"[:200], automatic=True)
+    warnings += versions.missing_shares(app)
     audit.log("create", "app", app=app, target_id=app.pk, label=app.name,
               note=f"{app.entities.count()} Tabellen, {app.pages.count()} Seiten, {app.scripts.count()} Skripte")
     return app, warnings
@@ -397,7 +503,7 @@ def create(user, definition, label):
 @transaction.atomic
 def update(user, app, definition, label):
     snapshot, warnings = normalize(definition, app=app, kind=app.kind)
-    protect(snapshot, app)
+    warnings += protect(snapshot, app)
     snapshot["app"].pop("translations", None)
     before = versions.create_version(app, user, f"Vor Änderung über den KI-Zugang „{label}“"[:200], automatic=True)
     try:

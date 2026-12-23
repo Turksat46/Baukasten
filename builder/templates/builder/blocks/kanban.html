@@ -5,17 +5,19 @@
   </div>
   <div class="kanban-columns">
     {% for column in columns %}
-      <section class="kanban-column{% if column.over %} is-over{% elif column.full %} is-full{% endif %}" {% if action_url and editable and column.value %}data-drop="column" data-value="{{ column.value }}"{% endif %} aria-label="{{ column.label }}">
+      <section class="kanban-column{% if column.over %} is-over{% elif column.full %} is-full{% endif %}" {% if action_url and editable and column.value and not column.grund %}data-drop="column" data-value="{{ column.value }}"{% endif %} aria-label="{{ column.label }}">
         <header class="kanban-head"><h4>{{ column.label }}</h4><span class="plan-slot-count">{{ column.count }}{% if limit and column.value %} / {{ limit }}{% endif %}</span></header>
+        {% if column.grund %}<p class="kanban-grund muted small"><span aria-hidden="true">🔒</span> {{ column.grund }}</p>{% endif %}
         <ul class="kanban-cards" role="list">
           {% for card in column.cards %}
-            <li class="kanban-card" {% if action_url and editable %}draggable="true" data-drag="card" data-id="{{ card.id }}" tabindex="0" role="button" aria-pressed="false"{% endif %}>
+            <li class="kanban-card" {% if action_url and editable and not card.gesperrt %}draggable="true" data-drag="card" data-id="{{ card.id }}" tabindex="0" role="button" aria-pressed="false"{% endif %}>
               {% if entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.id %}?next={{ next|urlencode }}" draggable="false">{{ card.label }}</a>{% else %}<span>{{ card.label }}</span>{% endif %}
               {% if card.detail %}<span class="kanban-detail muted small">{{ card.detail }}</span>{% endif %}
+              {% if card.gesperrt %}<span class="kanban-detail muted small"><span aria-hidden="true">🔒</span> {% translate "gesperrt" %}</span>{% endif %}
             </li>
           {% endfor %}
         </ul>
-        {% if action_url and editable and column.value %}<button type="button" class="btn btn-small plan-place" data-place hidden>{% translate "Hierher verschieben" %}</button>{% endif %}
+        {% if action_url and editable and column.value and not column.grund %}<button type="button" class="btn btn-small plan-place" data-place hidden>{% translate "Hierher verschieben" %}</button>{% endif %}
       </section>
     {% endfor %}
   </div>

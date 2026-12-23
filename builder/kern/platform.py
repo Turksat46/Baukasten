@@ -26,6 +26,7 @@ FALLBACK = {
     "alert_auth_header": "BAUKASTEN_ALERT_AUTH_HEADER",
     "read_only": "BAUKASTEN_READ_ONLY",
     "read_only_text": "BAUKASTEN_READ_ONLY_TEXT",
+    "shifts": "BAUKASTEN_SHIFTS",
 }
 
 

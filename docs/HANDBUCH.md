@@ -64,7 +64,7 @@ Am Ende stehen [Häufige Fragen](#häufige-fragen),
 | Aufnahme-Einwilligung | Ablauf über mehrere Personen: Veranstaltung anlegen, Link verschicken, zustimmen oder ablehnen, Auswertung | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz | Schichten per Drag-and-drop planen, Linien mit Priorität, Rückfragen bei Überplanung, Wochenübersicht, Kanban-Board | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte | Berichte von n8n-Agenten, Teams-Workflows und Copilot mit Text, Emojis, Tabellen und Diagrammen im Berichte-Feed, siehe [Berichte aus n8n, Teams und Copilot](#berichte-aus-n8n-teams-und-copilot) | `python manage.py beispiel_berichte` |
-| 23 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel und für die Linie Fehlerteile & Sperrung, Stunden-Tafel und Fahrzeug-Tagescheck (Scannen, Fotos, Shopfloor-Darstellung). Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 31 Werks-Apps | Erfundene Apps aus einem Lenkungswerk, vom Werker bis zur Werksleitung: Kantine, Schichtbuch, Andon, 5S, TPM, 8D, SPC, SMED, Nachschub, Qualifikation, Sicherheit, Kostenstellen, OEE, Anlauf, Ideen, Besucher, Energie, Prüfmittel, LPA, Shopfloor-Tafel und für die Linie Fehlerteile & Sperrung, Stunden-Tafel und Fahrzeug-Tagescheck (Scannen, Fotos, Shopfloor-Darstellung), Schichtstart & Arbeitsplatzfreigabe, Linien-TV, Prozessabweichungen, Rückverfolgbarkeit, Werkzeug-Standzeiten, Störungswissen und automatischer Schichtbericht; dazu die gemeinsamen Stammdaten. Übersicht in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 **Aufnahme-Einwilligung** im Einzelnen:
 
@@ -368,6 +368,7 @@ Eintrag. Das erste Feld dient als Name des Eintrags, etwa in Verweisen.
 | Verweis auf Tabelle | Eintrag einer anderen Tabelle | Zieltabelle unter „Verweist auf“ wählen |
 | Foto | Kamera oder Bilddatei | am Handy öffnet sich die Kamera; große Fotos werden vor dem Hochladen verkleinert, bis 5 MB (JPEG, PNG, GIF, WebP). Listen verlinken das Foto, Karten und Detailansicht zeigen es |
 | Person | Auswahl mit Suche | ein Konto im Baukasten; gespeichert wird der Benutzername, angezeigt der Name. Wer in einem solchen Feld steht, sieht den Eintrag auf der Startseite unter „Für mich zu tun“. Mit Keycloak erst nach der ersten Anmeldung der Person auswählbar |
+| Checkliste | je Prüfpunkt i. O., n. i. O. oder entfällt | siehe [Checkliste und Freigabe](#checkliste-und-freigabe) |
 
 Zu jedem Feld gehört ein technischer Kurzname (zum Beispiel `anschaffung`). Er
 entsteht aus der Bezeichnung, bleibt danach fest und wird in der API und in
@@ -400,6 +401,80 @@ gelöscht werden dürfen. Das gilt für die Oberfläche und für die API.
 **Wichtig:** Wird ein Feld gelöscht, verschwindet es aus Listen und Formularen;
 die bereits erfassten Werte bleiben gespeichert. Wird eine Tabelle gelöscht,
 sind ihre Einträge endgültig weg.
+
+**Vorbelegung:** Unter **„Vorbelegung (optional)“** trägst du ein, was in einem neuen
+Formular schon im Feld steht. Das ist nur ein Vorschlag, die Person kann ihn ändern; API,
+Skripte und CSV-Import setzen ihn nicht. Möglich ist ein fester Wert (bei Auswahl einer der
+Auswahlwerte, bei Verweisen der Name des Eintrags, bei Ja/Nein `ja` oder `nein`) oder ein Wort:
+
+| Wort | Wert | Feldtyp |
+|---|---|---|
+| `heute` | heutiges Datum | Datum |
+| `schichttag` | Tag, an dem die laufende Schicht begonnen hat (nachts um 2 Uhr also gestern) | Datum |
+| `aktuelle-schicht` | Name der laufenden Schicht, z. B. „Früh“ | Text, Auswahl, Verweis |
+| `aktuelle-stunde` | angefangene Stunde, z. B. „06:00“ | Text, Auswahl, Verweis |
+| `meine-linie`, `meine-station` | Platz dieses Geräts, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) | Text, Auswahl, Verweis |
+| `ich` | angemeldete Person | Person |
+
+Fehlt ein Wert gerade (keine Schicht, kein Platz eingestellt) oder steht er nicht zur Wahl, bleibt
+das Feld leer. Werte aus der Adresse (`?feld=wert`) gehen vor und verstehen dieselben Wörter.
+
+### Checkliste und Freigabe
+
+**Feldtyp „Checkliste“:** Prüfpunkte als Teil eines Eintrags, etwa für Erstteilprüfung, 5S-Rundgang
+oder Schichtübergabe. Die Punkte stehen entweder fest am Feld (unter „Auswahlwerte“, einer pro
+Zeile) oder in einer eigenen Tabelle (unter „Verweist auf“; ihr erstes Feld ist der Text).
+
+- **Punkte je Station:** Haben Prüfpunkt-Tabelle und Formular ein Feld mit demselben Kurznamen, zum
+  Beispiel `station`, erscheinen nur die Punkte mit diesem Wert und die ohne Wert. Am besten kommt
+  der Wert aus der Adresse (`…/neu/?station=10`, etwa vom Baustein „Scannen“). Wechselt jemand die
+  Station im Formular, wird nicht gespeichert, sondern die passende Liste gezeigt.
+- **Ausfüllen:** „n. i. O.“ verlangt eine Bemerkung. Bei einem Pflichtfeld müssen alle Punkte
+  beantwortet sein. Gibt es für die Angaben keine Punkte, lässt sich ein Pflichtfeld nicht speichern.
+- **Nachweis:** Der Text der Punkte wird mitgespeichert. Änderst du die Prüfpunkte später, bleiben
+  alte Einträge, wie sie waren.
+- **Auswerten:** Listen zeigen „5 von 6 i. O. · 1 n. i. O.“, die Detailansicht eine Tabelle. In
+  Bedingungen, Filtern und Diagrammen zählt der Status: `pruefung = n. i. O.`, `= i. O.` oder
+  `= offen`. In Python-Skripten liefert `checkliste_status(eintrag["pruefung"])` `"nio"`, `"io"` oder
+  `"offen"`.
+- **API und Skripte** schicken eine Liste oder kurz `{"Maß prüfen": "io"}`; beim Ändern bleiben nicht
+  genannte Punkte dann stehen. Der KI-Chat füllt keine Checklisten aus.
+- **Nicht verwechseln:** Der *Baustein* „Checkliste“ hakt Einträge einer Tabelle ab (Ja/Nein-Feld,
+  z. B. Aufgaben). Der *Feldtyp* hält Prüfergebnisse in einem Eintrag fest.
+
+**Freigabe mit Rolle:** An einem Auswahlfeld legst du im Designer (Tabelle → Feld anklicken →
+„Freigabe“) fest, wer einen Wert setzen darf, zum Beispiel „Freigegeben“ nur die Gruppe „Qualität“.
+Bei einem neuen Feld erscheint der Abschnitt, sobald es mit seinen Auswahlwerten gespeichert ist.
+
+| Einstellung | Wirkung |
+|---|---|
+| Gruppen | nur ihre Mitglieder setzen den Wert; nichts gewählt: alle mit Schreibrecht |
+| Vier Augen | nicht die Person, die den Eintrag angelegt hat |
+| Sperre | solange der Wert gesetzt ist, ändern, löschen und zurücksetzen ihn nur Berechtigte |
+
+- Die Regeln gelten überall: Formular, Kanban, Status-Leiste, JavaScript, CSV-Import, KI-Chat, „Daten“
+  im Designer und `/admin/`. Bearbeiter der App und Administratoren sind **nicht** ausgenommen; sie
+  brauchen die Gruppe.
+- **API- und MCP-Schlüssel und Gäste** können geschützte Werte nie setzen und gesperrte Einträge
+  nicht ändern. Tabellen mit Regeln lassen sich nicht aus einer Datenquelle füllen.
+- **Python-Skripte der App dürfen alles**, auch freigeben. Sie laufen mit den Rechten der App, nicht
+  mit denen der Person. Ein Button-Skript, das freigibt, prüft deshalb selbst, zum Beispiel mit
+  `if "Qualität" not in user["groups"]: raise ScriptError("Nur die Qualität")`.
+- Unter Status-Leiste, Detailansicht und Formular steht der Nachweis: „Freigegeben“ gesetzt durch wen und
+  wann. Er lässt sich nicht ändern.
+- Hat ein Eintrag keine anlegende Person (API, Gast), greift „Vier Augen“ nicht.
+- Eine Gruppe, die es nicht (mehr) gibt, berechtigt niemanden. Benennst du ein Team um, ziehen die
+  Regeln mit; bei Gruppen aus Keycloak passt du die Regel im Designer an.
+- Wer die App bearbeitet, kann auch die Regeln ändern. Das steht im Änderungsprotokoll. Ein Feld mit
+  Regeln lässt sich erst löschen, wenn die Regeln entfernt sind.
+- **Versionen und Dateien:** Nimmt ein eingespielter Stand Regeln weg oder ändert er sie, sagt es ein
+  Hinweis, und es steht im Änderungsprotokoll. Der KI-Zugang darf solche Stände nicht wiederherstellen
+  und an vorhandenen Feldern keine Regeln anlegen.
+- **Lange offenes Formular:** Hat inzwischen jemand freigegeben und du änderst nur andere Felder, bleibt
+  die Freigabe stehen; eine Meldung nennt den jetzigen Wert. Wählst du selbst einen anderen Wert, gilt er,
+  sofern du ihn setzen darfst.
+- In `/admin/` zählen in solchen Feldern nur die Auswahlwerte, genau geschrieben. Typ und Auswahlwerte
+  ändert nur der Designer.
 
 ### Seiten-Designer
 
@@ -450,8 +525,12 @@ Handscanner oder am Handy.
   - *Nach dem Scannen:* „Eintrag öffnen“ (Formular des Eintrags oder eine
     Zielseite mit `?id=…`; bei mehreren Treffern wird die Liste danach
     gefiltert) oder „Neuen Eintrag anlegen, Code vorbelegt“.
-  - *Weitere Vorbelegung:* z. B. `datum=heute; status=Offen`. `heute` setzt in
-    Datumsfeldern das heutige Datum.
+  - *Zielseite:* Sie bekommt neben `?id=…` auch den gescannten Code als `code=…`.
+    Eine Liste mit der Bedingung `Teile-ID = {code}` zeigt dann alles zu diesem Teil.
+    Mit „Zielseite auch öffnen, wenn nichts gefunden wurde“ öffnet sie sich auch
+    bei einem unbekannten Code, dann nur mit `code=…`.
+  - *Weitere Vorbelegung:* z. B. `datum=heute; schicht=aktuelle-schicht`. Es gelten
+    die Wörter der Vorbelegung (siehe [Tabellen und Felder](#tabellen-und-felder)).
   - Rechte wie sonst auch: Wer die Tabelle nicht lesen darf, kann nicht
     scannen; Anlegen und Ändern prüfen die Formulare.
 - **Feldtyp „Foto“:** Siehe [Tabellen und Felder](#tabellen-und-felder). Fotos
@@ -464,6 +543,73 @@ Handscanner oder am Handy.
 <img src="bilder/shopfloor-handy.png" alt="Shopfloor-Seite am Handy: Teil scannen und Fehlerteil melden" width="320">
 
 ![Fehlerteile entscheiden: Kennzahlen und Einträge nach Status](bilder/shopfloor-entscheiden.png)
+
+### Schicht und Arbeitsplatz
+
+**Schichtmodell.** Verwalter tragen unter `/admin/` → Einstellungen → „Schichtmodell“ je Zeile
+eine Schicht ein. Ohne Eintrag gilt:
+
+```
+Früh=06:00-14:00
+Spät=14:00-22:00
+Nacht=22:00-06:00
+```
+
+Das Modell gilt für alle Apps und jeden Tag gleich. Lücken sind erlaubt (dann läuft keine Schicht),
+Überlappungen nicht. Der **Schichttag** ist der Tag, an dem die Schicht beginnt: Was die
+Nachtschicht um 02:00 Uhr erfasst, gehört zum Vortag.
+
+**Baustein „Arbeitsplatz“.** Er zeigt „Dieser Platz: Linie … · Station …“ und lässt beides
+auswählen, einmal beim Einrichten des Linien-PCs. Die Auswahlwerte kommen aus einem Feld deiner App
+(Auswahlfeld oder Verweis, z. B. „Linie“ in der Tabelle „Meldungen“). Der Platz ist **im Browser**
+gemerkt, nicht bei der Person: Er gilt für jede Schicht an diesem Gerät und in allen Apps. Gekoppelte
+Geräte bringen ihren Platz mit; dort zeigt der Baustein ihn nur an.
+
+**Zusammen** heißt das: Felder mit der Vorbelegung `meine-linie` und `aktuelle-schicht` füllen sich
+selbst, und eine Liste mit `Linie = meine-linie` zeigt an jeder Linie nur deren Einträge, mit
+einer einzigen Seite für alle Linien. Der Platz ist eine Arbeitshilfe, kein Zugriffsschutz: Wer die
+Tabelle lesen darf, kann den Platz umstellen.
+
+### Tafeln: Bildschirme in der Halle
+
+Eine **Tafel** ist ein Bildschirm an der Linie, der Seiten zeigt, ohne dass sich
+jemand anmeldet: im Vollbild, reihum, nur zum Ansehen. Die Seiten müssen dafür
+nicht öffentlich sein und sollten es auch nicht.
+
+1. **Gerät anlegen:** Designer → **Geräte**, Name und Ort eintragen.
+2. **Seiten freigeben:** Seiten anhaken, die Zahl bestimmt die Reihenfolge. Zur
+   Auswahl stehen Seiten der Apps, die du bearbeiten darfst. Darunter steht, was
+   auf der Tafel anders ist. „Seitenwechsel“: 5 bis 3600 Sekunden.
+3. **Koppeln:** „Neuen Code erzeugen“, am Bildschirm `/tafel/` öffnen, Code
+   eintippen. Der Code gilt 15 Minuten und einmal. Die Kopplung hält, bis du sie
+   entziehst oder das Gerät über ein Jahr aus ist.
+
+Die Tafel stellt die Schriftgröße so ein, dass die Seite möglichst ohne Scrollen
+passt; längere Seiten blättert sie in Abschnitten durch. Baue Tafel-Seiten deshalb
+knapp: wenige Kennzahlen, kurze Listen. Fällt das Netz aus, bleibt das letzte Bild stehen, darüber steht „Keine Verbindung
+seit …“.
+
+Was eine Tafel darf und was nicht:
+
+- **Nur freigegebene Seiten** veröffentlichter Apps, nie Seiten „Nur
+  Eigentümer der App“. Tabellen, die nur bestimmte Gruppen lesen dürfen, bleiben gesperrt.
+- **Tabellen anderer Apps** mit ihren Fotos nur, wenn sie für die App der Seite
+  [freigegeben](#stammdaten-für-mehrere-apps) sind. Namen hinter Verweisen erscheinen, wenn auch die
+  Tabelle dahinter freigegeben ist.
+- **Nichts ändern.** Buttons, Formulare und Filter fehlen. Python-Skripte der
+  Seite laufen nur lesend und ohne `session`, JavaScript-Skripte gar nicht.
+- **Keine Leistung einzelner Personen**, auch nicht über Namen in einer Liste. In
+  der Halle lesen alle mit.
+
+**Zugang entziehen** (oder „Aktiv“ aus) wirkt sofort; der Bildschirm merkt es in
+höchstens 20 Sekunden. Verwalten dürfen ein Gerät, wer es angelegt hat, und
+Verwalter. Wer eine App bearbeitet, sieht unter „Geräte“ auch fremde Tafeln, die
+ihre Seiten zeigen, und kann die Freigabe zurücknehmen. Kopplung, Entzug und
+Freigaben stehen im [Änderungsprotokoll](#änderungsprotokoll).
+
+**Tafel-Modus für Angemeldete:** Unter jeder Seite steht „Tafel-Modus“ (oder
+`?ansicht=tafel` an die Adresse hängen): dieselbe Seite im Vollbild ohne Kopf- und
+Fußzeile, mit deinen Rechten und bedienbar. Zurück mit „Tafel-Modus verlassen“ oder `Esc`.
 
 ### Wer eine Seite sieht
 
@@ -526,6 +672,35 @@ Bearbeiter der App dürfen immer alles.
 - Verweise auf einen Eintrag einer geschützten Tabelle zeigen weiter dessen
   Namen an.
 
+### Stammdaten für mehrere Apps
+
+Linien, Anlagen oder Stationen pflegst du einmal und nutzt sie in anderen Apps,
+auch für eine Kennzahl auf einer Tafel.
+
+1. **Freigeben:** In der App, der die Tabelle gehört, Designer → Tabelle → „Für
+   andere Apps freigeben (nur lesen)“ die Apps anhaken. Zur Wahl stehen Apps, die
+   du selbst bearbeiten darfst.
+2. **Nutzen:** In der anderen App steht die Tabelle bei Bausteinen und beim Feldtyp
+   „Verweis auf Tabelle“ als „App › Tabelle“ zur Auswahl. In Skripten heißt sie
+   `app.table("werk:linien")` (App und Tabelle mit ihren Kurznamen).
+
+Was gilt:
+
+- Die andere App **liest nur**. Anlegen, Ändern, Löschen, Import und CSV-Export
+  gehen nur in der App, der die Tabelle gehört. API und MCP der anderen App
+  geben sie nicht aus.
+- Wer die andere App benutzen darf, sieht die Einträge dort, auch ohne Zugang zur
+  ersten App. „Lesen dürfen“ der Tabelle gilt weiter. Gäste öffentlicher Seiten
+  sehen sie nie.
+- Zeigt die Tabelle selbst auf eine weitere Tabelle, erscheint deren Name nur,
+  wenn auch sie freigegeben ist, sonst „#12“.
+- **Freigabe entzogen oder App gelöscht:** Bausteine zeigen einen Hinweis,
+  Verweise behalten ihren Wert und zeigen „#12“ statt des Namens. Unter „Genutzt
+  von“ steht vorher, welche Apps betroffen sind.
+- Freigaben stehen nicht in Versionen und Dateien. Eine duplizierte oder
+  importierte App braucht eine eigene Freigabe; bis dahin nennt eine Warnung, was
+  leer bleibt. Danach stimmen die Verweise von selbst wieder.
+
 ### Öffentliche Seiten
 
 Oben im Seiten-Designer macht der Haken **„Ohne Anmeldung erreichbar“** eine
@@ -578,14 +753,15 @@ prüfen.
 | | Bild | Bild von einer https-Adresse oder aus `/static/` |
 | | Begrüßung | „Hallo <Name>“ mit Datum |
 | | Aufklappbereich | Überschrift, die beim Klick einen Text aufklappt, z. B. für Fragen und Antworten |
-| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen |
-| | Karten | dieselben Einträge als Karten |
+| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`) |
+| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
-| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
+| | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
@@ -599,7 +775,7 @@ prüfen.
 | | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
 | Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
-| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste; optional als Pareto mit kumuliertem Anteil |
+| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
 | | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
@@ -657,8 +833,24 @@ mit `ja`/`nein`. Die Bedingung gilt nur für ihren Baustein, die Filterleiste ko
 noch dazu. So zeigt dieselbe Seite „Offen“, „Überfällig“ und „Fällig in 7 Tagen“
 ohne ein Skript.
 
+Dazu kommen Schicht, Platz und Adresse:
+
+| Bedingung | zeigt |
+|---|---|
+| `Datum >= schichtbeginn` | ab dem Schichttag der laufenden Schicht (in einer Lücke: der letzten); auch `schichtbeginn-1` |
+| `Schicht = aktuelle-schicht` | die laufende Schicht |
+| `Linie = meine-linie`, `Station = meine-station` | den [Platz](#schicht-und-arbeitsplatz) dieses Geräts |
+| `Teile-ID (DMC) = {code}` | den Parameter `?code=…` aus der Adresse der Seite |
+
+`aktuelle-schicht`, `meine-linie` und `meine-station` gibt es für Text, Auswahl und Verweis; bei
+Verweisen zählt der Name (erstes Feld) des Eintrags. Bei einem Verweis ist `{id}` die Nummer des
+Eintrags, jeder andere Parameter sein Name. Fehlt ein solcher Wert, trifft die Zeile auf nichts zu, auch
+bei `!=`; ist kein Platz eingestellt, sagt der Baustein, wo man das tut. Was in der Adresse steht,
+wird nur verglichen, nie als Bedingung gelesen. Ein Zugriffsschutz ist das nicht: Die Adresse kann jeder ändern.
+
 Ein **„Neu“-Link kann Felder vorbelegen**: `…/t/<tabelle>/neu/?faellig=2026-12-24`
-füllt das Feld „faellig“ im Formular vor (so arbeitet das „+“ im Kalender).
+füllt das Feld „faellig“ im Formular vor (so arbeitet das „+“ im Kalender). Ein Baustein
+„Formular“ übernimmt genauso `?feld=wert` aus der Adresse seiner Seite.
 
 ### Planen mit Drag-and-drop
 
@@ -982,7 +1174,10 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto, person, checkliste. Felder kennen `formel="…"` und `vorbelegung="…"`, Seiten `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+- **Freigabe-Regeln** stehen eingerückt unter dem Feld:
+  `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. Fehlen sie im Text, bleiben
+  vorhandene Regeln beim Einspielen stehen; entfernen geht nur im Designer.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 
@@ -1589,6 +1784,9 @@ kommt ein Plugin über `requirements-plugins.in` (Paket aus der internen Paketab
 Versionsgrenze), danach Lockdatei neu erzeugen und Image bauen. Unter `/verwaltung/plugins/`
 sehen Verwalter, was geladen ist, was es beisteuert und welche Plugins nicht laden konnten.
 
+Für Zähler und Störungen von Maschinen gibt es `plugins/maschinendaten/`: Ein kleines Programm an der Linie
+schreibt sie je Stunde in eine Tabelle (Anleitung: `docs/anleitungen/maschinendaten.md`).
+
 **Prüfen:** Plugin-Repositories führen die Konformitätstests des SDK in ihrer CI aus:
 
 ```python
@@ -1860,9 +2058,10 @@ als Objekt übergeben.
 | `.first(feld=wert)` / `.get(id)` | dito | ein Eintrag oder `None`/`null` |
 | `.count(feld=wert)` | dito | Anzahl |
 | `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds |
-| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular |
+| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; Python-Skripte schreiben auch Felder, die nicht im Formular stehen |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
+| `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |
 | `db.saved("abfrage")` | `await db.saved("abfrage")` | Ergebnis einer gespeicherten Abfrage (Liste von Zeilen) |
 | `db.query("quelle", sql, {"x": 1})` | – | freie lesende Abfrage mit Parametern `:x` |
 | `http.get_json(url)` / `http.post_json(url, daten)` | – | anderes System aufrufen (nur freigegebene Hosts) |
@@ -1877,6 +2076,9 @@ als Objekt übergeben.
 | `user` | `user` | angemeldete Person: `name`, `username`, `email`, `groups`, `language` (z. B. `"de"`, `"en"`; zeitgesteuert oder Gäste: `None`) |
 | `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
+| `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
+| `letzte_schichten` | – | die letzten bis zu 6 beendeten Schichten in derselben Form, neueste zuerst. Damit holt ein zeitgesteuertes Skript nach, was ausgefallen ist, während der Hintergrunddienst stand |
+| `platz` | – | Linie und Station des Geräts, das die Seite zeigt: `platz["linie"]`, `platz["station"]`; bei Tafeln die Angaben des Geräts, sonst aus dem Baustein „Arbeitsplatz“. Ohne Platz und in Skripten ohne Seite leere Texte; in Automatisierungen gibt es `platz` nicht |
 
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 `updated_at`.
@@ -2085,6 +2287,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `PROBLEM_MELDEN_URL` | Link „Problem melden“ in Fußzeile und Fehlerseite, z. B. `https://github.com/<besitzer>/<repo>/issues/new?template=fehler.yml` oder `mailto:it@firma.de`; leer = kein Link |
 | `READ_ONLY` | `1` = Nur-lesen-Modus (Wartung): ansehen ja, speichern nein; auch unter `/admin/` → Einstellungen schaltbar. Nur für Major-Updates, Datenbank-Umzug, Rücksicherung |
 | `READ_ONLY_TEXT` | Text im Wartungs-Band während „Nur lesen“, z. B. „Großes Update bis ca. 19 Uhr“ |
+| `SHIFTS` | Schichtmodell, mit Semikolon getrennt, Standard `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; auch unter `/admin/` → Einstellungen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
@@ -2426,6 +2629,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Wer | Darf |
 |---|---|
 | Nutzer | veröffentlichte Apps verwenden, die für alle oder für eine seiner Gruppen freigegeben sind; darin die Seiten, die für alle oder für eine seiner Gruppen sichtbar sind ([Wer eine Seite sieht](#wer-eine-seite-sieht)) und die Tabellen, die sie lesen oder ändern dürfen ([Tabellenrechte](#wer-eine-tabelle-liest-und-ändert)); öffentliche Seiten brauchen gar keine Anmeldung |
+| Gerät (Tafel) | nur die dafür freigegebenen Seiten ansehen, siehe [Tafeln](#tafeln-bildschirme-in-der-halle) |
 | Designer | eigene Apps und Apps, zu denen sie eingeladen sind, bearbeiten; neue Apps anlegen, eigene Bausteine anlegen, Teams anlegen |
 | Team-Verantwortliche und Vertretung | Mitglieder ihres [Teams](#teams) pflegen; Verantwortliche zusätzlich umbenennen, weitergeben, löschen |
 | Automatisierer | zusätzlich [Automatisierungen](#automatisierungen) anlegen und bearbeiten (echtes Python im Hintergrund) |
@@ -2568,6 +2772,9 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **Anmeldung** ist für alle Seiten Pflicht, außer für Seiten, die ein Designer
   ausdrücklich öffentlich gemacht hat. API und MCP-Server verlangen einen
   Schlüssel.
+- **Tafeln** melden sich als Gerät an, nicht als Person. Ihr Cookie gilt nur unter
+  `/tafel/`, Code und Token liegen nur als Hash in der Datenbank, Fehlversuche beim
+  Koppeln sind gedrosselt wie die Anmeldung.
 - **Rechte** werden auf dem Server geprüft: Zugriff auf Apps, Designer-Recht je
   App (Eigentümerin, Mitbearbeiter), Anlegen/Bearbeiten/Löschen je Tabelle,
   Schreibrecht des API-Schlüssels, und für Gäste nur die Formulare und

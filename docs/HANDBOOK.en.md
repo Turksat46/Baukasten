@@ -64,7 +64,7 @@ At the end you find [Frequently asked questions](#frequently-asked-questions),
 | Aufnahme-Einwilligung (recording consent) | a process across several people: create an event, send a link, agree or decline, evaluation; also for guests without an account | `python manage.py beispiel_einwilligung` |
 | Personaleinsatz (shift planning) | scheduling staff into shifts by drag and drop, lines with priorities, confirmations when overbooking, week overview, Kanban board; a tasks page with filter bar, checklist, sliders and calendar | `python manage.py beispiel_einsatzplanung` |
 | Agenten-Berichte (agent reports) | reports from n8n agents, Teams workflows and Copilot with text, emojis, tables and charts in the report feed, see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) | `python manage.py beispiel_berichte` |
-| 23 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board and, for the line, defective parts & quarantine, hourly board and daily vehicle check (scanning, photos, shop-floor display). Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
+| 31 plant apps | invented apps from a steering-systems plant, from the shop floor to plant management: canteen, shift log, andon, 5S, TPM, 8D, SPC, SMED, replenishment, qualification matrix, safety, cost centres, OEE, ramp-up, ideas, visitors, energy, gauges, LPA, shop-floor board and, for the line, defective parts & quarantine, hourly board and daily vehicle check (scanning, photos, shop-floor display), shift start & workstation release, line TV, process deviations, traceability, tool life, fault knowledge and automatic shift report; plus the shared master data. Overview in `beispiele/werk/README.md` | `python manage.py beispiel_werk` |
 
 The example apps are built in German. With [translations](#translating-an-app)
 they can also be shown in English.
@@ -360,6 +360,7 @@ entry. The first field serves as the entry's name, for example in references.
 | Reference to table | an entry of another table | choose the target table under "References" |
 | Photo | camera or image file | on a phone the camera opens; large photos are shrunk before upload, up to 5 MB (JPEG, PNG, GIF, WebP). Lists link the photo, cards and the detail view show it |
 | Person | picker with search | an account in Baukasten; stores the user name, shows the full name. Whoever is in such a field sees the entry on the start page under "For me to do". With Keycloak only selectable after the person's first login |
+| Checklist | per item OK, not OK or not applicable | see [Checklist and approval](#checklist-and-approval) |
 
 Every field has a technical short name (for example `anschaffung`). It is
 derived from the label, stays fixed afterwards and is used in the API and in
@@ -392,6 +393,76 @@ This applies to the interface and to the API.
 **Important:** if a field is deleted, it disappears from lists and forms; values
 already entered stay stored. If a table is deleted, its entries are gone for
 good.
+
+**Default value:** under **"Default value (optional)"** you enter what a new form
+already shows in the field. It is only a suggestion the person can change; the API, scripts and CSV
+import do not set it. Use a fixed value (for a choice one of its values, for a reference the name of
+the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords):
+
+| Word | Value | Field type |
+|---|---|---|
+| `heute` | today's date | Date |
+| `schichttag` | the day the current shift started (at 2 am that is yesterday) | Date |
+| `aktuelle-schicht` | name of the current shift, e.g. "Früh" | Text, choice, reference |
+| `aktuelle-stunde` | the hour that has begun, e.g. "06:00" | Text, choice, reference |
+| `meine-linie`, `meine-station` | this device's workplace, see [Shift and workplace](#shift-and-workplace) | Text, choice, reference |
+| `ich` | the signed-in person | Person |
+
+If a value is missing (no shift running, no workplace set) or is not among the choices, the field
+stays empty. Values from the address (`?field=value`) take precedence and understand the same words.
+
+### Checklist and approval
+
+**"Checklist" field type:** check items as part of an entry, for example first-article inspection, 5S
+rounds or shift handover. The items are either fixed at the field (under the choices, one per line)
+or come from a table (under "refers to"; its first field is the text).
+
+- **Items per station:** if the item table and the form share a field with the same key, for example
+  `station`, only items with that value and items without a value appear. Best pass the value in the
+  address (`…/neu/?station=10`, e.g. from the "Scan" block). If someone changes the station in the
+  form, nothing is saved; the matching list is shown instead.
+- **Filling in:** "not OK" needs a remark. In a required field every item must be answered. If no
+  items apply, a required field cannot be saved.
+- **Evidence:** the item texts are stored with the entry; later changes to the items do not touch it.
+- **Evaluating:** lists show "5 of 6 OK · 1 not OK", the detail view a table. Conditions, filters and
+  charts use the status: `pruefung = nio`, `= io` or `= offen`. In Python scripts
+  `checkliste_status(entry["pruefung"])` returns `"nio"`, `"io"` or `"offen"`.
+- **API and scripts** send a list or, in short, `{"Check size": "io"}`; items not named then stay as
+  they are. The AI chat never fills in checklists.
+- **Not to be confused:** the "Checklist" *block* ticks off entries of a table (yes/no field). The
+  *field type* records check results inside one entry.
+
+**Approval by role:** at a choice field in the Designer (table → click the field → "Approval") you
+decide who may set a value, e.g. "Released" only the group "Quality". For a new field the section
+appears once it is saved with its choices.
+
+| Setting | Effect |
+|---|---|
+| Groups | only their members set the value; none selected: everyone with write access |
+| Four eyes | not the person who created the entry |
+| Lock | while the value is set, only authorized people change, delete or reset the entry |
+
+- The rules apply everywhere: form, Kanban, status bar, JavaScript, CSV import, AI chat, "Data" in the
+  Designer and `/admin/`. App editors and administrators are **not** exempt; they need the group.
+- **API and MCP keys and guests** can never set protected values or change locked entries. Tables with
+  rules cannot be filled from a data source.
+- **Python scripts of the app may do anything**, including approve. They run with the rights of the
+  app, not of the person. A button script that approves must check by itself, e.g.
+  `if "Quality" not in user["groups"]: raise ScriptError("Quality only")`.
+- The evidence (who set the value and when) appears below the status bar, in the detail view and in
+  the form. It cannot be changed.
+- If an entry has no creator (API, guest), "four eyes" has no effect.
+- A group that does not exist authorizes nobody. Renaming a team updates the rules; for Keycloak
+  groups adjust the rule in the Designer.
+- App editors can change the rules. The audit log records it. A field with rules can only be deleted
+  after its rules are removed.
+- **Versions and files:** if a restored state drops or changes rules, a notice says so and the audit log
+  records it. The AI access may not restore such states and may not add rules to existing fields.
+- **Form left open for long:** if someone has approved in the meantime and you only change other fields,
+  the approval stays; a message names the current value. If you pick another value yourself, it counts,
+  provided you may set it.
+- In `/admin/` only the choices count in such fields, spelled exactly. Type and choices are changed only
+  in the Designer.
 
 ### Page designer
 
@@ -437,8 +508,12 @@ scanner, or phones.
   - *After scanning:* "open entry" (the entry's form, or a target page with
     `?id=…`; several matches filter the list) or "create a new entry with the
     code filled in".
-  - *Further defaults:* e.g. `datum=heute; status=Offen`. `heute` fills date
-    fields with today's date.
+  - *Target page:* besides `?id=…` it also gets the scanned code as `code=…`. A
+    list with the condition `Part ID = {code}` then shows everything about that
+    part. With "also open the target page if nothing was found" it opens for an
+    unknown code as well, then only with `code=…`.
+  - *Further defaults:* e.g. `datum=heute; schicht=aktuelle-schicht`. The words
+    for default values apply (see [Tables and fields](#tables-and-fields)).
   - Permissions as usual: whoever may not read the table cannot scan; the
     forms check creating and editing.
 - **"Photo" field type:** see the field table above. Photos are stored in the
@@ -450,6 +525,71 @@ scanner, or phones.
 <img src="bilder/shopfloor-handy.png" alt="Shop-floor page on a phone: scan a part and report it" width="320">
 
 ![Deciding on defective parts: key figures and entries by status](bilder/shopfloor-entscheiden.png)
+
+### Shift and workplace
+
+**Shift model.** Administrators enter one shift per line under `/admin/` → Settings → "Shift
+model". Without an entry this applies:
+
+```
+Früh=06:00-14:00
+Spät=14:00-22:00
+Nacht=22:00-06:00
+```
+
+The model is the same for all apps and every day. Gaps are allowed (then no shift is running),
+overlaps are not. The **shift day** is the day the shift starts: what the night shift records at
+2 am belongs to the day before.
+
+**"Workplace" block.** It shows "This workplace: Line … · Station …" and lets you
+choose both, once when setting up the line PC. The choices come from a field of your app (choice
+or reference, e.g. "Line" in the table "Reports"). The workplace is remembered **in the browser**,
+not with the person: it applies to every shift at this device and in all apps. Paired devices
+bring their own workplace; there the block only displays it.
+
+**Together:** fields with the default `meine-linie` and `aktuelle-schicht` fill themselves, and a
+list with `Line = my-line` shows only that line's entries at every line, with a single page for all
+lines. The workplace is a convenience, not access control: whoever may read the table can change it.
+
+### Boards: screens on the shop floor
+
+A **board** is a screen at the line that shows pages without anyone signing in:
+full screen, in turn, view only. The pages do not have to be public, and should
+not be.
+
+1. **Create a device:** Designer → **Devices**, enter a name and the location.
+2. **Release pages:** tick the pages; the number sets the order. You can choose
+   pages of the apps you may edit. Notes below each page say what differs on a
+   board. Page change: 5 to 3600 seconds.
+3. **Pair:** "Create new code", open `/tafel/` on the screen, type the code. It
+   is valid for 15 minutes and once. The pairing lasts until you revoke it or the
+   device is off for more than a year.
+
+The board picks a text size so that the page fits without scrolling if possible; longer pages are shown section by section.
+So keep board pages short: a few key figures, short lists. If the network fails,
+the last picture stays and "No connection since …" appears above it.
+
+What a board may and may not do:
+
+- **Only released pages** of published apps, never pages marked "App owner only".
+  Tables that only certain groups may read stay locked.
+- **Tables of other apps** with their photos only if they are
+  [shared](#master-data-for-several-apps) with the app of the page. Names behind references appear
+  if the table behind them is shared too.
+- **Change nothing.** Buttons, forms and filters are missing. Python scripts of
+  the page run read-only and without `session`, JavaScript scripts not at all.
+- **No performance of individual people**, not even through names in a list.
+  Everyone on the shop floor can read along.
+
+**Revoke access** (or switching "Active" off) takes effect at once; the screen
+notices within 20 seconds. A device is managed by the person who created it and
+by administrators. Anyone who edits an app also sees other people's boards showing
+its pages under "Devices" and can withdraw the release. Pairing, revoking and
+releases are recorded in the audit log.
+
+**Board mode for signed-in people:** below every page there is "Board mode" (or
+add `?ansicht=tafel` to the address): the same page in full screen without header
+and footer, with your permissions and usable. Leave it with "Leave board mode" or `Esc`.
 
 ### Who sees a page
 
@@ -507,6 +647,34 @@ app may always do everything.
   protected table therefore belongs on a page only the right groups can see.
 - References to an entry of a protected table still show its name.
 
+### Master data for several apps
+
+Maintain lines, machines or stations once and use them in other apps, including
+for a figure on a board.
+
+1. **Share:** in the app that owns the table, Designer → table → "Share with other
+   apps (read only)", tick the apps. You can choose apps you may edit yourself.
+2. **Use:** in the other app, blocks and the field type "Reference to table" offer
+   the table as "App › Table". In scripts it is `app.table("plant:lines")` (short
+   names of app and table).
+
+What applies:
+
+- The other app **only reads**. Creating, changing, deleting, importing and CSV
+  export work only in the app that owns the table. The other app's API and MCP do
+  not return it.
+- Whoever may use the other app sees the entries there, even without access to the
+  first app. The table's "May read" still applies. Guests of public pages never
+  see them.
+- If the table itself refers to another table, that name appears only if that
+  table is shared too, otherwise "#12".
+- **Sharing withdrawn or app deleted:** blocks show a notice, references keep their
+  value and show "#12" instead of the name. "Used by" tells you beforehand which
+  apps are affected.
+- Sharing is not part of versions and files. A duplicated or imported app needs
+  its own sharing; until then a warning lists what stays empty. After that the
+  references work again by themselves.
+
 ### Public pages
 
 At the top of the page designer, the tick **"Reachable without sign-in"** makes
@@ -558,14 +726,15 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Image | image from an https address or from `/static/` |
 | | Greeting | "Hello <name>" with date |
 | | Expandable section | a heading that expands a text when clicked, e.g. for questions and answers |
-| Data | List | table with search, paging, create, edit, delete |
-| | Cards | the same entries as cards |
+| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`) |
+| | Cards | the same entries as cards, with the same sorting and target page |
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
 | | CSV import | load entries from a CSV file into the table, with preview |
 | | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
-| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
+| | Workplace | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
+| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
 | | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
@@ -579,7 +748,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
 | Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
 | | Progress | value relative to a target |
-| | Bar chart | count, sum or average per value of a field, as a ranking; optionally as Pareto with cumulative share |
+| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
 | | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
@@ -635,8 +804,25 @@ commas. The right side may also be another field (`Stock < Minimum stock`). Date
 `yes`/`no` (`ja`/`nein`). The condition only applies to its block; the filter bar
 comes on top.
 
+Shift, workplace and address are available as well:
+
+| Condition | shows |
+|---|---|
+| `Date >= shiftstart` | from the shift day of the current shift (in a gap: the last one); also `shiftstart-1` |
+| `Shift = current-shift` | the current shift |
+| `Line = my-line`, `Station = my-station` | this device's [workplace](#shift-and-workplace) |
+| `Part ID = {code}` | the parameter `?code=…` from the page's address |
+
+The German words (`schichtbeginn`, `aktuelle-schicht`, `meine-linie`, `meine-station`) work too.
+Shift name, line and station are for text, choice and reference; references compare the name (first
+field) of the entry. For a reference, `{id}` is the entry's number, any other parameter its name. If such
+a value is missing, the line matches nothing, even with `!=`; if no workplace is set, the block says where
+to set it. Text from the address is only compared, never read as a condition. This is not access
+control: anyone can change the address.
+
 A **“New” link can prefill fields**: `…/t/<table>/neu/?faellig=2026-12-24` fills in
-the field “faellig” in the form (this is what the “+” in the calendar does).
+the field “faellig” in the form (this is what the “+” in the calendar does). A “Form” block
+takes `?field=value` from its page's address in the same way.
 
 ### Planning with drag and drop
 
@@ -949,8 +1135,11 @@ seite start "Übersicht"
   "Create app from file" and "Heruntergeladene Version einspielen". Errors name
   the line and column.
 - **Field types:** text, langtext, html, zahl, kommazahl, datum, janein,
-  auswahl, email, link, verweis, foto; pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
+  auswahl, email, link, verweis, foto, person, checkliste; fields know `formel="…"` and `vorbelegung="…"`, pages know `darstellung: shopfloor`, `gruppen: [...]` and `nur-eigentümer: ja` (the keywords are German, like the rest of the
   Designer). Lines starting with `#` are comments.
+- **Approval rules** are indented below the field:
+  `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. If they are missing in the text,
+  existing rules stay when loading; only the Designer removes them.
 - **Block ids** are not in the text; Baukasten assigns new ones when loading.
   The version diff does not count that as a change.
 
@@ -1544,6 +1733,9 @@ image** through `requirements-plugins.in` (package from the internal package ind
 version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
 administrators see what is loaded, what it contributes and which plugins failed to load.
 
+For machine counters and faults there is `plugins/maschinendaten/`: a small program at the line writes them
+to a table once per hour (guide, in German: `docs/anleitungen/maschinendaten.md`).
+
 **Checking:** plugin repositories run the SDK's conformance tests in their CI:
 
 ```python
@@ -1811,9 +2003,10 @@ as an object.
 | `.first(field=value)` / `.get(id)` | same | one entry or `None`/`null` |
 | `.count(field=value)` | same | count |
 | `.sum("field")` / `.avg("field")` | same | sum / average of a number field |
-| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form |
+| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form; Python scripts also write fields that are not in the form |
 | `.update(id, field=value)` | `.update(id, {field: value})` | change individual fields |
 | `.delete(id)` | same | delete |
+| `app.table("app:table")` | same | [shared table of another app](#master-data-for-several-apps), read only |
 | `db.saved("query")` | `await db.saved("query")` | result of a saved query (list of rows) |
 | `db.query("source", sql, {"x": 1})` | – | free reading query with parameters `:x` |
 | `http.get_json(url)` / `http.post_json(url, data)` | – | call another system (allowed hosts only) |
@@ -1828,6 +2021,9 @@ as an object.
 | `user` | `user` | signed-in person: `name`, `username`, `email`, `groups`, `language` (e.g. `"de"`, `"en"`; scheduled or guests: `None`) |
 | `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields |
 | `record` | – | the saved entry (only "after saving") |
+| `schicht`, `vorige_schicht` | – | current and previous shift when the run started, in automations too: `schicht["name"]`, `["datum"]` (shift day), `["beginn"]`, `["ende"]` (start, end) as text, e.g. `2026-12-22T22:00:00+01:00`. `schicht` is `None` in a gap |
+| `letzte_schichten` | – | up to 6 most recently finished shifts in the same form, newest first. A scheduled script uses it to catch up on runs missed while the background service was down |
+| `platz` | – | line and station of the device showing the page: `platz["linie"]` (line), `platz["station"]`; on boards the values of the device, otherwise from the "Workplace" block. Empty texts without a workplace and in scripts without a page; automations have no `platz` |
 
 Entries are dictionaries with `id`, the fields' short names, `created_at` and
 `updated_at`.
@@ -2033,6 +2229,7 @@ Everything environment-specific comes from environment variables.
 | `PROBLEM_MELDEN_URL` | "Report a problem" link in the footer and on the error page, e.g. `https://github.com/<owner>/<repo>/issues/new?template=fehler.yml` or `mailto:it@company.com`; empty = no link |
 | `READ_ONLY` | `1` = read-only mode (maintenance): viewing works, saving does not; can also be switched under `/admin/` → Settings. Only for major updates, database moves, restores |
 | `READ_ONLY_TEXT` | Text in the maintenance band while read-only, e.g. "Major update until about 7 pm" |
+| `SHIFTS` | shift model, separated by semicolons, default `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; also under `/admin/` → Settings, see [Shift and workplace](#shift-and-workplace) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
@@ -2369,6 +2566,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Who | May |
 |---|---|
 | Users | use published apps that are shared with everyone or with one of their groups; within them the pages visible to everyone or to one of their groups ([Who sees a page](#who-sees-a-page)) and the tables they may read or change ([table permissions](#who-reads-and-changes-a-table)); public pages need no sign-in at all |
+| Device (board) | only view the pages released for it, see [Boards](#boards-screens-on-the-shop-floor) |
 | Designers | edit their own apps and apps they were invited to; create new apps and custom blocks, create teams |
 | Team owners and deputies | maintain the members of their [team](#teams); owners additionally rename, hand over, delete |
 | Automators | additionally create and edit [automations](#automations) (real Python in the background) |
@@ -2487,6 +2685,9 @@ the Dockerfile).
 
 - **Sign-in** is required for all pages, except pages a designer explicitly
   made public. The API and the MCP server require a key.
+- **Boards** sign in as a device, not as a person. Their cookie only works under
+  `/tafel/`, code and token are stored only as a hash, and failed pairing attempts
+  are throttled like the sign-in.
 - **Permissions** are checked on the server: access to apps, designer
   permission per app (owner, co-editors), creating/editing/deleting per table,
   write permission of the API key, and for guests only the forms and script

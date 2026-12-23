@@ -71,7 +71,14 @@ Hand ändern**, sie werden überschrieben.
                       {"werkzeug": "#2", "name": person(), "von": "@-1", "bis": "@+3", "zurueck": False}]})
    ```
    Schreibweisen in den Beispieldaten: `"@-5"` = heute minus 5 Tage, `"#1"` = erster Eintrag der
-   Zieltabelle, `"bild:datei.jpg"` = Foto aus `beispiele/werk/bilder/`. Welche Einstellungen ein
+   Zieltabelle, `"bild:datei.jpg"` = Foto aus `beispiele/werk/bilder/`, `"schichttag:0"` und
+   `"schicht:-1"` = laufende und vorige Schicht, `"schichtstunde:0:2"` = dritte Stunde der laufenden
+   Schicht (hat sie noch nicht begonnen, entfällt der Eintrag). `"_von": 1` und `"_frei_von": 2` nennen,
+   wer angelegt und wer freigegeben hat; `"_fertig": True` überspringt das Skript „Nach dem Speichern“.
+   Zeitgesteuerte Skripte (`script(…, trigger="schedule", interval=15)`) laufen beim Laden einmal, im Betrieb danach nur
+   mit `python manage.py hintergrund --dauerhaft`. `APPS[-1]["zeitstempel"] = {"berichte": "ende"}` datiert Einträge auf
+   den Zeitpunkt in diesem Feld zurück. Eine Liste mit `sort="feld"` sortiert, mit `target_page="seite"` öffnet
+   sie je Eintrag eine Seite mit `?id=…&code=…`. Welche Einstellungen ein
    Baustein hat: Galerie im Designer oder [TECHNISCHE_DOKUMENTATION.md, Anhang](../TECHNISCHE_DOKUMENTATION.md#anhang-baustein-referenz).
 2. **Erzeugen und laden:**
    ```powershell
@@ -79,6 +86,9 @@ Hand ändern**, sie werden überschrieben.
    python manage.py beispiel_werk --nur gmd-werkzeug       # mit --neu ersetzen, wenn es sie schon gibt
    ```
    Erwartet: `gmd-werkzeug: Werkzeugausgabe – 5 Einträge (/a/gmd-werkzeug/)`.
+
+   Für eine Vorführung mit Bildschirm: `python manage.py beispiel_werk --tafel "EPS-3 Servoeinheit"`
+   legt ein Gerät mit den Seiten der App „Linien-TV“ an und gibt den Kopplungscode für `/tafel/` aus.
 3. **Ansehen:** http://127.0.0.1:8000/a/gmd-werkzeug/
 4. **Testen:** `python manage.py test builder.tests.test_werk` lädt **alle** Werks-Apps und ruft
    jede Seite auf; ein roter Fehlerkasten auf einer Seite lässt den Test scheitern.

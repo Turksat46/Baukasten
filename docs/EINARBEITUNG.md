@@ -49,7 +49,7 @@ Danach bei Bedarf: `entwurf/designer.py` (Designer), `schnittstellen/api.py` und
 ## Nachmittag: selbst machen
 
 1. **Lokal starten** (README, „In fünf Minuten starten“) oder per Klick in Codespaces.
-   Mit `python manage.py beispiel_werk` kommen 23 realistische Werks-Apps dazu, darunter drei für den Shopfloor (Scannen, Fotos, große Darstellung).
+   Mit `python manage.py beispiel_werk` kommen 31 realistische Werks-Apps dazu, darunter elf für den Shopfloor (Scannen, Fotos, Freigaben, Tafeln, gemeinsame Stammdaten).
 2. **Alle Tests einmal laufen lassen:** `python manage.py test builder` (einige Minuten).
 3. **Eine kleine Änderung:** einen Text, einen Hinweis im Designer oder eine fehlende
    Einstellung eines Bausteins. Branch von `main`, Test dazu, CHANGELOG-Eintrag, Pull Request.

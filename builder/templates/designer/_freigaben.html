@@ -1,0 +1,23 @@
+{% load i18n %}<fieldset class="freigabe-regeln" id="freigaben">
+  <legend>{% translate "Freigabe: Wer darf welchen Wert setzen?" %}</legend>
+  <p class="muted small">{% translate "Ohne Haken darf jede Person mit Schreibrecht den Wert setzen. Die Regeln gelten für alle, auch für Bearbeiter der App. Nur Python-Skripte der App sind ausgenommen." %}</p>
+  <input type="hidden" name="freigabe-anzahl" value="{{ freigaben|length }}">
+  {% for z in freigaben %}
+    <fieldset class="freigabe-zeile">
+      <legend>{{ z.wert }}{% if z.fehlt %} <span class="badge">{% translate "nicht mehr in der Auswahl" %}</span>{% endif %}</legend>
+      <input type="hidden" name="{{ z.name }}-wert" value="{{ z.wert }}">
+      <label><input type="checkbox" name="{{ z.name }}-an"{% if z.an %} checked{% endif %}> {% translate "Dieser Wert ist geschützt" %}</label>
+      <div class="freigabe-details">
+        <p class="small freigabe-gruppen-titel" id="{{ z.name }}-titel">{% translate "Setzen dürfen nur Mitglieder von (nichts gewählt: alle mit Schreibrecht):" %}</p>
+        <div class="freigabe-gruppen" role="group" aria-labelledby="{{ z.name }}-titel">
+          {% for g in z.gruppen %}
+            <label><input type="checkbox" name="{{ z.name }}-gruppen" value="{{ g.name }}"{% if g.an %} checked{% endif %}> {{ g.name }}{% if g.fehlt %} <span class="badge">{% translate "gibt es nicht: berechtigt niemanden" %}</span>{% endif %}</label>
+          {% empty %}<span class="muted small">{% translate "Es gibt noch keine Gruppen." %}</span>
+          {% endfor %}
+        </div>
+        <label><input type="checkbox" name="{{ z.name }}-vier-augen"{% if z.four_eyes %} checked{% endif %}> {% translate "Vier Augen: nicht die Person, die den Eintrag angelegt hat" %}</label>
+        <label><input type="checkbox" name="{{ z.name }}-sperre"{% if z.lock %} checked{% endif %}> {% translate "Sperre: Danach ändern und löschen nur noch Berechtigte den Eintrag" %}</label>
+      </div>
+    </fieldset>
+  {% endfor %}
+</fieldset>

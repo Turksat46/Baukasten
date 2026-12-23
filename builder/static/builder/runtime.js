@@ -214,7 +214,8 @@
   function refreshBlock(el, force, attempt) {
     if ((document.hidden && !force) || !cfg.block_url || el.dataset.loadingNow) return;
     el.dataset.loadingNow = "1";
-    fetch(cfg.block_url.replace("BLOCK", el.dataset.block), {credentials: "same-origin"})
+    // Parameter der Seite mitgeben: Filter (?tabelle.feld=…), ?id=… und Bedingungen mit {parameter}
+    fetch(cfg.block_url.replace("BLOCK", el.dataset.block) + window.location.search, {credentials: "same-origin"})
       .then(function (response) { return response.ok ? response.text() : null; })
       .then(function (html) {
         delete el.dataset.loadingNow;

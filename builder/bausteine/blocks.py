@@ -5,6 +5,7 @@ eine prepare-Funktion, die die Daten für die Anzeige holt. Eine Seite ist eine
 Liste von Bausteinen: {"id", "type", "width", "props"}.
 """
 import contextvars
+from contextlib import contextmanager
 import json
 import logging
 import re
@@ -13,13 +14,15 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField
+from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField, Value
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast, Substr, TruncMonth
+from django.db.models.functions import Cast, NullIf, Substr, TruncMonth
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -28,7 +31,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n, policy
+from ..kern import app_i18n, checkliste, freigaben, kontext, policy
 from . import conditions
 from .. import hooks
 from ..kern.forms import RecordForm
@@ -150,7 +153,26 @@ BUILTIN_PLACEHOLDERS = ["nutzer", "app", "datum"]
 _READ_ONLY = contextvars.ContextVar("baukasten_read_only_tables", default=frozenset())
 
 
+# Person, für die gerade angezeigt oder gehandelt wird: Namen aus Tabellen anderer Apps gibt es nur mit
+# deren Leserecht. Ohne Person (nicht gesetzt) erscheinen sie als „#id“.
+_PERSON = contextvars.ContextVar("baukasten_person", default=None)
+
+
+@contextmanager
+def person(user):
+    token = _PERSON.set(user)
+    try:
+        yield
+    finally:
+        _PERSON.reset(token)
+
+
 def _entity(app, slug):
+    """Tabelle zu einer Einstellung vom Typ „entity“: eine eigene oder eine freigegebene „app:tabelle“
+    (nur lesbar, kern/freigaben.py). Zum Schreiben immer entity.adresse an TableOps geben, nie entity.slug:
+    Der Kurzname allein träfe eine gleichnamige eigene Tabelle."""
+    if freigaben.ist_fremd(slug):
+        return freigaben.tabelle(app, slug)
     entity = app.entities.filter(slug=slug).first() if slug else None
     if entity is not None and entity.slug in _READ_ONLY.get():
         # Nur für diese Anzeige: keine Links und Aktionen zum Anlegen, Bearbeiten, Löschen
@@ -158,17 +180,29 @@ def _entity(app, slug):
     return entity
 
 
-def reference_labels(fields, records):
+def nur_eigene(entity):
+    """Meldung für Bausteine, die nur schreiben oder ausgeben (Formular, Import, Export), sonst None."""
+    if entity.fremd_in is None:
+        return None
+    return gettext("„%(name)s“ gehört zur App „%(app)s“ und lässt sich hier nur lesen.") % {
+        "name": entity.name, "app": entity.app.name}
+
+
+def reference_labels(fields, records, user=None):
     """Anzeigenamen der Einträge, auf die Verweisfelder zeigen: {id: Name}.
 
     Gesucht wird nur in der Zieltabelle des jeweiligen Felds. Ein Verweis auf einen Eintrag einer
-    anderen Tabelle (oder App) bekommt so keinen fremden Namen, sondern bleibt „#id“."""
+    anderen Tabelle (oder App) bekommt so keinen fremden Namen, sondern bleibt „#id“. Zielt das Feld auf
+    eine Tabelle einer anderen App, muss sie freigegeben sein und user (sonst die Person aus render_block)
+    sie lesen dürfen."""
+    user = user if user is not None else _PERSON.get()
     wanted = {}  # Zieltabelle -> IDs
     for f in fields:
         if f.type != Field.REFERENCE or not f.reference_id:
             continue
-        ids = {r.data.get(f.key) for r in records}
-        wanted.setdefault(f.reference_id, set()).update(i for i in ids if isinstance(i, int))
+        ids = {i for i in (r.data.get(f.key) for r in records) if isinstance(i, int)}
+        if ids and freigaben.verweis_sichtbar(f, user):
+            wanted.setdefault(f.reference_id, set()).update(ids)
     query = Q()
     for entity_id, ids in wanted.items():
         if ids:
@@ -219,6 +253,8 @@ def display_value(f, value, refs=None):
         from ..kern.personen import anzeigename
 
         return anzeigename(str(value))  # gespeichert ist der Benutzername
+    if f.type == Field.CHECKLIST:
+        return checkliste.zusammenfassung(value)
     return str(value)
 
 
@@ -234,14 +270,17 @@ def rich_value(f, value, refs=None):
         if is_photo_url(value):
             return format_html('<a href="{0}" target="_blank" rel="noopener"><img class="photo-view" src="{0}" alt="{1}"></a>',
                                value, app_i18n.t(f.label))
+    if f.type == Field.CHECKLIST and checkliste.eintraege(value):
+        return checkliste.als_tabelle(value)
     return display_value(f, value, refs)
 
 
 # ---------- Filter aus der Adresse (Baustein „Filterleiste“) ----------
 
 def filter_param(entity, f, suffix=""):
-    """Name des Adress-Parameters, z. B. geraete.kategorie oder ausleihen.von.bis."""
-    return f"{entity.slug}.{f.key}{suffix}"
+    """Name des Adress-Parameters, z. B. geraete.kategorie oder ausleihen.von.bis; bei einer Tabelle
+    einer anderen App werk:geraete.kategorie, damit gleichnamige Tabellen getrennt bleiben."""
+    return f"{entity.adresse}.{f.key}{suffix}"
 
 
 def filter_value(f, raw):
@@ -253,6 +292,8 @@ def filter_value(f, raw):
         return None
     if f.type == Field.BOOL:
         return "1" if raw is True or str(raw).lower() in ("1", "true") else "0"
+    if f.type == Field.CHECKLIST:
+        return checkliste.status(raw) or None
     return str(raw)
 
 
@@ -291,6 +332,9 @@ def filtered(request, entity, records=None):
             except ValueError:
                 continue
             records = records.filter(**{f"data__{f.key}": number})
+        elif f.type == Field.CHECKLIST:  # nach dem Status: io, nio, offen
+            found = checkliste.filtere(records, f.key, value)
+            records = records if found is None else found
         else:
             records = records.filter(**{f"data__{f.key}": value[:200]})
     return records
@@ -298,22 +342,79 @@ def filtered(request, entity, records=None):
 
 # ---------- prepare-Funktionen ----------
 
+def gewaehlte_spalten(fields, text):
+    """Felder zur Einstellung „Spalten“ (Kurznamen oder Bezeichnungen, mit Komma): (Felder, Fehlertext).
+
+    Nur Auswahl und Reihenfolge der Anzeige, kein Leserecht: Wer die Tabelle lesen darf, sieht die
+    anderen Felder an anderer Stelle (Detailansicht, Export)."""
+    columns = []
+    for name in [n.strip() for n in str(text or "").split(",") if n.strip()]:
+        found = next((f for f in fields if f.key == name), None) or next(
+            (f for f in fields if f.label.strip().casefold() == name.casefold()), None)
+        if found is None:
+            return [], gettext("Spalten: Ein Feld „%(name)s“ gibt es in dieser Tabelle nicht.") % {"name": name}
+        if found not in columns:
+            columns.append(found)
+    return columns, None
+
+
+SORT_NUMBERS = (Field.NUMBER, Field.DECIMAL)
+SORT_TYPES = (*SORT_NUMBERS, Field.DATE, Field.TEXT, Field.CHOICE)
+
+
+def _sorted(records, entity, props):
+    """Reihenfolge von Liste und Karten: nach einem Feld (leere Werte zuletzt), sonst neueste Einträge zuerst."""
+    f = next((f for f in entity.fields.all() if f.key == props.get("sort") and f.type in SORT_TYPES), None)
+    if f is None:
+        return records
+    # Leer ist ein fehlender Schlüssel, "" oder null (SQLite liefert dafür den Text „null“).
+    text = NullIf(NullIf(Cast(KeyTextTransform(f.key, "data"), TextField()), Value("", TextField())), Value("null", TextField()))
+    records = records.annotate(_sort=Cast(text, FloatField()) if f.type in SORT_NUMBERS else text)
+    order = F("_sort").asc(nulls_last=True) if props.get("sort_dir") == "asc" else F("_sort").desc(nulls_last=True)
+    return records.order_by(order, "-id")
+
+
+def _row_links(request, app, entity, props, records):
+    """{Nummer: Adresse} der Seite, die ein Eintrag öffnet (Einstellung „target_page“), mit ?id=… und dem Namen
+    des Eintrags als ?code=…, wie beim Baustein „Scannen“. Ob die Person die Seite sehen darf, prüft die Seite."""
+    slug = props.get("target_page")
+    target = app.pages.filter(slug=slug).first() if slug else None
+    if target is None:
+        return {}
+    base, key = reverse("page", args=[app.slug, target.slug]), entity.label_key()
+    links = {}
+    for r in records:
+        name = r.data.get(key) if key else None
+        code = {"code": name} if isinstance(name, (str, int, float)) and name != "" else {}
+        links[r.pk] = f"{base}?{urlencode({'id': r.pk, **code})}"
+    return links
+
+
 def prep_table(request, app, block):
     props, bid = block["props"], block["id"]
     entity = _entity(app, props.get("entity"))
     if not entity:
         return {"error": gettext("Für diese Liste ist keine Tabelle ausgewählt.")}
     fields = list(entity.fields.all())
-    columns = [f for f in fields if f.show_in_list] or fields[:5]
+    columns, fehler = gewaehlte_spalten(fields, props.get("columns"))
+    if fehler:
+        return {"error": fehler}
+    columns = columns or [f for f in fields if f.show_in_list] or fields[:5]
     records = filtered(request, entity)
     query = request.GET.get(f"q_{bid}", "").strip()
     if query and props.get("searchable", True):
         records = records.annotate(_text=Cast("data", TextField())).filter(_text__icontains=query)
     size = min(max(int(props.get("page_size") or 20), 1), 200)
-    page_obj = Paginator(records, size).get_page(request.GET.get(f"p_{bid}"))
+    page_obj = Paginator(_sorted(records, entity, props), size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(columns, page_obj.object_list)
+    # Durch eine Freigabe gesperrte Einträge: kein „Löschen“, „Bearbeiten“ zeigt den Grund.
+    gesperrt = set()
+    if any(f.approvals for f in fields):
+        gruppen = policy.gruppen_von(request.user)
+        gesperrt = {r.pk for r in page_obj.object_list if policy.sperre(request.user, r, fields, gruppen)}
+    links = _row_links(request, app, entity, props, page_obj.object_list)
     rows = [
-        {"record": r, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
+        {"record": r, "href": links.get(r.pk, ""), "gesperrt": r.pk in gesperrt, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
                                 for f in columns]}
         for r in page_obj.object_list
     ]
@@ -327,11 +428,14 @@ def prep_form(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für dieses Formular ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     if not entity.allow_create:
         return {"error": gettext("In dieser Tabelle ist das Anlegen nicht erlaubt.")}
     return {
         "entity": entity,
-        "form": RecordForm(entity, prefix=block["id"]),
+        "form": RecordForm(entity, prefix=block["id"], user=request.user, leser=request.user,
+                           initial=kontext.vorbelegung(request, entity)),
         "action_url": reverse("record_create", args=[app.slug, entity.slug]),
         "next": page_url(request),
     }
@@ -417,7 +521,9 @@ def _group_label(f, raw):
     if f.type == Field.BOOL:
         return gettext("Ja") if str(raw).lower() in ("1", "true") else gettext("Nein")
     if f.type == Field.REFERENCE and str(raw).isdigit():
-        return str(Record.objects.filter(pk=int(raw), entity_id=f.reference_id).first() or f"#{raw}")
+        sichtbar = freigaben.verweis_sichtbar(f, _PERSON.get())
+        found = Record.objects.filter(pk=int(raw), entity_id=f.reference_id).first() if sichtbar else None
+        return str(found or f"#{raw}")
     if f.type in (Field.NUMBER, Field.DECIMAL) and isinstance(raw, str):
         # PostgreSQL liefert den JSON-Wert hier als Text („1234.5“), SQLite als Zahl.
         try:
@@ -434,6 +540,8 @@ def _groups(entity, f, limit=12, records=None, agg="count", value_field=None):
     Mit agg „sum“ oder „avg“ und einem Zahlenfeld value_field ist der Wert dessen Summe oder Durchschnitt.
     Der Filterwert (siehe filter_value) ist None, wenn sich nach dem Wert nicht filtern lässt."""
     records = entity.records.all() if records is None else records
+    if f.type == Field.CHECKLIST:
+        return _checklist_groups(f, records, agg, value_field)
     rows = records.annotate(v=KeyTextTransform(f.key, "data")).values("v")
     if agg in ("sum", "avg") and value_field is not None:
         number = Cast(KeyTextTransform(value_field.key, "data"), FloatField())
@@ -443,6 +551,22 @@ def _groups(entity, f, limit=12, records=None, agg="count", value_field=None):
     rows = rows.order_by(F("c").desc(nulls_last=True))[:limit]
     return [(_group_label(f, row["v"]), _whole(row["c"] or 0, value_field) if agg == "sum" else (row["c"] or 0),
              filter_value(f, row["v"])) for row in rows]
+
+
+def _checklist_groups(f, records, agg, value_field):
+    """Wie _groups, Checklisten nach ihrem Status (i. O., n. i. O., offen). Den kennt die Datenbank nicht."""
+    zahl = value_field if agg in ("sum", "avg") else None
+    werte = {}
+    for data in records.values_list("data", flat=True).iterator():
+        wert = (data or {}).get(zahl.key) if zahl else 1
+        werte.setdefault(checkliste.status((data or {}).get(f.key)), []).append(wert)
+    rows = []
+    for status, liste in werte.items():
+        zahlen = [w for w in liste if isinstance(w, (int, float))]
+        wert = sum(zahlen) / len(zahlen) if zahl and agg == "avg" and zahlen else sum(zahlen)
+        rows.append((str(dict(checkliste.STATUS).get(status) or gettext("(leer)")),
+                     _whole(wert, zahl) if zahl and agg == "sum" else wert, status or None))
+    return sorted(rows, key=lambda row: -row[1])
 
 
 def _entity_and_field(app, props):
@@ -544,6 +668,19 @@ def prep_progress(request, app, block):
     }
 
 
+def _feldfolge(f):
+    """Sortierschlüssel für _groups: Auswahlfelder in der Reihenfolge ihrer Werte, Zahlen nach Größe, sonst nach Text."""
+    folge = {display_value(f, c): i for i, c in enumerate(f.choice_list())} if f.type == Field.CHOICE else {}
+
+    def key(gruppe):
+        label, _wert, roh = gruppe
+        if f.type in (Field.NUMBER, Field.DECIMAL):
+            zahl = _threshold(roh)
+            return (zahl is None, zahl or 0, label)
+        return (label not in folge and bool(folge), folge.get(label, 0), str(label).casefold())
+    return key
+
+
 def prep_chart(request, app, block):
     from .datascience import _filter_href
 
@@ -558,21 +695,33 @@ def prep_chart(request, app, block):
         if not value_field:
             return {"error": gettext("Summe und Durchschnitt brauchen ein Zahlenfeld.")}
     records = filtered(request, entity)
-    groups = _groups(entity, f, records=records, agg=agg, value_field=value_field)
-    top = max((value for _, value, _v in groups), default=0)
+    nach_wert = props.get("order") != "field"
+    groups = _groups(entity, f, limit=12 if nach_wert else 24, records=records, agg=agg, value_field=value_field)
+    if not nach_wert:
+        groups.sort(key=_feldfolge(f))
+    # Vergleichswert je Balken (z. B. Soll), gleich berechnet wie der Balken selbst
+    target_field = entity.fields.filter(key=props.get("target_field"), type__in=[Field.NUMBER, Field.DECIMAL]).first()
+    targets = {}
+    if target_field and value_field:
+        targets = {label: value for label, value, _v in _groups(entity, f, limit=None, records=records, agg=agg,
+                                                                value_field=target_field)}
+    top = max([value for _, value, _v in groups] + [targets.get(label, 0) for label, _w, _v in groups], default=0)
     total = records.count() if agg == "count" else sum(value for _, value, _v in groups)
     param = filter_param(entity, f)
     bars, running = [], 0
     for label, value, filter_val in groups:
         running += value
+        target = targets.get(label)
         bars.append({
             "label": label, "count": _format_number(round(value, 2) if isinstance(value, float) else value),
+            "target": _format_number(round(target, 2) if isinstance(target, float) else target) if target is not None else "",
+            "target_percent": round(100 * target / top) if target is not None and top else 0,
             "percent": round(100 * value / top) if top else 0,
             "share": round(100 * value / total) if total and agg != "avg" else None,
             "cumulative": round(100 * running / total) if total and agg != "avg" else None,
             "href": _filter_href(request, param, filter_val) if filter_val is not None else "",
         })
-    return {"bars": bars, "pareto": bool(props.get("pareto")) and agg != "avg"}
+    return {"bars": bars, "target_label": app_i18n.t(target_field.label) if targets else "", "pareto": bool(props.get("pareto")) and agg != "avg"}
 
 
 def prep_donut(request, app, block):
@@ -852,10 +1001,11 @@ def prep_cards(request, app, block):
     photo_field = next((f for f in fields if f.type == Field.PHOTO and f.show_in_list), None)
     detail_fields = [f for f in fields[1:] if f.show_in_list and f is not photo_field][:4]
     size = min(max(int(props.get("page_size") or 6), 1), 60)
-    page_obj = Paginator(filtered(request, entity), size).get_page(request.GET.get(f"p_{bid}"))
+    page_obj = Paginator(_sorted(filtered(request, entity), entity, props), size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(fields, page_obj.object_list)
+    links = _row_links(request, app, entity, props, page_obj.object_list)
     cards = [
-        {"record": r,
+        {"record": r, "href": links.get(r.pk, ""),
          "title": display_value(title_field, r.data.get(title_field.key), refs) or f"#{r.pk}",
          "details": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs)) for f in detail_fields],
          "photo": link_target(photo_field, r.data.get(photo_field.key)) if photo_field else ""}
@@ -880,7 +1030,7 @@ def prep_image(request, app, block):
 
 def prep_greeting(request, app, block):
     user = request.user
-    name = user.first_name or user.get_username()
+    name = getattr(user, "first_name", "") or user.get_username()  # Gäste und Tafeln haben keinen Namen
     return {"name": name, "today": date_format(timezone.localdate(), gettext("l, j. F Y"))}
 
 
@@ -888,6 +1038,8 @@ def prep_export(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für diesen Export ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     href = reverse("entity_export", args=[app.slug, entity.slug])
     query = request.GET.urlencode() if hasattr(request, "GET") else ""
     return {"entity": entity, "href": f"{href}?{query}" if query else href}
@@ -1056,13 +1208,16 @@ def apply_overrides(block_type, props, ctx, values, request=None, app=None, bloc
     if block_type == "output" and ("value" in values or "rows" in values) and "text" not in values:
         props["text"] = ""  # der Platzhaltertext gilt nur, solange nichts gesetzt ist
     if block_type == "form" and isinstance(values.get("values"), dict) and ctx.get("entity"):
-        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], initial=values["values"])
+        person_ = getattr(request, "user", None) or AnonymousUser()
+        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], user=person_, leser=person_,
+                                 initial={**(ctx["form"].initial if ctx.get("form") else {}), **values["values"]})
     return True
 
 
 # ---------- Registrierung der Standard-Bausteine ----------
 
 ENTITY = {"key": "entity", "label": _("Tabelle"), "type": "entity"}
+OWN_ENTITY = {**ENTITY, "own": True}  # nur Tabellen der eigenen App: der Baustein schreibt oder exportiert
 AGGREGATE = {"key": "aggregate", "label": _("Berechnung"), "type": "select", "default": "count",
              "options": [["count", _("Anzahl")], ["sum", _("Summe")], ["avg", _("Durchschnitt")]]}
 NUMBER_FIELD = {"key": "field", "label": _("Feld (für Summe/Durchschnitt)"), "type": "field"}
@@ -1098,23 +1253,36 @@ register("greeting", _("Begrüßung"), "👋", [
 ], prep_greeting, hint=_("Begrüßt den Nutzer mit Namen und Datum"))
 
 # Daten
+SORT = [
+    {"key": "sort", "label": _("Sortieren nach (optional, sonst neueste zuerst)"), "type": "field",
+     "help": _("Zahl, Datum, Text oder Auswahl. Leere Werte stehen zuletzt.")},
+    {"key": "sort_dir", "label": _("Reihenfolge"), "type": "select", "default": "desc",
+     "options": [["desc", _("Größte oder neueste zuerst")], ["asc", _("Kleinste oder älteste zuerst")]]},
+]
+ROW_PAGE = {"key": "target_page", "label": _("Eintrag öffnet Seite (optional)"), "type": "page",
+            "help": _("Die Seite bekommt die Nummer des Eintrags als ?id=… und seinen Namen (erstes Feld) als ?code=….")}
 register("table", _("Liste"), "📋", [
     ENTITY,
     {"key": "title", "label": _("Titel (optional, sonst Name der Tabelle)"), "type": "text", "default": ""},
     {"key": "page_size", "label": _("Zeilen pro Seite"), "type": "number", "default": 20},
     {"key": "searchable", "label": _("Suchfeld anzeigen"), "type": "checkbox", "default": True},
+    {"key": "columns", "label": _("Spalten (optional)"), "type": "text", "default": "",
+     "help": _("Kurznamen oder Bezeichnungen mit Komma, z. B. titel, status. Leer: alle Felder, die in Listen erscheinen. "
+               "Für Tafeln Namen von Personen weglassen.")},
+    *SORT, ROW_PAGE,
 ], prep_table, "Daten", _("Tabelle mit Suche, Anlegen, Bearbeiten"))
 register("cards", _("Karten"), "🗂️", [
     ENTITY,
     {"key": "title", "label": _("Titel (optional)"), "type": "text", "default": ""},
     {"key": "page_size", "label": _("Karten pro Seite"), "type": "number", "default": 6},
+    *SORT, ROW_PAGE,
 ], prep_cards, "Daten", _("Einträge als Karten statt als Zeilen"))
 register("form", _("Formular"), "✏️", [
-    ENTITY,
+    OWN_ENTITY,
     {"key": "submit_label", "label": _("Beschriftung Button"), "type": "text", "default": _("Speichern")},
 ], prep_form, "Daten", _("Neuen Eintrag direkt erfassen"))
 register("export", _("CSV-Export"), "⬇️", [
-    ENTITY,
+    OWN_ENTITY,
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("Als CSV herunterladen")},
 ], prep_export, "Daten", _("Alle Einträge für Excel herunterladen"))
 
@@ -1147,6 +1315,10 @@ register("chart", _("Balkendiagramm"), "📊", [
                  ["avg", _("Durchschnitt eines Zahlenfelds")]]},
     {"key": "value_field", "label": _("Zahlenfeld (für Summe/Durchschnitt)"), "type": "field"},
     {"key": "pareto", "label": _("Pareto: kumulierten Anteil zeigen"), "type": "checkbox", "default": False},
+    {"key": "target_field", "label": _("Vergleich mit Zahlenfeld, z. B. Soll (optional)"), "type": "field",
+     "help": _("Zeigt je Balken eine Marke und den Vergleichswert. Nur mit Summe oder Durchschnitt.")},
+    {"key": "order", "label": _("Reihenfolge der Balken"), "type": "select", "default": "value",
+     "options": [["value", _("Größter Wert zuerst")], ["field", _("Wie die Auswahlwerte, sonst nach Beschriftung")]]},
 ], prep_chart, "Auswertung", _("Rangliste je Wert: Anzahl, Summe oder Durchschnitt, optional als Pareto"))
 register("donut", _("Kreisdiagramm"), "🍩", [
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("Anteile")},
@@ -1277,6 +1449,14 @@ def table_rights(request, app, block, block_type):
     if not slugs:
         return None, frozenset()
     user = getattr(request, "user", None)
+    for ref in filter(freigaben.ist_fremd, slugs):
+        if not policy.sieht_fremde(user, app):
+            return gettext("Diese Daten sehen nur angemeldete Personen, die die App benutzen dürfen."), None
+        entity = freigaben.tabelle(app, ref)
+        if entity is None:
+            return freigaben.fehlt(ref), None
+        if not policy.darf_lesen_in(user, app, entity):
+            return gettext("Für die Tabelle „%(name)s“ fehlt dir die Berechtigung.") % {"name": entity.name}, None
     read_only = set()
     for entity in app.entities.filter(slug__in=slugs).prefetch_related("read_groups", "write_groups"):
         if block.get("type") == "form":
@@ -1290,6 +1470,16 @@ def table_rights(request, app, block, block_type):
     return None, frozenset(read_only)
 
 
+def _place_hint(request, app):
+    """Wo stellt man den Platz ein? Seite der App mit dem Baustein „Arbeitsplatz“, die die Person sehen darf."""
+    if getattr(request, "geraet", None) is not None:
+        return {"place_device": True}
+    for page in policy.sichtbare_seiten(getattr(request, "user", None), app):
+        if any(isinstance(b, dict) and b.get("type") == "arbeitsplatz" for b in page.layout or []):
+            return {"place_page": page}
+    return {}
+
+
 def render_block(request, app, block, types=None, overrides=None):
     """HTML eines Bausteins oder None, wenn ein Skript ihn verborgen hat."""
     types = types or all_types()
@@ -1298,12 +1488,15 @@ def render_block(request, app, block, types=None, overrides=None):
         return None
     denied, read_only = table_rights(request, app, block, block_type)
     token = _READ_ONLY.set(read_only or frozenset())
+    person_token = _PERSON.set(getattr(request, "user", None))
     try:
         if denied:
             ctx = {"locked": denied}  # kein Fehler: ruhiger Hinweis statt rotem Kasten
         else:
             with conditions.active(request, app, block):
                 ctx = block_type.prepare(request, app, block) if block_type.prepare else {}
+    except conditions.PlaceMissing as exc:
+        ctx = {"place_missing": exc.word, **_place_hint(request, app)}  # ruhiger Hinweis, kein Fehler
     except conditions.ConditionError as exc:
         ctx = {"error": str(exc)}
     except Exception:
@@ -1311,6 +1504,7 @@ def render_block(request, app, block, types=None, overrides=None):
         ctx = {"error": gettext("Dieser Baustein konnte nicht geladen werden.")}
     finally:
         _READ_ONLY.reset(token)
+        _PERSON.reset(person_token)
     props = app_i18n.translate_props(dict(block["props"]), block_type)
     values = (overrides or {}).get(block.get("name") or "", {})
     if values and not apply_overrides(block["type"], props, ctx, values, request, app, block):
@@ -1493,6 +1687,27 @@ def _ki_models(app):
     return result
 
 
+def fremde_bezuege(app, layout):
+    """Tabellen anderer Apps in einem Layout, die app gerade nicht nutzen darf (Adressen, sortiert)."""
+    types, missing = all_types(), set()
+    for block in layout or []:
+        block_type = types.get(block.get("type")) if isinstance(block, dict) else None
+        for spec in block_type.fields if block_type else []:
+            ref = (block.get("props") or {}).get(spec["key"]) if spec.get("type") == "entity" else None
+            if freigaben.ist_fremd(ref) and freigaben.tabelle(app, ref) is None:
+                missing.add(ref)
+    return sorted(missing)
+
+
+def _entity_config(app, entity):
+    """Tabelle für die Auswahllisten im Designer; „shared“: gehört einer anderen App, nur lesbar."""
+    return {"slug": freigaben.adresse(app, entity), "name": freigaben.anzeigename(app, entity),
+            "shared": entity.app_id != app.pk,
+            "fields": [{"key": f.key, "label": f.label, "type": f.type,
+                        "reference": freigaben.adresse(app, f.reference) if f.reference_id else None}
+                       for f in entity.fields.all()]}
+
+
 def designer_config(app, page):
     return {
         "blocks": [
@@ -1501,12 +1716,8 @@ def designer_config(app, page):
             for t in all_types().values()
         ],
         "categories": [{"key": key, "label": label} for key, label in CATEGORIES],
-        "entities": [
-            {"slug": e.slug, "name": e.name,
-             "fields": [{"key": f.key, "label": f.label, "type": f.type,
-                         "reference": f.reference.slug if f.reference_id else None} for f in e.fields.all()]}
-            for e in app.entities.prefetch_related("fields__reference")
-        ],
+        "entities": [_entity_config(app, e) for e in (
+            *app.entities.prefetch_related("fields__reference__app"), *freigaben.fremde(app).values())],
         "pages": [{"slug": p.slug, "title": p.title} for p in app.pages.all()],
         "actions": [{"name": n, "label": a["label"]} for n, a in hooks.ACTIONS.items()],
         "scripts": [{"slug": sc.slug, "name": f"{sc.name} ({sc.get_language_display()})"}

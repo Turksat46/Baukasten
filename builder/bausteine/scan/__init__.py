@@ -1,7 +1,7 @@
 """Scannen: Code mit dem Handscanner (arbeitet wie eine Tastatur) oder der Handy-Kamera erfassen.
 
 Für den Shopfloor: Das Eingabefeld hat den Fokus, der Scanner schickt den Code mit Enter ab. Der
-Baukasten sucht den Eintrag mit diesem Code und öffnet ihn (Zielseite mit ?id=… oder das
+Baukasten sucht den Eintrag mit diesem Code und öffnet ihn (Zielseite mit ?id=…&code=… oder das
 Formular), oder er öffnet ein neues Formular, in dem der Code schon steht (Modus „Neu anlegen“).
 Die eigentliche Arbeit macht die Ansicht laufzeit.views.scan; Rechte prüft sie wie jedes Formular.
 """
@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from builder.bausteine.blocks import _entity, register
+from builder.bausteine.blocks import _entity, nur_eigene, register
 from builder.kern import app_i18n
 from builder.kern.page_path import page_url
 from builder.models import Field
@@ -28,9 +28,11 @@ def prep_scan(request, app, block):
     if not field:
         return {"error": gettext("„Scannen“ braucht ein Feld für den Code (Text, Zahl, Auswahl oder Verweis).")}
     mode = NEW if props.get("mode") == NEW else OPEN
+    if mode == NEW and nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     return {
         "entity": entity,
-        "action_url": reverse("scan", args=[app.slug, entity.slug]),
+        "action_url": reverse("scan", args=[app.slug, entity.adresse]),
         "field": field,
         "field_label": app_i18n.t(field.label),
         "mode": mode,
@@ -52,8 +54,11 @@ register(
         {"key": "create_unknown", "label": _("Unbekannten Code neu anlegen (nur „Eintrag öffnen“)"),
          "type": "checkbox", "default": False},
         {"key": "prefill", "label": _("Weitere Vorbelegung beim Anlegen (optional)"), "type": "text", "default": "",
-         "help": _("Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=Früh")},
-        {"key": "target_page", "label": _("Zielseite mit ?id= (leer: Formular des Eintrags)"), "type": "page"},
+         "help": _("Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=aktuelle-schicht; linie=meine-linie")},
+        {"key": "target_page", "label": _("Zielseite mit ?id= (leer: Formular des Eintrags)"), "type": "page",
+         "help": _("Die Seite bekommt auch den gescannten Code als ?code=…, z. B. für die Bedingung „Teil = {code}“.")},
+        {"key": "open_unknown", "label": _("Zielseite auch öffnen, wenn nichts gefunden wurde (nur mit ?code=)"),
+         "type": "checkbox", "default": False},
         {"key": "placeholder", "label": _("Platzhaltertext"), "type": "text", "default": ""},
     ],
     prep_scan,
