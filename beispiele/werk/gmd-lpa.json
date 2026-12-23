@@ -14,7 +14,8 @@
      "label": "Datum",
      "key": "datum",
      "type": "date",
-     "required": true
+     "required": true,
+     "default": "heute"
     },
     {
      "label": "Ebene",
@@ -38,7 +39,8 @@
       "PR-4 Endprüfung",
       "HT-5 Härterei",
       "VM-6 Ventilmontage"
-     ]
+     ],
+     "default": "meine-linie"
     },
     {
      "label": "Auditor/in",
@@ -46,14 +48,35 @@
      "type": "text"
     },
     {
+     "label": "Auditfragen",
+     "key": "fragen",
+     "type": "checklist",
+     "choices": [
+      "Arbeitsanweisung aktuell und am Platz",
+      "Werker kennt den Reaktionsplan",
+      "Prüfmittel mit gültiger Plakette",
+      "Erstteilfreigabe liegt vor",
+      "Poka-Yoke mit Grenzmuster geprüft",
+      "Ausschussbehälter gekennzeichnet",
+      "Schraubwerte werden aufgezeichnet",
+      "Material mit richtigem Etikett am Platz",
+      "Schutzeinrichtungen wirksam",
+      "Letzte Abweichung abgestellt"
+     ],
+     "required": true
+    },
+    {
      "label": "Fragen i. O.",
      "key": "ok",
-     "type": "number"
+     "type": "number",
+     "show_in_list": false,
+     "show_in_form": false
     },
     {
      "label": "Fragen n. i. O.",
      "key": "nok",
-     "type": "number"
+     "type": "number",
+     "show_in_form": false
     },
     {
      "label": "Erfüllung (%)",
@@ -103,24 +126,28 @@
      "width": 12,
      "props": {
       "text": "LPA durchführen",
-      "subtitle": "10 Fragen · Abweichungen sofort mit Maßnahme anlegen",
+      "subtitle": "10 Fragen · jedes „n. i. O.“ wird zur Abweichung, die Maßnahme trägst du rechts nach",
       "level": "1"
      }
     },
     {
      "type": "form",
-     "width": 6,
+     "width": 8,
      "props": {
       "entity": "audits",
       "submit_label": "Audit speichern"
      }
     },
     {
-     "type": "form",
-     "width": 6,
+     "type": "table",
+     "width": 4,
      "props": {
+      "title": "Offene Abweichungen",
       "entity": "abweichungen",
-      "submit_label": "Abweichung anlegen"
+      "where": "Erledigt = nein",
+      "columns": "text, massnahme",
+      "searchable": false,
+      "page_size": 12
      }
     }
    ]
@@ -208,6 +235,13 @@
  ],
  "scripts": [
   {
+   "name": "Antworten zählen",
+   "language": "python",
+   "trigger": "save",
+   "code": "fragen = record.get(\"fragen\") or []\nnio = [p for p in fragen if p.get(\"ergebnis\") == \"nio\"]\nrecord[\"ok\"] = len([p for p in fragen if p.get(\"ergebnis\") == \"io\"])\nrecord[\"nok\"] = len(nio)\nif event.get(\"created\"):\n    for p in nio:\n        app.table(\"abweichungen\").create(audit=record[\"id\"], text=p[\"punkt\"] + \": \" + p.get(\"bemerkung\", \"\"), erledigt=False)\n",
+   "entity": "audits"
+  },
+  {
    "name": "Plan-Erfüllung",
    "language": "python",
    "trigger": "page",
@@ -222,560 +256,4270 @@
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Chiara Ott",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-53",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Frank Abele",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-31",
     "ebene": "Werksleiter (monatlich)",
     "linie": "HT-5 Härterei",
     "auditor": "Wolfgang Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "nio",
+      "bemerkung": "Prüfung nicht eingetragen"
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Etikett unleserlich"
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 7,
-    "nok": 3
+    "nok": 3,
+    "_fertig": true
    },
    {
     "datum": "@-34",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Oleksandr Abele",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-11",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Bernd Ilić",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-36",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Elif Nowak",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-53",
     "ebene": "Werksleiter (monatlich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Nadine Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-34",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Ivan Pfeiffer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "nio",
+      "bemerkung": "Maßnahme noch offen"
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-20",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Vesna Hahn",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-10",
     "ebene": "Meister (täglich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Kemal Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-34",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Chiara Ulrich",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "nio",
+      "bemerkung": "Freigabe fehlt"
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-25",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Zoe Pfeiffer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Etikett unleserlich"
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-31",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Elif Schäfer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-11",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Selin Ilić",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-27",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Vesna Traub",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-45",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Marco Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-29",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Elif Rapp",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-1",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Jana Fuchs",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "nio",
+      "bemerkung": "Maßnahme noch offen"
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-56",
     "ebene": "Meister (täglich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Bernd Engel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-8",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Vesna Vogel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-25",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Bernd Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-48",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Bernd Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-51",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Petra Ulrich",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-36",
     "ebene": "Werksleiter (monatlich)",
     "linie": "HT-5 Härterei",
     "auditor": "Ivan Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-27",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "HT-5 Härterei",
     "auditor": "Wolfgang Maier",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-59",
     "ebene": "Werksleiter (monatlich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Marco Celik",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "nio",
+      "bemerkung": "Rote Kiste fehlt"
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-6",
     "ebene": "Werksleiter (monatlich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Marco Ulrich",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-32",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Heike Lutz",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-52",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Selin Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "nio",
+      "bemerkung": "Zwei Werte fehlen"
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "nio",
+      "bemerkung": "Maßnahme noch offen"
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-53",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Lena Ott",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-35",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Kemal Schäfer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-31",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Thomas Celik",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-11",
     "ebene": "Meister (täglich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Wolfgang Rapp",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-60",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Frank Maier",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-48",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Heike Ott",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-44",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Thomas Maier",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "nio",
+      "bemerkung": "Rote Kiste fehlt"
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 7,
-    "nok": 3
+    "nok": 3,
+    "_fertig": true
    },
    {
     "datum": "@-53",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Zoe Ulrich",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-56",
     "ebene": "Meister (täglich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Thomas Rapp",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "nio",
+      "bemerkung": "Plakette abgelaufen"
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "nio",
+      "bemerkung": "Maßnahme noch offen"
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-6",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Ivan Traub",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-20",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Petra Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "nio",
+      "bemerkung": "Freigabe fehlt"
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-9",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Oleksandr Engel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "nio",
+      "bemerkung": "Freigabe fehlt"
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-19",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Rüdiger Engel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Etikett unleserlich"
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-26",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "HT-5 Härterei",
     "auditor": "Wolfgang Gruber",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-16",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Wolfgang Schäfer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-10",
     "ebene": "Werksleiter (monatlich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Lena Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-25",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Wolfgang Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-22",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "HT-5 Härterei",
     "auditor": "Elif Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-15",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Bernd Jäger",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-30",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Ivan Vogel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-35",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Uwe Schäfer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@+0",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Lena Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-35",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Thomas Abele",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Alter Stand ausgehängt"
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "nio",
+      "bemerkung": "Freigabe fehlt"
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Etikett unleserlich"
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 7,
-    "nok": 3
+    "nok": 3,
+    "_fertig": true
    },
    {
     "datum": "@-12",
     "ebene": "Werksleiter (monatlich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Vesna Kaya",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "nio",
+      "bemerkung": "Prüfung nicht eingetragen"
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "nio",
+      "bemerkung": "Etikett unleserlich"
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-29",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Heike Schäfer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-53",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Ayşe Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-1",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Heike Lutz",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-42",
     "ebene": "Meister (täglich)",
     "linie": "LG-2 Lenkgetriebe",
     "auditor": "Jana Celik",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-33",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Wolfgang Vogel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-17",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Yusuf Wolf",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-7",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Chiara Rapp",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-30",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Chiara Abele",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-40",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Frank Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-38",
     "ebene": "Meister (täglich)",
     "linie": "ZS-1 Zahnstange",
     "auditor": "Lena Hahn",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-24",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Frank Nowak",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "nio",
+      "bemerkung": "Prüfung nicht eingetragen"
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 8,
-    "nok": 2
+    "nok": 2,
+    "_fertig": true
    },
    {
     "datum": "@-56",
     "ebene": "Meister (täglich)",
     "linie": "HT-5 Härterei",
     "auditor": "Petra Hahn",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "nio",
+      "bemerkung": "Prüfung nicht eingetragen"
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 7,
-    "nok": 3
+    "nok": 3,
+    "_fertig": true
    },
    {
     "datum": "@+0",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Oleksandr Ott",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "nio",
+      "bemerkung": "Neue Person, noch nicht unterwiesen"
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "nio",
+      "bemerkung": "Rote Kiste fehlt"
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "nio",
+      "bemerkung": "Schalter klemmt"
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 7,
-    "nok": 3
+    "nok": 3,
+    "_fertig": true
    },
    {
     "datum": "@-60",
     "ebene": "Meister (täglich)",
     "linie": "PR-4 Endprüfung",
     "auditor": "Kemal Bauer",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-30",
     "ebene": "Abteilungsleiter (wöchentlich)",
     "linie": "EPS-3 Servoeinheit",
     "auditor": "Gül Vogel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "nio",
+      "bemerkung": "Maßnahme noch offen"
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    },
    {
     "datum": "@-35",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Gül Vogel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 10,
-    "nok": 0
+    "nok": 0,
+    "_fertig": true
    },
    {
     "datum": "@-10",
     "ebene": "Meister (täglich)",
     "linie": "VM-6 Ventilmontage",
     "auditor": "Ivan Engel",
+    "fragen": [
+     {
+      "punkt": "Arbeitsanweisung aktuell und am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werker kennt den Reaktionsplan",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel mit gültiger Plakette",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteilfreigabe liegt vor",
+      "ergebnis": "nio",
+      "bemerkung": "Freigabe fehlt"
+     },
+     {
+      "punkt": "Poka-Yoke mit Grenzmuster geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Ausschussbehälter gekennzeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schraubwerte werden aufgezeichnet",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Material mit richtigem Etikett am Platz",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Schutzeinrichtungen wirksam",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Letzte Abweichung abgestellt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
     "ok": 9,
-    "nok": 1
+    "nok": 1,
+    "_fertig": true
    }
   ],
   "abweichungen": [
@@ -826,7 +4570,8 @@
   {
    "baustein": "checkliste_im_formular",
    "ersatz": "Die 10 Auditfragen als Checkliste im Formular fehlen – nur Zähler i. O./n. i. O.",
-   "geloest": false
+   "geloest": true,
+   "jetzt": "Feldtyp „Checkliste“ mit den 10 Fragen; „n. i. O.“ verlangt eine Bemerkung und wird sofort zur Abweichung."
   }
  ]
 }

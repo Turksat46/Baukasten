@@ -294,6 +294,8 @@ def _globals(context):
         "schicht": context.get("schicht"),
         "vorige_schicht": context.get("vorige_schicht"),
         "letzte_schichten": context.get("letzte_schichten") or [],  # beendete Schichten, neueste zuerst
+        # Linie und Station des Geräts, das die Seite zeigt: {"linie", "station"}, leere Texte ohne Platz
+        "platz": context.get("platz") or {"linie": "", "station": ""},
         # Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten.
         "session": _state["session"],
         "ScriptError": ScriptError,

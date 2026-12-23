@@ -1,0 +1,791 @@
+{
+ "slug": "gmd-abweichung",
+ "name": "Prozessabweichungen & Sonderfreigaben",
+ "icon": "📝",
+ "description": "Befristete Änderung an Prozess oder Prüfung beantragen, Freigabe nur durch die Qualität, läuft von selbst ab",
+ "rolle": "Prozessingenieur · Qualität · Meister",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Abweichungen",
+   "slug": "abweichungen",
+   "fields": [
+    {
+     "label": "Nummer",
+     "key": "nummer",
+     "type": "text",
+     "show_in_form": false
+    },
+    {
+     "label": "Titel",
+     "key": "titel",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Art",
+     "key": "art",
+     "type": "choice",
+     "choices": [
+      "Prozess",
+      "Prüfung",
+      "Material",
+      "Werkzeug / Vorrichtung",
+      "Sonderfreigabe Teile"
+     ],
+     "required": true
+    },
+    {
+     "label": "Linie",
+     "key": "linie",
+     "type": "reference",
+     "reference": "gmd-stammdaten:linien",
+     "required": true,
+     "default": "meine-linie"
+    },
+    {
+     "label": "Station",
+     "key": "station",
+     "type": "reference",
+     "reference": "gmd-stammdaten:stationen"
+    },
+    {
+     "label": "Fehlerteil (bei Sonderfreigabe)",
+     "key": "fehlerteil",
+     "type": "reference",
+     "reference": "gmd-fehlerteile:fehlerteile",
+     "show_in_list": false
+    },
+    {
+     "label": "Anlass",
+     "key": "anlass",
+     "type": "text",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Begründung",
+     "key": "begruendung",
+     "type": "longtext",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Risiko",
+     "key": "risiko",
+     "type": "longtext",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Bewertung Risiko",
+     "key": "bewertung",
+     "type": "choice",
+     "choices": [
+      "1 Niedrig",
+      "2 Mittel",
+      "3 Hoch"
+     ],
+     "required": true
+    },
+    {
+     "label": "Absicherung",
+     "key": "absicherung",
+     "type": "longtext",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Gültig ab",
+     "key": "von",
+     "type": "date",
+     "required": true,
+     "default": "heute"
+    },
+    {
+     "label": "Gültig bis",
+     "key": "bis",
+     "type": "date",
+     "required": true
+    },
+    {
+     "label": "Höchstens Stück",
+     "key": "max_stueck",
+     "type": "number",
+     "show_in_list": false
+    },
+    {
+     "label": "Status",
+     "key": "status",
+     "type": "choice",
+     "choices": [
+      "Entwurf",
+      "Beantragt",
+      "Freigegeben",
+      "Abgelehnt",
+      "Beendet"
+     ],
+     "required": true,
+     "default": "Entwurf",
+     "approvals": [
+      {
+       "value": "Freigegeben",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": true,
+       "lock": true
+      },
+      {
+       "value": "Abgelehnt",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": true,
+       "lock": true
+      },
+      {
+       "value": "Beendet",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": false,
+       "lock": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Maßnahmen",
+   "slug": "massnahmen",
+   "fields": [
+    {
+     "label": "Maßnahme",
+     "key": "text",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Abweichung",
+     "key": "abweichung",
+     "type": "reference",
+     "reference": "abweichungen",
+     "required": true
+    },
+    {
+     "label": "Verantwortlich",
+     "key": "verantwortlich",
+     "type": "person"
+    },
+    {
+     "label": "Fällig",
+     "key": "faellig",
+     "type": "date"
+    },
+    {
+     "label": "Erledigt",
+     "key": "erledigt",
+     "type": "bool"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "title": "Aktiv",
+   "slug": "aktiv",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Was gilt heute anders?",
+      "subtitle": "Nur freigegebene Abweichungen in ihrer Laufzeit",
+      "level": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gilt heute",
+      "entity": "abweichungen",
+      "where": "Status = Freigegeben\nGültig ab <= heute\nGültig bis >= heute"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Läuft in 3 Tagen ab",
+      "entity": "abweichungen",
+      "where": "Status = Freigegeben\nGültig ab <= heute\nGültig bis >= heute\nGültig bis <= heute+3",
+      "warn_at": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Abgelaufen, noch nicht beendet",
+      "entity": "abweichungen",
+      "where": "Status = Freigegeben\nGültig bis < heute",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "table",
+     "width": 8,
+     "props": {
+      "title": "An meiner Linie",
+      "entity": "abweichungen",
+      "where": "Linie = meine-linie\nStatus = Freigegeben\nGültig ab <= heute\nGültig bis >= heute",
+      "columns": "nummer, titel, station, bis",
+      "searchable": false,
+      "target_page": "abweichung"
+     }
+    },
+    {
+     "type": "arbeitsplatz",
+     "width": 4,
+     "props": {
+      "entity": "abweichungen",
+      "line_field": "linie"
+     }
+    },
+    {
+     "type": "table",
+     "width": 8,
+     "props": {
+      "title": "Alle Linien",
+      "entity": "abweichungen",
+      "where": "Status = Freigegeben\nGültig ab <= heute\nGültig bis >= heute",
+      "sort": "bis",
+      "sort_dir": "asc",
+      "columns": "linie, titel, bis, bewertung",
+      "searchable": false,
+      "target_page": "abweichung"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 4,
+     "props": {
+      "label": "Gilt heute je Linie",
+      "entity": "abweichungen",
+      "field": "linie",
+      "where": "Status = Freigegeben\nGültig ab <= heute\nGültig bis >= heute"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Abgelaufen: gilt nicht mehr, Prozess zurückstellen",
+      "entity": "abweichungen",
+      "where": "Status = Freigegeben\nGültig bis < heute",
+      "columns": "linie, nummer, titel, bis",
+      "searchable": false,
+      "target_page": "abweichung"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Antrag",
+   "slug": "antrag",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Abweichung beantragen",
+      "subtitle": "Befristet, begründet, abgesichert. Fertig? Status „Beantragt“ wählen.",
+      "level": "2"
+     }
+    },
+    {
+     "type": "form",
+     "width": 8,
+     "props": {
+      "entity": "abweichungen",
+      "submit_label": "Antrag speichern"
+     }
+    },
+    {
+     "type": "table",
+     "width": 4,
+     "props": {
+      "title": "Entwürfe",
+      "entity": "abweichungen",
+      "where": "Status = Entwurf",
+      "columns": "nummer, titel",
+      "searchable": false,
+      "target_page": "abweichung"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Freigabe",
+   "slug": "freigabe",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Offene Anträge",
+      "subtitle": "Freigeben darf nur die Qualität, nie den eigenen Antrag",
+      "level": "2"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Wartet auf Entscheid",
+      "entity": "abweichungen",
+      "where": "Status = Beantragt",
+      "warn_at": "1",
+      "alarm_at": "5"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "davon Risiko hoch",
+      "entity": "abweichungen",
+      "where": "Status = Beantragt\nBewertung Risiko = 3 Hoch",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Offene Maßnahmen",
+      "entity": "massnahmen",
+      "where": "Erledigt = nein"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Beantragt",
+      "entity": "abweichungen",
+      "where": "Status = Beantragt",
+      "columns": "nummer, titel, art, linie, bewertung, von, bis",
+      "searchable": false,
+      "target_page": "abweichung"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Abweichung",
+   "slug": "abweichung",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Status",
+      "entity": "abweichungen",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 8,
+     "props": {
+      "entity": "abweichungen"
+     }
+    },
+    {
+     "type": "related_list",
+     "width": 4,
+     "props": {
+      "title": "Maßnahmen",
+      "entity": "massnahmen",
+      "ref_field": "abweichung"
+     }
+    }
+   ],
+   "show_in_nav": false
+  },
+  {
+   "title": "Auswertung",
+   "slug": "auswertung",
+   "layout": [
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "abweichungen",
+      "field": "linie",
+      "field2": "art",
+      "field3": "von"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Abweichungen je Linie",
+      "entity": "abweichungen",
+      "field": "linie"
+     }
+    },
+    {
+     "type": "donut",
+     "width": 6,
+     "props": {
+      "label": "Nach Art",
+      "entity": "abweichungen",
+      "field": "art"
+     }
+    },
+    {
+     "type": "pivot",
+     "width": 6,
+     "props": {
+      "title": "Risiko × Status",
+      "entity": "abweichungen",
+      "row_field": "bewertung",
+      "col_field": "status"
+     }
+    },
+    {
+     "type": "timeline",
+     "width": 6,
+     "props": {
+      "label": "Beginn je Monat",
+      "entity": "abweichungen",
+      "field": "von",
+      "months": 6
+     }
+    },
+    {
+     "type": "checklist",
+     "width": 12,
+     "props": {
+      "title": "Maßnahmen",
+      "entity": "massnahmen",
+      "field": "erledigt",
+      "label_field": "text",
+      "detail": "faellig"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Abweichungen",
+      "entity": "abweichungen",
+      "target_page": "abweichung"
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Nummer vergeben",
+   "language": "python",
+   "trigger": "save",
+   "code": "# Aus der Nummer des Eintrags: eindeutig, auch wenn zwei Personen gleichzeitig speichern.\nif not record.get(\"nummer\"):\n    record[\"nummer\"] = f\"AB-{record['id']:04d}\"\n",
+   "entity": "abweichungen"
+  }
+ ],
+ "beispieldaten": {
+  "abweichungen": [
+   {
+    "nummer": "AB-0001",
+    "titel": "Drehmoment 24 statt 25 Nm mit Ersatzschrauber",
+    "art": "Prozess",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "linie": "=LG-2 Lenkgetriebe",
+    "anlass": "Schrauber 3 in Reparatur",
+    "begruendung": "Der Ersatzschrauber erreicht 25 Nm nicht sicher. 24 Nm liegen in der Toleranz 25 ±2 Nm.",
+    "risiko": "Verschraubung kann sich setzen",
+    "bewertung": "2 Mittel",
+    "absicherung": "Drehmoment an jedem 10. Teil nachprüfen und aufschreiben",
+    "von": "@-4",
+    "bis": "@+10",
+    "max_stueck": 4000,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0002",
+    "titel": "Sichtprüfung statt Kamera am Stecker",
+    "art": "Prüfung",
+    "station": "=EPS-3 St. 30 Stecker und Kabel",
+    "linie": "=EPS-3 Servoeinheit",
+    "anlass": "Kamera ausgefallen",
+    "begruendung": "Die Ersatzkamera ist bestellt. Die Pins sind mit der Lehre gut zu prüfen.",
+    "risiko": "Verbogener Pin wird übersehen",
+    "bewertung": "3 Hoch",
+    "absicherung": "Zwei Personen prüfen jedes Teil mit der Lehre",
+    "von": "@-6",
+    "bis": "@+2",
+    "max_stueck": 1500,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0003",
+    "titel": "Ersatzfett Typ B",
+    "art": "Material",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "linie": "=EPS-3 Servoeinheit",
+    "anlass": "Lieferengpass Fett Typ A",
+    "begruendung": "Typ B hat dieselbe Klasse und ist im Dauerlauf erprobt.",
+    "risiko": "Reibwert bei Kälte höher",
+    "bewertung": "1 Niedrig",
+    "absicherung": "Reibwert am ersten Teil jeder Charge messen",
+    "von": "@-12",
+    "bis": "@+18",
+    "max_stueck": 9000,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0004",
+    "titel": "Taktzeit 48 statt 45 s beim Räumen",
+    "art": "Prozess",
+    "station": "=ZS-1 St. 20 Räumen",
+    "linie": "=ZS-1 Zahnstange",
+    "anlass": "Neues Räumwerkzeug wird eingefahren",
+    "begruendung": "Mit 48 s bleibt die Zahndicke stabil.",
+    "risiko": "Ausbringung sinkt um 6 %",
+    "bewertung": "1 Niedrig",
+    "absicherung": "Standzeit und Zahndicke stündlich aufschreiben",
+    "von": "@-2",
+    "bis": "@+12",
+    "max_stueck": null,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0005",
+    "titel": "Zahnstangen mit Schlagstelle am Bund verwenden",
+    "art": "Sonderfreigabe Teile",
+    "station": "=ZS-1 St. 30 Messen",
+    "linie": "=ZS-1 Zahnstange",
+    "anlass": "Schlagstelle beim Umsetzen",
+    "begruendung": "Die Schlagstelle liegt außerhalb der Funktionsfläche.",
+    "risiko": "Optische Reklamation",
+    "bewertung": "2 Mittel",
+    "absicherung": "Teile einzeln kennzeichnen, DMC-Liste an die Endprüfung",
+    "von": "@-3",
+    "bis": "@+5",
+    "max_stueck": 48,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "fehlerteil": "=ZA26252060",
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0006",
+    "titel": "Härten mit Rezept 12b",
+    "art": "Prozess",
+    "station": "=HT-5 St. 20 Härten",
+    "linie": "=HT-5 Härterei",
+    "anlass": "Neue Stahlcharge",
+    "begruendung": "Rezept 12b gleicht den höheren Kohlenstoffgehalt aus.",
+    "risiko": "Risse bei zu schnellem Abschrecken",
+    "bewertung": "3 Hoch",
+    "absicherung": "Rissprüfung 100 %, Härteprüfung an jedem 20. Teil",
+    "von": "@-20",
+    "bis": "@-1",
+    "max_stueck": 3000,
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0007",
+    "titel": "Leckprüfung mit 4 statt 5 bar",
+    "art": "Prüfung",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "linie": "=VM-6 Ventilmontage",
+    "anlass": "Druckminderer defekt",
+    "begruendung": "Der Grenzwert ist auf 4 bar umgerechnet.",
+    "risiko": "Kleine Leckagen werden später erkannt",
+    "bewertung": "2 Mittel",
+    "absicherung": "Jedes 50. Teil im Labor mit 5 bar prüfen",
+    "von": "@+0",
+    "bis": "@+7",
+    "max_stueck": 2000,
+    "status": "Beantragt",
+    "_von": 1,
+    "_fertig": true
+   },
+   {
+    "nummer": "AB-0008",
+    "titel": "Verpackung ohne Zwischenlage",
+    "art": "Material",
+    "station": "=PR-4 St. 30 Verpacken",
+    "linie": "=PR-4 Endprüfung",
+    "anlass": "Zwischenlagen nicht geliefert",
+    "begruendung": "Kurze Strecke im Werk, die Teile haben Schutzkappen.",
+    "risiko": "Kratzer am Gehäuse",
+    "bewertung": "1 Niedrig",
+    "absicherung": "Nur 2 statt 3 Lagen je Behälter",
+    "von": "@+0",
+    "bis": "@+5",
+    "max_stueck": 600,
+    "status": "Beantragt",
+    "_von": 1,
+    "_fertig": true
+   },
+   {
+    "nummer": "AB-0009",
+    "titel": "Handhebel statt Presse für kleine Lose",
+    "art": "Werkzeug / Vorrichtung",
+    "station": "=LG-2 St. 20 Einpressen",
+    "linie": "=LG-2 Lenkgetriebe",
+    "anlass": "Presse in Wartung",
+    "begruendung": "Überbrückung für 80 Ersatzteile.",
+    "risiko": "Presskraft wird nicht aufgezeichnet",
+    "bewertung": "3 Hoch",
+    "absicherung": "Noch offen",
+    "von": "@+1",
+    "bis": "@+3",
+    "max_stueck": 80,
+    "status": "Entwurf",
+    "_von": 1,
+    "_fertig": true
+   },
+   {
+    "nummer": "AB-0010",
+    "titel": "Prüfumfang Akustik halbieren",
+    "art": "Prüfung",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "anlass": "Rückstand nach Störung",
+    "begruendung": "Seit drei Monaten kein Fund.",
+    "risiko": "Geräusch fällt erst beim Kunden auf",
+    "bewertung": "3 Hoch",
+    "absicherung": "Stichprobe 50 %",
+    "von": "@-9",
+    "bis": "@-2",
+    "max_stueck": 1000,
+    "status": "Abgelehnt",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0011",
+    "titel": "Ersatzschrauben Charge 4711",
+    "art": "Material",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "linie": "=EPS-3 Servoeinheit",
+    "anlass": "Fehlmenge",
+    "begruendung": "Gleiche Festigkeitsklasse, Prüfzeugnis liegt vor.",
+    "risiko": "Reibwert abweichend",
+    "bewertung": "2 Mittel",
+    "absicherung": "Drehwinkel überwachen",
+    "von": "@-40",
+    "bis": "@-19",
+    "max_stueck": 2500,
+    "status": "Beendet",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   },
+   {
+    "nummer": "AB-0012",
+    "titel": "Richten von Hand",
+    "art": "Prozess",
+    "station": "=HT-5 St. 30 Richten",
+    "linie": "=HT-5 Härterei",
+    "anlass": "Richtautomat ausgefallen",
+    "begruendung": "Zwei geschulte Personen je Schicht.",
+    "risiko": "Rundlauf streut stärker",
+    "bewertung": "2 Mittel",
+    "absicherung": "Rundlauf 100 % messen",
+    "von": "@-55",
+    "bis": "@-41",
+    "max_stueck": 900,
+    "status": "Beendet",
+    "_von": 1,
+    "_fertig": true,
+    "_frei_von": 2
+   }
+  ],
+  "massnahmen": [
+   {
+    "abweichung": "#1",
+    "text": "Schrauber 3 reparieren und kalibrieren",
+    "faellig": "@+6",
+    "erledigt": false
+   },
+   {
+    "abweichung": "#2",
+    "text": "Ersatzkamera bestellen",
+    "faellig": "@-3",
+    "erledigt": true
+   },
+   {
+    "abweichung": "#2",
+    "text": "Kamera einbauen und mit Grenzmustern prüfen",
+    "faellig": "@+2",
+    "erledigt": false
+   },
+   {
+    "abweichung": "#3",
+    "text": "Zweite Quelle für Fett Typ A freigeben",
+    "faellig": "@+15",
+    "erledigt": false
+   },
+   {
+    "abweichung": "#6",
+    "text": "Rezept 12 dauerhaft anpassen",
+    "faellig": "@-1",
+    "erledigt": false
+   },
+   {
+    "abweichung": "#7",
+    "text": "Druckminderer tauschen",
+    "faellig": "@+5",
+    "erledigt": false
+   },
+   {
+    "abweichung": "#11",
+    "text": "Mindestbestand Schrauben anheben",
+    "faellig": "@-20",
+    "erledigt": true
+   }
+  ]
+ },
+ "nachbauten": [
+  {
+   "baustein": "ablauf",
+   "ersatz": "Eine Freigabe endet nicht von selbst: Der Status bliebe nach dem Ablaufdatum „Freigegeben“.",
+   "geloest": true,
+   "jetzt": "„Aktiv“ ist kein Status, sondern eine Bedingung (Freigegeben und Gültig bis >= heute). Nach Ablauf verschwindet die Abweichung überall aus „Gilt heute“, ohne dass jemand etwas tut."
+  }
+ ],
+ "freigaben": {
+  "abweichungen": [
+   "gmd-linien-tv"
+  ]
+ }
+}

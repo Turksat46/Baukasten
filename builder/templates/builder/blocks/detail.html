@@ -13,7 +13,7 @@
   {% else %}
     <dl class="detail-grid">
       {% for row in rows %}
-        <div class="detail-row">
+        <div class="detail-row{% if row.long %} detail-row-long{% endif %}">
           <dt>{{ row.label }}</dt>
           <dd>{{ row.value }}</dd>
         </div>

@@ -6327,6 +6327,16 @@
  },
  "nachbauten": [],
  "freigaben": {
+  "linien": [
+   "gmd-schichtstart",
+   "gmd-abweichung",
+   "gmd-linien-tv"
+  ],
+  "stationen": [
+   "gmd-schichtstart",
+   "gmd-abweichung",
+   "gmd-linien-tv"
+  ],
   "anlagen": [
    "gmd-werkzeuge",
    "gmd-stoerwissen"

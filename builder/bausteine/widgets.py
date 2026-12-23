@@ -533,7 +533,7 @@ def prep_detail(request, app, block):
         return {"error": gettext("Der ausgewählte Eintrag wurde nicht gefunden.")}
     fields = list(entity.fields.all())
     refs = reference_labels(fields, [record])
-    rows = [{"label": app_i18n.t(f.label), "value": rich_value(f, record.data.get(f.key), refs) or "—"}
+    rows = [{"label": app_i18n.t(f.label), "value": rich_value(f, record.data.get(f.key), refs) or "—", "long": f.type == Field.LONGTEXT}
             for f in fields]
     show_actions = bool(props.get("show_actions", True))
     gesperrt = freigabe.sperrtext(request.user, record, fields)
