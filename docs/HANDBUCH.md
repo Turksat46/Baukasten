@@ -1952,7 +1952,7 @@ nutzen: n8n („MCP Client Tool“ im AI Agent), Claude, Cursor und andere.
 |---|---|---|
 | `list_<tabelle>` | suchen: Volltext `q`, Filter je Feld, `page`, `page_size` | nein |
 | `get_<tabelle>` | einen Eintrag lesen (`id`) | nein |
-| `create_<tabelle>` | anlegen, mit denselben Prüfungen wie im Formular; auch Felder, die nicht im Formular stehen | ja, und Anlegen erlaubt |
+| `create_<tabelle>` | anlegen, mit denselben Prüfungen wie im Formular | ja, und Anlegen erlaubt |
 | `update_<tabelle>` | einzelne Felder ändern (`id` + Felder) | ja, und Bearbeiten erlaubt |
 | `delete_<tabelle>` | löschen (`id`) | ja, und Löschen erlaubt |
 | `x_<name>` | eigener Endpunkt aus `extensions` | wenn der Endpunkt schreibt |
@@ -2046,7 +2046,7 @@ als Objekt übergeben.
 | `.first(feld=wert)` / `.get(id)` | dito | ein Eintrag oder `None`/`null` |
 | `.count(feld=wert)` | dito | Anzahl |
 | `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds |
-| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; auch Felder, die nicht im Formular stehen |
+| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; Python-Skripte schreiben auch Felder, die nicht im Formular stehen |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
 | `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |

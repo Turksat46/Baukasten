@@ -1992,7 +1992,7 @@ as an object.
 | `.first(field=value)` / `.get(id)` | same | one entry or `None`/`null` |
 | `.count(field=value)` | same | count |
 | `.sum("field")` / `.avg("field")` | same | sum / average of a number field |
-| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form; also fields hidden in the form |
+| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form; Python scripts also write fields that are not in the form |
 | `.update(id, field=value)` | `.update(id, {field: value})` | change individual fields |
 | `.delete(id)` | same | delete |
 | `app.table("app:table")` | same | [shared table of another app](#master-data-for-several-apps), read only |
