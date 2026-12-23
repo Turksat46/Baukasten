@@ -2227,7 +2227,8 @@ Sprache der Oberfläche passende.
 
 ### Konfiguration
 
-Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
+Alles Umgebungsabhängige kommt aus Umgebungsvariablen. Einige Werte lassen sich zusätzlich unter `/admin/` →
+Einstellungen ändern; was dort steht, geht vor (siehe [Verwaltung](#verwaltung-admin)).
 
 | Variable | Bedeutung |
 |---|---|
@@ -2235,7 +2236,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `DATABASE_URL` | z. B. `postgres://user:pass@host:5432/baukasten`; ohne Angabe SQLite |
 | `ALLOWED_HOSTS` | Hostnamen der Anwendung, kommagetrennt |
 | `CSRF_TRUSTED_ORIGINS` | z. B. `https://baukasten.example.com` |
-| `HTTP_ALLOWED_HOSTS` | Hosts, die Web-Requests erreichen dürfen, kommagetrennt |
+| `HTTP_ALLOWED_HOSTS` | Hosts, die Web-Requests, [Webhooks](#ereignisse-an-andere-systeme-webhooks) und KI-Modelle erreichen dürfen, kommagetrennt |
 | `HTTP_TIMEOUT` | Zeitlimit für Web-Requests in Sekunden, Standard 10 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Anmeldung über Keycloak, siehe unten |
 | `OIDC_ONLY` | `1` blendet die lokale Anmeldung aus |
@@ -2252,7 +2253,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `CACHE_BACKEND` | Zwischenspeicher erzwingen: `redis`, `database` oder `memory`; Standard ergibt sich aus `REDIS_URL` und `DEBUG` |
 | `COOKIE_SECURE` | Cookies nur über HTTPS, Standard `true`; nur für lokale Installationen ohne TLS `false` |
 | `SECURE_SSL_REDIRECT` | http auf https umleiten (sonst macht es der Ingress), Standard `false` |
-| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so lange nur HTTPS; Standard 0 (aus) |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: Browser nutzen so viele Sekunden lang nur HTTPS; Standard 0 (aus), im Manifest ein Jahr |
 | `OIDC_DESIGNER_ROLE` | Rolle für den Designer, Standard `baukasten-designer` |
 | `DATASOURCE_<NAME>` | eine Datenquelle, siehe [Datenquellen einrichten](#datenquellen-einrichten) |
 | `SCRIPT_TIMEOUT` | Zeitlimit für Python-Skripte in Sekunden, Standard 10 |
@@ -2273,12 +2274,14 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | höchste Schutzklasse der Daten, die an den Anbieter gehen dürfen (`SC1`–`SC3`), Standard `SC1` |
 | `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | Modelle des Anbieters können Werkzeuge aufrufen („In Tabellen nachsehen“), Standard `1` |
 | `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | Anzeigename des Anbieters, Standard „LiteLLM“ bzw. „Bosch Model Farm“ |
-| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben |
+| `KI_SCHLUESSEL_KEY` | Schlüssel, mit dem die API-Schlüssel der Apps in der Datenbank verschlüsselt werden; leer: aus `SECRET_KEY` abgeleitet. Nach einer Änderung müssen Verwalter die API-Schlüssel neu eingeben. Vor einem Wechsel des `SECRET_KEY` hier den alten `SECRET_KEY` eintragen, dann bleiben sie lesbar |
 | `PUBLIC_RATE` | Anfragen von Gästen auf öffentlichen Seiten je Adresse und Minute, Standard 120, 0 = keine Grenze |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | Tableau einbetten, siehe [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | Gruppen, zu denen jede Person automatisch gehört, Standard `Viewer` |
 | `REDIS_URL` | gemeinsamer Zwischenspeicher in Redis; leer = Tabelle in PostgreSQL, siehe [Skalierung](#skalierung-und-last) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | Prozesse und Threads je Pod, Standard 3, 4 und 60 s |
+| `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_MAX_REQUESTS` | Zeit für laufende Anfragen beim Beenden (Standard wie `GUNICORN_TIMEOUT`, mindestens 30 s) und Anfragen, nach denen sich ein Prozess erneuert (Standard 2000) |
+| `GUNICORN_FORWARDED_ALLOW_IPS` | von diesen Adressen nimmt gunicorn Angaben eines Proxys an, Standard `127.0.0.1` |
 | `DB_CONN_MAX_AGE` | wie lange Datenbankverbindungen offen bleiben, Standard 60 s |
 | `QUERY_TIMEOUT` | Zeitlimit für Abfragen, auf die eine Seite wartet, Standard 25 s |
 | `SYNC_TIMEOUT` | Zeitlimit für das Spiegeln im Hintergrund, Standard 300 s |
@@ -2286,7 +2289,7 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `QUERY_PARALLEL_<NAME>` | dasselbe für eine einzelne Quelle, z. B. `QUERY_PARALLEL_DWH=2` |
 | `QUERY_WAIT` | Sekunden, die eine Anfrage auf einen freien Platz wartet, Standard 2 |
 | `LAZY_QUERIES` | `false` lädt Abfrage-Bausteine direkt mit der Seite statt danach |
-| `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
+| `ALERT_CHANNEL` | Alarmierung bei Hintergrund-Fehlern und Fehler 500: `off` (Standard), `teams` (Microsoft-Teams-Webhook), `email` oder `api` (HTTP POST); auch unter `/admin/` → Einstellungen änderbar |
 | `ALERT_TARGET` | Ziel der Alarmierung: Teams-Webhook-URL, E-Mail-Adresse(n) oder API-URL |
 | `ALERT_AUTH_HEADER` | optionaler `Authorization`-Header für `ALERT_CHANNEL=api` (z. B. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | derselbe Fehler höchstens einmal in dieser Zeit (Minuten, Standard 60, 0 = jedes Mal). Alarm von außen, z. B. aus einem Update-Skript: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, siehe [Betrieb](BETRIEB.md#5-überwachung-und-alarme) |
@@ -2299,11 +2302,12 @@ Alles Umgebungsabhängige kommt aus Umgebungsvariablen.
 | `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
 | `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
-| `SECURE_HSTS_SECONDS` | HSTS-Dauer, Standard 0, im Manifest ein Jahr |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP-Relay für Alarme per E-Mail (`EMAIL_TIMEOUT` in Sekunden, Standard 10) |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | Firmenproxy für ausgehende Verbindungen, siehe [Firmenproxy und eigene Zertifizierungsstelle](#firmenproxy-und-eigene-zertifizierungsstelle) |
 | `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | Zertifikatsspeicher für ausgehende TLS-Verbindungen; im Image auf den Systemspeicher gesetzt |
 | `LOG_LEVEL` | Standard `INFO` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Verwalter-Konto, das `python manage.py lokal_einrichten` anlegt; Name Standard `admin`, Passwort Pflicht, solange es das Konto nicht gibt |
+| `ALLOW_SQLITE_IN_PROD` | `1` schaltet die Warnung vor SQLite ohne `DEBUG` in `check --deploy` ab |
 | `DEBUG` | nur lokal auf `1` |
 
 ### Firmenproxy und eigene Zertifizierungsstelle
@@ -2345,15 +2349,19 @@ Datenbank und Redis. Wer das Image nicht neu bauen will, hängt eine vollständi
 | `baukasten` | Keycloak bzw. Identity-Provider | 443 | Anmeldung | `OIDC_ISSUER` |
 | `baukasten`, `baukasten-worker` | Datenbanken, Databricks | je Quelle | lesende Abfragen, Spiegeln | `DATASOURCE_<NAME>` |
 | `baukasten`, `baukasten-worker` | freigegebene Web-Dienste | 443 | Web-Request-Baustein, Skripte, Erweiterungen | `HTTP_ALLOWED_HOSTS` |
-| Browser | Tableau Server/Cloud | 443 | eingebettete Dashboards | `TABLEAU_HOSTS` |
+| `baukasten`, `baukasten-worker` | KI-Anbieter | 443 | KI-Chat, Prüfung der Verbindung | `KI_LITELLM_URL`, `KI_MODELFARM_URL`, `HTTP_ALLOWED_HOSTS` |
+| `baukasten-worker` | Empfänger von Webhooks | 443 | Ereignisse an andere Systeme | `HTTP_ALLOWED_HOSTS` |
+| Tafeln | Ingress | 443 | Seiten unter `/tafel/` | – |
+| Maschinendaten-Gateway | Ingress | 443 | Stundenwerte über die API; der Baukasten braucht keinen Weg ins Maschinennetz | – |
+| Browser | Tableau Server/Cloud, eingebettete Seiten | 443 | eingebettete Dashboards und Seiten | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (Anmeldung) | `TABLEAU_CONNECTED_APP_*` |
-| `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten`, `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **alles, was Automatisierungen brauchen** | – | echtes Python; mit NetworkPolicy eng begrenzen | – |
 | Build-Umgebung | PyPI bzw. Paketspiegel, Container-Registry | 443 | nur beim Bauen | `PIP_INDEX_URL`, Basis-Image |
 | Monitoring | Pod `baukasten`, `/metrics` | 8000 | Kennzahlen | `METRICS_TOKEN` |
 
 Die Oberfläche lädt nichts von fremden Servern (keine CDNs, Schriften und Skripte liegen im
-Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau.
+Image); Browser brauchen nur den Baukasten selbst und gegebenenfalls Tableau und die `EMBED_HOSTS`.
 
 ### Lokal mit Kubernetes (Docker Desktop)
 
@@ -2519,11 +2527,12 @@ gebraucht werden. Jede Abfrage hat ein Zeitlimit: 25 Sekunden für Seiten
 (`QUERY_TIMEOUT`), 300 Sekunden beim Spiegeln (`SYNC_TIMEOUT`); bei Databricks
 begrenzt `&timeout=` in der Adresse zusätzlich. Live-Ergebnisse sind auf 2.000 Zeilen begrenzt, gespiegelte auf 50.000.
 
-Alle Designer können alle Datenquellen nutzen. Die Ergebnisse gespeicherter
-Abfragen kann jede Person sehen, die die App benutzen darf. Meldet die Datenbank
-einen Fehler (Verbindung, SQL), sehen den Wortlaut im CSV-Export und in
-JavaScript-Skripten nur Personen, die die App bearbeiten dürfen; alle anderen lesen
-„Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im Server-Protokoll.
+Datenquellen aus der Umgebung können alle Designer nutzen; [Verbindungen](#verbindungen) lassen
+sich auf einzelne Apps beschränken. Die Ergebnisse gespeicherter Abfragen kann jede Person
+sehen, die die App benutzen darf. Meldet die Datenbank einen Fehler (Verbindung, SQL), sehen den
+Wortlaut im CSV-Export und in JavaScript-Skripten nur Personen, die die App bearbeiten dürfen;
+alle anderen lesen „Die Abfrage ist fehlgeschlagen“, die Einzelheiten stehen im
+Server-Protokoll.
 
 ### Verbindungen
 
@@ -2537,7 +2546,8 @@ können sie auch über Skripte nicht abfragen.
 
 Der Hintergrunddienst prüft aktive Verbindungen alle `CONNECTION_CHECK_MINUTES` (Standard 10)
 und alarmiert bei Ausfall; das Ergebnis steht in der Liste und unter `/metrics` als
-`baukasten_connection_up`. Für Firewall- und Proxy-Anträge listet ein Befehl alle Ziele:
+`baukasten_connection_up`. Sofort prüfst du mit der Aktion „Jetzt prüfen“ in der Liste. Für Firewall- und
+Proxy-Anträge listet ein Befehl alle ausgehenden Ziele (mit `--hosts` nur die Hostnamen):
 
 ```
 python manage.py kommunikationsmatrix
@@ -2593,6 +2603,16 @@ und landen beim Bauen im Image (eine Umgebung für alle).
 
 Fehler stehen im Protokoll des Pods und in der App (bei Skripten unter „Letzte
 Läufe“, bei Abfragen unter „Letzter Abgleich“).
+
+**Außerdem** stellt der Dienst Ereignisse an [Webhooks](#ereignisse-an-andere-systeme-webhooks) zu, prüft
+Verbindungen und räumt auf:
+
+| Was | Wann gelöscht |
+|---|---|
+| Änderungsprotokoll | nach `AUDIT_RETENTION_DAYS` (Standard 365 Tage) |
+| Ereignisse für Webhooks | nach 14 Tagen, offene bleiben |
+| Skriptläufe | je Skript bleiben die letzten 20, je Automatisierung die letzten 30 |
+| Abgelaufene Sitzungen | **nicht automatisch**: `python manage.py clearsessions`, siehe [Betrieb](BETRIEB.md#2-regelmäßige-aufgaben) |
 
 ### Anmeldung über Keycloak
 
@@ -2704,11 +2724,16 @@ Apps, Tabellen, Felder und Seiten baust du besser im Designer: Dort werden
 Eingaben geprüft und Seiten bleiben stimmig. Die Verwaltung ist für den
 Überblick, für Korrekturen und für Benutzer und Gruppen gedacht.
 
+**Weitere Bereiche:** „Herkunft der Gruppen“ (Teams mit Verantwortlichen und Vertretung), „KI-Zugänge zum
+Designer“ (auch fremde löschen), „Verbindungen“ (nur Superuser), „Geräte“ und „Änderungsprotokoll“ (beide nur
+ansehen; Tafeln verwaltest du unter `/geraete/`). Installierte Plugins und ihre Fehler sehen Superuser unter
+`/verwaltung/plugins/`.
+
 **Einstellungen** (nur Superuser): Unter `/admin/` → Einstellungen lassen sich
 einige fachliche Werte ohne Neustart ändern: Anfragen von Gästen je Minute,
 Änderungen je KI-Zugang, Aufbewahrung des Änderungsprotokolls, Zeitlimit und
-Zugriffe von Skripten normaler Apps, längstes Zeitlimit für Automatisierungen
-sowie die **Fehler-Alarmierung bei Hintergrundarbeiten** (Aus, Microsoft-Teams-Webhook,
+Zugriffe von Skripten normaler Apps, längstes Zeitlimit für Automatisierungen,
+das [Schichtmodell](#schicht-und-arbeitsplatz), „Nur lesen (Wartung)“ (siehe unten) sowie die **Fehler-Alarmierung bei Hintergrundarbeiten** (Aus, Microsoft-Teams-Webhook,
 E-Mail oder API-Call per HTTP POST samt Zieladresse und optionalem
 `Authorization`-Header).
 Ein leeres Feld heißt: Es gilt der Wert aus der Umgebung (er steht beim Feld).
@@ -2744,7 +2769,8 @@ Datenbank-Umzug, Rücksicherung), gibt es unter `/admin/` → **Einstellungen** 
 speichern; wer es versucht, bekommt eine Seite „Gerade nur ansehen, nicht speichern“, API und
 MCP antworten mit 503 und `Retry-After`. Geplante Skripte, Abgleiche und Automatisierungen
 starten nicht neu, laufende enden normal. Alle sehen ein festes Wartungs-Band, den Text legst
-du mit „Text im Nur-lesen-Modus“ fest. Superuser dürfen weiter ändern, damit sie den Schalter
+du mit „Text im Nur-lesen-Modus“ fest. Gekoppelte Tafeln zeigen weiter ihre Seiten; neue lassen sich nicht
+koppeln, und die Geräteliste zeigt „Keine Verbindung“, weil auch das Lebenszeichen nicht gespeichert wird. Superuser dürfen weiter ändern, damit sie den Schalter
 wieder ausschalten können.
 
 ![Speichern im Nur-lesen-Modus](bilder/nur-lesen.png)
@@ -2780,7 +2806,16 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
   Schlüssel.
 - **Tafeln** melden sich als Gerät an, nicht als Person. Ihr Cookie gilt nur unter
   `/tafel/`, Code und Token liegen nur als Hash in der Datenbank, Fehlversuche beim
-  Koppeln sind gedrosselt wie die Anmeldung.
+  Koppeln sind gedrosselt wie die Anmeldung. Der Code gilt 15 Minuten und einmal, das Cookie
+  400 Tage ab der letzten Nutzung. Ein verlorenes Gerät sperrst du mit „Zugang entziehen“.
+- **Arbeitsplatz:** Linie und Station eines Browsers stehen in einem signierten Cookie. Sie füllen
+  Formulare vor und filtern, sind aber kein Zugriffsschutz.
+- **Hochgeladene Dateien:** Bilder nur als PNG, JPEG, GIF oder WebP bis 5 MB, erkannt am Inhalt, nicht am
+  Namen (kein SVG). Sie liegen in der Datenbank und werden so ausgeliefert, dass darin kein Skript laufen kann.
+- **KI-Modelle:** Die API-Schlüssel der Apps liegen verschlüsselt in der Datenbank (`KI_SCHLUESSEL_KEY`) und
+  werden nie wieder angezeigt. Nur der Server ruft das Modell auf, der Chat wird nicht gespeichert.
+- **Im Klartext in der Datenbank** stehen die Geheimnisse der Webhooks und der `Authorization`-Header der
+  Alarmierung, wenn er unter `/admin/` eingetragen ist. Sicherungen deshalb wie Zugangsdaten behandeln.
 - **Rechte** werden auf dem Server geprüft: Zugriff auf Apps, Designer-Recht je
   App (Eigentümerin, Mitbearbeiter), Anlegen/Bearbeiten/Löschen je Tabelle,
   Schreibrecht des API-Schlüssels, und für Gäste nur die Formulare und
@@ -2818,7 +2853,7 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
   Worker weiter einschränken.
 - **JavaScript-Skripte** laufen im Browser in einer Sandbox ohne Zugriff auf die
   Seite, auf Cookies und auf das Netz, mit den Rechten der jeweiligen Person.
-- **Datenquellen:** Zugangsdaten nur in Umgebungsvariablen bzw. Secrets; sie
+- **Datenquellen und Verbindungen:** Zugangsdaten nur in Umgebungsvariablen bzw. Secrets; sie
   erscheinen nie in der Oberfläche und werden aus Fehlermeldungen entfernt.
   Nur-Lese-Benutzer in der Datenbank sind Pflicht.
 - **Öffentliche Seiten** sind auf `PUBLIC_RATE` Anfragen je Adresse und Minute
@@ -2834,7 +2869,7 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 - **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
 - **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
   Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind
-  zusätzlich die `TABLEAU_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
+  zusätzlich die `TABLEAU_HOSTS`, die `EMBED_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.
 - **Sitzungen:** Standard zwei Wochen. `SESSION_HOURS=10` mit `SESSION_SLIDING=true` meldet
   nach zehn Stunden ohne Aktivität ab (so im Manifest).
 - **Kubernetes:** Die Manifeste erfüllen den Pod Security Standard „restricted“ (kein root,
@@ -2845,9 +2880,13 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
 
 ### Sicherung
 
-Alle Inhalte liegen in der Datenbank: Apps, Daten, Versionen, Benutzer. Eine
-regelmäßige Datenbanksicherung genügt. Versionen ersetzen sie nicht, denn sie
-enthalten keine Daten.
+Alle Inhalte liegen in der Datenbank: Apps, Daten, Fotos, Versionen, Benutzer. Sichere sie
+regelmäßig. Versionen ersetzen das nicht, denn sie enthalten keine Daten.
+
+Zusätzlich gehören die **Geheimnisse** (Kubernetes-Secrets) in eine sichere Ablage. Ohne den alten
+`KI_SCHLUESSEL_KEY` (oder `SECRET_KEY`, wenn er leer ist) sind die API-Schlüssel der KI-Modelle nach dem
+Zurückspielen unlesbar und müssen neu eingegeben werden. Einzelheiten:
+[Betrieb](BETRIEB.md#4-sicherung-und-wiederherstellung).
 
 ---
 
@@ -2914,6 +2953,21 @@ Regelmäßig: Power Query in Excel mit der API, oder die Python-Bibliothek.
 **Wo sehe ich alle Daten einer App auf einen Blick?**
 Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 
+**Der KI-Chat antwortet nicht oder lehnt meine Frage ab.**
+Die Meldung im Chat nennt den Grund. Oft ist das Tageslimit erreicht, oder kein Modell darf Daten mit der
+[Schutzklasse](#schutzklasse-und-data-owner) der App verarbeiten. Bei „nicht erreichbar“ hilft der Betrieb.
+
+**Der Bildschirm in der Halle zeigt „Tafel koppeln“.**
+Sein Zugang wurde entzogen, oder der Browser hat die Cookies gelöscht. Unter `/geraete/` einen neuen Code
+erzeugen und am Bildschirm eintippen. Mehr dazu: [Tafeln](TAFELN.md#wenn-etwas-nicht-stimmt).
+
+**Ich kann einen Status nicht setzen oder einen Eintrag nicht mehr ändern.**
+Für diesen Wert gilt eine [Freigabe](#checkliste-und-freigabe): Nur bestimmte Gruppen dürfen ihn setzen, oder
+du hast den Eintrag selbst angelegt („Vier Augen“). Das gilt auch für Eigentümerin und Verwalter.
+
+**Ich kann nichts speichern, überall steht „Gerade nur ansehen, nicht speichern“.**
+Der Betrieb hat für eine Wartung „Nur lesen“ eingeschaltet. Danach geht es normal weiter.
+
 ## Grenzen des jetzigen Stands
 
 - **Getestet** mit SQLite und PostgreSQL: alle automatischen Tests (Zahl und Abdeckung in der
@@ -2942,15 +2996,16 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   einen Worker-Pod; alle Skripte teilen sich seine CPU und seinen Speicher und
   eine gemeinsame Bibliotheks-Umgebung (keine eigenen Pakete je Skript).
   Geheimnisse gelten für alle Automatisierungen. Fehler zeigt der Designer;
-  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nicht
-  eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
+  benachrichtigen kann die [Alarmierung](BETRIEB.md#5-überwachung-und-alarme) (Teams, E-Mail, API). Das Netz des Pods ist nur
+  mit `k8s/networkpolicy.yaml` eingeschränkt. Unter Windows (Entwicklung) gibt es keine Speichergrenze, und
   „Stoppen“ beendet den Prozess sofort ohne Aufräumen.
 - **Datenquellen:** werden vom Betrieb eingerichtet (Umgebungsvariablen oder Verbindungen
   unter `/admin/`), nicht im Designer; Quellen aus der Umgebung stehen allen Apps offen,
   Verbindungen lassen sich auf Apps beschränken. Gespiegelte
   Tabellen lösen keine Skripte „nach dem Speichern“ aus.
 - **Rechte** gelten pro App, pro Tabelle (Lesen und Ändern nach Gruppen) und pro
-  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Im Designer gibt es
+  Seite (Sichtbarkeit nach Gruppen), nicht pro Eintrag oder Feld. Ausnahme sind
+  [Freigaben](#checkliste-und-freigabe): Sie sperren einzelne Einträge nach Status. Im Designer gibt es
   nur „darf die ganze App bearbeiten“, keine Rechte je Seite oder Skript.
   Eigene Bausteine und Vorlagen gelten weiterhin für alle Designer.
 - **Gleichzeitiges Bearbeiten:** Seiten im Seiten-Designer und Skripte im Skript-Editor
@@ -2958,9 +3013,16 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
   anderes inzwischen gespeichert, wird nichts überschrieben: Der Designer meldet einen
   Konflikt und bittet ums Neuladen; deine Fassung steht noch im Editor, damit du sie
   übernehmen kannst. Zusammengeführt wird nichts.
-- **Versionen** entstehen nur auf Knopfdruck und enthalten keine Daten.
+- **Versionen** entstehen auf Knopfdruck, dazu automatisch vor dem Wiederherstellen, vor dem Einspielen einer
+  App-Datei und vor Änderungen über einen KI-Zugang. Bei normalen Änderungen im Designer nicht. Sie enthalten keine Daten.
   Tabellen werden beim Wiederherstellen nie gelöscht.
 - **API:** keine Sortierung außer nach `id`, Filter nur auf Gleichheit.
+- **Schichtmodell:** Es gibt eines für alle Apps und alle Wochentage, mit höchstens zwölf Schichten.
+- **Freigegebene Tabellen** anderer Apps lassen sich nur lesen, nicht über API oder MCP und nicht von Gästen.
+- **KI-Chat:** Er merkt sich keinen Verlauf auf dem Server und löscht keine Einträge.
+  Die Schutzklasse wirkt bisher nur auf ihn; sonst ist sie ein Hinweis.
+- **Tafeln, Handscanner und Maschinendaten:** noch nicht an echten Fernsehern, Handscannern oder Maschinen
+  erprobt. Das Gateway ist nur mit Simulator und Testservern geprüft, unter Windows gar nicht.
 - **Führung:** Bei angemeldeten Personen merkt sich der Server, dass sie die Führung gesehen
   haben (auch auf anderen Geräten); bei Gästen nur der Browser.
 - **Übersetzung:** Oberfläche und Handbuch auf Deutsch und Englisch; Inhalte von
@@ -2999,3 +3061,19 @@ Als Verwalter unter `/admin/` → bei der App „Daten ansehen“.
 | Spiegeln | Ergebnis einer Abfrage regelmäßig in eine Tabelle übernehmen |
 | Skript | Python- oder JavaScript-Code, der zu einem Auslöser läuft |
 | Übersetzung | die englische Fassung der Texte einer App, gepflegt im Designer |
+| Verbindung | Datenquelle oder KI-Modell, unter `/admin/` ohne Neustart eingerichtet |
+| Automatisierung | echtes Python, das im Hintergrund nach Zeitplan oder dauerhaft läuft |
+| Webhook, Ereignis | Nachricht an ein anderes System, sobald in einer App etwas passiert |
+| Team | Gruppe, die ihre Verantwortlichen im Baukasten selbst pflegen |
+| Schutzklasse, Data Owner | wie vertraulich die Daten einer App sind (SC1 bis SC3) und wer für sie verantwortlich ist |
+| Tafel, Gerät | Bildschirm, der ohne Anmeldung einer Person freigegebene Seiten zeigt |
+| Arbeitsplatz | Linie und Station, an der ein Browser oder Gerät steht |
+| Schichttag | Tag, zu dem eine Schicht zählt; die Nachtschicht gehört auch nach Mitternacht zum Vortag |
+| Checkliste | Feld mit Punkten zum Abhaken |
+| Freigabe, Vier Augen | Regel, welche Gruppe einen Status setzen darf, auf Wunsch nicht die Person, die den Eintrag angelegt hat |
+| Stammdaten | Tabelle, die andere Apps mitlesen dürfen, zum Beispiel Anlagen |
+| KI-Chat | Baustein, der Fragen zu den Tabellen der App beantwortet |
+| KI-Zugang | Schlüssel, mit dem eine KI im Namen einer Person Apps im Designer ändert |
+| Gateway | Programm neben den Maschinen, das Stundenwerte an den Baukasten schickt |
+| Systemmeldung | Hinweisband für alle, zum Beispiel vor einem Update |
+| Nur lesen | Wartungsmodus: ansehen ja, speichern nein |

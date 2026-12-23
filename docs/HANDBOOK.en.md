@@ -2169,7 +2169,8 @@ shows the one matching the interface language.
 
 ### Configuration
 
-Everything environment-specific comes from environment variables.
+Everything environment-specific comes from environment variables. Some values can also be changed under `/admin/` →
+Settings; what is set there takes precedence (see [Administration](#administration-admin)).
 
 | Variable | Meaning |
 |---|---|
@@ -2177,7 +2178,7 @@ Everything environment-specific comes from environment variables.
 | `DATABASE_URL` | e.g. `postgres://user:pass@host:5432/baukasten`; SQLite if not set |
 | `ALLOWED_HOSTS` | host names of the application, comma-separated |
 | `CSRF_TRUSTED_ORIGINS` | e.g. `https://baukasten.example.com` |
-| `HTTP_ALLOWED_HOSTS` | hosts that web requests may reach, comma-separated |
+| `HTTP_ALLOWED_HOSTS` | hosts that web requests, [webhooks](#events-to-other-systems-webhooks) and AI models may reach, comma-separated |
 | `HTTP_TIMEOUT` | timeout for web requests in seconds, default 10 |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | sign-in via Keycloak, see below |
 | `OIDC_ONLY` | `1` hides the local sign-in |
@@ -2194,7 +2195,7 @@ Everything environment-specific comes from environment variables.
 | `CACHE_BACKEND` | force the cache: `redis`, `database` or `memory`; by default it follows `REDIS_URL` and `DEBUG` |
 | `COOKIE_SECURE` | cookies only over HTTPS, default `true`; `false` only for local installations without TLS |
 | `SECURE_SSL_REDIRECT` | redirect http to https (otherwise the ingress does it), default `false` |
-| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this long; default 0 (off) |
+| `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | HSTS: browsers use only HTTPS for this many seconds; default 0 (off), one year in the manifest |
 | `OIDC_DESIGNER_ROLE` | role for the Designer, default `baukasten-designer` |
 | `DATASOURCE_<NAME>` | a data source, see [Setting up data sources](#setting-up-data-sources) |
 | `SCRIPT_TIMEOUT` | timeout for Python scripts in seconds, default 10 |
@@ -2215,12 +2216,14 @@ Everything environment-specific comes from environment variables.
 | `KI_LITELLM_SCHUTZKLASSE`, `KI_MODELFARM_SCHUTZKLASSE` | highest protection class of data that may go to the provider (`SC1`–`SC3`), default `SC1` |
 | `KI_LITELLM_WERKZEUGE`, `KI_MODELFARM_WERKZEUGE` | the provider's models can call tools ("look things up in tables"), default `1` |
 | `KI_LITELLM_NAME`, `KI_MODELFARM_NAME` | display name of the provider, default "LiteLLM" or "Bosch Model Farm" |
-| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again |
+| `KI_SCHLUESSEL_KEY` | key used to encrypt the apps' API keys in the database; empty: derived from `SECRET_KEY`. After a change, managers must enter the API keys again. Before changing `SECRET_KEY`, put the old `SECRET_KEY` here and they stay readable |
 | `PUBLIC_RATE` | guest requests on public pages per address and minute, default 120, 0 = no limit |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | embedding Tableau, see [Tableau](#tableau) |
 | `DEFAULT_USER_GROUPS` | groups every person automatically belongs to, default `Viewer` |
 | `REDIS_URL` | shared cache in Redis; empty = table in PostgreSQL, see [Scaling](#scaling-and-load) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | processes and threads per pod, default 3, 4 and 60 s |
+| `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_MAX_REQUESTS` | time for running requests on shutdown (default as `GUNICORN_TIMEOUT`, at least 30 s) and requests after which a process is renewed (default 2000) |
+| `GUNICORN_FORWARDED_ALLOW_IPS` | gunicorn accepts proxy information from these addresses, default `127.0.0.1` |
 | `DB_CONN_MAX_AGE` | how long database connections stay open, default 60 s |
 | `QUERY_TIMEOUT` | timeout for queries a page waits for, default 25 s |
 | `SYNC_TIMEOUT` | timeout for mirroring in the background, default 300 s |
@@ -2228,7 +2231,7 @@ Everything environment-specific comes from environment variables.
 | `QUERY_PARALLEL_<NAME>` | the same for a single source, e.g. `QUERY_PARALLEL_DWH=2` |
 | `QUERY_WAIT` | seconds a request waits for a free slot, default 2 |
 | `LAZY_QUERIES` | `false` loads query blocks directly with the page instead of afterwards |
-| `ALERT_CHANNEL` | alerting on background failures: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
+| `ALERT_CHANNEL` | alerting on background failures and error 500: `off` (default), `teams` (Microsoft Teams webhook), `email` or `api` (HTTP POST); also editable under `/admin/` → Settings |
 | `ALERT_TARGET` | alert destination: Teams webhook URL, email address(es) or API URL |
 | `ALERT_AUTH_HEADER` | optional `Authorization` header for `ALERT_CHANNEL=api` (e.g. `Bearer …`) |
 | `ALERT_REPEAT_MINUTES` | the same failure at most once in this time (minutes, default 60, 0 = every time). Alert from outside, e.g. from an update script: `python manage.py alarm --titel "…" --text "…" [--schluessel …]`, see [Operations](BETRIEB.md#5-überwachung-und-alarme) |
@@ -2241,11 +2244,12 @@ Everything environment-specific comes from environment variables.
 | `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
 | `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
-| `SECURE_HSTS_SECONDS` | HSTS duration, default 0, one year in the manifest |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP relay for alerts by e-mail (`EMAIL_TIMEOUT` in seconds, default 10) |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | corporate proxy for outgoing connections, see [Corporate proxy and own certificate authority](#corporate-proxy-and-own-certificate-authority) |
 | `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE` | certificate store for outgoing TLS connections; set to the system store in the image |
 | `LOG_LEVEL` | default `INFO` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | administrator account that `python manage.py lokal_einrichten` creates; name defaults to `admin`, password required while the account does not exist |
+| `ALLOW_SQLITE_IN_PROD` | `1` turns off the warning about SQLite without `DEBUG` in `check --deploy` |
 | `DEBUG` | `1` only locally |
 
 ### Corporate proxy and own certificate authority
@@ -2287,15 +2291,19 @@ complete CA file (public and company CAs) from a ConfigMap and point `REQUESTS_C
 | `baukasten` | Keycloak or identity provider | 443 | login | `OIDC_ISSUER` |
 | `baukasten`, `baukasten-worker` | databases, Databricks | per source | read-only queries, mirroring | `DATASOURCE_<NAME>` |
 | `baukasten`, `baukasten-worker` | approved web services | 443 | web request block, scripts, extensions | `HTTP_ALLOWED_HOSTS` |
-| browser | Tableau Server/Cloud | 443 | embedded dashboards | `TABLEAU_HOSTS` |
+| `baukasten`, `baukasten-worker` | AI provider | 443 | AI chat, connection check | `KI_LITELLM_URL`, `KI_MODELFARM_URL`, `HTTP_ALLOWED_HOSTS` |
+| `baukasten-worker` | webhook receivers | 443 | events to other systems | `HTTP_ALLOWED_HOSTS` |
+| boards | ingress | 443 | pages under `/tafel/` | – |
+| machine data gateway | ingress | 443 | hourly values through the API; Baukasten needs no route into the machine network | – |
+| browser | Tableau Server/Cloud, embedded pages | 443 | embedded dashboards and pages | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (sign-in) | `TABLEAU_CONNECTED_APP_*` |
-| `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
+| `baukasten`, `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **whatever automations need** | – | real Python; restrict tightly with a NetworkPolicy | – |
 | build environment | PyPI or package mirror, container registry | 443 | only while building | `PIP_INDEX_URL`, base image |
 | monitoring | pod `baukasten`, `/metrics` | 8000 | metrics | `METRICS_TOKEN` |
 
 The user interface loads nothing from third-party servers (no CDNs; fonts and scripts are in
-the image); browsers only need Baukasten itself and, if used, Tableau.
+the image); browsers only need Baukasten itself and, if used, Tableau and the `EMBED_HOSTS`.
 
 ### Local Kubernetes (Docker Desktop)
 
@@ -2458,11 +2466,11 @@ seconds for pages (`QUERY_TIMEOUT`), 300 seconds for mirroring
 (`SYNC_TIMEOUT`); for Databricks, `&timeout=` in the address limits it
 additionally. Live results are limited to 2,000 rows, mirrored ones to 50,000.
 
-All designers can use all data sources. The results of saved queries can be seen
-by everyone who may use the app. If the database reports an error (connection,
-SQL), only people who may edit the app see its wording in the CSV export and in
-JavaScript scripts; everyone else reads "The query failed", the details are in
-the server log.
+All designers can use data sources from the environment; [connections](#connections) can be
+limited to individual apps. The results of saved queries can be seen by everyone who may use the
+app. If the database reports an error (connection, SQL), only people who may edit the app see
+its wording in the CSV export and in JavaScript scripts; everyone else reads "The query failed",
+the details are in the server log.
 
 ### Connections
 
@@ -2476,21 +2484,22 @@ either.
 
 The background service checks active connections every `CONNECTION_CHECK_MINUTES` (default 10)
 and alerts on failure; the result appears in the list and under `/metrics` as
-`baukasten_connection_up`. For firewall and proxy requests, a command lists all targets:
+`baukasten_connection_up`. The action "Check now" in the list checks immediately. For firewall and proxy
+requests, a command lists all outgoing targets (with `--hosts` only the host names):
 
 ```
 python manage.py kommunikationsmatrix
 ```
 
-**AI models** are connections too: kind "KI-Modell", type `openai`. Settings: base URL up to
+**AI models** are connections too: kind "AI model", type `openai`. Settings: base URL up to
 `/v1` (e.g. `https://litellm.example.com/v1`), model name, key as `{secret:LITELLM}`, **highest
 protection class** (`SC1`, `SC2` or `SC3`) and whether the model can call tools. The host must
 be listed in `HTTP_ALLOWED_HOSTS`. The check calls `/models`. Several models with different
 protection classes are possible, e.g. LiteLLM up to SC2 and the internal model farm up to SC3.
 The [AI chat](#ai-chat) block uses them.
 
-**Protection class of a data source:** every connection of kind "Datenquelle" has a protection class
-under "Freigabe" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
+**Protection class of a data source:** every connection of kind "Data source" has a protection class
+under "Sharing" (default SC1, machine data at least SC2). Apps whose queries or scripts use the source have at
 least this protection class ([Protection class and data owner](#protection-class-and-data-owner)).
 AI models use the highest protection class in their settings instead.
 
@@ -2512,9 +2521,9 @@ How the service works:
   runs; the manifest's limit is 4 GiB.
 - A lock in the database with a heartbeat every two seconds makes sure a script
   never runs twice. If the pod dies hard, the next service frees the locks after
-  90 seconds and records the run as "aborted".
+  90 seconds and records the run as "cancelled".
 - On shutdown (deploy, restart) running scripts get SIGTERM and have ten
-  seconds to clean up. They then count as "aborted"; continuous scripts restart
+  seconds to clean up. They then count as "cancelled"; continuous scripts restart
   right away with the new pod, scheduled scripts at their next slot.
 - A heartbeat file serves the `livenessProbe`: if the service hangs, Kubernetes
   restarts it.
@@ -2528,8 +2537,18 @@ may use.
 **Libraries** for automations are listed in `requirements-automation.in` and
 are baked into the image (one environment for all).
 
-Errors are in the pod's log and in the app (for scripts under "Last runs", for
+Errors are in the pod's log and in the app (for scripts under "Recent runs", for
 queries under "Last sync").
+
+The service **also** delivers events to [webhooks](#events-to-other-systems-webhooks), checks connections and
+cleans up:
+
+| What | Deleted when |
+|---|---|
+| Audit log | after `AUDIT_RETENTION_DAYS` (default 365 days) |
+| Events for webhooks | after 14 days, pending ones stay |
+| Script runs | the last 20 per script and the last 30 per automation are kept |
+| Expired sessions | **not automatically**: `python manage.py clearsessions`, see [Operations](BETRIEB.md#2-regelmäßige-aufgaben) (German) |
 
 ### Sign-in via Keycloak
 
@@ -2580,7 +2599,7 @@ python manage.py oidc_endpunkte https://sso.example.com/realms/firma
 | Administrators (superusers) | additionally all apps in the Designer and `/admin/`: users, groups, all data; raise apps to SC3 |
 
 A designer is whoever has the designer role in Keycloak, or locally the
-permission "May edit apps in the Designer" or staff status. Staff accounts also
+permission "May edit apps in the designer" or staff status. Staff accounts also
 see the link "Admin" in the header.
 
 An automator is whoever belongs to the group **Automatisierer** (the update
@@ -2620,10 +2639,15 @@ The administration is organised by app:
 - **An entry** shows its fields readably at the top and below the content as
   JSON for editing.
 
-**Settings** (superusers only): under `/admin/` → Einstellungen a few business
+**More areas:** "Group origins" (teams with owners and deputies), "AI access keys to the designer" (also delete
+those of others), "Connections" (superusers only), "Devices" and "Change log" (both view only; boards are managed
+under `/geraete/`). Superusers see installed plugins and their errors under `/verwaltung/plugins/`.
+
+**Settings** (superusers only): under `/admin/` → Settings a few business
 values can be changed without a restart: guest requests per minute, changes per
 AI access, audit log retention, time limit and calls of scripts in normal apps,
-longest time limit for automations, and **failure alerting for background jobs**
+longest time limit for automations, the [shift model](#shift-and-workplace),
+"Read-only (maintenance)" (see below) and **failure alerting for background jobs**
 (Off, Microsoft Teams webhook, Email, or API call via HTTP POST with target address
 and optional `Authorization` header). An empty field means the value from the
 environment applies (shown next to the field). Changes take effect in all pods
@@ -2633,7 +2657,7 @@ variables.
 
 **Release notes:** what a version brings is written in `CHANGELOG.md` ("Kurz
 gesagt" as title, "Für Nutzer" as text) and taken over on rollout. Your own
-notices, e.g. about maintenance, go under `/admin/` → Release Notes. Once
+notices, e.g. about maintenance, go under `/admin/` → Release notes. Once
 published, they appear for everyone on the page **About
 Baukasten** (`/ueber/`), reachable via "Baukasten 1.x · What’s new?" at the
 bottom of every page. If there is news someone has not seen yet, the link lights
@@ -2642,20 +2666,22 @@ up. Drafts are visible to superusers only.
 **System notices:** for short-term notices to everyone, e.g. "Update today at 6 pm,
 about 10 minutes of downtime", use `/admin/` → **System notices** (also linked on the
 admin start page). A notice has a type (information, warning, maintenance), an optional
-link and an optional time window: empty "show from" means now, empty "show until" means
+link and an optional time window: empty "Show from" means now, empty "Show until" means
 until someone switches it off. It appears as a prominent band below the header (type as heading, icon in a coloured
 circle; warnings and maintenance are more strongly tinted) on every
 page, in all apps and, if ticked, on the login page. Everyone can hide it for themselves
 with × (remembered in the browser); if you change the text, it shows again. For
-maintenance nobody should miss, untick "dismissible". The "status" column shows whether
+maintenance nobody should miss, untick "Dismissible". The "Status" column shows whether
 a notice is visible now, scheduled, expired or off.
 
 **Read-only (maintenance):** normal updates run without interruption and need nothing. For the
 rare cases where that is not possible (major update with a large data migration, database move,
 restore) there is the switch **"Read-only (maintenance)"** under `/admin/` → **Settings** (or
-`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now",
+`READ_ONLY=1`). Everyone can view, nobody can save; saving shows a page "Viewing only right now, no saving",
 API and MCP answer 503 with `Retry-After`. Scheduled scripts, syncs and automations do not start,
-running ones finish normally. Everyone sees a fixed maintenance band. Superusers can still make
+running ones finish normally. Everyone sees a fixed maintenance band; set its text with
+"Text in read-only mode". Paired boards keep showing their pages; new ones cannot be paired, and the device
+list shows "No connection" because the sign of life is not saved either. Superusers can still make
 changes so they can switch it off again.
 
 ![Saving in read-only mode](bilder/nur-lesen.png)
@@ -2693,7 +2719,16 @@ the Dockerfile).
   made public. The API and the MCP server require a key.
 - **Boards** sign in as a device, not as a person. Their cookie only works under
   `/tafel/`, code and token are stored only as a hash, and failed pairing attempts
-  are throttled like the sign-in.
+  are throttled like the sign-in. The code is valid for 15 minutes and once, the cookie for
+  400 days from the last use. Lock a lost device with "Revoke access".
+- **Workplace:** line and station of a browser are in a signed cookie. They prefill forms and
+  filter, but they are not access protection.
+- **Uploaded files:** images only as PNG, JPEG, GIF or WebP up to 5 MB, detected by content, not by
+  name (no SVG). They are stored in the database and served so that no script inside them can run.
+- **AI models:** the apps' API keys are encrypted in the database (`KI_SCHLUESSEL_KEY`) and never
+  shown again. Only the server calls the model, the chat is not stored.
+- **In plain text in the database** are the webhook secrets and the `Authorization` header for
+  alerting if it is entered under `/admin/`. So treat backups like credentials.
 - **Permissions** are checked on the server: access to apps, designer
   permission per app (owner, co-editors), creating/editing/deleting per table,
   write permission of the API key, and for guests only the forms and script
@@ -2729,7 +2764,7 @@ the Dockerfile).
   can restrict the worker further.
 - **JavaScript scripts** run in the browser in a sandbox without access to the
   page, cookies and the network, with the permissions of the respective person.
-- **Data sources:** credentials only in environment variables or Secrets; they
+- **Data sources and connections:** credentials only in environment variables or Secrets; they
   never appear in the interface and are removed from error messages. Read-only
   users in the database are mandatory.
 - **Public pages** are limited to `PUBLIC_RATE` requests per address and minute.
@@ -2742,8 +2777,8 @@ the Dockerfile).
   (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
 - **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
 - **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
-  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`
-  and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
+  being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`,
+  the `EMBED_HOSTS` and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.
 - **Sessions:** two weeks by default. `SESSION_HOURS=10` with `SESSION_SLIDING=true` signs
   people out after ten hours without activity (as in the manifest).
 - **Kubernetes:** the manifests meet the Pod Security Standard "restricted" (no root,
@@ -2754,8 +2789,13 @@ the Dockerfile).
 
 ### Backup
 
-All content is in the database: apps, data, versions, users. A regular database
-backup is enough. Versions do not replace it, because they contain no data.
+All content is in the database: apps, data, photos, versions, users. Back it up
+regularly. Versions do not replace this, because they contain no data.
+
+In addition, keep the **secrets** (Kubernetes Secrets) in a safe place. Without the old
+`KI_SCHLUESSEL_KEY` (or `SECRET_KEY` if it is empty), the API keys of the AI models are unreadable after a
+restore and must be entered again. Details:
+[Operations](BETRIEB.md#4-sicherung-und-wiederherstellung) (German).
 
 ---
 
@@ -2784,7 +2824,7 @@ deleted. Click it in the page designer and fill it in on the right.
 
 **A script reports an error.**
 Designers of the app see the error on the page with the line number and a link.
-In the editor, "Save and test" shows output and errors; "Last runs" and your
+In the editor, "Save and test" shows output and errors; "Recent runs" and your
 profile list earlier errors. Other users do not see script errors, only that the
 block stays empty.
 
@@ -2794,7 +2834,7 @@ a running warehouse or mirror the query into a table.
 
 **A query block shows "loading" or "busy".**
 The data source is currently receiving as many queries as operations allows. The
-block retries by itself. If this happens often: increase "Cache result", mirror
+block retries by itself. If this happens often: increase "Cache the result (seconds)", mirror
 the query or ask operations to adjust `QUERY_PARALLEL` for this source.
 
 **A Tableau view stays empty.**
@@ -2818,6 +2858,21 @@ in Excel with the API, or the Python library.
 
 **Where do I see all data of an app at a glance?**
 As an administrator under `/admin/` → "View data" for the app.
+
+**The AI chat does not answer or rejects my question.**
+The message in the chat states the reason. Often the daily limit is reached, or no model may process data of the
+app's [protection class](#protection-class-and-data-owner). If it "cannot be reached", ask operations.
+
+**The screen on the shop floor shows "Pair board".**
+Its access was revoked, or the browser deleted its cookies. Create a new code under `/geraete/` and type it
+in on the screen. More: [Boards](TAFELN.md#wenn-etwas-nicht-stimmt) (German).
+
+**I cannot set a status or can no longer change an entry.**
+An [approval](#checklist-and-approval) applies to this value: only certain groups may set it, or you created
+the entry yourself ("Four eyes"). This also applies to owners and administrators.
+
+**I cannot save anything, it says "Viewing only right now, no saving" everywhere.**
+Operations has switched on read-only mode for maintenance. Afterwards everything works as usual.
 
 **How do I switch the handbook to German?**
 Select **DE** in the language switch in the top right. The choice is remembered.
@@ -2848,24 +2903,32 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 - **Automations:** schedules are accurate to a few seconds. There is one worker
   pod; all scripts share its CPU and memory and one library environment (no
   packages of their own per script). Secrets apply to all automations. The Designer
-  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is not
-  restricted. On Windows (development) there is no memory limit, and "Stop" ends
+  shows errors; [alerting](BETRIEB.md#5-überwachung-und-alarme) (Teams, e-mail, API) can notify. The pod's network is only
+  restricted with `k8s/networkpolicy.yaml`. On Windows (development) there is no memory limit, and "Stop" ends
   the process immediately without cleanup.
 - **Data sources:** set up by operations (environment variables or connections under
   `/admin/`), not in the Designer; sources from the environment are open to all apps,
   connections can be limited to apps. Mirrored tables do not
   trigger "after saving" scripts.
 - **Permissions** apply per app, per table (read and change by group) and per
-  page (visibility by group), not per entry or field. In the Designer there is
+  page (visibility by group), not per entry or field. The exception are
+  [approvals](#checklist-and-approval): they lock single entries by status. In the Designer there is
   only "may edit the whole app", no permissions per page or script. Custom blocks and presets apply to all designers.
 - **Concurrent editing:** pages in the page designer and scripts in the script editor
   (apps and automations) check their state on save (`409 Conflict`). If someone else
   has saved in the meantime, nothing is overwritten: the Designer reports a conflict
   and asks you to reload; your version is still in the editor so you can carry it
   over. Nothing is merged.
-- **Versions** are only created at the push of a button and contain no data.
+- **Versions** are created at the push of a button, and automatically before a restore, before loading an app
+  file and before changes through an AI access. Not on normal changes in the Designer. They contain no data.
   Tables are never deleted when restoring.
 - **API:** no sorting other than by `id`, filters only on equality.
+- **Shift model:** there is one for all apps and all weekdays, with at most twelve shifts.
+- **Shared tables** of other apps are read-only, not available through API or MCP and not for guests.
+- **AI chat:** it keeps no history on the server and deletes no entries.
+  So far the protection class only affects the AI chat; otherwise it is a note.
+- **Boards, handheld scanners and machine data:** not yet tried on real TVs, handheld scanners or machines.
+  The gateway has only been checked with a simulator and test servers, on Windows not at all.
 - **Tour:** for signed-in people the server remembers that they have seen the tour (also
   on other devices); for guests only the browser.
 - **Translation:** interface and handbook in German and English; app contents
@@ -2903,3 +2966,19 @@ Select **DE** in the language switch in the top right. The choice is remembered.
 | Mirroring | regularly copying a query's result into a table |
 | Script | Python or JavaScript code that runs on a trigger |
 | Translation | the English version of an app's texts, maintained in the Designer |
+| Connection | data source or AI model, set up under `/admin/` without a restart |
+| Automation | real Python that runs in the background on a schedule or continuously |
+| Webhook, event | message to another system as soon as something happens in an app |
+| Team | group whose owners maintain it themselves in Baukasten |
+| Protection class, data owner | how confidential an app's data is (SC1 to SC3) and who is responsible for it |
+| Board, device | screen that shows released pages without a person signing in |
+| Workplace | line and station where a browser or device stands |
+| Shift day | day a shift counts towards; after midnight the night shift still belongs to the previous day |
+| Checklist | field with items to tick off |
+| Approval, four eyes | rule which group may set a status, if wanted not the person who created the entry |
+| Master data | table that other apps may read, for example equipment |
+| AI chat | block that answers questions about the app's tables |
+| AI access | key with which an AI changes apps in the Designer in a person's name |
+| Gateway | program next to the machines that sends hourly values to Baukasten |
+| System notice | band with a notice for everyone, for example before an update |
+| Read-only | maintenance mode: viewing works, saving does not |
