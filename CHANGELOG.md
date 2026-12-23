@@ -32,6 +32,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **App importieren, ohne etwas zu öffnen:** Fehlen Gruppen am Ziel, werden sie leer angelegt und in einem Hinweis
   genannt. Bisher fielen sie still weg, und Seiten oder Tabellen standen nach dem Veröffentlichen allen offen. Wer die App
   benutzen darf, kommt beim Import und beim Duplizieren jetzt mit.
+- **CSV-Import liest exportierte Zahlen:** `1.234,50` und `1,234.50` werden erkannt.
+- **Feste Bedingungen:** Es gelten bis zu 50 Zeilen je Baustein. Bisher zählten nur die ersten zehn, der Rest wurde still
+  übergangen; Bausteine mit mehr Zeilen zeigen jetzt also weniger Einträge.
+- **Webhook „Skript fehlgeschlagen“** kommt jetzt auch bei Automatisierungen.
 - **„Löschen“ in der Detailansicht** funktioniert wieder und führt danach zur Startseite der App.
 - **Badge „Neu“ auf der Startseite:** Apps, die für dich dazugekommen sind (angelegt, installiert, veröffentlicht oder
   freigegeben), tragen ein Badge, bis du sie öffnest, höchstens 14 Tage. Apps, die es vor dem Update schon gab, gelten als bekannt.
@@ -472,6 +476,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **`script.failed` bei Automatisierungen:** Läufe beginnen mit `ok=True` und enden per `update()`, das Signal sah den Fehler
+  nie. `worker.execute` meldet ihn jetzt selbst, unter denselben Bedingungen wie den Alarm (nicht bei „Stoppen“).
+- **CSV-Import:** Tausendertrennung in Kommazahlen; `nan` und `inf` werden abgelehnt.
+- **Feste Bedingungen:** `conditions.MAX_LINES` ist 50 (vorher 10), darüber gibt es eine Fehlermeldung statt stiller Kürzung.
 - **Baustein „Detailansicht“:** „Löschen“ war ein Link (GET), `record_delete` nimmt nur POST (405). Jetzt ein Formular mit Rückfrage.
 - **Redis-Ausfall legte Alarme und Live-Abfragen lahm:** `cache.add` meldete dann immer „schon vergeben“. Damit gingen keine
   Alarme hinaus, Live-Abfragen galten als ausgelastet, Verbindungsprüfung und KI-Vorschläge blieben liegen. Während des
@@ -513,6 +521,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Seiten-Designer den Stand (`expected_version`, `409 Conflict`); das Handbuch sagt das jetzt.
 
 ### Sicherheit
+- **MCP je App ohne Grenze:** `/mcp/<app>/` zählt jetzt zu `API_RATE` (Standard 600 je Schlüssel und Minute, gemeinsam mit der
+  API, jede Nachricht eines Stapels einzeln); darüber `429` mit `Retry-After`.
+- **Änderungsprotokoll:** „Nur lesen“ samt Text und die Alarmierung unter `/admin/` → Einstellungen fehlten. Alarm-Ziel und
+  Authorization-Header stehen nur als „gesetzt“ darin.
 - **Fehlende Gruppen öffnen nichts mehr:** Import, Einspielen und Wiederherstellen ließen Gruppen weg, die es nicht gibt;
   ohne Gruppe sind Seite und Tabelle für alle da. `versions._gruppen` legt sie leer an (höchstens 50 je Datei), Hinweis und
   Änderungsprotokoll nennen sie. Der Stand enthält jetzt auch die Nutzergruppen der App (Textform: `gruppen`).

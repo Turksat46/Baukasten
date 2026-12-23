@@ -9376,3 +9376,7 @@ msgstr "The file names more than %(max)s groups that do not exist here."
 #: builder/appformat/versions.py
 msgid "Diese Gruppen gab es hier nicht, sie wurden ohne Mitglieder angelegt: %(groups)s. Was sie schützen, sehen bis dahin nur Bearbeiter der App. Bitte Mitglieder eintragen lassen oder im Designer andere Gruppen wählen."
 msgstr "These groups did not exist here and were created without members: %(groups)s. Until members are added, only editors of the app can see what they protect. Have members added or choose other groups in the designer."
+
+#: builder/bausteine/conditions.py
+msgid "Höchstens %(max)s Bedingungen je Baustein, hier sind es %(n)s."
+msgstr "At most %(max)s conditions per block, this one has %(n)s."

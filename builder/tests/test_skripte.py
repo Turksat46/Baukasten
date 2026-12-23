@@ -337,6 +337,24 @@ class AutomationTests(TestCase):
                                  control or automation.Control())
         return outcome, script.runs.exclude(status="skipped").first()
 
+    def test_failed_run_emits_script_failed_event(self):
+        from ..models import Event, Subscription
+        from ..scripting import automation
+        Subscription.objects.create(app=self.app, url="https://hooks.example.com/x", events=["script.failed"], secret="x")
+        self.run_now(self.script("print('gut')", name="Gut"))
+        self.assertFalse(Event.objects.exists())
+        outcome, _run = self.run_now(self.script("1/0", name="Kaputt"))
+        self.assertFalse(outcome.ok)
+        event = Event.objects.get()
+        self.assertEqual((event.type, event.payload["app"], event.payload["name"]), ("script.failed", "abgleich", "Kaputt"))
+        self.assertIn("ZeroDivisionError", event.payload["error"])
+        self.assertEqual(event.deliveries.count(), 1)
+        gestoppt = automation.Control()
+        gestoppt.request("stopped")
+        outcome, _run = self.run_now(self.script("import time\ntime.sleep(20)", name="Lang"), control=gestoppt)
+        self.assertEqual(outcome.status, "stopped")
+        self.assertEqual(Event.objects.count(), 1)  # von Hand gestoppt ist kein Fehler
+
     # ---- Rechte und Oberfläche ----
 
     def test_only_automators_create_and_see_automations(self):

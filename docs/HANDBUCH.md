@@ -848,8 +848,8 @@ mit den 1.000 neuesten.
   mit den Spaltennamen, höchstens 2 MB und 2.000 Zeilen.
 - **Zuordnen:** Spalten, die wie ein Feld heißen (Bezeichnung oder Kurzname), sind schon zugeordnet.
   Alles auf „— ignorieren —“ bleibt draußen.
-- **Werte:** Datum als `2026-12-24` oder `24.12.2026`, Kommazahlen mit Komma oder Punkt, aber ohne
-  Tausenderpunkte, Ja/Nein als `ja`/`nein` oder `1`/`0`, Verweise mit Name oder Nummer des Eintrags,
+- **Werte:** Datum als `2026-12-24` oder `24.12.2026`, Kommazahlen mit Komma oder Punkt, auch mit
+  Tausendertrennung (`1.234,50` oder `1,234.50`). Ein einzelner Punkt gilt als Komma: `1.234` ist 1,234. Ja/Nein als `ja`/`nein` oder `1`/`0`, Verweise mit Name oder Nummer des Eintrags,
   Personen mit dem Benutzernamen.
 - **Immer neue Einträge:** Der Import ändert keine vorhandenen. Dieselbe Datei zweimal geladen ergibt
   alles doppelt.
@@ -857,8 +857,8 @@ mit den 1.000 neuesten.
   Zeilen überspringen“.
 - **Danach:** Formeln werden berechnet. Skripte „nach dem Speichern“ und Webhooks laufen beim Import nicht.
 
-Ein CSV-Export ist keine Sicherung und lässt sich nicht immer wieder einlesen: Kommazahlen stehen dort mit
-Tausenderpunkt, Personen mit Anzeigenamen, formatierter Text gekürzt und Fotos nur als „📷 Foto“.
+Ein CSV-Export ist keine Sicherung und lässt sich nicht immer wieder einlesen: Personen stehen dort
+mit Anzeigenamen, das Datum bei englischer Oberfläche als `12/24/2026`, formatierter Text gekürzt und Fotos nur als „📷 Foto“.
 
 ### Filtern
 
@@ -878,7 +878,8 @@ Seite. Ein zweiter Klick nimmt ihn zurück.
 **Feste Bedingung je Baustein:** Liste, Karten, Kennzahl, Fortschritt, die Diagramme (außer
 Spec-Chart), Kreuztabelle, Kanban-Board, Kalender, Zeitstrahl, Checkliste, Schieberegler und
 Berichte-Feed haben die Einstellung **„Nur Einträge, für die gilt“**. Eine Bedingung je Zeile, alle
-müssen zutreffen. Es zählen höchstens zehn Zeilen, weitere werden ohne Hinweis übergangen:
+müssen zutreffen. Erlaubt sind bis zu 50 Zeilen; bei mehr zeigt der Baustein eine
+Fehlermeldung statt Daten:
 
 ```
 Status != Erledigt
@@ -1366,7 +1367,7 @@ Automate oder ein ERP-Adapter auf Änderungen, ohne regelmäßig nachzufragen.
 |---|---|
 | `record.created`, `record.updated`, `record.deleted` | Eintrag angelegt, geändert, gelöscht (über jeden Weg außer dem CSV-Import; der Abgleich mit einer Datenquelle meldet nur Löschungen) |
 | `app.published` | App wurde veröffentlicht |
-| `script.failed` | ein Skript der App ist fehlgeschlagen; für Automatisierungen gibt es stattdessen die [Alarmierung](#hintergrundarbeiten) |
+| `script.failed` | ein Skript der App oder Automatisierung ist fehlgeschlagen (auch Zeitlimit und Abbruch, nicht „Stoppen“ von Hand); `script`, `name` und `error` nennen Skript und Ursache |
 
 ```json
 {"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
@@ -2093,6 +2094,7 @@ nutzen: n8n („MCP Client Tool“ im AI Agent), Claude, Cursor und andere.
 
 - **Transport:** „HTTP Streamable“ ohne Streaming. Jede Anfrage ist ein POST mit
   einer JSON-RPC-Nachricht. Server-Sent Events gibt es nicht.
+- **Grenze:** höchstens `API_RATE` (600) Nachrichten je Schlüssel und Minute, zusammen mit der API; darüber `429`.
 - **Anmeldung:** derselbe Schlüssel wie für die API, im Kopf
   `Authorization: Bearer bk_…`.
 - **Tools entstehen automatisch** aus den für die API freigeschalteten Tabellen,
@@ -2456,7 +2458,7 @@ Einstellungen ändern; was dort steht, geht vor (siehe [Verwaltung](#verwaltung-
 | `SHIFTS` | Schichtmodell, mit Semikolon getrennt, Standard `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; auch unter `/admin/` → Einstellungen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | Anmeldung nach so vielen Fehlversuchen so viele Minuten sperren, Standard 10 und 15, 0 = keine Sperre |
 | `PROXY_HOPS` | so viele Proxys stehen vor der App (Ingress = 1, Load Balancer davor = 2); Anmeldesperre und `PUBLIC_RATE` nehmen dann die Adresse aus `X-Forwarded-For`. Standard 0, im Manifest 1 |
-| `API_RATE` | API-Anfragen je Schlüssel und Minute, Standard 600, 0 = keine Grenze |
+| `API_RATE` | Anfragen je API-Schlüssel und Minute, API und MCP-Server der App zusammen, Standard 600, 0 = keine Grenze |
 | `CSP` | Content-Security-Policy: `on` (Standard), `report-only` oder `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | Sitzungsdauer in Stunden (Standard 336); `true` = Dauer ab der letzten Aktivität |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP-Relay für Alarme per E-Mail (`EMAIL_TIMEOUT` in Sekunden, Standard 10) |
@@ -3023,7 +3025,7 @@ Nach Änderungen an statischen Dateien muss das Image neu gebaut werden
   auch mit richtigem Passwort; gilt auch für `/admin/`. Mit Keycloak und `OIDC_ONLY` übernimmt
   das Keycloak. Hinter dem Ingress zählt die Adresse aus `X-Forwarded-For` (`PROXY_HOPS`),
   sonst hätten alle Personen die Adresse des Ingress und sperrten sich gegenseitig aus.
-- **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`.
+- **API begrenzt:** höchstens `API_RATE` (600) Anfragen je Schlüssel und Minute, darüber `429`. Der MCP-Server der App zählt mit.
 - **Content-Security-Policy:** Jede Seite verbietet fremde Skripte, `eval`, Plugins und das
   Einbetten in fremde Seiten; Inline-Skripte brauchen eine Nonce je Anfrage. Erlaubt sind
   zusätzlich die `TABLEAU_HOSTS`, die `EMBED_HOSTS` und der Identity-Provider. `CSP=report-only` zum Ausprobieren.

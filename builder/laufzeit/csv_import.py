@@ -1,6 +1,8 @@
 """CSV-Import für Tabellendaten: Einlesen, Spalten zuordnen, Typen prüfen und speichern."""
 import csv
 import io
+import math
+import re
 from datetime import date
 
 from django.core.exceptions import ValidationError
@@ -100,9 +102,34 @@ def _number(field, text, refs):
         raise CsvImportError(gettext("„%(val)s“ ist keine ganze Zahl.") % {"val": text}) from exc
 
 
+_TAUSENDER = re.compile(r"[+-]?\d{1,3}([.,])\d{3}(?:\1\d{3})*")
+
+
+def _kommazahl(text):
+    """„1234,5“, „1234.5“, „1.234,50“ (Export auf Deutsch), „1,234.50“ (auf Englisch), „1.234.567“.
+
+    Ein einzelnes Zeichen ist immer das Dezimalzeichen: „1.234“ bleibt 1,234. Der Export schreibt stets zwei
+    Nachkommastellen, dort ist also nichts mehrdeutig."""
+    punkt, komma = text.count("."), text.count(",")
+    if punkt and komma:
+        dezimal = max(".", ",", key=text.rfind)
+        ganz, _trenner, rest = text.rpartition(dezimal)
+        if dezimal in ganz or not _TAUSENDER.fullmatch(ganz):
+            raise ValueError("number")
+        text = re.sub("[.,]", "", ganz) + "." + rest
+    elif punkt > 1 or komma > 1:
+        if not _TAUSENDER.fullmatch(text):
+            raise ValueError("number")
+        text = re.sub("[.,]", "", text)
+    zahl = float(text.replace(",", "."))
+    if not math.isfinite(zahl):  # „nan“ und „inf“ nimmt float() an, JSON in der Datenbank nicht
+        raise ValueError("number")
+    return zahl
+
+
 def _decimal(field, text, refs):
     try:
-        return float(text.replace(",", "."))
+        return _kommazahl(text)
     except ValueError as exc:
         raise CsvImportError(gettext("„%(val)s“ ist keine Zahl.") % {"val": text}) from exc
 

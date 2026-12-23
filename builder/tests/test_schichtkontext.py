@@ -286,6 +286,12 @@ class ConditionContextTests(KontextBase):
         return "".join(sorted(conditions.apply(self.meldungen.records.all(), self.meldungen, parsed)
                               .values_list("data__titel", flat=True)))
 
+    def test_all_lines_count_and_too_many_are_an_error(self):
+        zeilen = ["Titel != X"] * 12
+        self.assertEqual(self.titel("\n".join([*zeilen, "Titel = B"])), "B")  # Zeile 13 zählte früher nicht
+        with self.assertRaisesMessage(conditions.ConditionError, "Höchstens 50"):
+            self.titel("\n".join(["Titel != X"] * 51))
+
     def test_shift_words(self):
         with um(2026, 12, 23, 2):
             self.assertEqual(self.titel("Datum >= schichtbeginn"), "ABD")
