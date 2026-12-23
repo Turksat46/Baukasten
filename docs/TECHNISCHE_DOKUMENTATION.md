@@ -1052,7 +1052,7 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `METRICS_TOKEN` | – | Schlüssel für `/metrics`; leer = abgeschaltet |
 | `AI_WRITES` | `30` | Änderungen je KI-Zugang in 10 Minuten |
 | `PUBLIC_RATE` | `120` | Anfragen von Gästen je Adresse und Minute |
-| `API_RATE` | `600` | Anfragen je API-Schlüssel und Minute (0 = keine Grenze) |
+| `API_RATE` | `600` | Anfragen je API-Schlüssel und Minute, API und MCP je App zusammen (0 = keine Grenze) |
 | `DATASOURCE_<NAME>` | – | externe Datenquelle |
 | `CONNECTION_SECRET_<NAME>` | – | Geheimnis für `{secret:NAME}` in Verbindungen |
 | `CONNECTION_CHECK_MINUTES` | `10` | Verbindungen im Hintergrund prüfen |

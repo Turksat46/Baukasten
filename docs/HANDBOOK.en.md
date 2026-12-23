@@ -820,16 +820,16 @@ entries, boxplot, heatmap and histogram with the 1,000 newest.
   names, at most 2 MB and 2,000 rows.
 - **Mapping:** columns named like a field (label or short name) are already mapped. Everything set to
   "— ignore —" is left out.
-- **Values:** dates as `2026-12-24` or `24.12.2026`, decimal numbers with comma or point but without
-  thousands separators, yes/no as `yes`/`no` or `1`/`0`, references by name or number of the entry,
+- **Values:** dates as `2026-12-24` or `24.12.2026`, decimal numbers with comma or point, also with
+  thousands separators (`1.234,50` or `1,234.50`). A single separator is the decimal one: `1.234` is 1.234, not 1234. Yes/no as `yes`/`no` or `1`/`0`, references by name or number of the entry,
   persons by user name.
 - **Always new entries:** the import does not change existing ones. Loading the same file twice gives you
   everything twice.
 - **Errors:** one invalid row aborts the entire import, unless you tick "Skip invalid rows".
 - **Afterwards:** formulas are calculated. "After saving" scripts and webhooks do not run on import.
 
-A CSV export is not a backup and cannot always be loaded again: decimal numbers contain thousands
-separators, persons their display name, formatted text is shortened and photos only appear as "📷 Photo".
+A CSV export is not a backup and cannot always be loaded again: persons appear with
+their display name, dates in the English interface as `12/24/2026`, formatted text is shortened and photos only appear as "📷 Photo".
 
 ### Filtering
 
@@ -847,8 +847,8 @@ boxplot or a row of the heatmap sets the same filter for the whole page. A secon
 
 **Fixed condition per block:** List, cards, key figure, progress, the charts (except spec chart),
 pivot table, Kanban board, calendar, Gantt chart, checklist, sliders and report feed have the setting
-**"Only entries that match"**. One condition per line, all must match. At most ten lines count,
-further ones are skipped without a notice:
+**"Only entries that match"**. One condition per line, all must match. Up to 50 lines are allowed;
+with more, the block shows an error instead of data:
 
 ```
 Status != Erledigt
@@ -1322,7 +1322,7 @@ changes without polling.
 |---|---|
 | `record.created`, `record.updated`, `record.deleted` | entry created, changed, deleted (through any channel except the CSV import; the sync with a data source only reports deletions) |
 | `app.published` | the app was published |
-| `script.failed` | a script of the app failed; for automations there is the [alerting](#background-work) instead |
+| `script.failed` | a script of the app or automation failed (including time limit and abort, not stopping it by hand); `script`, `name` and `error` give the script and the cause |
 
 ```json
 {"id": "…", "event": "record.created", "time": "2026-11-29T10:15:00+01:00",
@@ -2032,6 +2032,7 @@ Agent), Claude, Cursor and others.
 
 - **Transport:** "HTTP Streamable" without streaming. Every request is a POST
   with one JSON-RPC message. There are no server-sent events.
+- **Limit:** at most `API_RATE` (600) messages per key and minute, together with the API; above that `429`.
 - **Authentication:** the same key as for the API, in the header
   `Authorization: Bearer bk_…`.
 - **Tools are generated automatically** from the tables enabled for the API,
@@ -2388,7 +2389,7 @@ Settings; what is set there takes precedence (see [Administration](#administrati
 | `SHIFTS` | shift model, separated by semicolons, default `Früh=06:00-14:00;Spät=14:00-22:00;Nacht=22:00-06:00`; also under `/admin/` → Settings, see [Shift and workplace](#shift-and-workplace) |
 | `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | lock sign-in for this many minutes after this many failed attempts, default 10 and 15, 0 = no lock |
 | `PROXY_HOPS` | number of proxies in front of the app (ingress = 1, load balancer in front of it = 2); the sign-in lock and `PUBLIC_RATE` then take the address from `X-Forwarded-For`. Default 0, 1 in the manifest |
-| `API_RATE` | API requests per key and minute, default 600, 0 = no limit |
+| `API_RATE` | requests per API key and minute, API and the app's MCP server combined, default 600, 0 = no limit |
 | `CSP` | Content Security Policy: `on` (default), `report-only` or `off` |
 | `SESSION_HOURS`, `SESSION_SLIDING` | session length in hours (default 336); `true` = length counted from the last activity |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL` | SMTP relay for alerts by e-mail (`EMAIL_TIMEOUT` in seconds, default 10) |
@@ -2922,7 +2923,7 @@ the Dockerfile).
   the right password; this applies to `/admin/` as well. With Keycloak and `OIDC_ONLY`,
   Keycloak takes care of it. Behind the ingress the address comes from `X-Forwarded-For`
   (`PROXY_HOPS`); otherwise everyone would share the ingress address and lock each other out.
-- **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`.
+- **API limited:** at most `API_RATE` (600) requests per key and minute, above that `429`. The app's MCP server counts as well.
 - **Content Security Policy:** every page forbids third-party scripts, `eval`, plugins and
   being embedded in other sites; inline scripts need a per-request nonce. The `TABLEAU_HOSTS`,
   the `EMBED_HOSTS` and the identity provider are allowed in addition. Use `CSP=report-only` to try it out.

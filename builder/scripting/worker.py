@@ -22,7 +22,7 @@ from collections import deque
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import close_old_connections, connection
+from django.db import close_old_connections, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _, ngettext
@@ -190,7 +190,7 @@ def execute(script, trigger, event, control):
         ScriptRun.objects.filter(pk__in=old).delete()
     if not outcome.ok and outcome.status != ScriptRun.STOPPED:
         log.warning("Automatisierung %s/%s: %s %s", script.app.slug, script.slug, outcome.status, error)
-        from ..anbindung import alerts
+        from ..anbindung import alerts, events
 
         alerts.notify_failure(
             source="automation",
@@ -198,6 +198,10 @@ def execute(script, trigger, event, control):
             details=error or outcome.status,
             app=script.app,
         )
+        # Läufe von Automatisierungen beginnen mit ok=True, das Signal in events.py greift hier deshalb nicht.
+        with transaction.atomic():
+            events.emit("script.failed", app=script.app, script=script.slug, name=script.name,
+                        error=str(error or outcome.status)[-2000:])
     return outcome
 
 

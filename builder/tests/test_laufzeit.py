@@ -891,6 +891,23 @@ class CsvImportTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(self.entity.records.count(), 1)  # gültige Zeile importiert
 
+    def test_decimal_formats(self):
+        from ..bausteine.blocks import display_value
+        from ..laufzeit.csv_import import CsvImportError, coerce_value
+        from django.utils import translation
+
+        preis = Field(entity=self.entity, label="Preis", key="preis", type=Field.DECIMAL)
+        for text, wert in (("1.234,50", 1234.5), ("1,234.50", 1234.5), ("-1.234.567,89", -1234567.89), ("1.234.567", 1234567),
+                           ("1234,5", 1234.5), ("1234.5", 1234.5), ("1.234", 1.234), ("1,234", 1.234), ("0,5", 0.5)):
+            self.assertEqual(coerce_value(preis, text, {}), wert, text)
+        for text in ("1.23,50", "1,2,3", "12.34.567", "1.234,5,6", "1.234,50.1", "nan", "inf", "abc"):
+            with self.assertRaises(CsvImportError, msg=text):
+                coerce_value(preis, text, {})
+        for sprache in ("de", "en"):  # was der Export schreibt, liest der Import
+            with translation.override(sprache):
+                for wert in (0.5, 999.99, 1234.5, -9876543.21):
+                    self.assertEqual(coerce_value(preis, display_value(preis, wert), {}), wert)
+
     def test_csv_import_respects_allow_create(self):
         self.entity.allow_create = False
         self.entity.save()

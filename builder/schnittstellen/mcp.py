@@ -22,7 +22,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .. import hooks
 from .api import authenticate, find_records, start_automation, unauthorized
-from ..kern import freigaben
+from ..kern import freigaben, security
 from ..models import Field, Record, Script, ScriptRun
 from .openapi import TYPE_SCHEMAS, approval_note
 from ..scripting.ops import OpsError, delete_records, save_record, serialize
@@ -34,6 +34,7 @@ SERVER_VERSION = "1.0"
 
 # JSON-RPC-Fehlercodes
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS = -32700, -32600, -32601, -32602
+RATE_LIMITED = -32000
 
 
 class ToolError(Exception):
@@ -282,9 +283,10 @@ def dispatch(request, message, info, build):
     return _error(msg_id, METHOD_NOT_FOUND, f"Unbekannte Methode „{method}“.")
 
 
-def serve(request, login, answer_one):
+def serve(request, login, answer_one, allowed=None):
     """HTTP-Teil: Ursprung, Methode, Anmeldung, JSON. login(request) gibt den Zugang oder eine
-    Antwort (z. B. 401) zurück; answer_one(request, zugang, nachricht) beantwortet eine Nachricht."""
+    Antwort (z. B. 401) zurück; answer_one(request, zugang, nachricht) beantwortet eine Nachricht.
+    allowed(zugang, anzahl): Grenze je Minute; jede Nachricht eines Stapels zählt."""
     # Schutz gegen DNS-Rebinding: Aufrufe aus dem Browser nur von derselben Adresse.
     origin = request.headers.get("Origin")
     if origin and not url_has_allowed_host_and_scheme(origin, allowed_hosts={request.get_host()}):
@@ -300,6 +302,12 @@ def serve(request, login, answer_one):
         body = json.loads(request.body)
     except ValueError:
         return JsonResponse(_error(None, PARSE_ERROR, "Der Inhalt ist kein gültiges JSON."), status=400)
+    if allowed and not allowed(access, max(len(body), 1) if isinstance(body, list) else 1):
+        msg_id = body.get("id") if isinstance(body, dict) else None
+        response = JsonResponse(_error(msg_id, RATE_LIMITED, "Zu viele Anfragen mit diesem Schlüssel. Bitte kurz warten."),
+                                status=429)
+        response["Retry-After"] = "60"
+        return response
     if isinstance(body, list):  # Stapel älterer Protokollversionen
         answers = [a for a in (answer_one(request, access, m) for m in body) if a is not None]
         return JsonResponse(answers, safe=False) if answers else HttpResponse(status=202)
@@ -311,4 +319,5 @@ def serve(request, login, answer_one):
 
 @csrf_exempt
 def endpoint(request, app):
-    return serve(request, lambda req: authenticate(req, app) or unauthorized(), handle)
+    return serve(request, lambda req: authenticate(req, app) or unauthorized(), handle,
+                 lambda key, anzahl: security.api_allowed(key.pk, anzahl))

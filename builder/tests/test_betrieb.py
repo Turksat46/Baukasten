@@ -397,6 +397,20 @@ class PlatformSettingsTests(TestCase):
         self.assertEqual(platform.value("public_rate"), 120)  # leer = Umgebung
         self.assertTrue(AuditEntry.objects.filter(target_type="settings").exists())
 
+    def test_read_only_and_alert_changes_are_logged_without_secrets(self):
+        from ..models import AuditEntry, PlatformSettings
+        row = PlatformSettings.objects.create()
+        row.read_only, row.read_only_text = True, "Umzug"
+        row.alert_target, row.alert_auth_header = "https://teams.example.com/GEHEIM1", "Bearer GEHEIM2"
+        row.save()
+        entry = AuditEntry.objects.filter(target_type="settings", action="update").first()
+        self.assertEqual(entry.changes["read_only"][1], True)
+        self.assertEqual(entry.changes["read_only_text"], ["", "Umzug"])
+        self.assertEqual(entry.changes["alert_target"], ["", "gesetzt"])
+        row.alert_target = "https://teams.example.com/GEHEIM3"
+        row.save()
+        self.assertNotIn("GEHEIM", str(list(AuditEntry.objects.values_list("changes", "note", "target_label"))))
+
     def test_admin_shows_single_record_with_defaults(self):
         self.client.force_login(self.admin)
         response = self.client.get(reverse("admin:builder_platformsettings_changelist"))
