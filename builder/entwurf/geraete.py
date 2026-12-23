@@ -76,13 +76,14 @@ def _auswahl(user, device=None, chosen=None):
 
 
 def _gewaehlt(post):
-    """{Seite: Position} aus dem Formular. Ohne Position zählt die Reihenfolge der Liste."""
-    chosen = {}
+    """{Seite: Position ab 1} aus dem Formular. Ohne Zahl kommt eine Seite ans Ende, in der Reihenfolge der Liste."""
+    wanted = []
     for raw in post.getlist("seiten")[:200]:
-        if raw.isdigit():
+        if raw.isdecimal():
             order = post.get(f"position_{raw}", "").strip()
-            chosen[int(raw)] = min(int(order), 9999) if order.isdigit() else 0
-    return chosen
+            wanted.append((int(order) if order.isdecimal() else float("inf"), int(raw)))
+    wanted.sort(key=lambda entry: entry[0])
+    return {pk: position for position, (_order, pk) in enumerate(wanted, start=1)}
 
 
 def _freigabe_log(device, page, note):

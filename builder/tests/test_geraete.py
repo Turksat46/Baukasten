@@ -442,6 +442,13 @@ class VerwaltungTests(GeraeteBase):
         self.assertEqual([p.slug for p in policy.geraete_seiten(self.device)], ["intern", "linie"])
         self.assertFalse(Page.objects.filter(public=True).exists())
 
+    def test_reihenfolge_ohne_zahl_kommt_ans_ende(self):
+        self.client.force_login(self.designer)
+        self.client.post(self.url, {**self.daten, "seiten": [self.linie.pk, self.zahlen.pk, self.intern.pk, "²"],
+                                    f"position_{self.intern.pk}": "7", f"position_{self.linie.pk}": "²"})
+        self.assertEqual([(r.page.slug, r.order) for r in self.device.releases.order_by("order")],
+                         [("intern", 1), ("linie", 2), ("zahlen", 3)])
+
     def test_app_bearbeiter_nimmt_fremde_freigabe_zurueck(self):
         self.app.editors.add(self.kollege)
         url = reverse("device_release_withdraw", args=[self.device.pk, self.linie.pk])

@@ -11,7 +11,7 @@ body.tafel { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 /* Bedienelemente der Bausteine: auf der Tafel ohne Wirkung, darum nicht zeigen */
 .tafel-seite :is(.btn, button, form, .row-actions, .report-chips, .report-edit, .link-add, .pager a, .tableau-hint) { display: none; }
 .tafel-seite .stepper-btn { display: flex; }
-.tafel-seite a { color: inherit; text-decoration: none; }
+.tafel-seite a { color: inherit; text-decoration: none; border-bottom-color: transparent; }
 .tafel-seite .table-wrap { overflow: hidden; }
 .tafel-seite th:has(> .visually-hidden:only-child) { display: none; }
 /* Blasse Nebentexte sind aus der Entfernung nicht lesbar */

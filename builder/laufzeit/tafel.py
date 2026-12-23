@@ -144,7 +144,9 @@ def naechste(request):
             "notes": notes, "script_failed": bool(errors)}, request=request)
         data.update(seite=page.pk, titel=app_i18n.t(page.title), app=app_i18n.t(page.app.name),
                     html=_bilder(device, page.app, html))
-    return JsonResponse(data)
+    response = JsonResponse(data)
+    geraete.setze_cookie(response, request.COOKIES[geraete.COOKIE])  # auch wenn die Tafel monatelang durchläuft
+    return response
 
 
 @never_cache

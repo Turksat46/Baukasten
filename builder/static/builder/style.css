@@ -1585,3 +1585,4 @@ body.tafel-ansicht .tafel-aus:is(:hover, :focus-visible) { opacity: 1; }
 .device-page .check-line { margin: 0 !important; }
 .device-page p { grid-column: 1 / -1; margin: 0 0 .2rem 1.6rem; }
 .device-code { font-size: 2.2rem; font-weight: 700; letter-spacing: .08em; text-align: center; padding: .5rem; border-radius: var(--radius); background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+.device-form > div { margin-bottom: 1rem; }
