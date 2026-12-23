@@ -293,6 +293,7 @@
       "where": "Auslastung (%) >= 80",
       "sort": "auslastung",
       "searchable": false,
+      "columns": "nummer, bezeichnung, ampel, auslastung, rest, anlage, lagerort",
       "target_page": "werkzeug"
      }
     },
@@ -425,6 +426,7 @@
       "title": "Zu früh gewechselt (unter 80 %)",
       "entity": "wechsel",
       "where": "Erreicht (%) < 80\nStorniert = nein",
+      "columns": "werkzeug, datum, grund, stueck, erreicht",
       "sort": "erreicht",
       "sort_dir": "asc",
       "page_size": 8,

@@ -114,16 +114,16 @@ warnungen, ungeprueft = [], []
 if code:
     try:
         teile_offen = [r for r in app.table("gmd-fehlerteile:fehlerteile").filter(dmc=dmc)
-                       if r["status"] in ("Offen", "Gesperrt", "Nacharbeit", "Verschrottet")]
+                       if r["status"] not in ("Sonderfreigabe", "Freigegeben")]  # auch ein leerer Status zählt als offen
         if teile_offen:
-            warnungen.append("Als Fehlerteil gemeldet, Status: " + ", ".join(sorted({r["status"] for r in teile_offen})) + ".")
+            warnungen.append("Als Fehlerteil gemeldet, Status: " + ", ".join(sorted({r["status"] or "ohne Status" for r in teile_offen})) + ".")
     except ScriptError as fehler:
         print(fehler)
         ungeprueft.append("Fehlerteile")
     chargen = {k["charge"]: k["komponente"] for k in app.table("komponenten").filter(dmc=dmc)}
     try:
         for s in app.table("gmd-fehlerteile:sperrungen").all(limit=10000):
-            if s["los"] in chargen and s["status"] in ("Gesperrt", "In Klärung"):
+            if s["los"] in chargen and s["status"] not in ("Freigegeben", "Verschrottet"):
                 warnungen.append(f"{chargen[s['los']]} aus gesperrter Charge {s['los']} ({s['nummer']}: {s['grund']}).")
     except ScriptError as fehler:
         print(fehler)
@@ -164,7 +164,7 @@ else:
     verteilung = ", ".join(f"{n} {ort}" for ort, n in sorted(orte.items(), key=lambda o: -o[1]))
     try:
         sperren = [s for s in app.table("gmd-fehlerteile:sperrungen").all(limit=10000)
-                   if (s["los"] or "").lower() == code.lower() and s["status"] in ("Gesperrt", "In Klärung")]
+                   if (s["los"] or "").lower() == code.lower() and s["status"] not in ("Freigegeben", "Verschrottet")]
         stand = f"Gesperrt: {sperren[0]['nummer']}, {sperren[0]['grund']}." if sperren else "Diese Charge ist nicht gesperrt."
     except ScriptError as fehler:
         print(fehler)
@@ -197,7 +197,7 @@ app("gmd-rueckverfolgung", "Rückverfolgbarkeit", "🔎", "Q-Prüfer · Meister"
           b("scan", title="Charge scannen", entity="chargen", field="charge", target_page="charge", open_unknown=True,
             placeholder="Charge auf dem Behälter-Etikett"),
           b("table", title="Zuletzt gemeldete Fehlerteile", entity="gmd-fehlerteile:fehlerteile", where="Gefunden am >= heute-2",
-            page_size=6, searchable=False, target_page="lebenslauf"),
+            columns="dmc, teil, linie, fehlerart, fehlerort, gefunden, status", page_size=6, searchable=False, target_page="lebenslauf"),
           shopfloor=True),
      page("Lebenslauf", "lebenslauf",
           b("notice", name="urteil", title="Lebenslauf", text="Teil auf der Seite „Scannen“ scannen.", tone="info"),
@@ -205,9 +205,11 @@ app("gmd-rueckverfolgung", "Rückverfolgbarkeit", "🔎", "Q-Prüfer · Meister"
           b("table", name="kopf", title="Teil", entity="teile", where="Teile-ID (DMC) = {code}", searchable=False),
           b("table", name="schritte", title="Prozessschritte", entity="prozessschritte", where="Teile-ID (DMC) = {code}",
             sort="nr", sort_dir="asc", searchable=False),
-          b("table", name="komponenten", title="Verbaute Komponenten", entity="komponenten", where="Teile-ID (DMC) = {code}", searchable=False),
+          b("table", name="komponenten", title="Verbaute Komponenten", entity="komponenten", where="Teile-ID (DMC) = {code}",
+            columns="komponente, charge, lieferant, verbaut", searchable=False),
           b("table", name="fehlerteile", title="Fehlermeldungen zu diesem Teil", entity="gmd-fehlerteile:fehlerteile",
-            where="Teile-ID (DMC) = {code}", searchable=False),
+            where="Teile-ID (DMC) = {code}", columns="fehlerart, fehlerort, gefunden, status", 
+            searchable=False),
           b("text", text=MES), nav=False, shopfloor=True),
      page("Chargensuche", "charge",
           b("heading", text="Chargensuche", subtitle="In welchen Teilen steckt diese Charge, und wo sind sie?", level="1"),
@@ -217,10 +219,10 @@ app("gmd-rueckverfolgung", "Rückverfolgbarkeit", "🔎", "Q-Prüfer · Meister"
           b("stat", width=4, name="werk", label="Noch im Werk", entity="komponenten", where="Charge = {code}\nStandort != Ausgeliefert"),
           b("stat", width=4, name="draussen", label="Ausgeliefert", entity="komponenten", where="Charge = {code}\nStandort = Ausgeliefert",
             alarm_at="1"),
-          b("table", name="teile", title="Betroffene Teile", entity="komponenten", where="Charge = {code}", sort="standort",
-            page_size=50, searchable=False, target_page="lebenslauf"),
+          b("table", name="teile", title="Betroffene Teile", entity="komponenten", where="Charge = {code}", sort="standort", sort_dir="asc",
+            columns="dmc, teil, komponente, verbaut, standort", page_size=50, searchable=False, target_page="lebenslauf"),
           b("table", name="sperrungen", title="Sperrungen zu dieser Charge", entity="gmd-fehlerteile:sperrungen", where="Los / Charge = {code}",
-            searchable=False),
+            columns="nummer, teil, menge, lagerort, grund, gesperrt_am, status", searchable=False),
           b("button", label="Charge sperren (Fehlerteile & Sperrung)", target="url", url="/a/gmd-fehlerteile/p/sperrlager/", style="secondary"),
           b("table", title="Alle Chargen", entity="chargen", sort="eingang", page_size=10, target_page="charge"),
           b("text", text=MES)),
@@ -449,7 +451,7 @@ app("gmd-werkzeuge", "Werkzeug-Standzeiten", "🛠️", "Einrichter · Werkzeuga
           b("stat", width=3, label="Fällig (ab 100 %)", entity="werkzeuge", where="Auslastung (%) >= 100", alarm_at="1"),
           b("stat", width=3, label="Bald fällig (ab 80 %)", entity="werkzeuge", where="Auslastung (%) >= 80\nAuslastung (%) < 100", warn_at="1"),
           b("table", title="Wechseln und vorbereiten", entity="werkzeuge", where="Auslastung (%) >= 80", sort="auslastung", searchable=False,
-            target_page="werkzeug"),
+            columns="nummer, bezeichnung, ampel, auslastung, rest, anlage, lagerort", target_page="werkzeug"),
           b("button", label="Zählerstände jetzt übernehmen", target="script", script="zahlerstande-jetzt-ubernehmen", style="secondary"),
           shopfloor=True),
      page("Wechsel buchen", "wechsel",
@@ -469,7 +471,7 @@ app("gmd-werkzeuge", "Werkzeug-Standzeiten", "🛠️", "Einrichter · Werkzeuga
           b("chart", width=6, label="Gründe für den Wechsel", entity="wechsel", field="grund", where="Storniert = nein"),
           b("pivot", width=6, title="Typ × Grund", entity="wechsel", row_field="typ", col_field="grund", where="Storniert = nein"),
           b("table", width=6, title="Zu früh gewechselt (unter 80 %)", entity="wechsel", where="Erreicht (%) < 80\nStorniert = nein",
-            sort="erreicht", sort_dir="asc", page_size=8, searchable=False)),
+            columns="werkzeug, datum, grund, stueck, erreicht", sort="erreicht", sort_dir="asc", page_size=8, searchable=False)),
      page("Werkzeuge", "werkzeuge",
           b("table", title="Alle Werkzeuge", entity="werkzeuge", sort="auslastung", target_page="werkzeug"),
           b("form", width=6, entity="werkzeuge", submit_label="Werkzeug anlegen"),
@@ -637,7 +639,8 @@ else:
     ui.set("luecken", text="Kein Stillstand mit Störcode in den letzten 8 Tagen.")
 """
 _ANLAGE = dict(entity="gmd-stammdaten:anlagen", field="kurzname", target_page="anlage", open_unknown=True)
-_RANG = dict(entity="loesungen", sort="bewaehrung", target_page="loesung", searchable=False)
+_RANG = dict(entity="loesungen", sort="bewaehrung", target_page="loesung", searchable=False,
+             columns="titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung")
 app("gmd-stoerwissen", "Störungswissen", "🧠", "Instandhalter", "mittel",
     "Bewährte Lösungen je Anlage und Störcode, Rangliste nach „hat geholfen“, Sicherheit zuerst. "
     "KI-Vorschläge wären über MCP möglich, sind aber nicht eingeschaltet",
@@ -660,7 +663,8 @@ app("gmd-stoerwissen", "Störungswissen", "🧠", "Instandhalter", "mittel",
           b("table", title="Alle Lösungen, bewährteste zuerst", page_size=10, **{**_RANG, "searchable": True}), shopfloor=True),
      page("Offene Störungen", "offen",
           b("heading", text="Offene Störungen", subtitle="Aus dem Andon. Öffnen zeigt, was bei diesem Störungsbild geholfen hat", level="2"),
-          b("table", title="Offen", entity="gmd-andon:stoerungen", where="Status != Behoben", sort="gemeldet", target_page="stoerung")),
+          b("table", title="Offen", entity="gmd-andon:stoerungen", where="Status != Behoben", sort="gemeldet", target_page="stoerung",
+            columns="titel, linie, kategorie, prioritaet, status, gemeldet, dauer_min")),
      page("Lösung erfassen", "erfassen",
           b("heading", text="Lösung erfassen", subtitle="Kurz und so, dass die nächste Schicht es nachmachen kann", level="1"),
           b("form", entity="loesungen", submit_label="Lösung speichern"), shopfloor=True),
@@ -681,13 +685,14 @@ app("gmd-stoerwissen", "Störungswissen", "🧠", "Instandhalter", "mittel",
                  "Danach richtet sich die Reihenfolge. Wenige Rückmeldungen zählen vorsichtig: 1 von 1 ergibt 67 %, 14 von 15 ergibt 88 %."),
           b("notice", title="Sicherheit zuerst", tone="warning",
             text="Jede Lösung nennt oben, ob abgesperrt werden muss. Die Angabe ersetzt weder Betriebsanweisung noch Gefährdungsbeurteilung."),
-          b("table", title="Störcodes", entity="stoercodes"), b("form", width=6, entity="stoercodes", submit_label="Störcode anlegen")),
+          b("table", width=6, title="Störcodes", entity="stoercodes", searchable=False),
+          b("table", width=6, title="Letzte Rückmeldungen", entity="belege", sort="datum", page_size=8, searchable=False),
+          b("form", width=6, entity="stoercodes", submit_label="Störcode anlegen")),
      page("Lösung", "loesung",
           b("notice", name="gefahr", title="Vor dem Eingriff", text="Feld „Gefahr“ unten beachten.", tone="warning"),
           b("detail", entity="loesungen", title="Lösung"),
           b("button", width=6, name="ja", label="👍 Hat geholfen", target="script", script="hat-geholfen"),
-          b("button", width=6, name="nein", label="Hat nicht geholfen", target="script", script="hat-nicht-geholfen", style="secondary"),
-          b("related_list", entity="belege", ref_field="loesung", title="Rückmeldungen", show_add=False), nav=False, shopfloor=True),
+          b("button", width=6, name="nein", label="Hat nicht geholfen", target="script", script="hat-nicht-geholfen", style="secondary"), nav=False, shopfloor=True),
      page("Lösungen zum Störcode", "treffer",
           b("notice", name="urteil", title="Störcode", text="Auf der Seite „Suche“ einen Störcode scannen.", tone="info"),
           b("table", name="genau", title="An dieser Anlage", where="Störcode = {code}\nAnlage = {anlage}", **_RANG),
@@ -695,7 +700,8 @@ app("gmd-stoerwissen", "Störungswissen", "🧠", "Instandhalter", "mittel",
           b("button", label="Lösung erfassen", target="page", page="erfassen", style="secondary"), nav=False, shopfloor=True),
      page("Lösungen zur Anlage", "anlage",
           b("heading", text="Lösungen zur Anlage", level="1"),
-          b("table", title="Anlage", entity="gmd-stammdaten:anlagen", where="Kurzname = {code}", searchable=False),
+          b("table", title="Anlage", entity="gmd-stammdaten:anlagen", where="Kurzname = {code}", searchable=False,
+            columns="kurzname, bezeichnung, art"),
           b("table", title="Bewährteste zuerst", where="Anlage = {code}", **_RANG),
           b("scan", title="Andere Anlage", placeholder="z. B. LG-SCHRAUB-1", **_ANLAGE),
           b("button", label="Lösung erfassen", target="page", page="erfassen", style="secondary"), nav=False, shopfloor=True),
@@ -837,7 +843,7 @@ def bericht(s):
             anzahl = r["menge"] or 1
             menge += anzahl
             fehler[arten.get(r["fehlerart"], "ohne Fehlerart")] = fehler.get(arten.get(r["fehlerart"], "ohne Fehlerart"), 0) + anzahl
-    sperrungen = [r for r in lesen("gmd-fehlerteile:sperrungen", "Sperrungen") if r["status"] in ("Gesperrt", "In Klärung")]
+    sperrungen = [r for r in lesen("gmd-fehlerteile:sperrungen", "Sperrungen") if r["status"] not in ("Freigegeben", "Verschrottet")]
     punkte = []
     if menge:
         punkte.append(anzahl_von(menge, "Fehlerteil", "Fehlerteile") + ": " + esc(", ".join(f"{a} ({n})" for a, n in sorted(fehler.items(), key=lambda x: -x[1])[:3])))
@@ -926,7 +932,7 @@ app("gmd-schichtbericht", "Automatischer Schichtbericht", "📰", "Meister · We
           b("heading", text="Schichtberichte", subtitle="Je Schicht einer, eine Viertelstunde nach Schichtende. Auffälliges steht oben", level="1"),
           b("button", width=6, label="Bericht jetzt erstellen", target="script", script="bericht-jetzt-erstellen"),
           b("notice", width=6, tone="info", text="Erneuert den Bericht der letzten beendeten Schicht mit den jetzigen Zahlen, zum Beispiel nach einem Nachtrag."),
-          b("report_feed", title="Berichte", entity="berichte", field="inhalt", title_field="titel", source_field="lage", page_size=3)),
+          b("report_feed", title="Berichte", entity="berichte", field="inhalt", title_field="titel", source_field="lage", page_size=2)),
 
      page("Verlauf", "verlauf",
           b("filter", entity="berichte", field="schicht", field2="lage", field3="datum"),

@@ -1373,6 +1373,8 @@ input[type="range"]:disabled { cursor: default; opacity: .6; }
 .rich-text img { max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
 .rich-text table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: .92rem; }
 .rich-text th, .rich-text td { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }
+.rich-text th, .rich-text td { overflow-wrap: break-word; }  /* schmale Bildschirme: scrollen statt Wörter zerhacken */
+.rich-text tr:last-child td { border-bottom: 1px solid var(--line); }
 .rich-text th { background: var(--surface-2); font-weight: 600; }
 .rich-text table.facts th { width: 1%; white-space: nowrap; }
 .rich-text blockquote { border-left: 3px solid var(--accent); padding-left: .8rem; color: var(--muted); }

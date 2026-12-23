@@ -30,7 +30,7 @@ def lichtgitter():
         y = 135 + i * 37
         d.line([(240, y), (560, y)], fill=(200, 60, 60) if i not in (4, 5) else (92, 70, 70), width=3)
     d.ellipse([545, 268, 640, 350], fill=(104, 98, 84))
-    mark(d, (592, 308), 52, "verschmutzt")
+    mark(d, (592, 308), 52, "")
     label(img, "Lichtgitter · Empfänger verschmutzt")
     save(img, "lichtgitter.jpg")
 

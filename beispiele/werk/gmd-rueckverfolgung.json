@@ -257,6 +257,7 @@
       "title": "Zuletzt gemeldete Fehlerteile",
       "entity": "gmd-fehlerteile:fehlerteile",
       "where": "Gefunden am >= heute-2",
+      "columns": "dmc, teil, linie, fehlerart, fehlerort, gefunden, status",
       "page_size": 6,
       "searchable": false,
       "target_page": "lebenslauf"
@@ -322,6 +323,7 @@
       "title": "Verbaute Komponenten",
       "entity": "komponenten",
       "where": "Teile-ID (DMC) = {code}",
+      "columns": "komponente, charge, lieferant, verbaut",
       "searchable": false
      },
      "name": "komponenten"
@@ -333,6 +335,7 @@
       "title": "Fehlermeldungen zu diesem Teil",
       "entity": "gmd-fehlerteile:fehlerteile",
       "where": "Teile-ID (DMC) = {code}",
+      "columns": "fehlerart, fehlerort, gefunden, status",
       "searchable": false
      },
      "name": "fehlerteile"
@@ -422,6 +425,8 @@
       "entity": "komponenten",
       "where": "Charge = {code}",
       "sort": "standort",
+      "sort_dir": "asc",
+      "columns": "dmc, teil, komponente, verbaut, standort",
       "page_size": 50,
       "searchable": false,
       "target_page": "lebenslauf"
@@ -435,6 +440,7 @@
       "title": "Sperrungen zu dieser Charge",
       "entity": "gmd-fehlerteile:sperrungen",
       "where": "Los / Charge = {code}",
+      "columns": "nummer, teil, menge, lagerort, grund, gesperrt_am, status",
       "searchable": false
      },
      "name": "sperrungen"
@@ -555,14 +561,14 @@
    "name": "Urteil zum Teil",
    "language": "python",
    "trigger": "page",
-   "code": "code = (params.get(\"code\") or \"\").strip()\nteil = None\nif code:\n    # Der Scan findet auch klein geschriebene Codes; die Nummer des Treffers steht dann in der Adresse.\n    if str(params.get(\"id\") or \"\").isdigit():\n        treffer = app.table(\"teile\").get(int(params[\"id\"]))\n        teil = treffer if treffer and treffer[\"dmc\"].lower() == code.lower() else None\n    teil = teil or app.table(\"teile\").first(dmc=code) or app.table(\"teile\").first(dmc=code.upper())\ndmc = teil[\"dmc\"] if teil else code\n\nwarnungen, ungeprueft = [], []\nif code:\n    try:\n        teile_offen = [r for r in app.table(\"gmd-fehlerteile:fehlerteile\").filter(dmc=dmc)\n                       if r[\"status\"] in (\"Offen\", \"Gesperrt\", \"Nacharbeit\", \"Verschrottet\")]\n        if teile_offen:\n            warnungen.append(\"Als Fehlerteil gemeldet, Status: \" + \", \".join(sorted({r[\"status\"] for r in teile_offen})) + \".\")\n    except ScriptError as fehler:\n        print(fehler)\n        ungeprueft.append(\"Fehlerteile\")\n    chargen = {k[\"charge\"]: k[\"komponente\"] for k in app.table(\"komponenten\").filter(dmc=dmc)}\n    try:\n        for s in app.table(\"gmd-fehlerteile:sperrungen\").all(limit=10000):\n            if s[\"los\"] in chargen and s[\"status\"] in (\"Gesperrt\", \"In Klärung\"):\n                warnungen.append(f\"{chargen[s['los']]} aus gesperrter Charge {s['los']} ({s['nummer']}: {s['grund']}).\")\n    except ScriptError as fehler:\n        print(fehler)\n        ungeprueft.append(\"Sperrungen\")\n    if teil and teil[\"ergebnis\"] == \"n. i. O.\":\n        nok = [p for p in app.table(\"prozessschritte\").filter(dmc=dmc) if p[\"ergebnis\"] == \"n. i. O.\"]\n        warnungen.append(\"Prozess nicht in Ordnung: \" + \", \".join(f\"{p['schritt']} {p['merkmal']}\" for p in nok) + \".\")\n\nif not code:\n    ui.set(\"urteil\", tone=\"info\", title=\"Kein Teil gewählt\", text=\"Teil auf der Seite „Scannen“ scannen.\")\n    for name in (\"kopf\", \"schritte\", \"komponenten\", \"fehlerteile\"):\n        ui.hide(name)\nelif warnungen:\n    ui.set(\"urteil\", tone=\"danger\", title=f\"{dmc}: nicht weiterverwenden\", text=\"\\n\".join(warnungen))\nelif not teil:\n    ui.set(\"urteil\", tone=\"warning\", title=f\"{code}: im MES-Spiegel nicht gefunden\",\n           text=\"Code richtig gescannt? Sonst ist das Teil noch nicht gespiegelt oder nicht aus diesem Werk. \"\n                \"Eine Sperrung ist zu diesem Code nicht bekannt; das heißt nicht, dass das Teil in Ordnung ist.\")\nelif ungeprueft:\n    ui.set(\"urteil\", tone=\"warning\", title=f\"{dmc}: Sperrungen nicht geprüft\",\n           text=\"Kein Zugriff auf: \" + \", \".join(ungeprueft) + \". Bitte in „Fehlerteile & Sperrung“ nachsehen.\")\nelse:\n    ui.set(\"urteil\", tone=\"success\", title=f\"{dmc}: in Ordnung\", text=\"Alle Prozessschritte i. O., keine Sperrung und kein Fehlerteil bekannt.\")\nif code and not teil:\n    for name in (\"kopf\", \"schritte\", \"komponenten\"):\n        ui.hide(name)\n",
+   "code": "code = (params.get(\"code\") or \"\").strip()\nteil = None\nif code:\n    # Der Scan findet auch klein geschriebene Codes; die Nummer des Treffers steht dann in der Adresse.\n    if str(params.get(\"id\") or \"\").isdigit():\n        treffer = app.table(\"teile\").get(int(params[\"id\"]))\n        teil = treffer if treffer and treffer[\"dmc\"].lower() == code.lower() else None\n    teil = teil or app.table(\"teile\").first(dmc=code) or app.table(\"teile\").first(dmc=code.upper())\ndmc = teil[\"dmc\"] if teil else code\n\nwarnungen, ungeprueft = [], []\nif code:\n    try:\n        teile_offen = [r for r in app.table(\"gmd-fehlerteile:fehlerteile\").filter(dmc=dmc)\n                       if r[\"status\"] not in (\"Sonderfreigabe\", \"Freigegeben\")]  # auch ein leerer Status zählt als offen\n        if teile_offen:\n            warnungen.append(\"Als Fehlerteil gemeldet, Status: \" + \", \".join(sorted({r[\"status\"] or \"ohne Status\" for r in teile_offen})) + \".\")\n    except ScriptError as fehler:\n        print(fehler)\n        ungeprueft.append(\"Fehlerteile\")\n    chargen = {k[\"charge\"]: k[\"komponente\"] for k in app.table(\"komponenten\").filter(dmc=dmc)}\n    try:\n        for s in app.table(\"gmd-fehlerteile:sperrungen\").all(limit=10000):\n            if s[\"los\"] in chargen and s[\"status\"] not in (\"Freigegeben\", \"Verschrottet\"):\n                warnungen.append(f\"{chargen[s['los']]} aus gesperrter Charge {s['los']} ({s['nummer']}: {s['grund']}).\")\n    except ScriptError as fehler:\n        print(fehler)\n        ungeprueft.append(\"Sperrungen\")\n    if teil and teil[\"ergebnis\"] == \"n. i. O.\":\n        nok = [p for p in app.table(\"prozessschritte\").filter(dmc=dmc) if p[\"ergebnis\"] == \"n. i. O.\"]\n        warnungen.append(\"Prozess nicht in Ordnung: \" + \", \".join(f\"{p['schritt']} {p['merkmal']}\" for p in nok) + \".\")\n\nif not code:\n    ui.set(\"urteil\", tone=\"info\", title=\"Kein Teil gewählt\", text=\"Teil auf der Seite „Scannen“ scannen.\")\n    for name in (\"kopf\", \"schritte\", \"komponenten\", \"fehlerteile\"):\n        ui.hide(name)\nelif warnungen:\n    ui.set(\"urteil\", tone=\"danger\", title=f\"{dmc}: nicht weiterverwenden\", text=\"\\n\".join(warnungen))\nelif not teil:\n    ui.set(\"urteil\", tone=\"warning\", title=f\"{code}: im MES-Spiegel nicht gefunden\",\n           text=\"Code richtig gescannt? Sonst ist das Teil noch nicht gespiegelt oder nicht aus diesem Werk. \"\n                \"Eine Sperrung ist zu diesem Code nicht bekannt; das heißt nicht, dass das Teil in Ordnung ist.\")\nelif ungeprueft:\n    ui.set(\"urteil\", tone=\"warning\", title=f\"{dmc}: Sperrungen nicht geprüft\",\n           text=\"Kein Zugriff auf: \" + \", \".join(ungeprueft) + \". Bitte in „Fehlerteile & Sperrung“ nachsehen.\")\nelse:\n    ui.set(\"urteil\", tone=\"success\", title=f\"{dmc}: in Ordnung\", text=\"Alle Prozessschritte i. O., keine Sperrung und kein Fehlerteil bekannt.\")\nif code and not teil:\n    for name in (\"kopf\", \"schritte\", \"komponenten\"):\n        ui.hide(name)\n",
    "page": "lebenslauf"
   },
   {
    "name": "Urteil zur Charge",
    "language": "python",
    "trigger": "page",
-   "code": "code = (params.get(\"code\") or \"\").strip()\nif not code:\n    for name in (\"urteil\", \"anzahl\", \"draussen\", \"werk\", \"teile\", \"sperrungen\"):\n        ui.hide(name)\nelse:\n    zeilen = [z for z in app.table(\"komponenten\").filter(limit=10000, charge=code)] or app.table(\"komponenten\").filter(limit=10000, charge=code.upper())\n    orte = {}\n    for z in zeilen:\n        orte[z[\"standort\"] or \"unbekannt\"] = orte.get(z[\"standort\"] or \"unbekannt\", 0) + 1\n    verteilung = \", \".join(f\"{n} {ort}\" for ort, n in sorted(orte.items(), key=lambda o: -o[1]))\n    try:\n        sperren = [s for s in app.table(\"gmd-fehlerteile:sperrungen\").all(limit=10000)\n                   if (s[\"los\"] or \"\").lower() == code.lower() and s[\"status\"] in (\"Gesperrt\", \"In Klärung\")]\n        stand = f\"Gesperrt: {sperren[0]['nummer']}, {sperren[0]['grund']}.\" if sperren else \"Diese Charge ist nicht gesperrt.\"\n    except ScriptError as fehler:\n        print(fehler)\n        sperren, stand = [], \"Ob die Charge gesperrt ist, ließ sich nicht prüfen (kein Zugriff auf die Sperrungen).\"\n    if not zeilen:\n        ui.set(\"urteil\", tone=\"warning\", title=f\"Charge {code}: kein Teil gefunden\", text=stand + \" Schreibweise prüfen, oder die Charge ist noch nicht verbaut.\")\n    else:\n        ui.set(\"urteil\", tone=\"danger\" if sperren else \"info\", title=f\"Charge {code}: {len(zeilen)} {'Teil' if len(zeilen) == 1 else 'Teile'} betroffen\", text=f\"{stand}\\n{verteilung}\")\n",
+   "code": "code = (params.get(\"code\") or \"\").strip()\nif not code:\n    for name in (\"urteil\", \"anzahl\", \"draussen\", \"werk\", \"teile\", \"sperrungen\"):\n        ui.hide(name)\nelse:\n    zeilen = [z for z in app.table(\"komponenten\").filter(limit=10000, charge=code)] or app.table(\"komponenten\").filter(limit=10000, charge=code.upper())\n    orte = {}\n    for z in zeilen:\n        orte[z[\"standort\"] or \"unbekannt\"] = orte.get(z[\"standort\"] or \"unbekannt\", 0) + 1\n    verteilung = \", \".join(f\"{n} {ort}\" for ort, n in sorted(orte.items(), key=lambda o: -o[1]))\n    try:\n        sperren = [s for s in app.table(\"gmd-fehlerteile:sperrungen\").all(limit=10000)\n                   if (s[\"los\"] or \"\").lower() == code.lower() and s[\"status\"] not in (\"Freigegeben\", \"Verschrottet\")]\n        stand = f\"Gesperrt: {sperren[0]['nummer']}, {sperren[0]['grund']}.\" if sperren else \"Diese Charge ist nicht gesperrt.\"\n    except ScriptError as fehler:\n        print(fehler)\n        sperren, stand = [], \"Ob die Charge gesperrt ist, ließ sich nicht prüfen (kein Zugriff auf die Sperrungen).\"\n    if not zeilen:\n        ui.set(\"urteil\", tone=\"warning\", title=f\"Charge {code}: kein Teil gefunden\", text=stand + \" Schreibweise prüfen, oder die Charge ist noch nicht verbaut.\")\n    else:\n        ui.set(\"urteil\", tone=\"danger\" if sperren else \"info\", title=f\"Charge {code}: {len(zeilen)} {'Teil' if len(zeilen) == 1 else 'Teile'} betroffen\", text=f\"{stand}\\n{verteilung}\")\n",
    "page": "charge"
   }
  ],

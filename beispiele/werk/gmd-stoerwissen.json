@@ -201,7 +201,8 @@
       "entity": "loesungen",
       "sort": "bewaehrung",
       "target_page": "loesung",
-      "searchable": true
+      "searchable": true,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
      }
     }
    ],
@@ -228,7 +229,8 @@
       "entity": "gmd-andon:stoerungen",
       "where": "Status != Behoben",
       "sort": "gemeldet",
-      "target_page": "stoerung"
+      "target_page": "stoerung",
+      "columns": "titel, linie, kategorie, prioritaet, status, gemeldet, dauer_min"
      }
     }
    ]
@@ -356,10 +358,22 @@
     },
     {
      "type": "table",
-     "width": 12,
+     "width": 6,
      "props": {
       "title": "Störcodes",
-      "entity": "stoercodes"
+      "entity": "stoercodes",
+      "searchable": false
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Letzte Rückmeldungen",
+      "entity": "belege",
+      "sort": "datum",
+      "page_size": 8,
+      "searchable": false
      }
     },
     {
@@ -414,16 +428,6 @@
       "style": "secondary"
      },
      "name": "nein"
-    },
-    {
-     "type": "related_list",
-     "width": 12,
-     "props": {
-      "entity": "belege",
-      "ref_field": "loesung",
-      "title": "Rückmeldungen",
-      "show_add": false
-     }
     }
    ],
    "display": "shopfloor",
@@ -452,7 +456,8 @@
       "entity": "loesungen",
       "sort": "bewaehrung",
       "target_page": "loesung",
-      "searchable": false
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
      },
      "name": "genau"
     },
@@ -465,7 +470,8 @@
       "entity": "loesungen",
       "sort": "bewaehrung",
       "target_page": "loesung",
-      "searchable": false
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
      },
      "name": "alle"
     },
@@ -502,7 +508,8 @@
       "title": "Anlage",
       "entity": "gmd-stammdaten:anlagen",
       "where": "Kurzname = {code}",
-      "searchable": false
+      "searchable": false,
+      "columns": "kurzname, bezeichnung, art"
      }
     },
     {
@@ -514,7 +521,8 @@
       "entity": "loesungen",
       "sort": "bewaehrung",
       "target_page": "loesung",
-      "searchable": false
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
      }
     },
     {
@@ -566,7 +574,8 @@
       "entity": "loesungen",
       "sort": "bewaehrung",
       "target_page": "loesung",
-      "searchable": false
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
      },
      "name": "gleich"
     },
