@@ -296,7 +296,7 @@ def stunden_seit(tag):
     heute = datetime.date.today()
     ab = max(datetime.date.fromisoformat(tag) if tag else heute - datetime.timedelta(days=7), heute - datetime.timedelta(days=31))
     je_anlage = {{}}
-    while ab <= heute:
+    while ab <= heute + datetime.timedelta(days=1):  # einen Tag Luft: Die Uhr des Skripts kann in UTC gehen
         for z in app.table(MASCHINENSTUNDEN).filter(limit=10000, datum=ab.isoformat()):
             if z["zaehler"] is not None and z["stunde"]:
                 je_anlage.setdefault(z["anlage"], []).append(z)

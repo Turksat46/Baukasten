@@ -13,13 +13,25 @@
    "layout": [
     {
      "type": "heading",
-     "width": 12,
+     "width": 8,
      "props": {
       "text": "Jetzt an der Linie",
       "subtitle": "",
       "level": "1"
      },
      "name": "kopf"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Ziel je Schicht",
+      "entity": "gmd-stammdaten:linien",
+      "where": "Name = meine-linie",
+      "aggregate": "sum",
+      "field": "ziel_schicht",
+      "unit": "Stk."
+     }
     },
     {
      "type": "stat",
@@ -93,7 +105,8 @@
       "direction": "lower_worse",
       "warn_at": "95",
       "alarm_at": "85"
-     }
+     },
+     "name": "erfuellung"
     },
     {
      "type": "table",
@@ -161,7 +174,8 @@
       "direction": "lower_worse",
       "warn_at": "95",
       "alarm_at": "85"
-     }
+     },
+     "name": "erfuellung"
     },
     {
      "type": "chart",
@@ -459,7 +473,9 @@
       "title": "Linien in den Stammdaten",
       "entity": "gmd-stammdaten:linien",
       "columns": "name, bereich",
-      "searchable": false
+      "searchable": false,
+      "sort": "name",
+      "sort_dir": "asc"
      }
     }
    ]
@@ -470,14 +486,14 @@
    "name": "Kopf Jetzt an der Linie",
    "language": "python",
    "trigger": "page",
-   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Jetzt an der Linie\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n",
+   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Jetzt an der Linie\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n\nsoll = ist = 0\nif linie and schicht:\n    for r in app.table(\"gmd-stundentafel:stundenwerte\").filter(linie=linie, datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        soll += r[\"soll\"] or 0\n        ist += r[\"ist\"] or 0\nif soll:\n    prozent = round(ist / soll * 100)\n    ui.set(\"erfuellung\", value=prozent, tone=\"success\" if prozent >= 95 else \"warning\" if prozent >= 85 else \"danger\")\n",
    "page": "jetzt"
   },
   {
    "name": "Kopf Diese Schicht",
    "language": "python",
    "trigger": "page",
-   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Diese Schicht, Soll und Ist\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n",
+   "code": "linie = platz[\"linie\"]\nui.set(\"kopf\", text=linie or \"Für diesen Bildschirm ist keine Linie eingestellt\",\n       subtitle=\"Diese Schicht, Soll und Ist\" + (f\" · Schicht {schicht['name']}\" if schicht else \"\"))\n\nsoll = ist = 0\nif linie and schicht:\n    for r in app.table(\"gmd-stundentafel:stundenwerte\").filter(linie=linie, datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        soll += r[\"soll\"] or 0\n        ist += r[\"ist\"] or 0\nif soll:\n    prozent = round(ist / soll * 100)\n    ui.set(\"erfuellung\", value=prozent, tone=\"success\" if prozent >= 95 else \"warning\" if prozent >= 85 else \"danger\")\n",
    "page": "schicht"
   },
   {
@@ -500,7 +516,7 @@
    "baustein": "fremde_tabellen",
    "ersatz": "Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert.",
    "geloest": true,
-   "jetzt": "Elf Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie."
+   "jetzt": "Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie."
   }
  ]
 }

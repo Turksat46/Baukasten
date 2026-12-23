@@ -52,7 +52,7 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | 🪪 **Fremdfirmen & Besucher** (`gmd-besucher`) – Voranmeldung, Sicherheitsunterweisung, wer ist gerade im Werk (Evakuierungsliste) | Pforte / Ansprechpartner | mittel | 3 | 1 | 0 | 2 (2) |
 | 🔬 **Prüfmittelverwaltung** (`gmd-pruefmittel`) – Prüfmittel mit Kalibrierintervall, Fälligkeiten, Sperren und Ausleihe | Prüfmittelbeauftragter / Qualität | mittel | 3 | 2 | 0 | 3 (3) |
 | 🧅 **Layered Process Audit** (`gmd-lpa`) – Prozessaudits auf drei Ebenen, Erfüllungsquote, Abweichungen mit Maßnahmen | Meister · Abteilungsleiter · Werksleiter | mittel | 2 | 2 | 2 | 2 (1) |
-| ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 5 | 3 | 0 | 4 (4) |
+| ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 7 | 3 | 0 | 4 (4) |
 | 🕐 **Stunden-Tafel (Soll/Ist)** (`gmd-stundentafel`) – Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm | Linienführer · Meister | mittel | 3 | 1 | 0 | 3 (3) |
 | 🏭 **Stammdaten Shopfloor** (`gmd-stammdaten`) – Linien, Anlagen und Stationen einmal pflegen; Maschinenstunden aus dem Edge-Gateway | Meister, Arbeitsvorbereitung | mittel | 3 | 4 | 0 | 0 (0) |
 | 🚦 **Schichtstart & Arbeitsplatzfreigabe** (`gmd-schichtstart`) – Zu Schichtbeginn je Station Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch Einrichter oder Meister | Werker · Einrichter · Meister | mittel | 6 | 2 | 2 | 1 (0) |
@@ -245,4 +245,4 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 ### 📺 Linien-TV
 
 - ✅ **Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang)** – vorher: Für die Halle gab es nur öffentliche Seiten oder ein angemeldetes Konto am Fernseher, und je Linie eine Seite. **Jetzt:** Gekoppeltes Gerät mit vier Seiten im Wechsel. „Linie = meine-linie“ nimmt die Linie des Geräts, eine Seite reicht für alle.
-- ✅ **Tabellen anderer Apps anzeigen** – vorher: Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert. **Jetzt:** Elf Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie.
+- ✅ **Tabellen anderer Apps anzeigen** – vorher: Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert. **Jetzt:** Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie.

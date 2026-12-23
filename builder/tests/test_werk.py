@@ -157,6 +157,42 @@ class WerkBausteinTests(TestCase):
         missing = self._page(make_block("chart", label="X", entity="stoerungen", field="kategorie", agg="sum"))
         self.assertContains(missing, "Summe und Durchschnitt brauchen ein Zahlenfeld.")
 
+    def test_table_columns(self):
+        def kopf(**props):
+            import re
+
+            html = self._page(make_block("table", entity="stoerungen", **props)).content.decode()
+            return re.findall(r'<th(?: scope="col")?>([^<]+)</th>', html)
+
+        Field.objects.filter(entity=self.entity, key="bestand").update(show_in_list=False)
+        self.assertNotIn("Bestand", kopf())
+        # Reihenfolge wie angegeben, Kurzname oder Bezeichnung, auch Felder, die sonst nicht in Listen stehen
+        self.assertEqual(kopf(columns="Status, titel,bestand, status"), ["Status", "Titel", "Bestand"])
+        self.assertEqual(kopf(columns=" , "), kopf())
+        fehler = self._page(make_block("table", entity="stoerungen", columns="titel, melder"))
+        self.assertContains(fehler, "Ein Feld „melder“ gibt es in dieser Tabelle nicht.")
+        self.assertNotContains(fehler, "Mechanik")  # nicht still alle Spalten zeigen
+
+    def test_read_only_table_does_not_offer_to_create(self):
+        Record.objects.filter(entity=self.entity).delete()
+        self.assertContains(self._page(make_block("table", entity="stoerungen")), "Noch keine Einträge")
+        Entity.objects.filter(pk=self.entity.pk).update(allow_create=False)
+        self.assertContains(self._page(make_block("table", entity="stoerungen")), "Keine Einträge.")
+
+    def test_chart_target_and_order(self):
+        def balken(**props):
+            return self._page(make_block("chart", label="X", entity="stoerungen", field="kategorie", agg="sum",
+                                         value_field="bestand", **props)).content.decode()
+
+        html = balken(target_field="mindest", order="field")
+        self.assertLess(html.index(">Mechanik<"), html.index(">Elektrik<"))  # wie die Auswahlwerte, nicht nach Größe
+        self.assertLess(html.index(">Elektrik<"), html.index(">Material<"))
+        self.assertEqual(html.count('class="bar-target"'), 3)
+        self.assertIn("/ 12", html)  # Mindestbestand Elektrik: 10 + 2
+        self.assertLess((html := balken()).index(">Elektrik<"), html.index(">Mechanik<"))
+        self.assertNotIn("bar-target", html)
+        self.assertNotIn("bar-target", balken(target_field="titel"))  # kein Zahlenfeld
+
     def test_small_ranges_keep_their_decimals(self):
         from ..bausteine.blocks import decimals_for
 
