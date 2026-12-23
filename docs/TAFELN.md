@@ -1,5 +1,7 @@
 # Tafeln: Bildschirme in der Halle
 
+[English version](TAFELN.en.md)
+
 <img src="../builder/static/builder/logo.svg" alt="Baukasten-Logo" width="56">
 
 Diese Seite erklärt das Prinzip der Tafeln von Anfang bis Ende: was eine Tafel ist, wie ein Bildschirm zu seinen

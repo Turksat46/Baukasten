@@ -72,12 +72,12 @@ app.table("kurzname").delete(id)
 db.query("quelle", "SELECT … WHERE x = :x", {"x": 1})
 db.saved("abfrage")
 
-secret("NAME")     # Geheimnis, vom Betrieb eingerichtet
+secret("NAME")     # {% translate "Geheimnis, vom Betrieb eingerichtet" %}
 event["trigger"]   # schedule, daily, continuous,
                    # manual, webhook, mcp
-event["daten"]     # JSON aus Webhook oder MCP
-print(…)           # Live-Protokoll
-raise Exception(…) # Lauf endet als Fehler</pre>
+event["daten"]     # {% translate "JSON aus Webhook oder MCP" %}
+print(…)           # {% translate "Live-Protokoll" %}
+raise Exception(…) # {% translate "Lauf endet als Fehler" %}</pre>
       <p class="muted small">{% translate "Arbeitsordner: das aktuelle Verzeichnis, wird nach jedem Lauf gelöscht. Mehr im Handbuch, Abschnitt „Automatisierungen“." %}</p>
     </section>
 
