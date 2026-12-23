@@ -160,6 +160,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   ein unbekannter Name traf bisher leere Einträge, jetzt keinen.
 - Feldtyp „Checkliste“ (`checklist`, Textform `checkliste`): Prüfpunkte fest oder aus einer Tabelle, gefiltert über gleichnamige Felder; gespeichert mit Text. Filter, Bedingungen und Diagramme nach Status (io, nio, offen), `checkliste_status()` in Python-Skripten.
 - Freigabe-Regeln am Auswahlfeld (`Field.approvals`: Gruppen, Vier Augen, Sperre) mit Nachweis `RecordApproval`, durchgesetzt auf allen Schreibwegen (ADR 0020). API- und MCP-Schlüssel sowie Gäste setzen nie geschützte Werte.
+- Version oder App-Datei einspielen: Fallen Freigabe-Regeln weg oder ändern sie sich, steht ein Hinweis da und im Änderungsprotokoll. Der KI-Zugang darf solche Versionen nicht wiederherstellen. Ein Feld mit Regeln lässt sich erst nach dem Entfernen der Regeln löschen.
 - Migration `0039_checkliste_und_freigabe`. Rückweg: Ältere Versionen setzen Freigabe-Regeln nicht durch und können Einträge mit Nachweis nicht löschen.
 - **Tabellen anderer Apps** (Migration 0040, ADR 0018): `Entity.shared_apps`, Adresse `app:tabelle` in Bausteinen,
   Verweisfeldern, `app.table(…)` (nur lesend, auch JavaScript und Automatisierungen), Versionen, Textform und KI-Designer.
@@ -170,6 +171,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - Einstellungen vom Typ `entity` kennen `"own": True` (nur eigene Tabellen: Formular, CSV-Import, CSV-Export).
 - Aktionen eines Bausteins, den die Person nur gesperrt sieht, lehnt der Server jetzt schon vor dem Baustein ab (403).
 - `plugins/maschinendaten/`: Edge-Gateway ohne Django (`python -m baukasten_maschinendaten --config gateway.toml`)
+  - MQTT-Mengen (`art = "menge"`) brauchen `zeit_feld`, sonst startet das Gateway nicht: Ohne Zeit zählten erneut zugestellte Nachrichten doppelt.
   mit Quellen Simulator, MQTT, OPC UA, SQL und CSV (nur lesend). Verdichtet je Stunde in die Tabelle
   `maschinenstunden`, puffert bei Netzausfall (SQLite) und zählt nach Neustart nichts doppelt. Dazu der
   Datenquellen-Treiber `mesdemo` mit erfundenen MES-Daten. Nicht im Image (`requirements-plugins.in` unverändert).
@@ -352,6 +354,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   und TLS sowie mit MySQL/MariaDB geprüft ist.
 
 ### Rückwärtskompatibel bei Updates
+- **Freigaben, Tafeln und gemeinsame Tabellen:** Während des Rolling Updates und nach einem Rückweg kann der
+  alte Code manches nicht löschen (docs/RELEASES.md, Abschnitt 9).
 - **Schutzklasse und alte Pods:** Migration 0035 fügt nur Spalten mit Standardwert in der Datenbank
   hinzu; ältere Pods legen Apps weiter an (SC1, „Bitte einstufen“) und ignorieren `schutzklasse` in
   App-Dateien. Ein Formular „Neue App“ aus einer alten Seite ohne Schutzklasse zeigt beim neuen Pod

@@ -177,4 +177,5 @@ mit `app.table("maschinenstunden").filter(...)`.
 pip install -e "plugins/maschinendaten[mqtt,opcua]"
 python manage.py test baukasten_maschinendaten                                       # alles, im Baukasten
 python -m unittest discover -s plugins/maschinendaten -t plugins/maschinendaten      # nur das Gateway, ohne Django
+                                                                                     # (test_plugin.py braucht den Baukasten und bricht hier ab)
 ```
