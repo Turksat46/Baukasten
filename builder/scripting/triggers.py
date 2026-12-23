@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from ..kern import kontext
 from ..kern.geraete import GeraeteNutzer
 from ..models import App, Record, Script, ScriptRun
 from . import python
@@ -19,20 +20,23 @@ MAX_TEXT = 20000
 
 
 def execute(script, trigger, user=None, event=None, record=None, params=None, store="always", request=None,
-            nur_lesen=False):
+            nur_lesen=False, platz=None):
     """Führt ein Python-Skript aus und protokolliert den Lauf.
 
     store: "always" oder "errors" (Seitenaufrufe: nur Fehler speichern, sonst entstünde pro Aufruf ein Eintrag).
     nur_lesen: kein Schreiben in Tabellen, keine ausgehenden Nachrichten, keine Plugin-Funktionen (Tafeln).
+    platz: Linie und Station des Geräts (kontext.arbeitsplatz), im Skript ``platz``; sonst aus request.
     """
     started = time.monotonic()
     event = {"trigger": trigger, **(event or {})}
     session = load_session(request, script.app) if request is not None else None
+    if platz is None and request is not None:
+        platz = kontext.arbeitsplatz(request)
     from ..kern import audit
 
     with audit.context(via="script", actor=f"Skript {script.name}"):
         result = python.run(script.code, script.app, user=user, event=event, record=record, params=params,
-                            session=session, nur_lesen=nur_lesen)
+                            session=session, nur_lesen=nur_lesen, platz=platz)
     if request is not None and result.ok and result.session is not None and result.session != session:
         save_session(request, script.app, result.session)
     result.duration_ms = int((time.monotonic() - started) * 1000)
@@ -89,7 +93,8 @@ def run_page(request, app, page):
     for script in page_scripts(app, page):
         result = execute(script, Script.PAGE, user=request.user,
                          event={"page": page.slug if page else ""}, params=request.GET.dict(), store="errors",
-                         request=None if tafel else request, nur_lesen=tafel)
+                         request=None if tafel else request, nur_lesen=tafel,
+                         platz=kontext.arbeitsplatz(request))
         for name, values in result.ui.items():
             ui.setdefault(name, {}).update(values)
         messages.extend(result.messages)

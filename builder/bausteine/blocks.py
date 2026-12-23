@@ -341,13 +341,32 @@ def filtered(request, entity, records=None):
 
 # ---------- prepare-Funktionen ----------
 
+def gewaehlte_spalten(fields, text):
+    """Felder zur Einstellung „Spalten“ (Kurznamen oder Bezeichnungen, mit Komma): (Felder, Fehlertext).
+
+    Nur Auswahl und Reihenfolge der Anzeige, kein Leserecht: Wer die Tabelle lesen darf, sieht die
+    anderen Felder an anderer Stelle (Detailansicht, Export)."""
+    columns = []
+    for name in [n.strip() for n in str(text or "").split(",") if n.strip()]:
+        found = next((f for f in fields if f.key == name), None) or next(
+            (f for f in fields if f.label.strip().casefold() == name.casefold()), None)
+        if found is None:
+            return [], gettext("Spalten: Ein Feld „%(name)s“ gibt es in dieser Tabelle nicht.") % {"name": name}
+        if found not in columns:
+            columns.append(found)
+    return columns, None
+
+
 def prep_table(request, app, block):
     props, bid = block["props"], block["id"]
     entity = _entity(app, props.get("entity"))
     if not entity:
         return {"error": gettext("Für diese Liste ist keine Tabelle ausgewählt.")}
     fields = list(entity.fields.all())
-    columns = [f for f in fields if f.show_in_list] or fields[:5]
+    columns, fehler = gewaehlte_spalten(fields, props.get("columns"))
+    if fehler:
+        return {"error": fehler}
+    columns = columns or [f for f in fields if f.show_in_list] or fields[:5]
     records = filtered(request, entity)
     query = request.GET.get(f"q_{bid}", "").strip()
     if query and props.get("searchable", True):
@@ -613,6 +632,19 @@ def prep_progress(request, app, block):
     }
 
 
+def _feldfolge(f):
+    """Sortierschlüssel für _groups: Auswahlfelder in der Reihenfolge ihrer Werte, Zahlen nach Größe, sonst nach Text."""
+    folge = {display_value(f, c): i for i, c in enumerate(f.choice_list())} if f.type == Field.CHOICE else {}
+
+    def key(gruppe):
+        label, _wert, roh = gruppe
+        if f.type in (Field.NUMBER, Field.DECIMAL):
+            zahl = _threshold(roh)
+            return (zahl is None, zahl or 0, label)
+        return (label not in folge and bool(folge), folge.get(label, 0), str(label).casefold())
+    return key
+
+
 def prep_chart(request, app, block):
     from .datascience import _filter_href
 
@@ -627,21 +659,33 @@ def prep_chart(request, app, block):
         if not value_field:
             return {"error": gettext("Summe und Durchschnitt brauchen ein Zahlenfeld.")}
     records = filtered(request, entity)
-    groups = _groups(entity, f, records=records, agg=agg, value_field=value_field)
-    top = max((value for _, value, _v in groups), default=0)
+    nach_wert = props.get("order") != "field"
+    groups = _groups(entity, f, limit=12 if nach_wert else 24, records=records, agg=agg, value_field=value_field)
+    if not nach_wert:
+        groups.sort(key=_feldfolge(f))
+    # Vergleichswert je Balken (z. B. Soll), gleich berechnet wie der Balken selbst
+    target_field = entity.fields.filter(key=props.get("target_field"), type__in=[Field.NUMBER, Field.DECIMAL]).first()
+    targets = {}
+    if target_field and value_field:
+        targets = {label: value for label, value, _v in _groups(entity, f, limit=None, records=records, agg=agg,
+                                                                value_field=target_field)}
+    top = max([value for _, value, _v in groups] + [targets.get(label, 0) for label, _w, _v in groups], default=0)
     total = records.count() if agg == "count" else sum(value for _, value, _v in groups)
     param = filter_param(entity, f)
     bars, running = [], 0
     for label, value, filter_val in groups:
         running += value
+        target = targets.get(label)
         bars.append({
             "label": label, "count": _format_number(round(value, 2) if isinstance(value, float) else value),
+            "target": _format_number(round(target, 2) if isinstance(target, float) else target) if target is not None else "",
+            "target_percent": round(100 * target / top) if target is not None and top else 0,
             "percent": round(100 * value / top) if top else 0,
             "share": round(100 * value / total) if total and agg != "avg" else None,
             "cumulative": round(100 * running / total) if total and agg != "avg" else None,
             "href": _filter_href(request, param, filter_val) if filter_val is not None else "",
         })
-    return {"bars": bars, "pareto": bool(props.get("pareto")) and agg != "avg"}
+    return {"bars": bars, "target_label": app_i18n.t(target_field.label) if targets else "", "pareto": bool(props.get("pareto")) and agg != "avg"}
 
 
 def prep_donut(request, app, block):
@@ -1177,6 +1221,9 @@ register("table", _("Liste"), "📋", [
     {"key": "title", "label": _("Titel (optional, sonst Name der Tabelle)"), "type": "text", "default": ""},
     {"key": "page_size", "label": _("Zeilen pro Seite"), "type": "number", "default": 20},
     {"key": "searchable", "label": _("Suchfeld anzeigen"), "type": "checkbox", "default": True},
+    {"key": "columns", "label": _("Spalten (optional)"), "type": "text", "default": "",
+     "help": _("Kurznamen oder Bezeichnungen mit Komma, z. B. titel, status. Leer: alle Felder, die in Listen erscheinen. "
+               "Für Tafeln Namen von Personen weglassen.")},
 ], prep_table, "Daten", _("Tabelle mit Suche, Anlegen, Bearbeiten"))
 register("cards", _("Karten"), "🗂️", [
     ENTITY,
@@ -1221,6 +1268,10 @@ register("chart", _("Balkendiagramm"), "📊", [
                  ["avg", _("Durchschnitt eines Zahlenfelds")]]},
     {"key": "value_field", "label": _("Zahlenfeld (für Summe/Durchschnitt)"), "type": "field"},
     {"key": "pareto", "label": _("Pareto: kumulierten Anteil zeigen"), "type": "checkbox", "default": False},
+    {"key": "target_field", "label": _("Vergleich mit Zahlenfeld, z. B. Soll (optional)"), "type": "field",
+     "help": _("Zeigt je Balken eine Marke und den Vergleichswert. Nur mit Summe oder Durchschnitt.")},
+    {"key": "order", "label": _("Reihenfolge der Balken"), "type": "select", "default": "value",
+     "options": [["value", _("Größter Wert zuerst")], ["field", _("Wie die Auswahlwerte, sonst nach Beschriftung")]]},
 ], prep_chart, "Auswertung", _("Rangliste je Wert: Anzahl, Summe oder Durchschnitt, optional als Pareto"))
 register("donut", _("Kreisdiagramm"), "🍩", [
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("Anteile")},

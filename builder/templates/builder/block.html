@@ -95,7 +95,7 @@
       </div>
       {% include "builder/_pager.html" %}
     {% else %}
-      <p class="empty">{% if query %}{% blocktranslate %}Keine Treffer für „{{ query }}“.{% endblocktranslate %}{% else %}{% translate "Noch keine Einträge. Mit „Neu“ legst du den ersten an." %}{% endif %}</p>
+      <p class="empty">{% if query %}{% blocktranslate %}Keine Treffer für „{{ query }}“.{% endblocktranslate %}{% elif entity.allow_create %}{% translate "Noch keine Einträge. Mit „Neu“ legst du den ersten an." %}{% else %}{% translate "Keine Einträge." %}{% endif %}</p>
     {% endif %}
   </section>
 
@@ -165,11 +165,11 @@
   <section class="card">
     <h3 data-slot="label">{{ p.label }}</h3>
     {% for bar in bars %}
-      <div class="bar-row" data-tip="{{ bar.label }}" data-tip-value="{{ bar.count }}{% if p.unit %} {{ p.unit }}{% endif %}" data-tip-note="{% if pareto %}Σ {{ bar.cumulative }} % {% translate 'kumuliert' %}{% elif bar.share is not None %}{{ bar.share }} %{% endif %}">
+      <div class="bar-row" data-tip="{{ bar.label }}" data-tip-value="{{ bar.count }}{% if p.unit %} {{ p.unit }}{% endif %}" data-tip-note="{% if bar.target %}{{ target_label }}: {{ bar.target }}{% elif pareto %}Σ {{ bar.cumulative }} % {% translate 'kumuliert' %}{% elif bar.share is not None %}{{ bar.share }} %{% endif %}">
         <span class="bar-label">{% if bar.href %}<a href="{{ bar.href }}" class="chart-filter-link">{{ bar.label }}</a>{% else %}{{ bar.label }}{% endif %}</span>
-        <span class="bar-track"><span class="bar-fill" style="width: {{ bar.percent }}%"></span></span>
+        <span class="bar-track{% if bar.target %} has-target{% endif %}"><span class="bar-fill" style="width: {{ bar.percent }}%"></span>{% if bar.target %}<span class="bar-target" style="left: {{ bar.target_percent }}%"></span>{% endif %}</span>
         <span class="bar-count">{{ bar.count }}</span>
-        <span class="bar-share">{% if pareto %}<span title="{% translate 'kumuliert' %}">Σ {{ bar.cumulative }} %</span>{% elif bar.share is not None %}{{ bar.share }} %{% endif %}</span>
+        <span class="bar-share">{% if bar.target %}<span title="{{ target_label }}">/ {{ bar.target }}</span>{% elif pareto %}<span title="{% translate 'kumuliert' %}">Σ {{ bar.cumulative }} %</span>{% elif bar.share is not None %}{{ bar.share }} %{% endif %}</span>
       </div>
     {% empty %}
       <p class="empty">{% translate "Noch keine Daten." %}</p>
