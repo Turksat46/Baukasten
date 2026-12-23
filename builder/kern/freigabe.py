@@ -144,9 +144,11 @@ def gesperrte(user, records, fields):
     fields = [f for f in fields if f.approvals]
     query = Q()
     for f in fields:
-        for regel in f.approvals:
-            if regel.get("lock"):
-                query |= Q(**{f"data__{f.key}": regel["value"]})
+        if any(regel.get("lock") for regel in f.approvals):
+            # Alles außer den Werten, die sicher nicht sperren: So fallen auch andere Schreibweisen auf.
+            frei = [w for w in f.choice_list() if not any(r.get("lock") for r in policy.regeln(f, w))]
+            wert = f"data__{f.key}"
+            query |= Q(**{f"{wert}__isnull": False}) & ~Q(**{wert: None}) & ~Q(**{f"{wert}__in": [*frei, ""]})
     if not query:
         return []
     gruppen = policy.gruppen_von(user)

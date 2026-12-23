@@ -369,6 +369,45 @@ def keep_owner_only(app, data, user):
     return data
 
 
+def regel_aenderungen(app, data):
+    """Was der Stand „data“ an den vorhandenen Freigabe-Regeln der App ändern würde (ADR 0020), als Liste von
+    (Feld, Regeln nachher, Text). Vor dem Einspielen aufrufen. Menschen bekommen es als Hinweis und im
+    Protokoll, der KI-Zugang lehnt ab (mcp_designer)."""
+    data, _notes = upgrade(data)
+    neu = {(e.get("slug"), f.get("key")): f for e in data["entities"] if isinstance(e, dict)
+           for f in e.get("fields") or [] if isinstance(f, dict)}
+    tabellen = {e.get("slug") for e in data["entities"] if isinstance(e, dict)}
+    result = []
+    for field in Field.objects.filter(entity__app=app, entity__slug__in=tabellen).select_related("entity"):
+        alt, item = field.approvals or [], neu.get((field.entity.slug, field.key))
+        name = {"field": f"{field.entity.name}: {field.label}"}
+        if item is None:
+            if alt:
+                result.append((field, [], _("Das Feld „%(field)s“ fällt weg und mit ihm seine Freigabe-Regeln.") % name))
+            continue
+        try:
+            regeln = saubere_regeln(item.get("approvals")) or alt  # ohne Angabe bleiben vorhandene Regeln
+        except ValueError:
+            continue  # apply() lehnt den Stand mit einem Text ab
+        if regeln != alt:
+            result.append((field, regeln, _("Die Freigabe-Regeln am Feld „%(field)s“ ändern sich.") % name))
+        werte = [c.strip() for c in str(item.get("choices") or "").splitlines()]
+        weg = [r["value"] for r in alt if r["value"] not in werte]
+        if alt and (item.get("type") != field.type or weg):
+            result.append((field, regeln, _("Das Feld „%(field)s“ hat Freigabe-Regeln und bekommt einen anderen Typ oder "
+                                            "verliert geschützte Werte (%(values)s).")
+                           % {**name, "values": ", ".join(weg or [r["value"] for r in alt])}))
+    return result
+
+
+def _protokolliere_regeln(app, aenderungen):
+    from ..kern import audit
+
+    for field, regeln, text in aenderungen:
+        audit.log("update", "field", app=app, target_id=field.pk, label=field.label, scope=field.entity.slug,
+                  changes={"approvals": [field.approvals, regeln]}, note=text)
+
+
 def restore(version, user=None):
     """Stellt einen Stand wieder her und sichert vorher den aktuellen, damit sich das rückgängig machen lässt."""
     snapshot = keep_owner_only(version.app, version.snapshot, user)
@@ -377,7 +416,9 @@ def restore(version, user=None):
                    automatic=True)
     from ..kern import audit
 
+    aenderungen = regel_aenderungen(version.app, snapshot)
     kept = apply(version.app, snapshot)
+    _protokolliere_regeln(version.app, aenderungen)
     audit.log("restore", "version", app=version.app, target_id=version.number, label=f"Version {version.number}",
               note=version.note)
     return kept
@@ -533,8 +574,10 @@ def restore_from_file(app, data, user=None, filename=""):
                               _("Die Datei enthält eine normale App, diese App ist aber eine Automatisierung."))
     backup = create_version(app, user, _("Automatisch gesichert vor dem Einspielen der Datei %(name)s")
                             % {"name": filename or "?"}, automatic=True)
+    aenderungen = regel_aenderungen(app, data)
     kept = apply(app, keep_owner_only(app, data, user))
+    _protokolliere_regeln(app, aenderungen)
     audit.log("restore", "version", app=app, target_id=backup.number, label=_("aus Datei %(name)s") % {"name": filename},
               note=_("Datei aus Baukasten %(version)s; vorher gesichert als Version %(number)s")
               % {"version": data.get("baukasten_version", "?"), "number": backup.number})
-    return backup, kept, notes + missing_shares(app)
+    return backup, kept, notes + [text for _field, _regeln, text in aenderungen] + missing_shares(app)

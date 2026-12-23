@@ -309,10 +309,16 @@ def gruppen_von(user):
 
 
 def regeln(field, value):
-    """Freigabe-Regeln des Felds für diesen Wert (meist keine oder eine)."""
+    """Freigabe-Regeln des Felds für diesen Wert (meist keine oder eine). Ein Wert, der so nicht in der Auswahl
+    steht, zählt auch in anderer Groß- und Kleinschreibung: Bedingungen und Filter unterscheiden sie nicht."""
     if not isinstance(value, str) or not isinstance(field.approvals, list):
         return []
-    return [r for r in field.approvals if isinstance(r, dict) and str(r.get("value")).strip() == value.strip()]
+    value = value.strip()
+    rules = [(str(r.get("value")).strip(), r) for r in field.approvals if isinstance(r, dict)]
+    found = [r for name, r in rules if name == value]
+    if not found and rules and value not in field.choice_list():
+        found = [r for name, r in rules if name.casefold() == value.casefold()]
+    return found
 
 
 def _regel_erfuellt(user, regel, record, gruppen):

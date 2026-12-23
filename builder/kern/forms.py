@@ -4,6 +4,7 @@ from datetime import date
 from django import forms
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, When
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -56,7 +57,6 @@ class PhotoInput(forms.FileInput):
         return data.get(name)  # API und Skripte schicken Text (Adresse oder data:image/…)
 
     def render(self, name, value, attrs=None, renderer=None):
-        from django.utils.html import format_html
 
         from .rich import is_photo_url
 
@@ -225,11 +225,21 @@ class ChecklistFormField(forms.Field):
         self.widget.is_required = self.pflicht
 
 
+VORHER = "-vorher"
+
+
 class ProtectedSelect(forms.Select):
     """Auswahl mit Freigabe-Regeln: Werte, die die Person nicht setzen darf, sind nicht wählbar und
     nennen den Grund. Geprüft wird unabhängig davon beim Speichern."""
 
     gesperrt = {}  # Wert -> Grund
+    vorher = None  # Wert beim Öffnen des Formulars; geht versteckt mit (RecordForm._unberuehrt)
+
+    def render(self, name, value, attrs=None, renderer=None):
+        html = super().render(name, value, attrs, renderer)
+        if self.vorher is None:
+            return html
+        return html + format_html('<input type="hidden" name="{}" value="{}">', name + VORHER, self.vorher)
 
     def create_option(self, name, value, label, *args, **kwargs):
         grund = self.gesperrt.get(str(value))
@@ -290,6 +300,8 @@ class RecordForm(forms.Form):
     ohne Bezug zu einer Person: Skripte und API-Schlüssel, dort zählt allein die Freigabe der Tabelle.
     nur: nur diese Felder schreiben (Teil-Update), alle anderen bleiben, wie sie in der Datenbank stehen."""
 
+    inzwischen = ()  # nach save(): [(Feld, Wert)], die jemand anderes geändert hat und die so geblieben sind
+
     def __init__(self, entity, *args, record=None, user=None, leser=None, als_app=False, nur=None, **kwargs):
         self.entity = entity
         self.record = record
@@ -331,10 +343,21 @@ class RecordForm(forms.Form):
             if f.key not in self.fields or f.type != Field.CHOICE:
                 continue
             jetzt = (self.record.data or {}).get(f.key) if self.record is not None else None
+            if self.record is not None:
+                gesendet = self.data.get(self.add_prefix(f.key) + VORHER) if self.is_bound else jetzt
+                self.fields[f.key].widget.vorher = "" if gesendet is None else gesendet
             self.fields[f.key].widget.gesperrt = {
                 r["value"]: freigabe.grund(self.user, r, self.record, gruppen) for r in f.approvals
                 if r["value"] != jetzt
                 and not policy.darf(self.user, policy.FREIGEBEN, policy.Statuswechsel(f, r["value"], self.record))}
+
+    def _unberuehrt(self, field):
+        """Hat die Person die Auswahl mit Freigabe-Regeln so gelassen, wie sie beim Öffnen stand? Dann wird sie
+        nicht geschrieben: Ein lange offenes Formular nähme sonst eine Freigabe zurück, ohne dass das jemand will."""
+        if self.record is None or not field.approvals or field.type != Field.CHOICE:
+            return False
+        vorher = self.data.get(self.add_prefix(field.key) + VORHER)
+        return vorher is not None and vorher == (self.cleaned_data.get(field.key) or "")
 
     def _pruefe_freigabe(self, record, data):
         if not self.als_app:
@@ -410,7 +433,7 @@ class RecordForm(forms.Form):
     def json_data(self):
         data = {}
         for f in self.entity_fields:
-            if self.nur is not None and f.key not in self.nur:
+            if (self.nur is not None and f.key not in self.nur) or self._unberuehrt(f):
                 continue
             value = self.cleaned_data.get(f.key)
             if f.type == Field.PHOTO:
@@ -442,6 +465,9 @@ class RecordForm(forms.Form):
                 record.data = stand.data
             data = self.json_data()
             self._pruefe_freigabe(stand, data)
+            self.inzwischen = [(app_i18n.t(f.label), app_i18n.t(jetzt) if jetzt else "–") for f in self.entity_fields
+                               for jetzt in [(record.data or {}).get(f.key)]
+                               if self._unberuehrt(f) and (jetzt or "") != self.cleaned_data.get(f.key)]
             # Zusammenführen statt ersetzen: Werte von Feldern, die nicht im Formular stehen
             # (gelöschte Felder, von Skripten gefüllte Felder), bleiben erhalten.
             record.data = {**(record.data or {}), **data}

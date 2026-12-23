@@ -337,6 +337,7 @@ def version_restore(request, app, pk):
     version = get_object_or_404(AppVersion, pk=pk, app__slug=app)
     try:
         _data, notes = versions.upgrade(version.snapshot)
+        notes += [text for _field, _regeln, text in versions.regel_aenderungen(version.app, version.snapshot)]
         kept = versions.restore(version, request.user)
         notes += versions.missing_shares(version.app)
     except versions.InvalidSnapshot as exc:
@@ -589,6 +590,10 @@ def field_edit(request, app, pk):
 def field_delete(request, app, pk):
     field = get_object_or_404(Field, pk=pk, entity__app__slug=app)
     entity_id = field.entity_id
+    if field.approvals:  # wie Typ und geschützte Werte: erst die Regeln bewusst entfernen
+        messages.error(request, _("Das Feld „%(field)s“ hat Freigabe-Regeln. Bitte zuerst die Regeln am Feld "
+                                  "entfernen, dann lässt es sich löschen.") % {"field": field.label})
+        return redirect("designer_entity", app, entity_id)
     field.delete()
     return redirect("designer_entity", app, entity_id)
 

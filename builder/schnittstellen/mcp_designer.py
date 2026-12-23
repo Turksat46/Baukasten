@@ -366,11 +366,19 @@ def build_tools(token, request):
         version = AppVersion.objects.filter(app=app, number=args.get("number")).first()
         if version is None:
             raise ToolError("Diese Version gibt es nicht. Siehe list_versions.")
-        kept = versions.restore(version, user)
+        try:
+            aenderungen = versions.regel_aenderungen(app, version.snapshot)
+            if aenderungen:
+                raise ToolError("Diese Version ändert Freigabe-Regeln. Wiederherstellen kann sie nur ein Mensch im "
+                                "Designer:\n- " + "\n- ".join(text for _field, _regeln, text in aenderungen))
+            kept = versions.restore(version, user)
+        except versions.InvalidSnapshot as exc:
+            raise ToolError(f"Diese Version lässt sich nicht wiederherstellen: {exc}") from exc
         return {"restored": version.number, "app": ai_designer.summary(app), "kept_tables": kept}
 
     add("restore_version", "Version wiederherstellen",
-        "Holt einen gespeicherten Stand zurück. Der jetzige Stand wird vorher selbst als Version gesichert.",
+        "Holt einen gespeicherten Stand zurück. Der jetzige Stand wird vorher selbst als Version gesichert. "
+        "Stände, die Freigabe-Regeln ändern würden, werden abgelehnt.",
         _object({"app": app_arg, "number": {"type": "integer", "description": "Nummer der Version"}},
                 ["app", "number"]), write(run_restore), read_only=False, destructive=True)
 

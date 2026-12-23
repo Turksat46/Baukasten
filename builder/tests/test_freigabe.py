@@ -9,9 +9,9 @@ from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
 from ..bausteine.blocks import make_block
-from ..kern import audit, freigabe
+from ..kern import audit, freigabe, policy
 from ..kern.forms import RecordForm
-from ..models import (ApiKey, App, AuditEntry, DataQuery, Entity, Field, GroupInfo, Page, Record, RecordApproval, Script)
+from ..models import (ApiKey, App, AuditEntry, DataQuery, DesignerToken, Entity, Field, GroupInfo, Page, Record, RecordApproval, Script)
 from ..scripting.ops import OpsError, TableOps
 from ..testing import render_baustein
 from .base import TestCase
@@ -116,6 +116,46 @@ class FormularTests(FreigabeBase):
         self.client.force_login(self.pruefer)
         self.client.post(self.url(frei), {"titel": "Teil 1", "status": "Offen"})
         self.assertEqual(self.stand(frei)["status"], "Offen")
+
+    def test_old_form_does_not_take_back_approval(self):
+        """Das Formular war offen, während jemand freigab: Nur den Titel zu ändern nimmt nichts zurück."""
+        self.client.force_login(self.pruefer)
+        self.assertContains(self.client.get(self.url()), '<input type="hidden" name="status-vorher" value="Offen">', html=True)
+        Record.objects.filter(pk=self.record.pk).update(data={"titel": "Teil 1", "status": "Freigegeben"})
+        response = self.client.post(self.url(), {"titel": "Teil 2", "status": "Offen", "status-vorher": "Offen"}, follow=True)
+        self.assertEqual(self.stand(), {"titel": "Teil 2", "status": "Freigegeben"})
+        self.assertContains(response, "bleibt auf „Freigegeben“")
+        # Umgekehrt entsteht aus einem alten Formular keine neue Freigabe.
+        Record.objects.filter(pk=self.record.pk).update(data={"titel": "Teil 1", "status": "Offen"})
+        self.client.post(self.url(), {"titel": "Teil 2", "status": "Freigegeben", "status-vorher": "Freigegeben"})
+        self.assertEqual(self.stand()["status"], "Offen")
+        self.assertFalse(RecordApproval.objects.exists())
+
+    def test_old_form_with_intended_change_still_works(self):
+        self.client.force_login(self.pruefer)
+        Record.objects.filter(pk=self.record.pk).update(data={"titel": "Teil 1", "status": "Freigegeben"})
+        self.client.post(self.url(), {"titel": "Teil 1", "status": "In Prüfung", "status-vorher": "Offen"})
+        self.assertEqual(self.stand()["status"], "In Prüfung")
+
+    def test_value_at_opening_survives_an_error(self):
+        """Nach einem Eingabefehler zählt weiter der Stand vom ersten Öffnen, auch mit Präfix eines Bausteins."""
+        Field.objects.filter(entity=self.entity, key="titel").update(required=True)
+        self.client.force_login(self.pruefer)
+        Record.objects.filter(pk=self.record.pk).update(data={"titel": "Teil 1", "status": "Freigegeben"})
+        response = self.client.post(self.url(), {"form_prefix": "b1", "b1-titel": "", "b1-status": "In Prüfung",
+                                                 "b1-status-vorher": "Offen"})
+        self.assertContains(response, '<input type="hidden" name="b1-status-vorher" value="Offen">', html=True)
+        self.client.post(self.url(), {"form_prefix": "b1", "b1-titel": "X", "b1-status": "Offen", "b1-status-vorher": "Offen"})
+        self.assertEqual(self.stand()["status"], "Freigegeben")
+
+    def test_create_form_and_shopfloor_page(self):
+        """Anlegen kennt keinen früheren Wert. Das Formular einer Shopfloor-Seite ist dasselbe wie sonst."""
+        self.assertNotContains(self.client.get(reverse("record_create", args=["pruefung", "berichte"])), "-vorher")
+        self.assertNotIn("-vorher", render_baustein(self.app, "form", user=self.werker, entity="berichte"))
+        Page.objects.filter(pk=self.page.pk).update(display=Page.SHOPFLOOR)
+        response = self.client.get(self.url(), {"next": reverse("page", args=["pruefung", "start"])})
+        self.assertContains(response, "container shopfloor")
+        self.assertContains(response, 'name="status-vorher"')
 
     def test_locked_record_cannot_be_deleted(self):
         frei = self.neu("Freigegeben")
@@ -362,6 +402,46 @@ class MassenwegeTests(FreigabeBase):
             "action": "delete_selected", "_selected_action": [frei.pk, self.record.pk], "post": "yes"})
         self.assertEqual(self.entity.records.count(), 2)
 
+    def test_admin_other_spelling_is_no_way_around(self):
+        self.client.force_login(self.admin)
+        url = reverse("admin:builder_record_change", args=[self.record.pk])
+        for wert in ("freigegeben", "FREIGEGEBEN", " Freigegeben ", ["Freigegeben"], "Erfunden"):
+            with self.subTest(wert=wert):
+                response = self.client.post(url, {"entity": self.entity.pk, "data": json.dumps({"titel": "Teil 1", "status": wert})})
+                self.assertEqual(response.status_code, 200)
+                self.assertOffen()
+        self.assertEqual(self.client.post(url, {"entity": self.entity.pk, "data": json.dumps(
+            {"titel": "Teil 1", "status": "In Prüfung"})}).status_code, 302)
+
+    def test_other_spelling_counts_as_protected_value(self):
+        """Steht der Wert doch einmal anders geschrieben da (Import vor den Regeln), sperrt er wie der Auswahlwert."""
+        for wert in ("freigegeben", "FREIGEGEBEN "):
+            with self.subTest(wert=wert):
+                alt = self.neu(wert)
+                self.assertIsNotNone(policy.sperre(self.werker, alt))
+                self.assertEqual(freigabe.gesperrte(self.werker, self.entity.records.all(), list(self.entity.fields.all())), [alt])
+                alt.delete()
+        # Gibt es beide Schreibweisen als eigene Auswahlwerte, gilt die Regel nur für ihren Wert.
+        self.status.choices += "\nfreigegeben"
+        self.assertEqual(policy.regeln(self.status, "freigegeben"), [])
+        self.assertEqual(policy.regeln(self.status, "Freigegeben"), [REGEL])
+
+    def test_locked_search_skips_records_without_value(self):
+        self.neu(None)
+        self.neu("")
+        Record.objects.create(entity=self.entity, data={"titel": "ohne"})
+        felder = list(self.entity.fields.all())
+        with self.assertNumQueries(2):  # Gruppen der Person, Einträge
+            self.assertEqual(freigabe.gesperrte(self.werker, self.entity.records.all(), felder), [])
+
+    def test_admin_keeps_choices_and_type_of_protected_field(self):
+        self.client.force_login(self.admin)
+        url = reverse("admin:builder_field_change", args=[self.status.pk])
+        self.client.post(url, {"entity": self.entity.pk, "label": "Zustand", "type": "text", "choices": "Offen", "order": 2})
+        feld = Field.objects.get(pk=self.status.pk)
+        self.assertEqual((feld.label, feld.type), ("Zustand", "choice"))
+        self.assertIn("Freigegeben", feld.choices)
+
     def test_admin_cannot_move_locked_record_to_other_table(self):
         self.client.force_login(self.admin)
         andere = Entity.objects.create(app=self.app, name="Andere", slug="andere")
@@ -506,6 +586,74 @@ class RegelnPflegenTests(FreigabeBase):
         self.qs.delete()
         self.assertIn("Qualität", " ".join(versions.upgrade(data)[1]))
 
+    def version(self, **aendern):
+        """Stand der App, in dem das Feld „status“ anders ist; None: Das Feld gibt es darin nicht."""
+        stand = versions.create_version(self.app, self.designer)
+        felder = stand.snapshot["entities"][0]["fields"]
+        if aendern:
+            felder[1].update(aendern)
+        else:
+            del felder[1]
+        stand.save()
+        return stand
+
+    UMGEHUNGEN = [{}, {"type": "text"}, {"choices": "Offen"}, {"approvals": [{**REGEL, "groups": []}]}]
+
+    def test_restore_tells_people_about_changed_rules(self):
+        for aendern in self.UMGEHUNGEN:
+            with self.subTest(aendern=aendern):
+                vorher = versions.create_version(self.app, self.designer)
+                stand = self.version(**aendern)
+                AuditEntry.objects.all().delete()
+                response = self.client.post(reverse("designer_version_restore", args=["pruefung", stand.pk]), follow=True)
+                self.assertContains(response, "Freigabe-Regeln")
+                self.assertContains(response, "wiederhergestellt")
+                eintrag = AuditEntry.objects.get(target_type="field")
+                self.assertEqual(eintrag.changes["approvals"][0], [REGEL])
+                self.assertIn("Freigabe-Regeln", eintrag.note)
+                versions.restore(vorher, self.designer)
+        data = json.loads(json.dumps(versions.snapshot(self.app)))
+        del data["entities"][0]["fields"][1]
+        self.assertIn("Freigabe-Regeln", " ".join(versions.restore_from_file(self.app, data, self.designer)[2]))
+
+    def test_restore_without_rule_changes_is_quiet(self):
+        stand = versions.create_version(self.app, self.designer)
+        AuditEntry.objects.all().delete()
+        response = self.client.post(reverse("designer_version_restore", args=["pruefung", stand.pk]), follow=True)
+        self.assertNotContains(response, "Freigabe-Regeln")
+        self.assertFalse(AuditEntry.objects.filter(target_type="field").exists())
+
+    def ki(self, tool, **args):
+        _obj, key = DesignerToken.issue(self.designer, "KI")
+        response = self.client.post("/mcp/designer/", json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}}),
+            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {key}",
+            HTTP_ACCEPT="application/json, text/event-stream")
+        result = response.json()["result"]
+        return result.get("isError", False), result["content"][0]["text"]
+
+    def test_ai_may_not_restore_versions_that_change_rules(self):
+        for aendern in self.UMGEHUNGEN:
+            with self.subTest(aendern=aendern):
+                stand = self.version(**aendern)
+                fehler, text = self.ki("restore_version", app="pruefung", number=stand.number)
+                self.assertTrue(fehler)
+                self.assertIn("Freigabe-Regeln", text)
+                self.assertEqual((self.regeln(), self.status.type), ([REGEL], "choice"))
+        stand = versions.create_version(self.app, self.designer)
+        self.assertFalse(self.ki("restore_version", app="pruefung", number=stand.number)[0])
+        # Regeln, die ein Mensch inzwischen entfernt hat, holt die KI auch nicht zurück
+        Field.objects.filter(entity=self.entity, key="status").update(approvals=[])
+        self.assertTrue(self.ki("restore_version", app="pruefung", number=stand.number)[0])
+
+    def test_field_with_rules_cannot_be_deleted(self):
+        url = reverse("designer_field_delete", args=["pruefung", self.status.pk])
+        self.assertContains(self.client.post(url, follow=True), "zuerst die Regeln")
+        self.assertEqual(self.regeln(), [REGEL])
+        Field.objects.filter(pk=self.status.pk).update(approvals=[])
+        self.client.post(url)
+        self.assertFalse(Field.objects.filter(pk=self.status.pk).exists())
+
     def test_older_versions_keep_rules(self):
         data = versions.snapshot(self.app)
         for f in data["entities"][0]["fields"]:
@@ -547,6 +695,14 @@ class RegelnPflegenTests(FreigabeBase):
                 kaputt["entities"][0]["fields"][1].update(changed)
                 ai_designer.update(self.designer, self.app, kaputt, "KI")
         self.assertEqual(self.regeln(), [REGEL])
+
+    def test_ai_may_not_add_rules_to_existing_fields(self):
+        Field.objects.filter(pk=self.status.pk).update(approvals=[])
+        definition = ai_designer.export(self.app)
+        definition["entities"][0]["fields"][1]["approvals"] = [{"value": "Offen", "groups": ["Erfunden"], "lock": True}]
+        _before, _kept, warnings = ai_designer.update(self.designer, self.app, definition, "KI")
+        self.assertEqual(self.regeln(), [])
+        self.assertIn("nur ein Mensch", " ".join(warnings))
 
     def test_ai_may_propose_rules_for_new_fields(self):
         definition = ai_designer.export(self.app)

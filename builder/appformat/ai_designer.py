@@ -408,6 +408,13 @@ def _scripts(raw, kind, pages, entity_fields, errors, warnings):
 
 def _protect_approvals(snapshot, app):
     new = {(e["slug"], f["key"]): f for e in snapshot["entities"] for f in e["fields"]}
+    warnings = []
+    for slug, key in Field.objects.filter(entity__app=app, approvals=[]).values_list("entity__slug", "key"):
+        # Regeln vorschlagen darf die KI nur mit einem neuen Feld: An einem vorhandenen sperrten sie Einträge,
+        # ohne dass ein Mensch das wollte.
+        if new.get((slug, key), {}).pop("approvals", None):
+            warnings.append(f"entities.{slug}.fields.{key}: Freigabe-Regeln an einem vorhandenen Feld legt nur ein "
+                            "Mensch im Designer an; die Angabe wurde weggelassen.")
     kept_entities, errors = {e["slug"] for e in snapshot["entities"]}, []
     for field in Field.objects.filter(entity__app=app).exclude(approvals=[]).select_related("entity"):
         slug = field.entity.slug
@@ -425,16 +432,18 @@ def _protect_approvals(snapshot, app):
         item["approvals"] = copy.deepcopy(field.approvals)
     if errors:
         raise Invalid(errors)
+    return warnings
 
 
 def protect(snapshot, app):
     """Was nur Menschen freigeben: öffentliche Seiten, Seitenrechte („Sichtbar für“: Gruppen und
     „Nur Eigentümer“), API-Freigaben und geprüfte Skripte bleiben, wie sie im Designer eingestellt
     sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar. Vorhandene Freigabe-Regeln
-    bleiben ebenso; würde die Änderung sie aushebeln (Feld, Typ oder Wert weg), wird sie abgelehnt."""
+    bleiben ebenso; würde die Änderung sie aushebeln (Feld, Typ oder Wert weg), wird sie abgelehnt.
+    Ändert snapshot und gibt Hinweise zurück."""
     if app is None:
-        return snapshot
-    _protect_approvals(snapshot, app)
+        return []
+    warnings = _protect_approvals(snapshot, app)
     existing = {p.slug: p for p in app.pages.prefetch_related("groups")}
     for page in snapshot["pages"]:
         old = existing.get(page["slug"])
@@ -451,7 +460,7 @@ def protect(snapshot, app):
             unchanged = old and old.code == item["code"] and old.trigger == item["trigger"] \
                 and old.language == item["language"]
             item["enabled"] = bool(unchanged and old.enabled)
-    return snapshot
+    return warnings
 
 
 # ---------- Schreiben ----------
@@ -494,7 +503,7 @@ def create(user, definition, label):
 @transaction.atomic
 def update(user, app, definition, label):
     snapshot, warnings = normalize(definition, app=app, kind=app.kind)
-    protect(snapshot, app)
+    warnings += protect(snapshot, app)
     snapshot["app"].pop("translations", None)
     before = versions.create_version(app, user, f"Vor Änderung über den KI-Zugang „{label}“"[:200], automatic=True)
     try:

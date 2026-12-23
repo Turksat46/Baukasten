@@ -236,9 +236,20 @@ class RecordForm(forms.ModelForm):
                 freigabe.pruefe_aenderung(self.person, stand.entity, stand, {})
                 stand = Record(entity=entity, created_by=stand.created_by, data={})
             freigabe.pruefe_aenderung(self.person, entity, stand, data)
+            self._pruefe_auswahl(entity, stand, data)
         except freigabe.Verweigert as exc:
             raise forms.ValidationError(str(exc)) from exc
         return cleaned
+
+    def _pruefe_auswahl(self, entity, stand, data):
+        """Der Inhalt ist hier frei. In Feldern mit Freigabe-Regeln zählen trotzdem nur die Auswahlwerte: Sonst
+        stünde „freigegeben“ statt „Freigegeben“ da, für Auswertungen dasselbe, aber ohne Freigabe."""
+        alt = (stand.data or {}) if stand is not None else {}
+        for f in entity.fields.all():
+            wert = data.get(f.key)
+            if f.approvals and wert not in (None, "", *f.choice_list()) and wert != alt.get(f.key):
+                raise forms.ValidationError(_("„%(field)s“ hat Freigabe-Regeln. Erlaubt sind nur die Auswahlwerte: %(values)s.")
+                                            % {"field": f.label, "values": ", ".join(f.choice_list())})
 
 
 @admin.register(Record)
@@ -333,6 +344,12 @@ class FieldAdmin(admin.ModelAdmin):
     list_select_related = ["entity", "entity__app"]
     search_fields = ["label", "key"]
     readonly_fields = ["key", "approvals"]  # Freigabe-Regeln pflegt der Designer (mit Prüfung)
+
+    def get_readonly_fields(self, request, obj=None):
+        """Typ und Auswahlwerte eines Felds mit Freigabe-Regeln ändert nur der Designer: Er prüft, dass kein
+        geschützter Wert verloren geht."""
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "type", "choices"] if obj is not None and obj.approvals else fields
 
     @admin.display(description=_("App"), ordering="entity__app__name")
     def app_name(self, obj):

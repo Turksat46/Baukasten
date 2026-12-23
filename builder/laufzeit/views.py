@@ -514,6 +514,9 @@ def _record_form(request, app, entity, record=None, guest=False):
             form.add_error(None, str(exc))
         else:
             messages.success(request, _("Gespeichert."))
+            for feld, wert in form.inzwischen:
+                messages.info(request, _("„%(field)s“ wurde inzwischen geändert und bleibt auf „%(value)s“.")
+                              % {"field": feld, "value": wert})
             return redirect(safe_next(request, home_url))
     history = []
     if record and darf(request.user, BEARBEITEN, app):
