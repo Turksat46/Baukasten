@@ -16,6 +16,8 @@ Werte in der Textform:
 import json
 import re
 
+from django.utils.translation import gettext as _
+
 FORMAT_LINE = "format"
 
 # Feldtypen: deutsch in der Textform, intern englisch (Field.TYPES). Beides wird gelesen.
@@ -78,7 +80,7 @@ def read_string(text, i):
     try:
         value, end = _decoder.raw_decode(text, i)
     except ValueError as exc:
-        raise Problem("Die Zeichenkette ist nicht abgeschlossen oder enthält ein ungültiges Escape (\\).",
+        raise Problem(_("Die Zeichenkette ist nicht abgeschlossen oder enthält ein ungültiges Escape (\\)."),
                       i + 1) from exc
     return value, end
 
@@ -92,7 +94,7 @@ def read_list(text, i):
         if i < len(text) and text[i] == "]" and not items:
             return items, i + 1
         if i >= len(text):
-            raise Problem("Die Liste ist nicht mit „]“ abgeschlossen.", i + 1)
+            raise Problem(_("Die Liste ist nicht mit „]“ abgeschlossen."), i + 1)
         if text[i] == '"':
             item, i = read_string(text, i)
         else:
@@ -101,18 +103,18 @@ def read_list(text, i):
                 i += 1
             item = text[start:i].strip()
             if not item:
-                raise Problem("Leerer Listeneintrag. Für einen leeren Text \"\" schreiben.", start + 1)
+                raise Problem(_("Leerer Listeneintrag. Für einen leeren Text \"\" schreiben."), start + 1)
             if '"' in item or "[" in item:
-                raise Problem(f"Listeneintrag „{item}“ bitte in Anführungszeichen setzen.", start + 1)
+                raise Problem(_("Listeneintrag „%(item)s“ bitte in Anführungszeichen setzen.") % {"item": item}, start + 1)
         items.append(item)
         while i < len(text) and text[i] in " \t":
             i += 1
         if i >= len(text):
-            raise Problem("Die Liste ist nicht mit „]“ abgeschlossen.", i + 1)
+            raise Problem(_("Die Liste ist nicht mit „]“ abgeschlossen."), i + 1)
         if text[i] == "]":
             return items, i + 1
         if text[i] != ",":
-            raise Problem("Zwischen Listeneinträgen steht ein Komma.", i + 1)
+            raise Problem(_("Zwischen Listeneinträgen steht ein Komma."), i + 1)
         i += 1
 
 
@@ -123,18 +125,18 @@ def read_value(text, offset=0):
     if rest.startswith('"'):
         value, end = read_string(text, text.index('"'))
         if text[end:].strip():
-            raise Problem("Nach der Zeichenkette darf in dieser Zeile nichts mehr stehen.", offset + end + 1)
+            raise Problem(_("Nach der Zeichenkette darf in dieser Zeile nichts mehr stehen."), offset + end + 1)
         return value, None
     if rest.startswith("["):
         value, end = read_list(text, text.index("["))
         if text[end:].strip():
-            raise Problem("Nach der Liste darf in dieser Zeile nichts mehr stehen.", offset + end + 1)
+            raise Problem(_("Nach der Liste darf in dieser Zeile nichts mehr stehen."), offset + end + 1)
         return value, None
     if rest == "json" or rest.startswith("json "):
         try:
             return json.loads(rest[4:]), None
         except (ValueError, RecursionError) as exc:
-            raise Problem(f"Kein gültiges JSON nach „json“: {exc}", offset + 1) from exc
+            raise Problem(_("Kein gültiges JSON nach „json“: %(error)s") % {"error": exc}, offset + 1) from exc
     return literal(rest), rest
 
 
@@ -178,12 +180,12 @@ def tokens(text, offset=0):
                         i += 1
                     raw = text[vstart:i]
                     if not raw:
-                        raise Problem(f"Nach „{word}=“ fehlt der Wert.", offset + vstart + 1)
+                        raise Problem(_("Nach „%(word)s=“ fehlt der Wert.") % {"word": word}, offset + vstart + 1)
                     value = literal(raw)
                 result.append(("pair", (word, value), col, raw))
             else:
                 if i < len(text) and text[i] == "=":  # „=wert“ ohne Schlüssel
-                    raise Problem("Vor „=“ fehlt der Name der Einstellung.", col)
+                    raise Problem(_("Vor „=“ fehlt der Name der Einstellung."), col)
                 result.append(("word", word, col, word))
     return result
 

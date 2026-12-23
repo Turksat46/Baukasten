@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 
 from .bausteine.blocks import display_value, reference_labels
 from .kern import freigabe, policy
@@ -536,7 +536,8 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
         for name in platform.FALLBACK:
             field = form.base_fields.get(name)
             if field is not None:
-                field.help_text = f"{field.help_text} Leer lassen = Standard aus der Umgebung: {platform.default(name)}".strip()
+                field.help_text = (str(field.help_text) + " " + gettext(
+                    "Leer lassen = Standard aus der Umgebung: %(value)s") % {"value": platform.default(name)}).strip()
         return form
 
     def save_model(self, request, obj, form, change):

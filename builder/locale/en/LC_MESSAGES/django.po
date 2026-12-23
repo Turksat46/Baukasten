@@ -2226,7 +2226,7 @@ msgstr "New query"
 
 #: templates/designer/app.html:158
 msgid "Noch keine Datenquelle eingerichtet. Das übernimmt der Betrieb (Handbuch, Abschnitt „Datenquellen“)."
-msgstr "No data source configured yet. Operations sets this up (manual, section “Data sources”)."
+msgstr "No data source configured yet. Operations sets this up (handbook, section “Data sources”)."
 
 #: templates/designer/app.html:163
 msgid "Schnittstelle (API)"
@@ -2271,7 +2271,7 @@ msgstr "YOUR_KEY"
 #: templates/designer/app.html:207
 #, python-format
 msgid "Die Adresse <code>%(api_base)s</code> beschreibt alle freigeschalteten Tabellen mit ihren Feldern. Mehr dazu steht im Handbuch (docs/HANDBUCH.md, Abschnitt „API“)."
-msgstr "The address <code>%(api_base)s</code> describes all enabled tables and their fields. See the manual for more (docs/HANDBUCH.md, section “API”)."
+msgstr "The address <code>%(api_base)s</code> describes all enabled tables and their fields. See the handbook for more (docs/HANDBOOK.en.md, section “API”)."
 
 #: templates/designer/app.html:208
 msgid "Eigene Endpunkte aus Erweiterungen:"
@@ -2504,7 +2504,7 @@ msgstr "No data source configured yet"
 
 #: templates/designer/query.html:11
 msgid "Datenquellen richtet der Betrieb über Umgebungsvariablen ein, zum Beispiel DATASOURCE_LAGER=postgresql://… oder DATASOURCE_DWH=databricks://…. Details im Handbuch, Abschnitt „Datenquellen“."
-msgstr "Operations configures data sources through environment variables, for example DATASOURCE_LAGER=postgresql://… or DATASOURCE_DWH=databricks://…. Details in the manual, section “Data sources”."
+msgstr "Operations configures data sources through environment variables, for example DATASOURCE_LAGER=postgresql://… or DATASOURCE_DWH=databricks://…. Details in the handbook, section “Data sources”."
 
 #: templates/designer/query.html:28
 msgid "In eine Tabelle spiegeln (optional)"
@@ -2632,7 +2632,7 @@ msgstr "Runs on the server, isolated, with access to all tables of this app."
 
 #: templates/designer/script.html:116
 msgid "Mehr im Handbuch, Abschnitt „Skripte“."
-msgstr "More in the manual, section “Scripts”."
+msgstr "More in the handbook, section “Scripts”."
 
 #: templates/designer/script.html:121
 msgid "Letzte Läufe"
@@ -3394,11 +3394,11 @@ msgstr "Changes per AI access in 10 minutes"
 
 #: models.py templates/designer/_audit_card.html templates/designer/audit.html
 msgid "Änderungsprotokoll"
-msgstr "Change log"
+msgstr "Audit log"
 
 #: models.py
 msgid "Änderungsprotokoll aufbewahren (Tage)"
-msgstr "Keep the change log (days)"
+msgstr "Keep the audit log (days)"
 
 #: models.py
 msgid "Öffentliche Seiten. 0 = keine Grenze."
@@ -3508,7 +3508,7 @@ msgstr "Group by (e.g. line)"
 
 #: planning.py
 msgid "Höchstens Karten je Spalte (0 = ohne Grenze)"
-msgstr "At most cards per column (0 = no limit)"
+msgstr "Maximum cards per column (0 = no limit)"
 
 #: planning.py
 msgid "In „%(column)s“ sind schon %(count)s von höchstens %(limit)s Einträgen."
@@ -4204,7 +4204,7 @@ msgstr "never used"
 
 #: templates/builder/record_form.html
 msgid "Ganzer Verlauf im Änderungsprotokoll"
-msgstr "Full history in the change log"
+msgstr "Full history in the audit log"
 
 #: templates/designer/_audit_card.html
 msgid "Ganzes Protokoll"
@@ -4656,15 +4656,15 @@ msgstr "Add fields"
 
 #: tutorial.py
 msgid "Im Designer unter „Neue App“: Name „Urlaub“, Symbol 🌴, dann „Anlegen“."
-msgstr "In the designer under “New app”: name “Urlaub”, icon 🌴, then “Create”."
+msgstr "In the designer under “Create new”: name “Urlaub”, icon 🌴, then “Create”."
 
 #: tutorial.py
 msgid "Im Kasten „1 Daten: Tabellen“ die Tabelle „Anträge“ anlegen. Sie bekommt automatisch das Feld „Bezeichnung“ – trag dort später z. B. „Sommerurlaub“ ein."
-msgstr "In the box “1 Data: tables”, create the table “Anträge”. It automatically gets the field “Bezeichnung” – later enter e.g. “Summer holiday” there."
+msgstr "In the box “1 Data: tables”, create the table “Anträge”. It automatically gets the field “Label” – later enter e.g. “Summer holiday” there."
 
 #: tutorial.py
 msgid "Im Seiten-Designer der Startseite: den Text-Baustein entfernen, eine „Kennzahl“ (Anträge gesamt) und ein „Kreisdiagramm“ nach „Status“ hinzufügen – oder ein „Liniendiagramm“. Dann „Speichern“."
-msgstr "In the page designer of the home page: remove the text block, add a “Key figure” (all requests) and a “Pie chart” by “Status” – or a “Line chart”. Then “Save”."
+msgstr "In the page designer of the home page: remove the text block, add a “Key figure” (all requests) and a “Donut chart” by “Status” – or a “Line chart”. Then “Save”."
 
 #: tutorial.py
 msgid "Kolleginnen und Kollegen zum Mitbauen einladen"
@@ -4672,11 +4672,11 @@ msgstr "Invite colleagues to build with you"
 
 #: tutorial.py
 msgid "Neues Python-Skript, Auslöser „Nach dem Speichern“, Tabelle „Anträge“. Den Code unten einfügen und speichern. Ab jetzt rechnet der Baukasten die Tage selbst aus und setzt neue Anträge auf „offen“."
-msgstr "New Python script, trigger “After saving”, table “Anträge”. Paste the code below and save. From now on Baukasten works out the days itself and sets new requests to “offen”."
+msgstr "New Python script, trigger “After an entry is saved”, table “Anträge”. Paste the code below and save. From now on Baukasten works out the days itself and sets new requests to “offen”."
 
 #: tutorial.py
 msgid "Oben auf „Seite aus dieser Tabelle erzeugen“ klicken. Daraus entsteht eine Liste mit Suche, Anlegen, Bearbeiten und Löschen."
-msgstr "Click “Create page from this table” at the top. This creates a list with search, create, edit and delete."
+msgstr "Click “Generate a page from this table” at the top. This creates a list with search, create, edit and delete."
 
 #: tutorial.py
 msgid "Schnittstelle (API) und MCP"
@@ -5084,7 +5084,7 @@ msgstr "The pivot table needs a row field."
 
 #: builder/widgets.py
 msgid "Die Zeitstrahl-Ansicht braucht ein Startdatum."
-msgstr "The timeline view needs a start date."
+msgstr "The Gantt chart needs a start date."
 
 #: builder/widgets.py
 msgid "Einträge als Balken auf einer Zeitleiste (4 Wochen)"
@@ -5104,7 +5104,7 @@ msgstr "No table is selected for this pivot table."
 
 #: builder/widgets.py
 msgid "Für diese Zeitstrahl-Ansicht ist keine Tabelle ausgewählt."
-msgstr "No table is selected for this timeline view."
+msgstr "No table is selected for this Gantt chart."
 
 #: builder/widgets.py
 msgid "Gruppierung (optional)"
@@ -5332,7 +5332,7 @@ msgstr "“%(val)s” is not a number."
 
 #: builder/csv_import.py
 msgid "„%(val)s“ ist keine ganze Zahl."
-msgstr "“%(val)s“ is not a whole number."
+msgstr "“%(val)s” is not a whole number."
 
 #: builder/csv_import.py
 msgid "„%(val)s“ ist keine gültige Auswahl für „%(field)s“."
@@ -5586,7 +5586,7 @@ msgstr "The internal Baukasten database must not be queried as a data source."
 
 #: builder/blocks.py
 msgid "Klick im Dashboard filtert Seite (je Zeile „Tableau-Feld = URL-Parameter“)"
-msgstr "Click in dashboard filters page (one per line: \"Tableau field = URL parameter\")"
+msgstr "Click in dashboard filters page (one per line: “Tableau field = URL parameter”)"
 
 #: builder/blocks.py
 msgid "Konfidenzband (±1σ) und Anomalien anzeigen"
@@ -5602,7 +5602,7 @@ msgstr "Highlight outliers (1.5 × IQR)"
 
 #: builder/datascience.py
 msgid "Berechnung (nur Modus Heatmap)"
-msgstr "Aggregation (heatmap mode only)"
+msgstr "Calculation (heatmap mode only)"
 
 #: builder/datascience.py
 msgid "Beschriftung im Tooltip (optional)"
@@ -5630,7 +5630,7 @@ msgstr "The selected database query does not exist."
 
 #: builder/datascience.py
 msgid "Farbe / Cluster nach Feld (optional)"
-msgstr "Color / cluster by field (optional)"
+msgstr "Colour / cluster by field (optional)"
 
 #: builder/datascience.py
 msgid "Für das Streudiagramm werden zwei Zahlenfelder (X und Y) benötigt."
@@ -5702,7 +5702,7 @@ msgstr "None"
 
 #: builder/datascience.py
 msgid "Pearson-Korrelationsmatrix oder farbcodierte Matrix"
-msgstr "Pearson correlation matrix or color-coded matrix"
+msgstr "Pearson correlation matrix or colour-coded matrix"
 
 #: builder/datascience.py
 msgid "Punktgröße nach Zahlenfeld (Bubble-Chart, optional)"
@@ -6238,7 +6238,7 @@ msgstr "One condition per line, e.g. “Status != Done”, “Due < today”, �
 
 #: builder/conditions.py
 msgid "Nur Einträge, für die gilt (optional)"
-msgstr "Only entries for which applies (optional)"
+msgstr "Only entries that match (optional)"
 
 #: builder/templates/builder/block.html
 msgid "kumuliert"
@@ -6314,7 +6314,7 @@ msgstr "everyone"
 
 #: builder/blocks.py builder/scripting/ops.py
 msgid "Für die Tabelle „%(name)s“ fehlt dir die Berechtigung."
-msgstr "You lack permission for the table \"%(name)s\"."
+msgstr "You lack permission for the table “%(name)s”."
 
 #: builder/models.py
 msgid "Anlegen, Bearbeiten, Löschen. Leer lassen: alle, die die App benutzen dürfen."
@@ -6330,7 +6330,7 @@ msgstr "May change"
 
 #: builder/scripting/ops.py
 msgid "Die Tabelle „%(name)s“ darfst du nur lesen."
-msgstr "You may only read the table \"%(name)s\"."
+msgstr "You may only read the table “%(name)s”."
 
 #: builder/templates/designer/entity.html
 msgid "Bearbeiter der App dürfen immer alles. Nicht eingeschränkt sind Python-Skripte, gespeicherte SQL-Abfragen und API-Schlüssel: Die legen Bearbeiter an, sie laufen mit deren Rechten."
@@ -6354,7 +6354,7 @@ msgstr "This page is only shared with certain people or groups."
 
 #: builder/templates/403.html
 msgid "Diese Seite oder Tabelle der App „%(name)s“ ist nur für bestimmte Gruppen freigegeben."
-msgstr "This page or table of the app \"%(name)s\" is only shared with certain groups."
+msgstr "This page or table of the app “%(name)s” is only shared with certain groups."
 
 #: builder/templates/403.html
 msgid "Keine Berechtigung"
@@ -6362,7 +6362,7 @@ msgstr "No permission"
 
 #: builder/templates/403.html
 msgid "Zur App „%(name)s“"
-msgstr "To the app \"%(name)s\""
+msgstr "To the app “%(name)s”"
 
 #: builder/templates/403.html
 msgid "Zur Startseite"
@@ -6394,7 +6394,7 @@ msgstr "Drag or use the arrows to move, width at the top right."
 
 #: builder/templates/builder/home.html
 msgid "„%(name)s“ anordnen"
-msgstr "Arrange \"%(name)s\""
+msgstr "Arrange “%(name)s”"
 
 #: builder/views.py
 msgid "Ein Drittel breit"
@@ -7327,7 +7327,7 @@ msgstr "Driver, e.g. postgresql or databricks; openai for AI models"
 
 #: builder/anbindung/ki.py
 msgid "Der API-Schlüssel für %(anbieter)s lässt sich nicht mehr lesen. Bitte im Designer unter „KI-Modelle“ neu eingeben."
-msgstr "The API key for %(anbieter)s can no longer be read. Please enter it again in the Designer under \"KI-Modelle\"."
+msgstr "The API key for %(anbieter)s can no longer be read. Please enter it again in the Designer under “AI models”."
 
 #: builder/anbindung/ki.py
 msgid "Diesen Anbieter gibt es nicht."
@@ -7339,7 +7339,7 @@ msgstr "The address for %(anbieter)s is missing. Operations set it (KI_…_URL),
 
 #: builder/anbindung/ki.py
 msgid "Für diese App ist kein KI-Modell eingerichtet. Verwalter der App richten es im Designer unter „KI-Modelle“ ein (Anbieter, API-Schlüssel, Modell)."
-msgstr "No AI model is set up for this app. Managers of the app set it up in the Designer under \"KI-Modelle\" (provider, API key, model)."
+msgstr "No AI model is set up for this app. Managers of the app set it up in the Designer under “AI models” (provider, API key, model)."
 
 #: builder/anbindung/ki.py
 msgid "Für diesen Anbieter ist keine Adresse eingetragen."
@@ -7347,7 +7347,7 @@ msgstr "No address is set for this provider."
 
 #: builder/bausteine/chat/__init__.py
 msgid "Modelle richten Verwalter der App in der App-Übersicht unter „KI-Modelle“ ein. Leer: das erste Modell, das die Schutzklasse verarbeiten darf."
-msgstr "Managers of the app set up models in the app overview under \"KI-Modelle\". Empty: the first model allowed to process the protection class."
+msgstr "Managers of the app set up models in the app overview under “AI models”. Empty: the first model allowed to process the protection class."
 
 #: builder/entwurf/ki_zugang.py
 msgid "Bitte einen Anbieter wählen."
@@ -7359,7 +7359,7 @@ msgstr "Please choose or type at least one model."
 
 #: builder/entwurf/ki_zugang.py
 msgid "Der Host „%(host)s“ ist nicht freigegeben. Der Betrieb trägt ihn in HTTP_ALLOWED_HOSTS ein."
-msgstr "The host \"%(host)s\" is not allowed. Operations add it to HTTP_ALLOWED_HOSTS."
+msgstr "The host “%(host)s” is not allowed. Operations add it to HTTP_ALLOWED_HOSTS."
 
 #: builder/entwurf/ki_zugang.py
 msgid "Die Adresse muss mit https:// beginnen, z. B. https://litellm.example.com/v1."
@@ -7379,7 +7379,7 @@ msgstr "AI access to %(name)s saved."
 
 #: builder/entwurf/ki_zugang.py
 msgid "„%(name)s“ ist kein gültiger Modellname."
-msgstr "\"%(name)s\" is not a valid model name."
+msgstr "“%(name)s” is not a valid model name."
 
 #: builder/models.py
 msgid "API-Schlüssel (verschlüsselt)"
@@ -7423,7 +7423,7 @@ msgstr "A key is stored. Leave empty to keep it."
 
 #: builder/templates/designer/_ki.html
 msgid "Für den Baustein „KI-Chat“: Anbieter wählen, den API-Schlüssel der App eintragen und Modelle auswählen oder eintippen. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
-msgstr "For the \"KI-Chat\" block: choose a provider, enter the app's API key and choose or type models. The key is stored encrypted and never shown again."
+msgstr "For the “AI chat” block: choose a provider, enter the app's API key and choose or type models. The key is stored encrypted and never shown again."
 
 #: builder/templates/designer/_ki.html
 msgid "Höchste Schutzklasse der Daten, die an diesen Anbieter gehen dürfen (legt der Betrieb fest)"
@@ -8671,22 +8671,22 @@ msgstr "Last seen"
 #: builder/appformat/versions.py
 #, python-format
 msgid "Die Tabelle „%(table)s“ einer anderen App ist für diese App nicht freigegeben. Bis dahin leer: %(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, im Designer auf der Seite der Tabelle."
-msgstr "The table \"%(table)s\" of another app is not shared with this app. Empty until then: %(places)s. Anyone who may edit the other app can share it in the Designer on the table's page."
+msgstr "The table “%(table)s” of another app is not shared with this app. Empty until then: %(places)s. Anyone who may edit the other app can share it in the Designer on the table's page."
 
 #: builder/appformat/versions.py
 #, python-format
 msgid "Feld „%(name)s“"
-msgstr "field \"%(name)s\""
+msgstr "field “%(name)s”"
 
 #: builder/appformat/versions.py
 #, python-format
 msgid "Seite „%(name)s“"
-msgstr "page \"%(name)s\""
+msgstr "page “%(name)s”"
 
 #: builder/appformat/versions.py
 #, python-format
 msgid "Skript „%(name)s“"
-msgstr "script \"%(name)s\""
+msgstr "script “%(name)s”"
 
 #: builder/bausteine/blocks.py
 msgid "Diese Daten sehen nur angemeldete Personen, die die App benutzen dürfen."
@@ -8695,7 +8695,7 @@ msgstr "Only signed-in people who may use the app can see this data."
 #: builder/bausteine/blocks.py
 #, python-format
 msgid "„%(name)s“ gehört zur App „%(app)s“ und lässt sich hier nur lesen."
-msgstr "\"%(name)s\" belongs to the app \"%(app)s\" and is read-only here."
+msgstr "“%(name)s” belongs to the app “%(app)s” and is read-only here."
 
 #: builder/entwurf/designer.py
 msgid "Freigabe gespeichert."
@@ -8716,7 +8716,7 @@ msgstr "no longer shared"
 #: builder/kern/freigaben.py
 #, python-format
 msgid "Die Tabelle „%(name)s“ gibt es nicht oder sie ist für diese App nicht (mehr) freigegeben."
-msgstr "The table \"%(name)s\" does not exist or is not (or no longer) shared with this app."
+msgstr "The table “%(name)s” does not exist or is not (or no longer) shared with this app."
 
 #: builder/models.py
 msgid "Diese Apps dürfen die Einträge auf ihren Seiten, in Verweisen und Skripten lesen, nie ändern."
@@ -8772,7 +8772,7 @@ msgstr "Maintain master data once, use it everywhere: these apps may read the en
 
 #: builder/templates/designer/entity.html
 msgid "Wer eine dieser Apps benutzt, sieht die Einträge dort auch ohne Zugang zu dieser App. „Lesen dürfen“ oben gilt weiter, Gäste öffentlicher Seiten sehen sie nie."
-msgstr "Anyone using one of these apps sees the entries there, even without access to this app. \"May read\" above still applies; guests of public pages never see them."
+msgstr "Anyone using one of these apps sees the entries there, even without access to this app. “May read” above still applies; guests of public pages never see them."
 
 #: builder/kern/forms.py
 msgid "Prüfpunkte kommen aus einer Tabelle dieser App."
@@ -8866,3 +8866,473 @@ msgstr "Like the choices, otherwise by label"
 #: builder/templates/builder/home.html
 msgid "Neu für dich, bis du die App öffnest"
 msgstr "New for you until you open the app"
+
+#: builder/admin.py
+msgid "Leer lassen = Standard aus der Umgebung: %(value)s"
+msgstr "Leave empty = default from the environment: %(value)s"
+
+#: builder/anbindung/alerts.py
+msgid "Problem im Baukasten"
+msgstr "Problem in Baukasten"
+
+#: builder/anbindung/alerts.py
+msgid "Was ist passiert?"
+msgstr "What happened?"
+
+#: builder/anbindung/ki.py
+msgid "Adresse der OpenAI-kompatiblen Schnittstelle bis /v1, z. B. https://litellm.example.com/v1. Der Host muss in HTTP_ALLOWED_HOSTS stehen."
+msgstr "Address of the OpenAI-compatible API up to /v1, e.g. https://litellm.example.com/v1. The host must be listed in HTTP_ALLOWED_HOSTS."
+
+#: builder/anbindung/ki.py
+msgid "Basis-URL"
+msgstr "Base URL"
+
+#: builder/anbindung/ki.py
+msgid "Das Modell unterstützt „tools“ (function calling). Nur dann kann der Chat selbst in Tabellen nachsehen."
+msgstr "The model supports “tools” (function calling). Only then can the chat look things up in tables itself."
+
+#: builder/anbindung/ki.py
+msgid "Höchste Schutzklasse"
+msgstr "Highest protection class"
+
+#: builder/anbindung/ki.py
+msgid "Kann Werkzeuge aufrufen"
+msgstr "Can call tools"
+
+#: builder/anbindung/ki.py
+msgid "Modell"
+msgstr "Model"
+
+#: builder/anbindung/ki.py
+msgid "Name des Modells, wie ihn die Schnittstelle erwartet, z. B. gpt-4o oder claude-sonnet"
+msgstr "Name of the model as the API expects it, e.g. gpt-4o or claude-sonnet"
+
+#: builder/anbindung/ki.py
+msgid "Nur als {secret:NAME}, z. B. {secret:LITELLM}. Leer lassen, wenn keiner nötig ist."
+msgstr "Only as {secret:NAME}, e.g. {secret:LITELLM}. Leave empty if none is needed."
+
+#: builder/anbindung/ki.py
+msgid "SC1, SC2 oder SC3: Daten bis zu dieser Schutzklasse dürfen an dieses Modell gehen."
+msgstr "SC1, SC2 or SC3: data up to this protection class may go to this model."
+
+#: builder/anbindung/plugins.py
+msgid "Paket {name}"
+msgstr "Package {name}"
+
+#: builder/anbindung/plugins.py builder/sdk/builtin.py
+msgid "eingebaut"
+msgstr "built in"
+
+#: builder/anbindung/plugins.py
+msgid "verlangt SDK {verlangt}, vorhanden ist {vorhanden}"
+msgstr "requires SDK {verlangt}, available is {vorhanden}"
+
+#: builder/appformat/dsl/parser.py
+msgid "Bitte mit Leerzeichen einrücken, nicht mit Tabulator."
+msgstr "Please indent with spaces, not with tabs."
+
+#: builder/appformat/dsl/parser.py
+msgid "Damit kann ich an dieser Stelle nichts anfangen."
+msgstr "This is not expected here."
+
+#: builder/appformat/dsl/parser.py
+msgid "Das Feld „%(key)s“ gibt es in dieser Tabelle schon (Zeile %(line)s)."
+msgstr "The field “%(key)s” already exists in this table (line %(line)s)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Das verstehe ich hier nicht. Möglich: gruppen=[…], %(flags)s."
+msgstr "This is not understood here. Possible: gruppen=[…], %(flags)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "Den Feldtyp „%(type)s“ gibt es nicht. Möglich: %(types)s."
+msgstr "The field type “%(type)s” does not exist. Possible: %(types)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "Den Kurznamen „%(slug)s“ gibt es schon (%(kind)s in Zeile %(line)s)."
+msgstr "The short name “%(slug)s” already exists (%(kind)s in line %(line)s)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Der Text hat mehr als %(n)s Zeilen."
+msgstr "The text has more than %(n)s lines."
+
+#: builder/appformat/dsl/parser.py
+msgid "Der Text ist zu lang (höchstens %(mb)s MB)."
+msgstr "The text is too long (at most %(mb)s MB)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Der Text ist zu tief verschachtelt."
+msgstr "The text is nested too deeply."
+
+#: builder/appformat/dsl/parser.py
+msgid "Die Einrückung passt nicht zu den Zeilen darüber."
+msgstr "The indentation does not match the lines above."
+
+#: builder/appformat/dsl/parser.py
+msgid "Die Textform gibt es für das Format %(format)s, nicht für „%(other)s“."
+msgstr "The text form exists for the format %(format)s, not for “%(other)s”."
+
+#: builder/appformat/dsl/parser.py
+msgid "Die Zeile „app“ darf es nur einmal geben."
+msgstr "The line “app” may occur only once."
+
+#: builder/appformat/dsl/parser.py
+msgid "Diese Zeile ist eingerückt, gehört aber zu nichts darüber."
+msgstr "This line is indented but does not belong to anything above."
+
+#: builder/appformat/dsl/parser.py
+msgid "Diese Zeile ist weniger eingerückt als die erste Zeile des Blocks."
+msgstr "This line is indented less than the first line of the block."
+
+#: builder/appformat/dsl/parser.py
+msgid "Eine Seite „%(name)s“ gibt es im Text nicht. Vorhanden: %(known)s."
+msgstr "There is no page “%(name)s” in the text. Available: %(known)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "Eine Tabelle „%(name)s“ gibt es im Text nicht. Vorhanden: %(known)s."
+msgstr "There is no table “%(name)s” in the text. Available: %(known)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "Erwartet wird Text."
+msgstr "Text is expected."
+
+#: builder/appformat/dsl/parser.py
+msgid "Es fehlt die Zeile „app \"Name\"“."
+msgstr "The line “app \"Name\"” is missing."
+
+#: builder/appformat/dsl/parser.py
+msgid "Hier steht der Kurzname %(what)s (nur Buchstaben a–z, Ziffern, - und _)."
+msgstr "The short name %(what)s is expected here (only letters a–z, digits, - and _)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Hier steht der Typ eines Bausteins, z. B. heading, table, form, stat."
+msgstr "The type of a block is expected here, e.g. heading, table, form, stat."
+
+#: builder/appformat/dsl/parser.py
+msgid "Hier wird ein Name erwartet (in Anführungszeichen, wenn er Leerzeichen enthält)."
+msgstr "A name is expected here (in quotation marks if it contains spaces)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Hier wird „schlüssel: wert“ erwartet."
+msgstr "“key: value” is expected here."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach dem Baustein steht höchstens die Breite (3, 4, 6, 8 oder 12)."
+msgstr "Only the width (3, 4, 6, 8 or 12) may follow the block."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach dem Feld „%(key)s“ steht der Typ: %(types)s."
+msgstr "The type must follow the field “%(key)s”: %(types)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „->“ fehlt der Kurzname der Zieltabelle."
+msgstr "The short name of the target table is missing after “->”."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „->“ steht der Kurzname der Zieltabelle (bei einer anderen App app:tabelle)."
+msgstr "The short name of the target table must follow “->” (for another app: app:table)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „abfrage“ stehen Kurzname und Name, z. B. abfrage lager \"Lagerbestand\"."
+msgstr "Short name and name must follow “abfrage”, e.g. abfrage stock \"Stock levels\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „app“ steht der Name der App, z. B. app \"Urlaubsanträge\"."
+msgstr "The name of the app must follow “app”, e.g. app \"Leave requests\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „freigabe“ steht der geschützte Auswahlwert in Anführungszeichen."
+msgstr "The protected choice in quotation marks must follow “freigabe”."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „json“ steht hier ein Objekt {…} mit weiteren Einstellungen."
+msgstr "An object {…} with further settings must follow “json” here."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „seite“ stehen Kurzname und Titel, z. B. seite start \"Start\"."
+msgstr "Short name and title must follow “seite”, e.g. seite home \"Home\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „skript“ stehen Kurzname und Name, z. B. skript erinnerung \"Erinnerung\"."
+msgstr "Short name and name must follow “skript”, e.g. skript reminder \"Reminder\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Nach „tabelle“ stehen Kurzname und Name, z. B. tabelle antraege \"Anträge\"."
+msgstr "Short name and name must follow “tabelle”, e.g. tabelle requests \"Requests\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unbekanntes Schlüsselwort „%(keyword)s“. Möglich: app, tabelle, seite, skript, abfrage, format:, baukasten-version:."
+msgstr "Unknown keyword “%(keyword)s”. Possible: app, tabelle, seite, skript, abfrage, format:, baukasten-version:."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter einem Baustein stehen seine Einstellungen als „schlüssel: wert“."
+msgstr "The settings of a block go below it as “key: value”."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter einem Feld stehen nur Freigabe-Regeln: freigabe \"Wert\" gruppen=[…] vier-augen sperre. Eine Formel gehört als formel=\"…\" in die Zeile des Felds."
+msgstr "Only approval rules may go below a field: freigabe \"value\" gruppen=[…] vier-augen sperre. A formula belongs in the field’s line as formel=\"…\"."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter einer Einstellung darf nichts eingerückt stehen (mehrzeilig: „schlüssel: |“)."
+msgstr "Nothing may be indented below a setting (for several lines: “key: |”)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter einer Freigabe-Regel darf nichts eingerückt stehen."
+msgstr "Nothing may be indented below an approval rule."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter „schlüssel: wert“ darf nichts eingerückt stehen (mehrzeilig: „schlüssel: |“)."
+msgstr "Nothing may be indented below “key: value” (for several lines: “key: |”)."
+
+#: builder/appformat/dsl/parser.py
+msgid "Unter „schlüssel: wert“ darf nichts eingerückt stehen."
+msgstr "Nothing may be indented below “key: value”."
+
+#: builder/appformat/dsl/parser.py
+msgid "Zeile %(line)s, Spalte %(col)s: %(error)s"
+msgstr "Line %(line)s, column %(col)s: %(error)s"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "der Abfrage"
+msgstr "of the query"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "der Datei"
+msgstr "the file"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "der Seite"
+msgstr "of the page"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "der Tabelle"
+msgstr "of the table"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "des Felds"
+msgstr "of the field"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "des Skripts"
+msgstr "of the script"
+
+#: builder/appformat/dsl/parser.py
+msgid "ein Kurzname (Buchstaben, Ziffern, - und _)"
+msgstr "a short name (letters, digits, - and _)"
+
+#: builder/appformat/dsl/parser.py
+msgid "ein Text"
+msgstr "a text"
+
+#: builder/appformat/dsl/parser.py
+msgid "eine Liste [a, b]"
+msgstr "a list [a, b]"
+
+#: builder/appformat/dsl/parser.py
+msgid "eine Uhrzeit HH:MM"
+msgstr "a time HH:MM"
+
+#: builder/appformat/dsl/parser.py
+msgid "eine ganze Zahl"
+msgstr "a whole number"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "einem Baustein (in der Kopfzeile)"
+msgstr "a block (in its header line)"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "einem Feld"
+msgstr "a field"
+
+#: builder/appformat/dsl/parser.py
+msgctxt "Textform"
+msgid "einer Freigabe-Regel"
+msgstr "an approval rule"
+
+#: builder/appformat/dsl/parser.py
+msgid "ja oder nein"
+msgstr "ja (yes) or nein (no)"
+
+#: builder/appformat/dsl/parser.py
+msgid "„%(key)s: %(name)s“ gibt es nicht. Möglich: %(allowed)s."
+msgstr "“%(key)s: %(name)s” does not exist. Possible: %(allowed)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "„%(key)s“ erwartet %(hint)s."
+msgstr "“%(key)s” expects %(hint)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "„%(key)s“ gibt es bei %(kind)s nicht. Möglich: %(allowed)s."
+msgstr "“%(key)s” does not exist for %(kind)s. Possible: %(allowed)s."
+
+#: builder/appformat/dsl/parser.py
+msgid "„%(key)s“ steht doppelt."
+msgstr "“%(key)s” appears twice."
+
+#: builder/appformat/dsl/parser.py
+msgid "„%(text)s“ verstehe ich hier nicht. Möglich: Bezeichnung, -> zieltabelle, [Auswahl, …], %(flags)s, formel=…, vorbelegung=…, reihenfolge=…."
+msgstr "“%(text)s” is not understood here. Possible: label, -> target table, [choice, …], %(flags)s, formel=…, vorbelegung=…, reihenfolge=…."
+
+#: builder/appformat/dsl/parser.py
+msgid "„übersetzungen“ erwartet json {...}."
+msgstr "“übersetzungen” expects json {...}."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Die Liste ist nicht mit „]“ abgeschlossen."
+msgstr "The list is not closed with “]”."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Die Zeichenkette ist nicht abgeschlossen oder enthält ein ungültiges Escape (\\)."
+msgstr "The string is not closed or contains an invalid escape (\\)."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Kein gültiges JSON nach „json“: %(error)s"
+msgstr "No valid JSON after “json”: %(error)s"
+
+#: builder/appformat/dsl/syntax.py
+msgid "Leerer Listeneintrag. Für einen leeren Text \"\" schreiben."
+msgstr "Empty list item. Write \"\" for an empty text."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Listeneintrag „%(item)s“ bitte in Anführungszeichen setzen."
+msgstr "Please put the list item “%(item)s” in quotation marks."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Nach der Liste darf in dieser Zeile nichts mehr stehen."
+msgstr "Nothing more may follow the list in this line."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Nach der Zeichenkette darf in dieser Zeile nichts mehr stehen."
+msgstr "Nothing more may follow the string in this line."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Nach „%(word)s=“ fehlt der Wert."
+msgstr "The value is missing after “%(word)s=”."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Vor „=“ fehlt der Name der Einstellung."
+msgstr "The name of the setting is missing before “=”."
+
+#: builder/appformat/dsl/syntax.py
+msgid "Zwischen Listeneinträgen steht ein Komma."
+msgstr "List items are separated by commas."
+
+#: builder/appformat/versions.py
+msgid "Die Datei ist unvollständig oder beschädigt."
+msgstr "The file is incomplete or damaged."
+
+#: builder/appformat/versions.py
+msgid "Importierte App"
+msgstr "Imported app"
+
+#: builder/bausteine/planning.py
+msgid "„%(name)s“"
+msgstr "“%(name)s”"
+
+#: builder/bausteine/planning.py
+msgid "„%(name)s“ (%(group)s)"
+msgstr "“%(name)s” (%(group)s)"
+
+#: builder/entwurf/designer.py
+msgctxt "Protokoll"
+msgid "Hinweis"
+msgstr "Note"
+
+#: builder/entwurf/designer.py
+msgid "Objekt"
+msgstr "Object"
+
+#: builder/entwurf/designer.py
+msgid "Weg"
+msgstr "Channel"
+
+#: builder/entwurf/designer.py
+msgid "Womit"
+msgstr "How"
+
+#: builder/kern/audit.py
+msgid "… und %(n)s weitere"
+msgstr "… and %(n)s more"
+
+#: builder/kern/sanitize.py
+msgid "Attribut %(name)s auf <%(tag)s> entfernt."
+msgstr "Attribute %(name)s on <%(tag)s> removed."
+
+#: builder/kern/sanitize.py
+msgid "Tag <%(tag)s> nicht erlaubt und entfernt."
+msgstr "Tag <%(tag)s> not allowed and removed."
+
+#: builder/kern/sanitize.py
+msgid "Tag <%(tag)s> samt Inhalt entfernt."
+msgstr "Tag <%(tag)s> and its content removed."
+
+#: builder/kern/sanitize.py
+msgid "Unsichere Adresse in %(name)s auf <%(tag)s> entfernt."
+msgstr "Unsafe address in %(name)s on <%(tag)s> removed."
+
+#: builder/kern/sanitize.py
+msgid "Unsicheres style-Attribut auf <%(tag)s> entfernt."
+msgstr "Unsafe style attribute on <%(tag)s> removed."
+
+#: builder/laufzeit/about.py
+msgid "Format der App-Dateien"
+msgstr "App file format"
+
+#: builder/sdk/builtin.py
+msgid "Eingebaute Fähigkeiten des Baukastens"
+msgstr "Built-in capabilities of Baukasten"
+
+#: builder/templates/builder/home.html
+msgid "Strg K"
+msgstr "Ctrl K"
+
+#: builder/templates/designer/automation_script.html
+msgid "Geheimnis, vom Betrieb eingerichtet"
+msgstr "secret, set up by operations"
+
+#: builder/templates/designer/automation_script.html
+msgid "JSON aus Webhook oder MCP"
+msgstr "JSON from webhook or MCP"
+
+#: builder/templates/designer/automation_script.html
+msgid "Lauf endet als Fehler"
+msgstr "run ends as an error"
+
+#: builder/templates/designer/page.html
+msgid "Alt+Pfeil"
+msgstr "Alt+arrow"
+
+#: builder/templates/designer/page.html
+msgid "Entf"
+msgstr "Del"
+
+#: builder/templates/designer/page.html
+msgid "Strg+S"
+msgstr "Ctrl+S"
+
+#: builder/templates/designer/script.html
+msgid "Liste der letzten 6, neueste zuerst"
+msgstr "list of the last 6, newest first"
+
+#: builder/templates/designer/script.html
+msgid "dieses Geräts, leere Texte ohne Platz"
+msgstr "of this device, empty texts without a workplace"
+
+#: builder/templates/designer/script.html
+msgid "gespeicherte Abfrage"
+msgstr "saved query"
+
+#: builder/templates/designer/script.html
+msgid "nach dem Speichern"
+msgstr "after saving"
+
+#: builder/templates/designer/script.html
+msgid "oder None"
+msgstr "or None"

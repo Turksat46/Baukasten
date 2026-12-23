@@ -265,7 +265,7 @@ def _apply_snapshot(app, data):
         app.pages.all().delete()
         for position, item in enumerate(pages, start=1):
             page = Page.objects.create(
-                app=app, slug=_text(item["slug"], 50), title=_text(item.get("title"), 80) or "Seite",
+                app=app, slug=_text(item["slug"], 50), title=_text(item.get("title"), 80) or _("Seite"),
                 show_in_nav=bool(item.get("show_in_nav", True)), public=bool(item.get("public", False)),
                 owner_only=bool(item.get("owner_only", False)),
                 display=_display(item.get("display")),
@@ -282,7 +282,7 @@ def _apply_snapshot(app, data):
     except (KeyError, TypeError, ValueError, IntegrityError) as exc:
         if isinstance(exc, InvalidSnapshot):
             raise
-        raise InvalidSnapshot("Die Datei ist unvollständig oder beschädigt.") from exc
+        raise InvalidSnapshot(_("Die Datei ist unvollständig oder beschädigt.")) from exc
     return sorted(e.name for slug, e in by_slug.items() if slug not in wanted)
 
 
@@ -441,7 +441,7 @@ def import_app(data, user=None, name_override=None):
     # Wer importiert, hat sie nicht selbst gewählt. Den Data Owner gibt es nur in dieser Umgebung.
     schutzklasse = str(data["app"].get("schutzklasse") or "").strip().upper()
     with audit.quiet():  # eine Zusammenfassung „importiert“ statt Einzeleinträgen
-        app = App.objects.create(name=_text(data["app"].get("name"), 80) or "Importierte App", kind=kind,
+        app = App.objects.create(name=_text(data["app"].get("name"), 80) or _("Importierte App"), kind=kind,
                                  created_by=user if user and user.is_authenticated else None,
                                  schutzklasse=schutzklasse if schutzklasse_rang(schutzklasse) else SC1)
     apply(app, data)

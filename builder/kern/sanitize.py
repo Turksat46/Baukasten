@@ -7,6 +7,8 @@ import re
 from html import escape
 from html.parser import HTMLParser
 
+from django.utils.translation import gettext as _
+
 ALLOWED_TAGS = {
     "div", "span", "p", "h1", "h2", "h3", "h4", "strong", "em", "b", "i", "u", "small", "br", "hr",
     "ul", "ol", "li", "a", "img", "table", "thead", "tbody", "tr", "th", "td", "code", "pre",
@@ -43,26 +45,26 @@ class _Sanitizer(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag in DROP_WITH_CONTENT:
-            self._warn(f"Tag <{tag}> samt Inhalt entfernt.")
+            self._warn(_("Tag <%(tag)s> samt Inhalt entfernt.") % {"tag": tag})
             self.dropping += 1
             return
         if self.dropping:
             return
         if tag not in ALLOWED_TAGS:
-            self._warn(f"Tag <{tag}> nicht erlaubt und entfernt.")
+            self._warn(_("Tag <%(tag)s> nicht erlaubt und entfernt.") % {"tag": tag})
             return
         allowed = ALLOWED_ATTRS["*"] | ALLOWED_ATTRS.get(tag, set())
         parts = []
         for name, value in attrs:
             value = value or ""
             if name not in allowed:
-                self._warn(f"Attribut {name} auf <{tag}> entfernt.")
+                self._warn(_("Attribut %(name)s auf <%(tag)s> entfernt.") % {"name": name, "tag": tag})
                 continue
             if name in URL_ATTRS and not SAFE_URL.match(value.strip()):
-                self._warn(f"Unsichere Adresse in {name} auf <{tag}> entfernt.")
+                self._warn(_("Unsichere Adresse in %(name)s auf <%(tag)s> entfernt.") % {"name": name, "tag": tag})
                 continue
             if name == "style" and UNSAFE_STYLE.search(value):
-                self._warn(f"Unsicheres style-Attribut auf <{tag}> entfernt.")
+                self._warn(_("Unsicheres style-Attribut auf <%(tag)s> entfernt.") % {"tag": tag})
                 continue
             parts.append(f' {name}="{escape(value, quote=True)}"')
         if tag == "a":
