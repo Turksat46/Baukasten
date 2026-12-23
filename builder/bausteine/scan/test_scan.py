@@ -51,7 +51,21 @@ class ScanBlockTests(TestCase):
     def test_open_with_target_page(self):
         detail = self.app.pages.create(title="Fahrzeug", slug="fahrzeug")
         response = self.scan(feld="nummer", code="STP-01", seite=detail.slug)
-        self.assertRedirects(response, f"/a/fz/p/fahrzeug/?id={self.stp.pk}", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/a/fz/p/fahrzeug/?id={self.stp.pk}&code=STP-01", fetch_redirect_response=False)
+
+    def test_unknown_code_opens_target_page_only_when_wanted(self):
+        self.app.pages.create(title="Teil", slug="teil")
+        self.assertEqual(self.scan(feld="nummer", code="X&id=1", seite="teil")["Location"], "/a/fz/p/check/")
+        self.assertEqual(self.scan(feld="nummer", code="X&id=1", seite="teil", leer="1")["Location"],
+                         "/a/fz/p/teil/?code=X%26id%3D1")
+        self.assertEqual(self.scan(tabelle="checks", feld="fahrzeug", code="NIX", seite="teil", leer="1")["Location"],
+                         "/a/fz/p/teil/?code=NIX")
+        self.assertEqual(self.scan(feld="nummer", code="X", seite="gibtsnicht", leer="1")["Location"], "/a/fz/p/check/")
+        html = render_baustein(self.app, "scan", user=self.user, entity="fahrzeuge", field="nummer", target_page="teil")
+        self.assertNotIn('name="leer"', html)
+        html = render_baustein(self.app, "scan", user=self.user, entity="fahrzeuge", field="nummer", target_page="teil",
+                               open_unknown=True)
+        self.assertIn('name="leer"', html)
 
     def test_unknown_code_goes_back_or_creates(self):
         response = self.scan(feld="nummer", code="XYZ")

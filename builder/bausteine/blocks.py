@@ -28,7 +28,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n, policy
+from ..kern import app_i18n, kontext, policy
 from . import conditions
 from .. import hooks
 from ..kern.forms import RecordForm
@@ -331,7 +331,7 @@ def prep_form(request, app, block):
         return {"error": gettext("In dieser Tabelle ist das Anlegen nicht erlaubt.")}
     return {
         "entity": entity,
-        "form": RecordForm(entity, prefix=block["id"]),
+        "form": RecordForm(entity, prefix=block["id"], initial=kontext.vorbelegung(request, entity)),
         "action_url": reverse("record_create", args=[app.slug, entity.slug]),
         "next": page_url(request),
     }
@@ -1056,7 +1056,8 @@ def apply_overrides(block_type, props, ctx, values, request=None, app=None, bloc
     if block_type == "output" and ("value" in values or "rows" in values) and "text" not in values:
         props["text"] = ""  # der Platzhaltertext gilt nur, solange nichts gesetzt ist
     if block_type == "form" and isinstance(values.get("values"), dict) and ctx.get("entity"):
-        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], initial=values["values"])
+        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"],
+                                 initial={**(ctx["form"].initial if ctx.get("form") else {}), **values["values"]})
     return True
 
 
@@ -1290,6 +1291,16 @@ def table_rights(request, app, block, block_type):
     return None, frozenset(read_only)
 
 
+def _place_hint(request, app):
+    """Wo stellt man den Platz ein? Seite der App mit dem Baustein „Arbeitsplatz“, die die Person sehen darf."""
+    if getattr(request, "geraet", None) is not None:
+        return {"place_device": True}
+    for page in policy.sichtbare_seiten(getattr(request, "user", None), app):
+        if any(isinstance(b, dict) and b.get("type") == "arbeitsplatz" for b in page.layout or []):
+            return {"place_page": page}
+    return {}
+
+
 def render_block(request, app, block, types=None, overrides=None):
     """HTML eines Bausteins oder None, wenn ein Skript ihn verborgen hat."""
     types = types or all_types()
@@ -1304,6 +1315,8 @@ def render_block(request, app, block, types=None, overrides=None):
         else:
             with conditions.active(request, app, block):
                 ctx = block_type.prepare(request, app, block) if block_type.prepare else {}
+    except conditions.PlaceMissing as exc:
+        ctx = {"place_missing": exc.word, **_place_hint(request, app)}  # ruhiger Hinweis, kein Fehler
     except conditions.ConditionError as exc:
         ctx = {"error": str(exc)}
     except Exception:

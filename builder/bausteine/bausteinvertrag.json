@@ -1,4 +1,10 @@
 {
+ "arbeitsplatz": [
+  "entity",
+  "line_field",
+  "station_field",
+  "title"
+ ],
  "assign": [
   "capacity_field",
   "double_check",
@@ -265,6 +271,7 @@
   "entity",
   "field",
   "mode",
+  "open_unknown",
   "placeholder",
   "prefill",
   "target_page",

@@ -8,6 +8,14 @@
 {% elif locked %}
   <div class="block-locked" role="note"><span aria-hidden="true">🔒</span> {{ locked }}</div>
 
+{% elif place_missing %}
+  <div class="block-locked" role="note"><span aria-hidden="true">📍</span>
+    {% if place_missing == "meine-station" %}{% translate "Für diesen Platz ist noch keine Station eingestellt." %}{% else %}{% translate "Für diesen Platz ist noch keine Linie eingestellt." %}{% endif %}
+    {% if place_device %}{% translate "Das stellt ein, wer die Geräte verwaltet." %}
+    {% elif place_page %}<a href="{% url 'page' app.slug place_page.slug %}">{% blocktranslate with page=place_page.title|tr %}Auf der Seite „{{ page }}“ einstellen{% endblocktranslate %}</a>
+    {% else %}{% translate "Einstellen lässt sich das mit dem Baustein „Arbeitsplatz“." %}{% endif %}
+  </div>
+
 {% elif error %}
   <div class="block-error">{{ error }}</div>
 

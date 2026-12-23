@@ -25,7 +25,7 @@ from ..anbindung import datasources
 from .. import hooks
 from ..schnittstellen import openapi
 from ..kern import audit, platform
-from ..kern import app_i18n
+from ..kern import app_i18n, kontext
 from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
 from ..kern.forms import RecordForm
 from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
@@ -495,12 +495,8 @@ def _record_form(request, app, entity, record=None, guest=False):
     prefix = request.POST.get("form_prefix") or None
     initial = None
     if record is None and request.method == "GET":
-        # Vorbelegung über die Adresse, z. B. …/neu/?datum=2026-11-19 aus dem Kalender
-        fields = {f.key: f for f in entity.fields.all() if f.show_in_form}
-        initial = {k: v[:500] for k, v in request.GET.items() if k in fields} or None
-        for key, value in (initial or {}).items():
-            if fields[key].type == Field.DATE and value.strip().lower() == "heute":
-                initial[key] = timezone.localdate().isoformat()  # z. B. vom Baustein „Scannen“
+        # Vorbelegung aus den Feldern und der Adresse, z. B. …/neu/?datum=2026-11-19 aus dem Kalender
+        initial = kontext.vorbelegung(request, entity) or None
     form = RecordForm(entity, request.POST or None, request.FILES or None, record=record, prefix=prefix,
                       **({"initial": initial} if initial else {}))
     if request.method == "POST" and form.is_valid():
@@ -568,24 +564,13 @@ SCAN_JUNK = re.compile(r"[\x00-\x1f\x7f]")
 def _scan_value(field, code):
     """Gescannter Code als gespeicherter Wert des Feldes; None, wenn er nicht passt.
     Bei einem Verweis: Nummer des Eintrags der Zieltabelle, dessen Name (erstes Feld) der Code ist."""
-    from django.db.models.fields.json import KeyTextTransform
-    from django.db.models.functions import Lower
-
-    from ..models import Field
-
     if field.type == Field.NUMBER:
         try:
             return int(code)
         except ValueError:
             return None
     if field.type == Field.REFERENCE:
-        target = field.reference
-        first = target.fields.first() if target else None
-        if first is None:
-            return None
-        found = (target.records.annotate(_code=Lower(KeyTextTransform(first.key, "data")))
-                 .filter(_code=code.lower()).values_list("pk", flat=True)[:2])
-        return found[0] if len(found) == 1 else None
+        return kontext.verweis_nach_name(field, code)
     return code
 
 
@@ -613,7 +598,16 @@ def scan(request, app, entity):
     if not code or field is None:
         messages.error(request, _("Kein Code gescannt."))
         return redirect(back)
+    target = app.pages.filter(slug=request.GET.get("seite") or "").first()
+
+    def target_url(**params):
+        return reverse("page", args=[app.slug, target.slug]) + "?" + urlencode({**params, "code": code})
+
+    # Zielseite auch ohne Treffer, dann nur mit code= (Einstellung des Bausteins, nur „Eintrag öffnen“)
+    open_unknown = target is not None and request.GET.get("leer") == "1" and request.GET.get("modus") != NEW
     value = _scan_value(field, code)
+    if value is None and open_unknown:
+        return redirect(target_url())
     if value is None:
         messages.error(request, _("„%(code)s“ passt nicht zum Feld „%(field)s“.") % {"code": code, "field": app_i18n.t(field.label)})
         return redirect(back)
@@ -636,6 +630,8 @@ def scan(request, app, entity):
         if request.GET.get("neu") and darf(request.user, ANLEGEN, entity):
             messages.info(request, _("„%(code)s“ ist neu. Bitte die übrigen Angaben ergänzen.") % {"code": code})
             return redirect(create_url)
+        if open_unknown:
+            return redirect(target_url())
         messages.error(request, _("„%(code)s“ wurde nicht gefunden.") % {"code": code})
         return redirect(back)
     if len(found) > 1:
@@ -643,9 +639,8 @@ def scan(request, app, entity):
         joiner = "&" if "?" in back else "?"
         return redirect(back + joiner + urlencode({filter_param(entity, field): filter_value(field, value)}))
     record = found[0]
-    target = app.pages.filter(slug=request.GET.get("seite") or "").first()
     if target is not None:
-        return redirect(reverse("page", args=[app.slug, target.slug]) + f"?id={record.pk}")
+        return redirect(target_url(id=record.pk))
     if darf(request.user, AENDERN, entity):
         return redirect(reverse("record_edit", args=[app.slug, entity.slug, record.pk]) + "?" + urlencode({"next": back}))
     messages.error(request, _("Gefunden (#%(pk)s), aber du darfst den Eintrag nicht ändern.") % {"pk": record.pk})

@@ -1,7 +1,7 @@
 """Scannen: Code mit dem Handscanner (arbeitet wie eine Tastatur) oder der Handy-Kamera erfassen.
 
 Für den Shopfloor: Das Eingabefeld hat den Fokus, der Scanner schickt den Code mit Enter ab. Der
-Baukasten sucht den Eintrag mit diesem Code und öffnet ihn (Zielseite mit ?id=… oder das
+Baukasten sucht den Eintrag mit diesem Code und öffnet ihn (Zielseite mit ?id=…&code=… oder das
 Formular), oder er öffnet ein neues Formular, in dem der Code schon steht (Modus „Neu anlegen“).
 Die eigentliche Arbeit macht die Ansicht laufzeit.views.scan; Rechte prüft sie wie jedes Formular.
 """
@@ -52,8 +52,11 @@ register(
         {"key": "create_unknown", "label": _("Unbekannten Code neu anlegen (nur „Eintrag öffnen“)"),
          "type": "checkbox", "default": False},
         {"key": "prefill", "label": _("Weitere Vorbelegung beim Anlegen (optional)"), "type": "text", "default": "",
-         "help": _("Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=Früh")},
-        {"key": "target_page", "label": _("Zielseite mit ?id= (leer: Formular des Eintrags)"), "type": "page"},
+         "help": _("Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=aktuelle-schicht; linie=meine-linie")},
+        {"key": "target_page", "label": _("Zielseite mit ?id= (leer: Formular des Eintrags)"), "type": "page",
+         "help": _("Die Seite bekommt auch den gescannten Code als ?code=…, z. B. für die Bedingung „Teil = {code}“.")},
+        {"key": "open_unknown", "label": _("Zielseite auch öffnen, wenn nichts gefunden wurde (nur mit ?code=)"),
+         "type": "checkbox", "default": False},
         {"key": "placeholder", "label": _("Platzhaltertext"), "type": "text", "default": ""},
     ],
     prep_scan,
