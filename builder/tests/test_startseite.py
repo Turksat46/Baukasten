@@ -1,13 +1,16 @@
 """Startseite: Suche, Favoriten, zuletzt geöffnet, Feldtyp „Person“, „Für mich zu tun“, Nur-lesen-Modus."""
 import json
+from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
 from django.urls import reverse
+from django.utils import timezone
 
 from ..kern import platform
 from ..kern.forms import RecordForm
 from ..laufzeit import meldungen
-from ..models import App, AppUsage, Field, PlatformSettings, Record
+from ..laufzeit.startseite import NEU_TAGE
+from ..models import App, AppUsage, Field, Page, PlatformSettings, Record
 from ..scripting.worker import background_once
 from .base import Base
 
@@ -202,3 +205,77 @@ class NurLesenTests(Base):
         self.client.force_login(self.user)
         self.client.get(reverse("page", args=["inventar"]))
         self.assertFalse(AppUsage.objects.exists())
+
+
+class NeuBadgeTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
+    def neu(self):
+        """Kurznamen der Apps mit Badge „Neu“ auf der Startseite."""
+        return {a.slug for a in self.client.get(reverse("home")).context["apps"] if a.is_new}
+
+    def app_dazu(self, slug="frisch", **kwargs):
+        return App.objects.create(name=slug.title(), slug=slug, **{"published": True, **kwargs})
+
+    def test_erster_besuch_nichts_neu(self):
+        self.assertEqual(self.neu(), set())
+        self.assertEqual(self.neu(), set())
+        self.assertNotContains(self.client.get(reverse("home")), "badge-new")
+
+    def test_alte_nutzung_vor_dem_update_nicht_neu(self):
+        AppUsage.objects.create(user=self.user, app=self.app, favorite=True)
+        self.app_dazu("alt")
+        self.assertEqual(self.neu(), set())
+        self.assertEqual(self.neu(), set())
+
+    def test_neue_app_bis_zum_oeffnen(self):
+        self.neu()
+        app = self.app_dazu()
+        Page.objects.create(app=app, title="Start", slug="start")
+        self.assertEqual(self.neu(), {"frisch"})
+        self.assertContains(self.client.get(reverse("home")), "badge-new", count=1)  # bleibt beim Neuladen
+        self.client.get(reverse("page", args=["frisch"]))
+        self.assertEqual(self.neu(), set())
+
+    def test_favorit_laesst_badge_stehen(self):
+        self.neu()
+        self.app_dazu()
+        self.neu()
+        self.client.post(reverse("app_favorite", args=["frisch"]))
+        self.assertEqual(self.neu(), {"frisch"})
+
+    def test_verschwindet_nach_frist(self):
+        self.neu()
+        self.app_dazu()
+        self.neu()
+        for tage, erwartet in ((NEU_TAGE - 1, {"frisch"}), (NEU_TAGE, set())):
+            jetzt = timezone.now()
+            AppUsage.objects.filter(app=self.app).update(first_seen_at=jetzt - timedelta(days=60))
+            AppUsage.objects.filter(app__slug="frisch").update(first_seen_at=jetzt - timedelta(days=tage))
+            self.assertEqual(self.neu(), erwartet)
+
+    def test_freigabe_und_veroeffentlichen_zaehlen(self):
+        gruppe = Group.objects.create(name="montage")
+        geheim, entwurf = self.app_dazu("geheim"), self.app_dazu("entwurf", published=False)
+        geheim.groups.add(gruppe)
+        self.assertEqual(self.neu(), set())
+        self.user.groups.add(gruppe)
+        entwurf.published = True
+        entwurf.save()
+        self.assertEqual(self.neu(), {"geheim", "entwurf"})
+
+    def test_je_person(self):
+        self.neu()
+        self.app_dazu()
+        self.assertEqual(self.neu(), {"frisch"})
+        self.client.force_login(User.objects.create_user("spaeter", password="x"))
+        self.assertEqual(self.neu(), set())  # neues Konto: alles Vorhandene gilt als bekannt
+
+    def test_nur_lesen_schreibt_nichts(self):
+        self.neu()
+        self.app_dazu()
+        nur_lesen()
+        self.assertEqual(self.neu(), {"frisch"})
+        self.assertFalse(AppUsage.objects.filter(app__slug="frisch").exists())

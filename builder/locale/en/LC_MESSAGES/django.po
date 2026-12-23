@@ -8862,3 +8862,7 @@ msgstr "Largest value first"
 #: builder/bausteine/blocks.py
 msgid "Wie die Auswahlwerte, sonst nach Beschriftung"
 msgstr "Like the choices, otherwise by label"
+
+#: builder/templates/builder/home.html
+msgid "Neu für dich, bis du die App öffnest"
+msgstr "New for you until you open the app"

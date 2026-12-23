@@ -326,8 +326,8 @@ Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle A
 `Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
 `PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“ und das Schichtmodell), `ReleaseNote` und
 `Announcement` (Release Notes und Systemmeldungen), `Device` und `DevicePage` (Tafeln und
-ihre freigegebenen Seiten, Token und Kopplungscode nur als Hash), `HomeWidget`, `AppUsage` (Favoriten und
-„Zuletzt geöffnet“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
+ihre freigegebenen Seiten, Token und Kopplungscode nur als Hash), `HomeWidget`, `AppUsage` (Favoriten,
+„Zuletzt geöffnet“ und Badge „Neu“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
 `Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
 Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
 oder Tabelle gebunden sein, Abfragen an eine Tabelle, in die sie spiegeln; diese
@@ -395,7 +395,7 @@ sobald klar ist, um welche App es geht.
 | Präfix | Modul | Zweck |
 |---|---|---|
 | `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Export, Skripte, nachladende Bausteine |
-| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
+| `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, Badge „Neu“ (`neue_apps`), „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
 | `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
 | `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
 | `/geraete/…` | `entwurf/geraete.py` | Tafeln anlegen, Seiten freigeben, koppeln, Zugang entziehen |
