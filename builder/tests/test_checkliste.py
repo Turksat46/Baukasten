@@ -4,12 +4,15 @@ import json
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
 from ..bausteine import conditions
 from ..kern import checkliste
+from ..laufzeit.csv_import import run_import
 from ..models import ApiKey, App, Entity, Field, Page, Record
 from ..scripting import child
 from ..scripting.ops import OpsError, TableOps, save_record
@@ -222,6 +225,19 @@ class WegeTests(ChecklisteBase):
         spalten = {f"col_{i}": {"Station": "station", "Prüfung": "pruefung"}.get(k.strip('"'), "") for i, k in enumerate(kopf)}
         self.assertEqual(self.client.post(url, {"step": "import", **spalten}).status_code, 302)
         self.assertEqual([r.data for r in self.entity.records.order_by("id")], [original, original])
+
+    def test_csv_reads_points_once(self):
+        def abfragen(anzahl):
+            zeilen = [["10", "Maß prüfen: i. O.\nSichtprüfung: i. O."], ["20", "Sichtprüfung: i. O.\nDrehmoment: i. O."]] * anzahl
+            entity = Entity.objects.get(pk=self.entity.pk)
+            with CaptureQueriesContext(connection) as ctx:
+                self.assertEqual(run_import(self.app, entity, zeilen, ["station", "pruefung"], self.user), (2 * anzahl, []))
+            return sum(f'FROM "{Record._meta.db_table}"' in q["sql"] or f'FROM "{Field._meta.db_table}"' in q["sql"]
+                       for q in ctx.captured_queries)
+
+        self.assertEqual(abfragen(1), abfragen(20))
+        falsch = run_import(self.app, self.entity, [["10", "Drehmoment: i. O."]], ["station", "pruefung"], self.user)
+        self.assertEqual(falsch[0], 0)
 
     def test_versions_text_and_ai(self):
         data = versions.snapshot(self.app)

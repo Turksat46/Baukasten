@@ -356,8 +356,10 @@ def prep_table(request, app, block):
     page_obj = Paginator(records, size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(columns, page_obj.object_list)
     # Durch eine Freigabe gesperrte Einträge: kein „Löschen“, „Bearbeiten“ zeigt den Grund.
-    gesperrt = {r.pk for r in page_obj.object_list if policy.sperre(request.user, r, fields)} if any(
-        f.approvals for f in fields) else set()
+    gesperrt = set()
+    if any(f.approvals for f in fields):
+        gruppen = policy.gruppen_von(request.user)
+        gesperrt = {r.pk for r in page_obj.object_list if policy.sperre(request.user, r, fields, gruppen)}
     rows = [
         {"record": r, "gesperrt": r.pk in gesperrt, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
                                 for f in columns]}

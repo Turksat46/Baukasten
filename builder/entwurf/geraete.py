@@ -161,7 +161,8 @@ def device_detail(request, pk):
         form, chosen = DeviceForm(request.POST, instance=device), _gewaehlt(request.POST)
         if form.is_valid():
             with transaction.atomic():
-                form.save()
+                # Nur die Felder des Formulars: Wird der Zugang gleichzeitig entzogen, lebte das Token sonst wieder auf.
+                form.save(commit=False).save(update_fields=form.Meta.fields)
                 _setze_seiten(request.user, device, chosen)
             messages.success(request, _("Gespeichert. Die Tafel übernimmt es beim nächsten Seitenwechsel."))
             return redirect("device", pk=device.pk)

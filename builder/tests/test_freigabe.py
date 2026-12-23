@@ -5,6 +5,8 @@ from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
@@ -166,6 +168,21 @@ class FormularTests(FreigabeBase):
         self.client.force_login(self.pruefer)
         self.client.post(self.url(frei, "record_delete"))
         self.assertFalse(Record.objects.filter(pk=frei.pk).exists())
+
+    def test_blocks_ask_for_groups_once(self):
+        def abfragen(typ, **props):
+            with CaptureQueriesContext(connection) as ctx:
+                render_baustein(self.app, typ, user=self.pruefer, entity="berichte", **props)
+            return sum('FROM "auth_group" INNER JOIN "auth_user_groups"' in q["sql"] for q in ctx.captured_queries)
+
+        for typ, props in (("table", {}), ("kanban", {"field": "status"})):
+            with self.subTest(typ=typ):
+                self.entity.records.all().delete()
+                self.neu("Freigegeben")
+                wenige = abfragen(typ, **props)
+                for _i in range(8):
+                    self.neu("Freigegeben")
+                self.assertEqual(abfragen(typ, **props), wenige)
 
     def test_forbidden_options_are_disabled(self):
         self.assertContains(self.client.get(self.url()), "Freigegeben (nur Qualität)</option>")

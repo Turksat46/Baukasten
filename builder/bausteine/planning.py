@@ -370,10 +370,11 @@ def prep_kanban(request, app, block):
     refs = reference_labels([detail], records) if detail else {}
     fields = list(entity.fields.all())
     geschuetzt = any(f.approvals for f in fields)
+    gruppen = policy.gruppen_von(request.user) if geschuetzt else None
     for r in records:
         value = r.data.get(column_field.key)
         card = {"id": r.pk, "label": str(r),
-                "gesperrt": geschuetzt and policy.sperre(request.user, r, fields) is not None,
+                "gesperrt": geschuetzt and policy.sperre(request.user, r, fields, gruppen) is not None,
                 "detail": display_value(detail, r.data.get(detail.key), refs) if detail else ""}
         columns.get(value, loose)["cards"].append(card)
     result = list(columns.values())

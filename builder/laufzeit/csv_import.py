@@ -177,9 +177,8 @@ def coerce_value(field, raw, ref_lookups):
     return text[:500] if field.type == Field.TEXT else text
 
 
-def _checklist(field, raw, data):
+def _checklist(field, raw, punkte):
     """Zelle wie im Export („Punkt: i. O.“ je Zeile) oder JSON, geprüft gegen die Punkte dieser Zeile."""
-    punkte = checkliste.punkte(field, data)
     try:
         text = (raw or "").strip()
         return checkliste.bereinige(checkliste.aus_text(text, punkte) if text else None, punkte, pflicht=field.required)
@@ -207,6 +206,7 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
         raise CsvImportError(gettext("Pflichtfelder nicht zugeordnet: %(fields)s") % {"fields": ", ".join(missing_required)})
 
     ref_lookups = _build_ref_lookup([f for _, f in mapped], user)
+    pruefpunkte = {f.key: checkliste.je_angabe(f) for _, f in mapped if f.type == Field.CHECKLIST}
     prepared, errors = [], []
 
     for line_no, row in enumerate(rows, start=2):
@@ -215,7 +215,7 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
         for idx, field in mapped:
             raw = row[idx] if idx < len(row) else ""
             try:
-                data[field.key] = (_checklist(field, raw, data) if field.type == Field.CHECKLIST
+                data[field.key] = (_checklist(field, raw, pruefpunkte[field.key](data)) if field.type == Field.CHECKLIST
                                    else coerce_value(field, raw, ref_lookups))
             except CsvImportError as exc:
                 row_errors.append(str(exc))

@@ -14,6 +14,7 @@ import json
 import re
 
 from django.core.exceptions import ValidationError
+from django.db.models import prefetch_related_objects
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
@@ -183,8 +184,27 @@ def filterfelder(field):
             if f.key in eigene and f.type in FILTER_TYPES]
 
 
-def punkte(field, werte):
-    """Texte der Prüfpunkte, die für diese Angaben gelten. werte: Werte des Eintrags je Kurzname."""
+def je_angabe(field):
+    """punkte(field, …) für viele Einträge auf einmal (CSV-Import): Die Tabelle der Prüfpunkte wird einmal
+    gelesen, gleiche Angaben (z. B. dieselbe Station) werden einmal ausgerechnet."""
+    if not field.reference_id or _fremd(field):
+        return lambda werte: punkte(field, werte)
+    prefetch_related_objects([field], "reference__fields", "entity__fields")
+    schluessel = [formfeld.key for _punktfeld, formfeld in filterfelder(field)]
+    zeilen, gemerkt = list(field.reference.records.order_by("id").values_list("data", flat=True)), {}
+
+    def geltende(werte):
+        angabe = tuple(str(werte.get(k)) for k in schluessel)
+        if angabe not in gemerkt:
+            gemerkt[angabe] = punkte(field, werte, zeilen)
+        return gemerkt[angabe]
+
+    return geltende
+
+
+def punkte(field, werte, zeilen=None):
+    """Texte der Prüfpunkte, die für diese Angaben gelten. werte: Werte des Eintrags je Kurzname.
+    zeilen: Inhalt der Prüfpunkt-Tabelle, wenn er schon geladen ist (je_angabe)."""
     if not field.reference_id:
         texte = field.choice_list()
     elif _fremd(field):
@@ -198,7 +218,9 @@ def punkte(field, werte):
             als_nummer = (punktfeld.type == formfeld.type == Field.REFERENCE
                           and punktfeld.reference_id == formfeld.reference_id)
             filter_.append((punktfeld, als_nummer, _wert(formfeld, (werte or {}).get(formfeld.key), als_nummer)))
-        texte = [data.get(erstes.key) for data in field.reference.records.order_by("id").values_list("data", flat=True)
+        if zeilen is None:
+            zeilen = field.reference.records.order_by("id").values_list("data", flat=True)
+        texte = [data.get(erstes.key) for data in zeilen
                  if all(_wert(f, data.get(f.key), nr) in ("", soll) for f, nr, soll in filter_)]
     return list(dict.fromkeys(t[:MAX_TEXT] for t in map(_glatt, texte) if t))
 

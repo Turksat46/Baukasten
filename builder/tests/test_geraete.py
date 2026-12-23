@@ -1,6 +1,7 @@
 """Geräte-Zugang („Tafeln“, ADR 0019): koppeln, nur lesen, nur freigegebene Seiten, entziehen."""
 import json
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.test import Client, override_settings
@@ -9,6 +10,7 @@ from django.utils import timezone
 
 from ..appformat import versions
 from ..bausteine.blocks import all_types, make_block
+from ..entwurf import geraete as geraete_view
 from ..kern import geraete, policy
 from ..kern.rich import store_image
 from ..models import ApiKey, App, AuditEntry, Device, DevicePage, Entity, Field, Page, PlatformSettings, Record, Script, ScriptRun
@@ -132,6 +134,25 @@ class KopplungTests(GeraeteBase):
         self.koppeln()
         self.client.post(reverse("device", args=[self.device.pk]), {"action": "delete"})
         self.assertEqual(self.tv.get(reverse("tafel_puls")).status_code, 401)
+
+    def test_speichern_belebt_entzogenen_zugang_nicht(self):
+        """Zwei Fenster: Eines speichert den Namen, das andere entzieht gerade den Zugang."""
+        self.koppeln()
+        self.client.force_login(self.designer)
+        pruefen = geraete_view.DeviceForm.is_valid
+
+        def is_valid(form):
+            geraete.entziehen(Device.objects.get(pk=self.device.pk))
+            return pruefen(form)
+
+        AuditEntry.objects.all().delete()
+        with mock.patch.object(geraete_view.DeviceForm, "is_valid", is_valid):
+            self.client.post(reverse("device", args=[self.device.pk]), {
+                "name": "Neuer Name", "rotation_seconds": 30, "theme": "auto", "active": "on"})
+        self.device.refresh_from_db()
+        self.assertEqual((self.device.name, self.device.token_hash), ("Neuer Name", ""))
+        self.assertEqual(self.tv.get(reverse("tafel_puls")).status_code, 401)
+        self.assertTrue(AuditEntry.objects.filter(action="update", target_type="device", changes__has_key="name").exists())
 
     def test_entziehen_verwirft_auch_offenen_code(self):
         code = geraete.neuer_code(self.device)
