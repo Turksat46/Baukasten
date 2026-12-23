@@ -219,9 +219,9 @@ person who built the app. Typical are:
 - **Forms:** capture new entries directly on the page. Required fields are
   checked when saving.
 - **Evaluations:** metrics, charts (with click cross-filtering), line charts
-  (optionally with $\pm 1\,\sigma$ confidence band, threshold line and anomaly points),
+  (optionally with ±1σ confidence band, threshold line and anomaly points),
   timelines, plus data-science blocks: **scatter / bubble plots** (with trendline,
-  $r$ and $R^2$), **boxplots** (quantiles and outliers), **heatmaps / correlation
+  r and R²), **boxplots** (quantiles and outliers), **heatmaps / correlation
   matrices** and **spec charts** (Vega-Lite JSON on a table or `DataQuery`). They
   always calculate with the current data.
 - **CSV export:** downloads the entries of a table for Excel, with all fields. If the page is
@@ -583,7 +583,7 @@ lines. The workplace is a convenience, not access control: whoever may read the 
 A **board** is a screen at the line that shows pages without anyone signing in:
 full screen, in turn, view only. The pages do not have to be public, and should
 not be. The whole concept with pictures, troubleshooting and a checklist for the
-first screen: [Boards](TAFELN.md) (German).
+first screen: [Boards](TAFELN.en.md).
 
 1. **Create a device:** Designer → **Devices**, enter a name and the location.
 2. **Release pages:** tick the pages; the number sets the order. You can choose
@@ -781,9 +781,9 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
 | | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
-| | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band ($\pm 1\,\sigma$), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
-| | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson $r$ and $R^2$ |
-| | Boxplot & distribution | median, quartiles ($Q_1$, $Q_3$), mean, whiskers and $1.5\times\text{IQR}$ outliers, optionally grouped |
+| | Line chart | count, sum or average per day, week or month as a line, optionally with confidence band (±1σ), threshold and anomaly markers; with an upper and a lower limit it becomes a control chart (UCL/LCL), points outside are marked red |
+| | Scatter plot | X/Y numeric fields (or live query) with bubble size, colour groups, trendline, Pearson r and R² |
+| | Boxplot & distribution | median, quartiles (Q1, Q3), mean, whiskers and 1.5 × IQR outliers, optionally grouped |
 | | Heatmap & correlation | Pearson correlation matrix across all numeric fields or colour-coded crosstab |
 | | Histogram & drift | frequency distribution in 3–20 intervals (bins) with optional group comparison and **Population Stability Index (PSI)** for data drift detection |
 | | Spec chart (Vega-Lite) | bars, line, area or points from a table or live query. The "Chart assistant" sets chart type, axes and calculation (also median, minimum, maximum) by selection; below it you can edit the JSON specification (`mark`, `encoding`) by hand |
@@ -3006,7 +3006,7 @@ app's [protection class](#protection-class-and-data-owner). If it "cannot be rea
 
 **The screen on the shop floor shows "Pair board".**
 Its access was revoked, or the browser deleted its cookies. Create a new code under `/geraete/` and type it
-in on the screen. More: [Boards](TAFELN.md#wenn-etwas-nicht-stimmt) (German).
+in on the screen. More: [Boards](TAFELN.en.md#XXX).
 
 **I cannot set a status or can no longer change an entry.**
 An [approval](#checklist-and-approval) applies to this value: only certain groups may set it, or you created

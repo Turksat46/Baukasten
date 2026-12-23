@@ -148,7 +148,7 @@ Python, Template und Test mit. `bausteinvertrag.json` hält fest, welche Baustei
 | `builder/laufzeit/csv_import.py` | CSV-Import für Tabellendaten |
 | `builder/laufzeit/pwa.py` | als App installieren: Manifest, Service Worker |
 | `builder/laufzeit/profile.py` | Profilseite |
-| `builder/laufzeit/help.py` | Handbuch in der Oberfläche |
+| `builder/laufzeit/help.py` | Handbuch und Tafel-Anleitung in der Oberfläche, Bilder aus `docs/bilder/` |
 | `builder/laufzeit/about.py` | „Über den Baukasten“ |
 | `builder/laufzeit/context.py` | Template-Kontext |
 | `builder/laufzeit/meldungen.py` | Systemmeldungen (Band unter der Kopfzeile für alle) |

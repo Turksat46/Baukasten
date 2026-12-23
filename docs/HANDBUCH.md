@@ -226,9 +226,9 @@ die die App gebaut hat. Typisch sind:
 - **Formulare:** neue Einträge direkt auf der Seite erfassen. Pflichtfelder
   werden beim Speichern geprüft.
 - **Auswertungen:** Kennzahlen, Diagramme (mit Cross-Filtering per Klick),
-  Liniendiagramme (optional mit $\pm 1\,\sigma$-Konfidenzband, Schwellenwert und
+  Liniendiagramme (optional mit ±1σ-Konfidenzband, Schwellenwert und
   Anomalie-Punkten), Verläufe sowie für Data-Science-Auswertungen **Streudiagramme
-  / Bubble-Charts** (mit Regressionslinie, $r$ und $R^2$), **Boxplots** (Quantile
+  / Bubble-Charts** (mit Regressionslinie, r und R²), **Boxplots** (Quantile
   und Ausreißer), **Heatmaps / Korrelationsmatrizen** und **Spec-Charts**
   (Vega-Lite-JSON auf Tabelle oder `DataQuery`). Sie rechnen immer mit den aktuellen Daten.
 - **CSV-Export:** lädt die Einträge einer Tabelle für Excel herunter, mit allen Feldern. Ist die
@@ -810,9 +810,9 @@ prüfen.
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
 | | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
-| | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband ($\pm 1\,\sigma$), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
-| | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-$r$ und Bestimmtheitsmaß $R^2$ |
-| | Boxplot & Verteilung | Median, Quartile ($Q_1$, $Q_3$), Mittelwert, Whisker und $1{,}5\times\text{IQR}$-Ausreißer, optional gruppiert |
+| | Liniendiagramm | Anzahl, Summe oder Durchschnitt je Tag, Woche oder Monat als Linie, optional mit Konfidenzband (±1σ), Schwellenwert und Anomalie-Markierung; mit oberer und unterer Grenze eine Regelkarte (OEG/UEG), Punkte außerhalb werden rot |
+| | Streudiagramm | X/Y-Zahlenfelder (oder Live-Abfrage) mit Bubble-Größe, Farbgruppen, Trendlinie, Pearson-r und Bestimmtheitsmaß R² |
+| | Boxplot & Verteilung | Median, Quartile (Q1, Q3), Mittelwert, Whisker und 1,5 × IQR-Ausreißer, optional gruppiert |
 | | Heatmap & Korrelation | Pearson-Korrelationsmatrix über alle Zahlenfelder oder farbcodierte Kreuztabelle |
 | | Histogramm & Drift | Häufigkeitsverteilung in 3–20 Intervallen (Bins) mit optionalem Gruppenvergleich und **Population Stability Index (PSI)** zur Drift-Erkennung |
 | | Spec-Chart (Vega-Lite) | Balken, Linie, Fläche oder Punkte aus Tabelle oder Live-Abfrage. Der „Diagramm-Assistent“ stellt Diagrammart, Achsen und Berechnung (auch Median, Minimum, Maximum) per Auswahl ein; darunter lässt sich die JSON-Beschreibung (`mark`, `encoding`) von Hand ändern |
