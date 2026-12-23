@@ -11,6 +11,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
+from django.db.models import TextField
+from django.db.models.functions import Cast
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
@@ -31,7 +33,8 @@ from ..bausteine.blocks import (all_types, display_value, person, reference_labe
 from ..kern.forms import RecordForm
 from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
-from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf, pruefe, sichtbare_seiten)
+from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf,
+                           darf_lesen_in, pruefe, sichtbare_seiten)
 from ..scripting import python as python_scripts
 from ..scripting.ops import OpsError, TableOps
 from ..scripting.triggers import execute, page_scripts, run_page
@@ -873,7 +876,10 @@ def api_docs(request, app):
                                "tag": operation["tags"][0]})
     return render(request, "builder/api_docs.html", {
         "app": app, "operations": operations,
-        "tables": [e for e in app.entities.filter(api_enabled=True).prefetch_related("fields")
+        "tables": [{"name": e.name, "slug": e.slug, "fields": [
+                        {"field": f, "target": f.reference.name if freigaben.verweis_sichtbar(f, request.user) else ""}
+                        for f in e.fields.all()]}
+                   for e in app.entities.filter(api_enabled=True).prefetch_related("fields__reference")
                    if darf(request.user, LESEN, e)],
         "base": request.build_absolute_uri(reverse("api_describe", args=[app.slug])),
         "spec_url": reverse("api_docs_spec", args=[app.slug]),
@@ -917,16 +923,30 @@ def api_docs_ui(request, app):
     return render(request, "builder/api_swagger.html", {"app": app, "spec_url": reverse("api_docs_spec", args=[app.slug])})
 
 
+def _shared_image(user, source, sha):
+    """Bild aus einer Tabelle, die source für eine andere App freigibt, in der user sie lesen darf: Ohne
+    Zugang zur Quell-App zeigten Bausteine dort sonst kaputte Bilder. Nur Bilder dieser Einträge."""
+    if not user.is_authenticated or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return False
+    for entity in source.entities.filter(shared_apps__isnull=False).distinct().prefetch_related("shared_apps"):
+        if (any(darf_lesen_in(user, app, entity) for app in entity.shared_apps.all())
+                and entity.records.annotate(_text=Cast("data", TextField())).filter(_text__contains=sha).exists()):
+            return True
+    return False
+
+
 def attachment(request, app, name):
     """Bild aus formatiertem Text. Sehen darf es, wer die App benutzen darf; bei Apps mit
     öffentlichen Seiten auch Gäste (ohne Anfragebegrenzung, die Bilder ändern sich nie)."""
     from ..models import Attachment
 
     target = get_object_or_404(App, slug=app, kind=App.APP)
+    sha = name.split(".", 1)[0][:64]
     allowed = darf(request.user, BENUTZEN, target)
-    if not allowed and not (target.published and target.pages.filter(public=True).exists()):
+    if not allowed and not (target.published and target.pages.filter(public=True).exists()) \
+            and not _shared_image(request.user, target, sha):
         return deny(request)
-    found = get_object_or_404(Attachment, app=target, sha256=name.split(".", 1)[0][:64])
+    found = get_object_or_404(Attachment, app=target, sha256=sha)
     response = HttpResponse(bytes(found.data), content_type=found.content_type)
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     response["X-Content-Type-Options"] = "nosniff"

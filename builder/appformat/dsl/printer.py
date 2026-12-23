@@ -3,7 +3,7 @@ weggelassen. Gleicher Stand ergibt immer denselben Text, damit Diffs nur echte �
 import json
 
 from .parser import FORMAT
-from .syntax import (ATTRIBUTE_RE, FIELD_TYPE_NAMES, KIND_NAMES, SLUG_RE, TRIGGER_NAMES, format_attribute,
+from .syntax import (ADDRESS_RE, ATTRIBUTE_RE, FIELD_TYPE_NAMES, KIND_NAMES, SLUG_RE, TRIGGER_NAMES, format_attribute,
                      format_list, format_word, quote)
 
 
@@ -11,9 +11,9 @@ def _name(value):
     return quote(str(value if value is not None else ""))
 
 
-def _slug(value):
+def _slug(value, pattern=SLUG_RE):
     value = str(value or "")
-    if not SLUG_RE.match(value):
+    if not pattern.match(value):
         raise ValueError(f"Kurzname „{value}“ lässt sich nicht als Text schreiben.")
     return value
 
@@ -35,7 +35,7 @@ def _app(meta, out):
 def _field(f, position):
     parts = [_slug(f.get("key")), FIELD_TYPE_NAMES.get(f.get("type"), str(f.get("type"))), _name(f.get("label"))]
     if f.get("reference"):
-        parts += ["->", _slug(f["reference"])]
+        parts += ["->", _slug(f["reference"], ADDRESS_RE)]
     if f.get("choices"):
         parts.append(format_list(str(f["choices"]).split("\n")))
     if f.get("required"):

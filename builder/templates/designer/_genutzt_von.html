@@ -1,0 +1,10 @@
+{% load i18n %}
+{% comment %} nutzung: Liste aus freigaben.nutzung() – welche anderen Apps lesen diese Tabelle(n) {% endcomment %}
+<ul class="muted small">
+  {% for row in nutzung %}
+    <li><strong>{{ row.app.name }}</strong>:
+      {% if row.felder %}{% blocktranslate count n=row.felder %}{{ n }} Verweisfeld{% plural %}{{ n }} Verweisfelder{% endblocktranslate %}{% if row.seiten or row.skripte %}, {% endif %}{% endif %}{% if row.seiten %}{% blocktranslate count n=row.seiten %}{{ n }} Seite{% plural %}{{ n }} Seiten{% endblocktranslate %}{% if row.skripte %}, {% endif %}{% endif %}{% if row.skripte %}{% blocktranslate count n=row.skripte %}{{ n }} Skript{% plural %}{{ n }} Skripte{% endblocktranslate %}{% endif %}{% if not row.felder and not row.seiten and not row.skripte %}{% translate "freigegeben, aber noch nicht verwendet" %}{% endif %}
+      {% if not row.freigegeben %}<span class="badge">{% translate "nicht freigegeben" %}</span>{% endif %}
+    </li>
+  {% endfor %}
+</ul>

@@ -6,7 +6,7 @@ vorhandene Code danach wie bei einer JSON-Datei: versions.apply() bzw. ai_design
 """
 from dataclasses import dataclass, field
 
-from .syntax import (ATTRIBUTE_RE, FIELD_TYPES, KINDS, SLUG_RE, TRIGGERS, Problem, ascii_alias, literal,
+from .syntax import (ADDRESS_RE, ATTRIBUTE_RE, FIELD_TYPES, KINDS, SLUG_RE, TRIGGERS, Problem, ascii_alias, literal,
                      read_value, tokens, unblock)
 
 FORMAT = "baukasten-app/2"
@@ -280,6 +280,8 @@ class _Parser:
     def check_references(self):
         tables, pages = self.seen["tabelle"], self.seen["seite"]
         for number, col, kind, target in self.checks:
+            if kind == "tabelle" and ":" in target:
+                continue  # Tabelle einer anderen App: Ob sie freigegeben ist, prüft das Einspielen
             known = tables if kind == "tabelle" else pages
             if target not in known:
                 what = "Tabelle" if kind == "tabelle" else "Seite"
@@ -367,8 +369,9 @@ class _Parser:
                 flag, setting = FIELD_FLAGS[raw]
                 item[flag] = setting
             elif kind == "word" and after_arrow:
-                if not SLUG_RE.match(raw):
-                    raise Problem("Nach „->“ steht der Kurzname der Zieltabelle.", col)
+                if not ADDRESS_RE.match(raw):
+                    raise Problem("Nach „->“ steht der Kurzname der Zieltabelle (bei einer anderen App "
+                                  "app:tabelle).", col)
                 item["reference"] = raw
                 self.checks.append((line.number, col, "tabelle", raw))
             else:

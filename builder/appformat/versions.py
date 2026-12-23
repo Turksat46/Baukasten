@@ -4,13 +4,15 @@ Ein Stand enthält den Aufbau der App (Einstellungen, Tabellen, Felder, Seiten),
 nicht die erfassten Daten. Beim Wiederherstellen gehen deshalb keine Einträge
 verloren: Tabellen, die es im alten Stand noch nicht gab, bleiben bestehen.
 """
+import re
 from datetime import time
 
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
-from ..bausteine.blocks import clean_layout
+from ..bausteine.blocks import clean_layout, fremde_bezuege
+from ..kern import freigaben
 from ..models import SC1, App, AppVersion, DataQuery, Entity, Field, Page, Script, schutzklasse_rang
 
 FORMAT_PREFIX = "baukasten-app/"
@@ -46,10 +48,10 @@ def snapshot(app):
                 "write_groups": sorted(g.name for g in e.write_groups.all()),
                 "fields": [
                     {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
-                     "choices": f.choices, "reference": f.reference.slug if f.reference else None,
+                     "choices": f.choices, "reference": freigaben.ziel_adresse(f),
                      "show_in_list": f.show_in_list, "show_in_form": f.show_in_form,
                      "formula": f.formula, "order": f.order}
-                    for f in e.fields.select_related("reference")
+                    for f in e.fields.select_related("reference__app", "entity__app")
                 ],
             }
             for e in app.entities.prefetch_related("read_groups", "write_groups")
@@ -219,8 +221,7 @@ def _apply_snapshot(app, data):
                 field.type = item["type"]
                 field.required = bool(item.get("required"))
                 field.choices = _text(item.get("choices"), 5000)
-                target = wanted.get(item.get("reference")) or (by_slug.get(item.get("reference")), None)
-                field.reference = target[0] if item.get("reference") else None
+                _set_reference(app, field, item.get("reference"), wanted, by_slug)
                 field.show_in_list = bool(item.get("show_in_list", True))
                 field.show_in_form = bool(item.get("show_in_form", True))
                 field.formula = _text(item.get("formula"), 200)
@@ -249,6 +250,46 @@ def _apply_snapshot(app, data):
             raise
         raise InvalidSnapshot("Die Datei ist unvollständig oder beschädigt.") from exc
     return sorted(e.name for slug, e in by_slug.items() if slug not in wanted)
+
+
+def _set_reference(app, field, ref, wanted, by_slug):
+    """Zieltabelle eines Verweisfelds: eigene Tabelle oder „app:tabelle“. Eine Datei vergibt keine Rechte:
+    Ist die fremde Tabelle nicht freigegeben, bleibt der Verweis offen und merkt sich nur die Adresse."""
+    if not freigaben.ist_fremd(ref):
+        target = wanted.get(ref) or (by_slug.get(ref), None)
+        field.reference = target[0] if ref else None
+        field.reference_offen = ""
+        return
+    if field.pk and field.reference_id and freigaben.adresse(app, field.reference) == ref:
+        return  # zeigt schon dorthin; ob die Freigabe noch gilt, prüft jede Anzeige selbst
+    target = freigaben.tabelle(app, ref)
+    # Für das Feld eine unmarkierte Fassung: Hier ist die Tabelle Ziel, nicht Anzeige.
+    field.reference = Entity.objects.get(pk=target.pk) if target else None
+    field.reference_offen = "" if target else _text(ref, 110)
+
+
+_TABLE_CALL = re.compile(r"""\btable\(\s*["']([-\w]+:[-\w]+)["']""")
+
+
+def missing_shares(app):
+    """Hinweise auf Tabellen anderer Apps, die diese App nennt, aber (noch) nicht lesen darf."""
+    app.__dict__.pop("_fremde_tabellen", None)
+    found = {}  # Adresse -> Stellen
+    fields = Field.objects.filter(entity__app=app, type=Field.REFERENCE).select_related("reference__app", "entity__app")
+    for f in fields:
+        ref = freigaben.ziel_adresse(f)
+        if freigaben.ist_fremd(ref) and not freigaben.verweis_erlaubt(f, frisch=True):
+            found.setdefault(ref, []).append(_("Feld „%(name)s“") % {"name": f.label})
+    for page in app.pages.all():
+        for ref in fremde_bezuege(app, page.layout):
+            found.setdefault(ref, []).append(_("Seite „%(name)s“") % {"name": page.title})
+    for script in app.scripts.all():
+        for ref in sorted(set(_TABLE_CALL.findall(script.code or ""))):
+            if freigaben.tabelle(app, ref) is None:
+                found.setdefault(ref, []).append(_("Skript „%(name)s“") % {"name": script.name})
+    return [_("Die Tabelle „%(table)s“ einer anderen App ist für diese App nicht freigegeben. Bis dahin leer: "
+              "%(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, unter Daten → Tabelle.")
+            % {"table": ref, "places": ", ".join(places)} for ref, places in sorted(found.items())]
 
 
 def _apply_logic(app, data):
@@ -333,7 +374,7 @@ def import_app(data, user=None, name_override=None):
 
     audit.log("import", "app", app=app, target_id=app.pk, label=app.name,
               note=f"{app.entities.count()} Tabellen, {app.pages.count()} Seiten")
-    app.import_notes = notes
+    app.import_notes = notes + missing_shares(app)
     return app
 
 
@@ -456,4 +497,4 @@ def restore_from_file(app, data, user=None, filename=""):
     audit.log("restore", "version", app=app, target_id=backup.number, label=_("aus Datei %(name)s") % {"name": filename},
               note=_("Datei aus Baukasten %(version)s; vorher gesichert als Version %(number)s")
               % {"version": data.get("baukasten_version", "?"), "number": backup.number})
-    return backup, kept, notes
+    return backup, kept, notes + missing_shares(app)

@@ -72,6 +72,10 @@ def guide():
                                 "key eines Feldes dieser Tabelle, vom Typ page den slug einer Seite. Hat eine "
                                 "field-Einstellung \"of\", gehört das Feld zu der Tabelle in dieser Einstellung "
                                 "(z. B. of: target); nennt \"of\" selbst ein Verweisfeld, zu dessen Zieltabelle.",
+        "shared_tables": "Tabellen anderer Apps, die für diese App freigegeben sind, nennt get_app unter "
+                         "available_shared_tables. Ihr slug „app:tabelle“ gilt in entity-Einstellungen, als "
+                         "reference und in app.table('app:tabelle'), immer nur lesend (nicht in form, csv_import, "
+                         "export). Freigeben kann nur ein Mensch im Designer der anderen App.",
         "script_triggers": {"app": list(Script.APP_TRIGGERS), "automation": list(Script.AUTOMATION_TRIGGERS)},
         "script_commands": ("Python: app.table('slug').filter(feld=wert) / .create(feld=wert) / .update(id, …) / "
                             ".count(); ui.set('name', value=…); message('…'); print(); in Automatisierungen echtes "
@@ -108,7 +112,7 @@ def guide():
                      "get_app mit as_text=true). Eine Zeile je Feld und je Einstellung, Einrückung mit 2 "
                      "Leerzeichen, mehrzeiliger Code nach „code: |“ eingerückt darunter. Fehler nennen Zeile "
                      "und Spalte.",
-            "fields": "Feldzeile: key typ \"Bezeichnung\" [-> zieltabelle] [[Auswahl, …]] [pflicht] "
+            "fields": "Feldzeile: key typ \"Bezeichnung\" [-> zieltabelle oder app:tabelle] [[Auswahl, …]] [pflicht] "
                       "[nicht-in-liste] [nicht-im-formular] [formel=\"…\"]. Typen: " + ", ".join(dsl.syntax.FIELD_TYPES),
             "blocks": "Bausteinzeile: typ [breite] [name=…], darunter je Einstellung „schlüssel: wert“.",
             "values": "Text ohne Anführung bis Zeilenende; \"…\" wenn er wie Zahl, ja/nein oder null aussieht; "

@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
-from ..kern import app_i18n, audit, platform, policy
+from ..kern import app_i18n, audit, freigaben, platform, policy
 from .. import hooks
 from ..bausteine.blocks import (BUILTIN_PLACEHOLDERS, all_types, clean_layout, designer_config, make_block, render_custom_report, render_layout)
 from ..kern.page_path import set_page_path
@@ -322,6 +322,7 @@ def app_detail(request, app):
         "subscriptions": app.subscriptions.select_related("entity"),
         "event_choices": Subscription.EVENTS,
         "can_manage": policy.darf(request.user, policy.VERWALTEN, app),
+        "nutzung": freigaben.nutzung(entities),
         "translation_progress": translation_progress(app),
         "editors": app.editors.order_by("username"),
         "editor_groups": app.editor_groups.order_by("name"),
@@ -336,6 +337,7 @@ def version_restore(request, app, pk):
     try:
         _data, notes = versions.upgrade(version.snapshot)
         kept = versions.restore(version, request.user)
+        notes += versions.missing_shares(version.app)
     except versions.InvalidSnapshot as exc:
         messages.error(request, _("Diese Version lässt sich nicht wiederherstellen: %(error)s") % {"error": exc})
         return redirect("designer_app", app)
@@ -406,6 +408,8 @@ def app_clone(request, app):
         request,
         _("App „%(name)s“ wurde als Entwurf dupliziert (ohne Datensätze).") % {"name": cloned.name},
     )
+    for note in cloned.import_notes:  # vor allem: Freigaben anderer Apps gelten nicht für die Kopie
+        messages.warning(request, note)
     return redirect("designer_app", cloned.slug)
 
 
@@ -485,6 +489,9 @@ def entity_detail(request, app, pk):
                               note="Rechte der Tabelle geändert")
                 messages.success(request, _("Tabelle gespeichert."))
                 return redirect("designer_entity", app.slug, entity.pk)
+        elif request.POST.get("kind") == "freigabe":
+            _share_entity(request, app, entity)
+            return redirect(reverse("designer_entity", args=[app.slug, entity.pk]) + "#freigabe")
         else:
             field_form = FieldForm(request.POST, app=app, entity=entity, prefix="field")
             if field_form.is_valid():
@@ -492,10 +499,44 @@ def entity_detail(request, app, pk):
                 field.entity = entity
                 field.save()
                 return redirect("designer_entity", app.slug, entity.pk)
+    fields = list(entity.fields.select_related("reference__app", "entity__app"))
+    for f in fields:
+        f.target = _target_info(app, f)
+    shared_with = set(entity.shared_apps.values_list("pk", flat=True))
     return render(request, "designer/entity.html", {
         "app": app, "entity": entity, "form": form, "field_form": field_form,
-        "fields": entity.fields.all(), "record_count": entity.records.count(),
+        "fields": fields, "record_count": entity.records.count(),
+        "share_apps": [(a, a.pk in shared_with) for a in freigaben.waehlbare_apps(request.user, entity)],
+        "nutzung": freigaben.nutzung([entity]),
     })
+
+
+def _target_info(app, field):
+    """Ziel eines Verweisfelds für die Feldliste: Name („App › Tabelle“) und ob die Freigabe fehlt."""
+    if field.type != Field.REFERENCE or not (field.reference_id or field.reference_offen):
+        return None
+    if not field.reference_id:
+        return {"name": field.reference_offen, "missing": True}
+    return {"name": freigaben.anzeigename(app, field.reference), "missing": not freigaben.verweis_erlaubt(field)}
+
+
+def _share_entity(request, app, entity):
+    """Tabelle für andere Apps zum Lesen freigeben. Wer hierher kommt, darf app (die Quell-App) bearbeiten;
+    neu freigeben lässt sich nur für Apps, die die Person selbst bearbeiten darf. Entziehen geht immer."""
+    choices = {str(a.pk): a for a in freigaben.waehlbare_apps(request.user, entity)}
+    wanted = request.POST.getlist("share_app")
+    if any(pk not in choices for pk in wanted):
+        raise PermissionDenied
+    before = sorted(a.name for a in entity.shared_apps.all())
+    added, removed = freigaben.setze(entity, [choices[pk] for pk in wanted])
+    if added or removed:  # M2M erfassen die Signale nicht
+        after = sorted(a.name for a in entity.shared_apps.all())
+        notes = [f"Zum Lesen freigegeben für: {', '.join(sorted(a.name for a in added))}"] if added else []
+        notes += [f"Freigabe entzogen: {', '.join(sorted(a.name for a in removed))}"] if removed else []
+        audit.log("share", "entity", app=app, target_id=entity.pk, label=entity.name,
+                  changes={"shared_apps": [", ".join(before) or "keine", ", ".join(after) or "keine"]},
+                  note="; ".join(notes))
+    messages.success(request, _("Freigabe gespeichert."))
 
 
 def _entity_rights(entity):
@@ -1311,7 +1352,7 @@ def entity_data(request, app):
         "fields": [app_i18n.t(f.label) for f in fields], "rows": rows, "page_obj": page, "query": query,
         "params": params.urlencode(), "here": request.get_full_path(),
         "can_clear": policy.darf(request.user, policy.VERWALTEN, app),
-        "referenced_by": sorted({f.entity.name for f in Field.objects.filter(reference=entity).select_related("entity")
+        "referenced_by": sorted({freigaben.anzeigename(app, f.entity) for f in Field.objects.filter(reference=entity).select_related("entity")
                                  if f.entity_id != entity.pk}),
     })
     return render(request, "designer/data.html", context)
