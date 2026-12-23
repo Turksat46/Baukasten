@@ -216,13 +216,19 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
   Daten: Listen, Karten, Formulare, Kennzahlen, Diagramme, Verlauf, Export, Eingabefelder mit Schiebereglern, Filterleiste,
   Cross-Filtering per Klick, Kalender, Checkliste, Einsatzplanung per Drag-and-drop, Wochenübersicht, Kanban …
 - **Startseite:** Suche über alle Apps und Seiten (auch mit **Strg+K** von überall), Favoriten
-  per Stern, „Zuletzt geöffnet“ und **„Für mich zu tun“** mit den offenen Einträgen, in denen
+  per Stern, „Zuletzt geöffnet“, Badge „Neu“ und **„Für mich zu tun“** mit den offenen Einträgen, in denen
   man als Person eingetragen ist. Dazu persönliche Widgets: Kennzahlen, Diagramme, Abfragen und
   eigene Bausteine aus beliebigen Apps anpinnen („Meine Widgets“).
 - **Shopfloor:** Seiten-Darstellung mit großer Schrift und Touch-Flächen ab 52 px, Baustein
   **„Scannen“** (Handscanner oder Handy-Kamera, Eintrag öffnen oder mit Code anlegen), Feldtypen
-  **„Foto“** (Kamera am Handy) und **„Person“** (Auswahl mit Suche).
-- **Daten ansehen:** im Designer alle Einträge jeder Tabelle ungefiltert, mit Suche und CSV-Export.
+  **„Foto“** (Kamera am Handy), **„Person“** (Auswahl mit Suche) und **„Checkliste“** (i. O./n. i. O. je Prüfpunkt).
+  Formulare können Schicht, Linie und Station vorbelegen.
+- **Tafeln:** Bildschirme in der Halle zeigen freigegebene Seiten im Wechsel, ohne Anmeldung einer Person
+  ([Anleitung](docs/TAFELN.md)).
+- **Freigabe mit Rolle:** Einen Status wie „Freigegeben“ setzen nur bestimmte Gruppen, auf Wunsch mit vier Augen und
+  Sperre danach. Wer wann freigegeben hat, steht am Eintrag.
+- **Gemeinsame Stammdaten:** Eine Tabelle anderen Apps zum Lesen freigeben, statt sie mehrfach zu pflegen.
+- **Daten ansehen:** im Designer alle Einträge jeder Tabelle ungefiltert, mit Suche und CSV-Export; einzelne löschen oder die Tabelle leeren.
 - **Öffentliche Seiten:** einzelne Seiten „ohne Anmeldung erreichbar“ machen, etwa
   für Anmeldeformulare oder Einwilligungen von Externen. Gäste dürfen nur
   Formulare und Skript-Buttons dieser Seite benutzen; mit Anfragebegrenzung.
@@ -276,6 +282,11 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
   nutzen die freigeschalteten Tabellen als Werkzeuge. Die Tools entstehen
   automatisch aus den Tabellen; ein Schlüssel ohne Schreibrecht bekommt nur die
   lesenden.
+- **KI-Chat:** Ein Baustein beantwortet Fragen zu den Daten der App, mit den Rechten der Person. Einträge speichert er
+  erst nach Bestätigung. Das Modell (OpenAI-kompatibel, z. B. über LiteLLM) richtet jede App selbst ein oder der Betrieb
+  für mehrere; der Schlüssel liegt verschlüsselt in der Datenbank.
+- **Maschinendaten:** Ein Gateway liest MQTT, OPC UA, SQL oder CSV und schickt Stundenwerte an die API
+  ([Anleitung](docs/anleitungen/maschinendaten.md)).
 - **Apps mit KI bauen:** Eine KI deiner Wahl (Claude, Cursor, n8n …) legt über
   den MCP-Server `/mcp/designer/` Apps an und ändert sie, mit einem persönlichen
   KI-Zugang aus der Profilseite und genau deinen Rechten. Verständliche
@@ -288,8 +299,11 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
   Designer-Rolle; Standardgruppe „Viewer“ für jede Person (einstellbar über `DEFAULT_USER_GROUPS`).
 - **Mitbearbeiter:** Wer eine App anlegt, ist Eigentümer/in und lädt weitere
   Designer (aus einer Auswahlliste mit Suche) oder Gruppen ein. Andere Designer sehen fremde Apps im Designer nicht.
+  Einzelne Seiten lassen sich auf die Eigentümer der App beschränken.
+- **Teams:** Gruppen, die Verantwortliche selbst im Baukasten pflegen, ohne Antrag im Verzeichnisdienst.
+- **Schutzklasse und Data Owner** je App (SC1 bis SC3); genutzte Datenquellen zählen mit. Noch ohne automatische Sperren.
 - **Änderungsprotokoll:** wer wann was geändert hat, je App und je Eintrag, über alle Wege
-  (Oberfläche, API, KI, Skripte, Automatisierungen); mit Suche, CSV-Export und
+  (Oberfläche, API, KI, Skripte, Automatisierungen), dazu CSV-Exporte; mit Suche, CSV-Export und
   Aufbewahrungsfrist.
 - **Verwaltung nach Apps:** in `/admin/` alle Daten je App mit echten Spalten;
   Admins erreichen sie direkt über „Admin“ in der Kopfzeile.

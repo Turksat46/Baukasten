@@ -1,8 +1,8 @@
 # Rechte und Schutzklassen: Konzept
 
-> Status: **Vorschlag**, Stand 2026-12-10. Noch nichts davon ist umgesetzt, außer was unter
-> „Heute“ steht und was im Schrittplan als umgesetzt markiert ist (Schritt 1: Teams, ADR 0017;
-> Schritt 2: Schutzklasse und Data Owner, noch ohne Regeln). Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
+> Status: **Vorschlag** vom 2026-12-10, Ist-Stand nachgeführt am 2026-12-23. Umgesetzt sind Schritt 1 (Teams,
+> ADR 0017), Schritt 2 (Schutzklasse und Data Owner, noch ohne Regeln) und aus Schritt 3 das
+> Exportprotokoll. Alles andere ist geplant. Die Regeln je Schutzklasse sind **Annahmen**, bis sie mit der internen
 > Richtlinie zur Informationsklassifizierung abgeglichen sind (markiert mit ⚠️ Annahme).
 
 ## Worum es geht
@@ -27,13 +27,19 @@ Geprüft im Code (Stand `main`, Dezember 2026):
 
 | Thema | Heute | Wo |
 |---|---|---|
-| Rechte-Entscheidungen | Alle an einer Stelle, `darf(user, aktion, objekt)`, mit Matrix-Test | `builder/policy.py`, ADR 0012 |
+| Rechte-Entscheidungen | Alle an einer Stelle, `darf(user, aktion, objekt)`, mit Matrix-Test | `builder/kern/policy.py`, ADR 0012 |
 | App benutzen | Gruppen der App; **leer = alle Angemeldeten** | `App.groups`, `App.user_can_use` |
 | App bearbeiten | Eigentümer/in, Mitbearbeiter (Personen oder Gruppen), nur mit Designer-Recht | `App.created_by`, `editors`, `editor_groups` |
 | Seiten / Tabellen | Gruppen je Seite oder „Nur Eigentümer der App“, Lese- und Schreibgruppen je Tabelle; leer = alle mit App-Zugriff | `Page.groups`, `Page.owner_only`, `Entity.read_groups/write_groups` |
-| Anmeldung | OIDC (Keycloak, Entra, generisch), lokale Anmeldung abschaltbar (`OIDC_ONLY`) | `builder/auth.py`, `config/oidc.py` |
-| Rollen aus dem IdP | Gruppen-Claim → Django-Gruppen, Designer-Rolle → „Baukasten-Designer“ | `KeycloakBackend.sync_groups` |
-| Änderungsprotokoll | Alle Änderungen über Signale, inkl. Weg (UI, API, MCP, KI, Skript …), Freigaben als „share“ | `builder/audit.py`, ADR 0010 |
+| Anmeldung | OIDC (Keycloak, Entra, generisch), lokale Anmeldung abschaltbar (`OIDC_ONLY`) | `builder/kern/auth.py`, `config/oidc.py` |
+| Rollen aus dem IdP | Gruppen-Claim → Django-Gruppen, Designer-Rolle → „Baukasten-Designer“; Teams bleiben stehen | `KeycloakBackend.sync_groups` |
+| Teams | Gruppen, die Verantwortliche und Vertretung im Baukasten pflegen | `GroupInfo`, `/teams/`, ADR 0017 |
+| Schutzklasse | SC1 bis SC3 und Data Owner je App, Schutzklasse je Datenquelle; angezeigt, noch ohne Sperren | `App.schutzklasse`, `App.wirksame_schutzklasse`, `Connection.schutzklasse` |
+| Freigabe mit Rolle | geschützte Auswahlwerte nur für bestimmte Gruppen, Vier Augen, Sperre, Nachweis | `Field.approvals`, `RecordApproval`, ADR 0020 |
+| Tabellen anderer Apps | nur lesen, nach Freigabe durch die Quell-App; Lesegruppen der Quelltabelle gelten weiter | `Entity.shared_apps`, ADR 0018 |
+| Tafeln | Bildschirme als Gerät ohne Person, nur freigegebene Seiten, nur lesen | `Device`, ADR 0019 |
+| KI-Chat | Daten gehen nur an Modelle, deren höchste Schutzklasse zur Angabe am Baustein passt | `builder/anbindung/ki.py`, ADR 0021 |
+| Änderungsprotokoll | Alle Änderungen über Signale, inkl. Weg (UI, API, MCP, KI, Skript …), Freigaben als „share“, CSV-Exporte als „export“ | `builder/kern/audit.py`, ADR 0010 |
 | Daten nach außen | CSV-Export, API-Schlüssel je App, MCP je App, Webhooks (nur `HTTP_ALLOWED_HOSTS`), Einbettungen (nur `EMBED_HOSTS`), öffentliche Seiten für Gäste | `views.entity_export`, `api.py`, `mcp.py`, `events.py`, `embeds.py` |
 | Externe Datenquellen | Verbindungen vom Betrieb, Geheimnisse nur aus der Umgebung, optional auf Apps beschränkt | `Connection`, ADR 0006 |
 | Ablage | Alles in PostgreSQL, auch Bilder (`Attachment`); kein Datei-Volume | `models.py` |
@@ -44,10 +50,11 @@ Zugriffswege.
 
 **Lücken, die für das Konzept wichtig sind:**
 
-1. **`sync_groups` überschreibt bei jeder Anmeldung alle Gruppen** einer Person mit denen aus
+1. ~~**`sync_groups` überschreibt bei jeder Anmeldung alle Gruppen** einer Person mit denen aus
    dem IdP (`user.groups.set(...)`). Gruppen, die man im Baukasten selbst anlegt und Personen
    zuweist, sind nach dem nächsten Login weg. Deshalb muss heute **jede Rechtegruppe aus dem AD
-   kommen**: genau das Problem mit oneIdm.
+   kommen**: genau das Problem mit oneIdm.~~ Seit Schritt 1 ersetzt die Anmeldung nur Gruppen aus dem
+   IdP; Teams bleiben.
 2. **„Leer = alle“** bei App, Seite und Tabelle. Für SC2/SC3 ist das gefährlich, weil ein
    vergessenes Feld die App für alle öffnet.
 3. ~~Es gibt **keine Einstufung** (Schutzklasse) und **keinen fachlich Verantwortlichen** (Data
@@ -105,7 +112,7 @@ Statt neuer Rechte-Mechanik bekommt der Baukasten **eigene Gruppen**, die beim L
 **nicht** überschrieben werden. Alle vorhandenen Auswahlfelder (App-Gruppen, Seitengruppen,
 Lese-/Schreibgruppen der Tabelle) arbeiten schon mit Django-Gruppen und funktionieren damit sofort.
 
-Drei Arten von Gruppen, an der Gruppe gespeichert (neues Feld „Herkunft“):
+Drei Arten von Gruppen, an der Gruppe gespeichert (Feld „Herkunft“). IdP und Team gibt es, **Regel** ist geplant:
 
 | Herkunft | Wer pflegt die Mitglieder | Beispiel | Erlaubt bis |
 |---|---|---|---|
@@ -113,7 +120,7 @@ Drei Arten von Gruppen, an der Gruppe gespeichert (neues Feld „Herkunft“):
 | **Team** | Team-Verantwortliche im Baukasten, Personen einzeln | „Instandhaltung Linie 3“ | SC3 |
 | **Regel** | Baukasten beim Login aus Claims | „alle mit `werk = Bremen`“ | SC2 |
 
-- `sync_groups` ersetzt künftig **nur Gruppen der Herkunft IdP und Regel** und lässt Teams in
+- `sync_groups` ersetzt **nur Gruppen der Herkunft IdP** (künftig auch Regel) und lässt Teams in
   Ruhe. Bestehende Gruppen gelten als IdP, damit ändert sich für heutige Installationen nichts.
 - **Teams** haben eine verantwortliche Person (plus Vertretung). Sie fügen Personen hinzu oder
   entfernen sie im Baukasten, ohne IT. Jede Änderung landet im Änderungsprotokoll (`share`).
@@ -132,6 +139,8 @@ trotzdem möglich.
 ## 3. Schutzklassen
 
 ### 3.1 Einstufen
+
+Umgesetzt mit Schritt 2, bis auf die Vorschau beim Hochstufen. SC3 setzt nur ein Superuser.
 
 - Jede App bekommt das Feld **Schutzklasse** (SC1, SC2, SC3) und einen **Data Owner** (Person
   aus dem Fachbereich, verantwortlich für Daten und Berechtigte; kann die Eigentümerin sein).
@@ -192,8 +201,8 @@ jeder Rechtefehler betrifft dann auch SC3. ⚠️ Was die Richtlinie verlangt, e
 
 ### 3.4 Nachweise
 
-- **Änderungsprotokoll** (gibt es) + neu: **Lese- und Exportprotokoll** für SC3, Export auch für
-  SC2. Aufbewahrung nach Richtlinie (`AUDIT_RETENTION_DAYS`, heute 365 Tage).
+- **Änderungsprotokoll** und **Exportprotokoll** (gibt es, für alle Apps, ohne Export über API und MCP) + neu:
+  **Leseprotokoll** für SC3. Aufbewahrung nach Richtlinie (`AUDIT_RETENTION_DAYS`, heute 365 Tage).
 - **Rezertifizierung:** Der Baukasten erinnert den Data Owner, zeigt alle Berechtigten (Teams,
   Mitbearbeiter, API-Zugänge) und lässt „bestätigen“ oder „entfernen“. Ohne Bestätigung nach
   Frist: Hinweis an Admins (später optional: Rechte automatisch einfrieren).
@@ -204,7 +213,7 @@ jeder Rechtefehler betrifft dann auch SC3. ⚠️ Was die Richtlinie verlangt, e
 
 ## 4. Umsetzung in der Policy
 
-Alles läuft über `builder/policy.py` (ADR 0012). Skizze:
+Alles läuft über `builder/kern/policy.py` (ADR 0012). Skizze:
 
 ```python
 def _schutzklasse_erlaubt(user, action, app):
@@ -236,7 +245,7 @@ Jeder Schritt ist für sich nützlich und bricht nichts. Reihenfolge nach Nutzen
 | 0 | **Mit der Richtlinie abgleichen:** Tabelle 3.2 durchgehen, ⚠️ auflösen. oneIdm-Anträge für die 5 Gruppen stellen. | – | Gespräch |
 | 1 | **Teams:** Feld „Herkunft“ an Gruppen, `sync_groups` lässt Teams stehen, Team-Seite im Baukasten (Mitglieder pflegen, protokolliert). **Umgesetzt** (`GroupInfo`, `/teams/`, ADR 0017). | Nein, bestehende Gruppen bleiben IdP | klein–mittel |
 | 2 | **Schutzklasse + Data Owner** an App und Verbindung, wirksame Klasse, Hinweis „bitte einstufen“, Pflicht bei neuen Apps. Noch ohne Regeln. **Umgesetzt** (`App.schutzklasse`, `App.eingestuft`, `App.data_owner`, `Connection.schutzklasse`, `App.wirksame_schutzklasse`; Policy `EINSTUFEN`, `SC3_EINSTUFEN`; Karte im Designer). Offen aus §3.1: Vorschau „was danach nicht mehr geht“ beim Hochstufen (kommt mit Schritt 3). | Nein, Bestand = SC1 | klein |
-| 3 | **Regeln SC2** in der Policy: keine Gäste, „leer = alle“ gesperrt, Export protokolliert. Hochstufen zeigt vorher, was wegfällt. | Nur für Apps, die jemand auf SC2 stellt | mittel |
+| 3 | **Regeln SC2** in der Policy: keine Gäste, „leer = alle“ gesperrt, Export protokolliert (**umgesetzt**, für alle Apps). Hochstufen zeigt vorher, was wegfällt. | Nur für Apps, die jemand auf SC2 stellt | mittel |
 | 4 | **Regelgruppen** aus Claims (Werk, Abteilung), Keycloak-Attribut-Mapper. | Nein | klein–mittel |
 | 5 | **SC3:** MFA über `acr`, Gruppe `Baukasten-SC3`, Lese-Protokoll, kurze Sitzungen, keine API-Schlüssel/Webhooks, `BAUKASTEN_MAX_SCHUTZKLASSE`. | Nur SC3-Apps | mittel–groß |
 | 6 | **Rezertifizierung** und Admin-Übersicht. | Nein | mittel |

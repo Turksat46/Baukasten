@@ -58,6 +58,9 @@ Ein Ordner `builder/bausteine/<name>/` mit drei Dateien. Der Baukasten findet ih
    Die Tabelle kann einer anderen App gehören (nur lesbar, ADR 0018): Links zum Anlegen und Bearbeiten
    nur bei `entity.allow_create`/`allow_edit`, zum Schreiben `entity.adresse` an `TableOps` geben, nie
    `entity.slug`. Schreibt der Baustein nur, bekommt die Einstellung `"own": True`.
+   Auf **Tafeln** ([TAFELN.md](../TAFELN.md)) ist nur die Tabelle aus der Einstellung `entity` lesbar. Heißt sie anders
+   oder gibt es mehrere, in `builder/kern/policy.py` bei `TABELLEN_EINSTELLUNGEN` eintragen. Ein Baustein nur zum
+   Bedienen (Button, Filter) gehört in `NUR_BEDIENUNG` und fehlt auf Tafeln.
 
 4. **Template schreiben** (`baustein.html`). Vorhandene CSS-Klassen nutzen (`card`, `stat-value`,
    `muted`, `danger`), keine eigenen Farben: So passt der Baustein auch im dunklen Modus.
@@ -132,6 +135,7 @@ Ein Ordner `builder/bausteine/<name>/` mit drei Dateien. Der Baukasten findet ih
 | `test_doku` schlägt fehl: „fehlt in der Tabelle Bausteine“ | Handbuch-Zeile fehlt (DE **und** EN) | Schritt 7 |
 | `test_baustein_werkzeuge` schlägt fehl: „gibt es schon“ | Dein Baustein heißt `kpi_ampel`; so heißt der Probe-Baustein im Test des Generators | anderen Namen wählen |
 | `test_designer` meldet den Bausteinvertrag | Einstellung umbenannt oder entfernt, oder neue nicht eingetragen | nie umbenennen; neue eintragen mit `python manage.py bausteinvertrag` |
+| `test_geraete` schlägt fehl: `test_alle_tabellen_einstellungen…` | Einstellung vom Typ `entity` heißt nicht `entity` | Schritt 3, Hinweis zu Tafeln |
 | Nach dem Ausrollen sehen alte Seiten falsch aus | neue Einstellung ohne `default` | `default` setzen |
 
 **Regeln, die du nicht brechen darfst** (Hintergrund: [TECHNISCHE_DOKUMENTATION.md](../TECHNISCHE_DOKUMENTATION.md#rückwärtskompatibilität-bei-updates)):
