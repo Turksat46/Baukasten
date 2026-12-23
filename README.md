@@ -322,6 +322,7 @@ an. Einzelheiten im Handbuch unter „Lokal mit Kubernetes“.
 | Plugins schreiben | [`docs/PLUGINS.md`](docs/PLUGINS.md) |
 | Welches Modul wofür | [`docs/MODULKARTE.md`](docs/MODULKARTE.md) |
 | Rechte und Schutzklassen (SC1–SC3) | [`docs/RECHTE_UND_SCHUTZKLASSEN.md`](docs/RECHTE_UND_SCHUTZKLASSEN.md) |
+| Tafeln: Bildschirme in der Halle (Prinzip, Einrichten, Fehlersuche) | [`docs/TAFELN.md`](docs/TAFELN.md) |
 | Neu im Team | [`docs/EINARBEITUNG.md`](docs/EINARBEITUNG.md) |
 | Aufbau, Abläufe, Diagramme | [`docs/TECHNISCHE_DOKUMENTATION.md`](docs/TECHNISCHE_DOKUMENTATION.md) |
 | Betrieb: Zuständigkeiten, Updates, Sicherung, Störfälle, Alarme | [`docs/BETRIEB.md`](docs/BETRIEB.md) |

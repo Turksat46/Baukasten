@@ -207,6 +207,13 @@ class AnzeigeTests(GeraeteBase):
         DevicePage.objects.filter(page=self.linie).update(order=9)
         self.assertEqual(self.naechste()["seite"], self.zahlen.pk)
 
+    def test_logo_auf_der_tafel_beim_koppeln_und_in_der_pause(self):
+        logo = '<img src="/static/builder/logo.svg" alt="">'
+        self.assertContains(self.tv.get(reverse("tafel")), logo, html=True)
+        self.assertContains(Client().get(reverse("tafel")), logo, html=True)
+        Device.objects.filter(pk=self.device.pk).update(active=False)
+        self.assertContains(self.tv.get(reverse("tafel")), logo, html=True)
+
     def test_zeigt_nie_nicht_freigegebenes(self):
         for page in (self.intern,):
             self.assertEqual(self.tv.get(reverse("tafel_baustein", args=[page.pk, page.layout[0]["id"]])).status_code, 404)

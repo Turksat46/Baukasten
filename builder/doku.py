@@ -29,6 +29,7 @@ DE = ROOT / "docs" / "HANDBUCH.md"
 EN = ROOT / "docs" / "HANDBOOK.en.md"
 BETRIEB = ROOT / "docs" / "BETRIEB.md"
 DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", DE, EN, BETRIEB,
+        ROOT / "docs" / "TAFELN.md",
         ROOT / "docs" / "TECHNISCHE_DOKUMENTATION.md", ROOT / "docs" / "EINARBEITUNG.md",
         *sorted((ROOT / "docs" / "adr").glob("*.md"))]
 MARK = re.compile(r"<!-- auto:(?P<name>[a-z0-9-]+) -->(?P<body>.*?)<!-- /auto:(?P=name) -->", re.S)
