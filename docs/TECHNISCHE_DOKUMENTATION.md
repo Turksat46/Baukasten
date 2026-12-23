@@ -227,6 +227,7 @@ erDiagram
     ENTITY ||--o{ FIELD : "Felder"
     ENTITY ||--o{ RECORD : "Einträge"
     FIELD }o--o| ENTITY : "Verweis (reference)"
+    ENTITY }o--o{ APP : "freigegeben für (shared_apps, nur lesen)"
 
     APP {
         string name
@@ -474,6 +475,14 @@ Bei Keycloak kommen die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (`builder/kern
 Anmeldung behält sie und übergeht IdP-Gruppen mit dem Namen eines Teams. Gruppen ohne
 `GroupInfo` gelten als IdP. Rechte: `TEAM_ANLEGEN`, `MITGLIEDER_PFLEGEN`, `TEAM_VERWALTEN` in der
 Policy.
+
+**Tabellen anderer Apps** (`builder/kern/freigaben.py`, ADR 0018): `Entity.shared_apps` erlaubt
+anderen Apps das Lesen. `freigaben.tabelle(app, "werk:linien")` liefert die Tabelle oder `None` und
+markiert sie mit `fremd_in`; an ihr erlaubt die Policy nur `LESEN`, geprüft in
+`policy.darf_lesen_in(user, app, entity)` (Mitglied der nutzenden App, Lesegruppen der Quelltabelle,
+nie Gäste). Je Anfrage sind die freigegebenen Tabellen am App-Objekt gemerkt; `TableOps` fragt die
+Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit einer Person:
+`blocks.person(user)` bzw. `RecordForm(leser=…)`, ohne sie steht „#id“.
 
 ---
 
@@ -765,6 +774,11 @@ einem neueren Format werden abgelehnt. Bei einer inkompatiblen Änderung: `FORMA
 erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die Tests
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
+
+**Tabellen anderer Apps** stehen als `app:tabelle` im Stand, die Freigabe selbst nie. Fehlt sie beim
+Einspielen, bleibt `Field.reference` leer und `reference_offen` hält die Adresse (auch für den
+nächsten Export); `freigaben.setze()` macht daraus wieder einen Verweis. `versions.missing_shares(app)`
+liefert die Hinweise dazu.
 
 ### Textform (`dsl/`)
 

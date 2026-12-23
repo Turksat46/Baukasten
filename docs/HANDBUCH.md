@@ -526,6 +526,35 @@ Bearbeiter der App dürfen immer alles.
 - Verweise auf einen Eintrag einer geschützten Tabelle zeigen weiter dessen
   Namen an.
 
+### Stammdaten für mehrere Apps
+
+Linien, Anlagen oder Stationen pflegst du einmal und nutzt sie in anderen Apps,
+auch für eine Kennzahl auf einer Tafel.
+
+1. **Freigeben:** In der App, der die Tabelle gehört, Designer → Tabelle → „Für
+   andere Apps freigeben (nur lesen)“ die Apps anhaken. Zur Wahl stehen Apps, die
+   du selbst bearbeiten darfst.
+2. **Nutzen:** In der anderen App steht die Tabelle bei Bausteinen und beim Feldtyp
+   „Verweis auf Tabelle“ als „App › Tabelle“ zur Auswahl. In Skripten heißt sie
+   `app.table("werk:linien")` (App und Tabelle mit ihren Kurznamen).
+
+Was gilt:
+
+- Die andere App **liest nur**. Anlegen, Ändern, Löschen, Import und CSV-Export
+  gehen nur in der App, der die Tabelle gehört. API und MCP der anderen App
+  geben sie nicht aus.
+- Wer die andere App benutzen darf, sieht die Einträge dort, auch ohne Zugang zur
+  ersten App. „Lesen dürfen“ der Tabelle gilt weiter. Gäste öffentlicher Seiten
+  sehen sie nie.
+- Zeigt die Tabelle selbst auf eine weitere Tabelle, erscheint deren Name nur,
+  wenn auch sie freigegeben ist, sonst „#12“.
+- **Freigabe entzogen oder App gelöscht:** Bausteine zeigen einen Hinweis,
+  Verweise behalten ihren Wert und zeigen „#12“ statt des Namens. Unter „Genutzt
+  von“ steht vorher, welche Apps betroffen sind.
+- Freigaben stehen nicht in Versionen und Dateien. Eine duplizierte oder
+  importierte App braucht eine eigene Freigabe; bis dahin nennt eine Warnung, was
+  leer bleibt. Danach stimmen die Verweise von selbst wieder.
+
 ### Öffentliche Seiten
 
 Oben im Seiten-Designer macht der Haken **„Ohne Anmeldung erreichbar“** eine
@@ -1863,6 +1892,7 @@ als Objekt übergeben.
 | `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
+| `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |
 | `db.saved("abfrage")` | `await db.saved("abfrage")` | Ergebnis einer gespeicherten Abfrage (Liste von Zeilen) |
 | `db.query("quelle", sql, {"x": 1})` | – | freie lesende Abfrage mit Parametern `:x` |
 | `http.get_json(url)` / `http.post_json(url, daten)` | – | anderes System aufrufen (nur freigegebene Hosts) |

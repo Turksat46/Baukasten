@@ -288,7 +288,7 @@ def missing_shares(app):
             if freigaben.tabelle(app, ref) is None:
                 found.setdefault(ref, []).append(_("Skript „%(name)s“") % {"name": script.name})
     return [_("Die Tabelle „%(table)s“ einer anderen App ist für diese App nicht freigegeben. Bis dahin leer: "
-              "%(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, unter Daten → Tabelle.")
+              "%(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, im Designer auf der Seite der Tabelle.")
             % {"table": ref, "places": ", ".join(places)} for ref, places in sorted(found.items())]
 
 
