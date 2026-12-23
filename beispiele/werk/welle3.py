@@ -7,7 +7,7 @@ import json
 import random
 
 from helfer import APPS, LINIEN, SCHICHTEN, app, b, f, freigeben, page, script, t
-from stammdaten import ANLAGEN, STATION_NAMEN, STOERCODES
+from stammdaten import STATION_NAMEN, STOERCODES
 
 R = random.Random(3033)
 STUNDEN = "gmd-stammdaten:maschinenstunden"
@@ -27,21 +27,22 @@ freigeben("gmd-fehlerteile", "fehlerteile", "gmd-rueckverfolgung", "gmd-schichtb
 freigeben("gmd-fehlerteile", "fehlerarten", "gmd-rueckverfolgung", "gmd-schichtbericht")
 freigeben("gmd-fehlerteile", "sperrungen", "gmd-rueckverfolgung", "gmd-schichtbericht")
 
-# Teil: (Sachnummer, Linie, Prozessschritte (Schritt, Merkmal, Einheit, unten, oben, Station), Komponenten (Name, Kürzel, Lieferant))
+# Teil: (Sachnummer, Linie, Prozessschritte (Schritt, Merkmal, Einheit, unten, oben, Station der Linie oder (Linie, Station)),
+#        Komponenten (Name, Kürzel, Lieferant))
 _SCHRAUBEN = [("Verschraubung", "Drehmoment", "Nm", 23, 27), ("Verschraubung", "Drehwinkel", "°", 40, 90)]
 BAUPLAN = {
-    "Zahnstange": ("4711.110", 0, [("Fertigen", "Durchmesser Lagersitz", "mm", 23.99, 24.01, 0), ("Härten", "Oberflächenhärte", "HRC", 58, 62, 1),
-                                   ("Endprüfung", "Rissprüfung (Signal)", "%", 0, 30, 2)],
+    "Zahnstange": ("4711.110", 0, [("Fertigen", "Durchmesser Lagersitz", "mm", 23.95, 24.05, 0), ("Härten", "Oberflächenhärte", "HRC", 58, 62, (4, 1)),
+                                   ("Endprüfung", "Rissprüfung (Signal)", "%", 0, 30, (3, 0))],
                    [("Stangenmaterial", "ST", "Stahlwerk Nord"), ("Härtelos", "HL", "Härterei intern")]),
-    "Ritzel": ("4711.120", 0, [("Fertigen", "Zahnweite", "mm", 11.95, 12.05, 0), ("Endprüfung", "Rundlauf", "µm", 0, 25, 2)],
+    "Ritzel": ("4711.120", 0, [("Fertigen", "Zahnweite", "mm", 11.95, 12.05, 0), ("Endprüfung", "Rundlauf", "µm", 0, 25, (3, 0))],
                [("Schmiederohling", "SR", "Schmiede Tal"), ("Härtelos", "HL", "Härterei intern")]),
     "Lenkgetriebe": ("4712.200", 1, [("Fügen", "Einpresskraft Ritzel", "kN", 8, 12, 1), ("Fügen", "Einpressweg", "mm", 14.8, 15.2, 1),
-                                     *[(*s, 2) for s in _SCHRAUBEN], ("Endprüfung", "Lenkmoment", "Nm", 1.2, 1.8, 3)],
+                                     *[(*s, 2) for s in _SCHRAUBEN], ("Endprüfung", "Lenkmoment", "Nm", 1.2, 1.8, (3, 0))],
                      [("Gehäuse", "GH", "Gießerei Ost"), ("Schraubensatz", "SC", "Schrauben Weber"), ("Dichtring", "DR", "Dichtungen Süd")]),
     "Servoeinheit": ("4713.300", 2, [("Fügen", "Einpresskraft Motor", "kN", 4, 7, 0), *[(*s, 1) for s in _SCHRAUBEN],
-                                     ("Endprüfung", "Geräusch", "dB(A)", 0, 52, 2)],
+                                     ("Endprüfung", "Geräusch", "dB(A)", 0, 52, (3, 1))],
                      [("Motor", "MO", "Antriebe West"), ("Steuergerät", "SG", "Elektronik Alb"), ("Schraubensatz", "SC", "Schrauben Weber")]),
-    "Spurstange": ("4714.400", 5, [*[(*s, 0) for s in _SCHRAUBEN], ("Endprüfung", "Spaltmaß", "mm", 0.1, 0.3, 1)],
+    "Spurstange": ("4714.400", 5, [*[(*s, 0) for s in _SCHRAUBEN], ("Endprüfung", "Spaltmaß", "mm", 0.1, 0.3, (3, 0))],
                    [("Kugelzapfen", "KZ", "Umformtechnik Rems"), ("Faltenbalg", "FB", "Dichtungen Süd"), ("Schraubensatz", "SC", "Schrauben Weber")]),
 }
 # Chargen je Komponente; gesperrte Lose aus „Fehlerteile & Sperrung“ stecken wirklich in Teilen
@@ -53,7 +54,7 @@ for _teil, (_nr, _linie, _schritte, _komp) in BAUPLAN.items():
     for _i, (_name, _kurz, _lieferant) in enumerate(_komp):
         _eigene = [f"{_kurz}-26{R.randint(40, 51)}{R.randint(100, 999)}" for _n in range(3)]
         _chargen.setdefault((_teil, _name) if _i == 0 else _name, (_name, _lieferant, []))[2].extend(
-            _eigene + (_lose.get(_teil, []) if _i == 0 else []))
+            _eigene + (_lose.get(_teil, []) * 2 if _i == 0 else []))  # doppelt: Zu einer Sperrung gehören mehrere Teile
 
 teile, schritte, komponenten = [], [], []
 
@@ -73,9 +74,9 @@ def _baue(dmc, teil, alter, fehler=""):
         ok = "i. O." if unten <= wert <= oben else "n. i. O."
         ergebnis = ok if ok != "i. O." else ergebnis
         minuten += R.randint(2, 9)
-        namen = STATION_NAMEN[linie]
+        ort, platz = station if isinstance(station, tuple) else (linie, station)
         schritte.append({"dmc": dmc, "nr": nr, "schritt": schritt, "merkmal": merkmal, "wert": round(wert, 3 if breite < 0.1 else 2),
-                         "einheit": einheit, "unten": unten, "oben": oben, "ergebnis": ok, "station": namen[min(station, len(namen) - 1)],
+                         "einheit": einheit, "unten": unten, "oben": oben, "ergebnis": ok, "station": STATION_NAMEN[ort][platz],
                          "datum": f"@{alter}", "uhrzeit": f"{minuten // 60:02d}:{minuten % 60:02d}"})
     standort = "Sperrlager" if fehler else ("In Fertigung" if alter > -2 else R.choices(
         ["Versandlager", "Ausgeliefert"], [3, 1] if alter > -6 else [1, 4])[0])
@@ -91,7 +92,7 @@ for _i, _ft in enumerate(daten("gmd-fehlerteile", "fehlerteile")):
     if _i % 8 != 7 and _ft["teil"] in BAUPLAN:  # jedes achte Fehlerteil fehlt im Spiegel: So sieht man auch den Hinweis dazu
         _alter = int(_ft["gefunden"][1:]) - 1 if str(_ft["gefunden"]).startswith("@") else -1
         _baue(_ft["dmc"], _ft["teil"], _alter, _arten[int(_ft["fehlerart"][1:]) - 1])
-for _i in range(70):
+for _i in range(90):
     _teil = R.choice(list(BAUPLAN))
     _baue(f"{_teil[:2].upper()}26{R.randint(100000, 999999)}", _teil, -R.randint(1, 14))
 chargen = [{"charge": c, "komponente": name, "lieferant": lieferant, "eingang": f"@-{R.randint(16, 45)}"}
@@ -171,7 +172,7 @@ else:
     if not zeilen:
         ui.set("urteil", tone="warning", title=f"Charge {code}: kein Teil gefunden", text=stand + " Schreibweise prüfen, oder die Charge ist noch nicht verbaut.")
     else:
-        ui.set("urteil", tone="danger" if sperren else "info", title=f"Charge {code}: {len(zeilen)} Teile betroffen", text=f"{stand}\\n{verteilung}")
+        ui.set("urteil", tone="danger" if sperren else "info", title=f"Charge {code}: {len(zeilen)} {'Teil' if len(zeilen) == 1 else 'Teile'} betroffen", text=f"{stand}\\n{verteilung}")
 """
 app("gmd-rueckverfolgung", "Rückverfolgbarkeit", "🔎", "Q-Prüfer · Meister", "mittel",
     "Teil scannen und Lebenslauf sehen: Prozessdaten, Chargen, Sperrungen; Charge suchen und betroffene Teile finden",
@@ -851,8 +852,8 @@ def bericht(s):
 
     offen = [r for r in lesen("gmd-schichtbuch:uebergabe", "Schichtbuch") if not r["erledigt"]]
     if offen:
-        mehr = f"<li>und {len(offen) - 5} weitere</li>" if len(offen) > 5 else ""
-        teile.append("<h4>Offen aus der Übergabe</h4><ul>" + "".join(f"<li>{esc(r['punkt'])} ({esc((r['linie'] or 'alle').split(' ')[0])})</li>" for r in offen[:5]) + mehr + "</ul>")
+        mehr = f"<li>und {len(offen) - 3} weitere</li>" if len(offen) > 3 else ""
+        teile.append("<h4>Offen aus der Übergabe</h4><ul>" + "".join(f"<li>{esc(r['punkt'])} ({esc((r['linie'] or 'alle').split(' ')[0])})</li>" for r in offen[:3]) + mehr + "</ul>")
 
     leer = not linien and not gemessen
     if not leer and not linien and "Stunden-Tafel" not in fehlen:
@@ -923,9 +924,10 @@ app("gmd-schichtbericht", "Automatischer Schichtbericht", "📰", "Meister · We
                  f("Schlüssel", "schluessel", required=True, liste=False), f("Schichtende", "ende", liste=False)))],
     [page("Schichtberichte", "berichte",
           b("heading", text="Schichtberichte", subtitle="Je Schicht einer, eine Viertelstunde nach Schichtende. Auffälliges steht oben", level="1"),
-          b("report_feed", title="Berichte", entity="berichte", field="inhalt", title_field="titel", source_field="lage", page_size=3),
           b("button", width=6, label="Bericht jetzt erstellen", target="script", script="bericht-jetzt-erstellen"),
-          b("notice", width=6, tone="info", text="Erneuert den Bericht der letzten beendeten Schicht mit den jetzigen Zahlen, zum Beispiel nach einem Nachtrag.")),
+          b("notice", width=6, tone="info", text="Erneuert den Bericht der letzten beendeten Schicht mit den jetzigen Zahlen, zum Beispiel nach einem Nachtrag."),
+          b("report_feed", title="Berichte", entity="berichte", field="inhalt", title_field="titel", source_field="lage", page_size=3)),
+
      page("Verlauf", "verlauf",
           b("filter", entity="berichte", field="schicht", field2="lage", field3="datum"),
           b("line", width=6, label="Ø Erfüllung je Tag (%)", entity="berichte", date_field="datum", aggregate="avg", field="erfuellung", period="day", count=14,

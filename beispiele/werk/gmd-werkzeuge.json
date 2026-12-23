@@ -543,7 +543,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "ZS-RAEUM-1",
-    "lagerort": "Schrank A9"
+    "lagerort": "Schrank A3"
    },
    {
     "nummer": "WZ-102",
@@ -557,7 +557,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "ZS-RAEUM-1",
-    "lagerort": "Schrank B4"
+    "lagerort": "Schrank A6"
    },
    {
     "nummer": "WZ-103",
@@ -571,7 +571,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "ZS-DREH-1",
-    "lagerort": "Schrank A6"
+    "lagerort": "Schrank B6"
    },
    {
     "nummer": "WZ-104",
@@ -585,7 +585,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "ZS-DREH-1",
-    "lagerort": "Schrank B6"
+    "lagerort": "Schrank A8"
    },
    {
     "nummer": "WZ-105",
@@ -599,7 +599,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "LG-SCHRAUB-1",
-    "lagerort": "Schrank B7"
+    "lagerort": "Schrank A8"
    },
    {
     "nummer": "WZ-106",
@@ -627,7 +627,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "LG-PRESS-1",
-    "lagerort": "Schrank C4"
+    "lagerort": "Schrank C7"
    },
    {
     "nummer": "WZ-108",
@@ -641,7 +641,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "EPS-FUEGE-1",
-    "lagerort": "Schrank A8"
+    "lagerort": "Schrank A9"
    },
    {
     "nummer": "WZ-109",
@@ -655,7 +655,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "PR-PRUEF-1",
-    "lagerort": "Schrank A9"
+    "lagerort": "Schrank C8"
    },
    {
     "nummer": "WZ-110",
@@ -669,7 +669,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "PR-PRUEF-2",
-    "lagerort": "Schrank B9"
+    "lagerort": "Schrank C8"
    },
    {
     "nummer": "WZ-111",
@@ -683,7 +683,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "HT-OFEN-1",
-    "lagerort": "Schrank A1"
+    "lagerort": "Schrank B4"
    },
    {
     "nummer": "WZ-112",
@@ -697,7 +697,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "HT-OFEN-1",
-    "lagerort": "Schrank A3"
+    "lagerort": "Schrank B6"
    },
    {
     "nummer": "WZ-113",
@@ -711,7 +711,7 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "VM-MONT-1",
-    "lagerort": "Schrank A9"
+    "lagerort": "Schrank A1"
    },
    {
     "nummer": "WZ-114",
@@ -725,423 +725,423 @@
     "stand_datum": "stundentag:-1",
     "stand_stunde": "stunde:-1",
     "anlage_gezaehlt": "VM-MONT-1",
-    "lagerort": "Schrank A4"
+    "lagerort": "Schrank B7"
    }
   ],
   "wechsel": [
    {
     "werkzeug": "#1",
-    "datum": "@-73",
-    "schicht": "Früh",
+    "datum": "@-30",
+    "schicht": "Spät",
     "grund": "Standmenge erreicht",
     "typ": "Räumnadel",
     "soll": 12000,
-    "stueck": 11854
+    "stueck": 12657
    },
    {
     "werkzeug": "#1",
-    "datum": "@-6",
-    "schicht": "Spät",
+    "datum": "@-66",
+    "schicht": "Nacht",
     "grund": "Standmenge erreicht",
     "typ": "Räumnadel",
     "soll": 12000,
-    "stueck": 12162
+    "stueck": 11694
    },
    {
     "werkzeug": "#1",
-    "datum": "@-38",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Räumnadel",
-    "soll": 12000,
-    "stueck": 13343
-   },
-   {
-    "werkzeug": "#2",
-    "datum": "@-67",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Räumnadel",
-    "soll": 12000,
-    "stueck": 8612
-   },
-   {
-    "werkzeug": "#2",
-    "datum": "@-27",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Räumnadel",
-    "soll": 12000,
-    "stueck": 12248
-   },
-   {
-    "werkzeug": "#2",
-    "datum": "@-62",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Räumnadel",
-    "soll": 12000,
-    "stueck": 9908
-   },
-   {
-    "werkzeug": "#3",
-    "datum": "@-17",
-    "schicht": "Nacht",
-    "grund": "Bruch",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 905
-   },
-   {
-    "werkzeug": "#3",
-    "datum": "@-33",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 1608
-   },
-   {
-    "werkzeug": "#4",
-    "datum": "@-13",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 1533
-   },
-   {
-    "werkzeug": "#4",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "grund": "Bruch",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 629
-   },
-   {
-    "werkzeug": "#4",
-    "datum": "@-55",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 1475
-   },
-   {
-    "werkzeug": "#4",
-    "datum": "@-42",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 1148
-   },
-   {
-    "werkzeug": "#4",
-    "datum": "@-64",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Wendeplatte",
-    "soll": 1500,
-    "stueck": 1668
-   },
-   {
-    "werkzeug": "#5",
-    "datum": "@-14",
-    "schicht": "Nacht",
-    "grund": "Bruch",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 11926
-   },
-   {
-    "werkzeug": "#5",
-    "datum": "@-67",
-    "schicht": "Nacht",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 47934
-   },
-   {
-    "werkzeug": "#5",
-    "datum": "@-36",
-    "schicht": "Nacht",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 54139
-   },
-   {
-    "werkzeug": "#5",
-    "datum": "@-47",
-    "schicht": "Nacht",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 46390
-   },
-   {
-    "werkzeug": "#5",
-    "datum": "@-40",
-    "schicht": "Spät",
-    "grund": "Standmenge erreicht",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 59889
-   },
-   {
-    "werkzeug": "#6",
-    "datum": "@-43",
-    "schicht": "Nacht",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 39127
-   },
-   {
-    "werkzeug": "#6",
-    "datum": "@-50",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 61509
-   },
-   {
-    "werkzeug": "#6",
-    "datum": "@-61",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 38927
-   },
-   {
-    "werkzeug": "#6",
-    "datum": "@-14",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 42540
-   },
-   {
-    "werkzeug": "#6",
-    "datum": "@-61",
-    "schicht": "Spät",
-    "grund": "Verschleiß",
-    "typ": "Schraubernuss",
-    "soll": 60000,
-    "stueck": 43455
-   },
-   {
-    "werkzeug": "#7",
-    "datum": "@-42",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Einpressstempel",
-    "soll": 80000,
-    "stueck": 51627
-   },
-   {
-    "werkzeug": "#7",
-    "datum": "@-59",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Einpressstempel",
-    "soll": 80000,
-    "stueck": 78252
-   },
-   {
-    "werkzeug": "#8",
-    "datum": "@-24",
-    "schicht": "Spät",
-    "grund": "Standmenge erreicht",
-    "typ": "Einpressstempel",
-    "soll": 80000,
-    "stueck": 79719
-   },
-   {
-    "werkzeug": "#8",
-    "datum": "@-34",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Einpressstempel",
-    "soll": 80000,
-    "stueck": 81213
-   },
-   {
-    "werkzeug": "#9",
-    "datum": "@-50",
-    "schicht": "Spät",
-    "grund": "Verschleiß",
-    "typ": "Prüfadapter",
-    "soll": 40000,
-    "stueck": 25703
-   },
-   {
-    "werkzeug": "#9",
-    "datum": "@-29",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Prüfadapter",
-    "soll": 40000,
-    "stueck": 36030
-   },
-   {
-    "werkzeug": "#10",
     "datum": "@-55",
     "schicht": "Spät",
-    "grund": "Bruch",
-    "typ": "Prüfadapter",
-    "soll": 40000,
-    "stueck": 24977
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12341
    },
    {
-    "werkzeug": "#10",
+    "werkzeug": "#1",
     "datum": "@-12",
     "schicht": "Spät",
     "grund": "Verschleiß",
-    "typ": "Prüfadapter",
-    "soll": 40000,
-    "stueck": 35794
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 10738
    },
    {
-    "werkzeug": "#11",
+    "werkzeug": "#1",
     "datum": "@-7",
     "schicht": "Spät",
-    "grund": "Verschleiß",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 18669
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 11657
    },
    {
-    "werkzeug": "#11",
-    "datum": "@-43",
+    "werkzeug": "#2",
+    "datum": "@-50",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 9667
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-11",
     "schicht": "Nacht",
     "grund": "Standmenge erreicht",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 25317
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12404
    },
    {
-    "werkzeug": "#11",
-    "datum": "@-16",
-    "schicht": "Spät",
+    "werkzeug": "#2",
+    "datum": "@-35",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12230
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-2",
+    "schicht": "Nacht",
     "grund": "Verschleiß",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 15569
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 8519
    },
    {
-    "werkzeug": "#11",
-    "datum": "@-43",
+    "werkzeug": "#3",
+    "datum": "@-53",
+    "schicht": "Früh",
+    "grund": "Bruch",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 393
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-44",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1529
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-67",
     "schicht": "Nacht",
     "grund": "Bruch",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 11741
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 870
    },
    {
-    "werkzeug": "#11",
-    "datum": "@-17",
-    "schicht": "Spät",
-    "grund": "Verschleiß",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 21537
-   },
-   {
-    "werkzeug": "#12",
-    "datum": "@-10",
+    "werkzeug": "#3",
+    "datum": "@-6",
     "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Induktor",
-    "soll": 25000,
-    "stueck": 17702
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1605
    },
    {
-    "werkzeug": "#12",
+    "werkzeug": "#3",
     "datum": "@-63",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 918
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-41",
+    "schicht": "Spät",
+    "grund": "Bruch",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 370
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-14",
     "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1497
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-25",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1113
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-41",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1355
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-69",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 60351
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-52",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 65437
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-67",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 53891
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-54",
+    "schicht": "Nacht",
+    "grund": "Bruch",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 31914
+   },
+   {
+    "werkzeug": "#6",
+    "datum": "@-44",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 67129
+   },
+   {
+    "werkzeug": "#6",
+    "datum": "@-51",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 60217
+   },
+   {
+    "werkzeug": "#7",
+    "datum": "@-17",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 77828
+   },
+   {
+    "werkzeug": "#7",
+    "datum": "@-31",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 81355
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-19",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 88472
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 63681
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-11",
+    "schicht": "Früh",
+    "grund": "Umrüsten",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 30084
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-39",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 66995
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-28",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 63006
+   },
+   {
+    "werkzeug": "#9",
+    "datum": "@-34",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 24624
+   },
+   {
+    "werkzeug": "#9",
+    "datum": "@-62",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 39388
+   },
+   {
+    "werkzeug": "#10",
+    "datum": "@-33",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 26572
+   },
+   {
+    "werkzeug": "#10",
+    "datum": "@-70",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 26545
+   },
+   {
+    "werkzeug": "#11",
+    "datum": "@-15",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 21363
+   },
+   {
+    "werkzeug": "#11",
+    "datum": "@-65",
+    "schicht": "Früh",
     "grund": "Bruch",
     "typ": "Induktor",
     "soll": 25000,
-    "stueck": 16249
+    "stueck": 4542
+   },
+   {
+    "werkzeug": "#12",
+    "datum": "@-11",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 20428
+   },
+   {
+    "werkzeug": "#12",
+    "datum": "@-29",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 21730
    },
    {
     "werkzeug": "#13",
     "datum": "@-23",
-    "schicht": "Nacht",
-    "grund": "Standmenge erreicht",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 29290
-   },
-   {
-    "werkzeug": "#13",
-    "datum": "@-18",
     "schicht": "Früh",
     "grund": "Standmenge erreicht",
     "typ": "Montagedorn",
     "soll": 30000,
-    "stueck": 33474
+    "stueck": 32224
    },
    {
     "werkzeug": "#13",
-    "datum": "@-23",
+    "datum": "@-53",
+    "schicht": "Spät",
+    "grund": "Bruch",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 20071
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-22",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 29607
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-54",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 29620
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-67",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 32852
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-51",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 32856
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-65",
     "schicht": "Nacht",
     "grund": "Umrüsten",
     "typ": "Montagedorn",
     "soll": 30000,
-    "stueck": 12483
-   },
-   {
-    "werkzeug": "#13",
-    "datum": "@-21",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 32821
-   },
-   {
-    "werkzeug": "#14",
-    "datum": "@-10",
-    "schicht": "Spät",
-    "grund": "Standmenge erreicht",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 30942
-   },
-   {
-    "werkzeug": "#14",
-    "datum": "@-27",
-    "schicht": "Früh",
-    "grund": "Verschleiß",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 27042
-   },
-   {
-    "werkzeug": "#14",
-    "datum": "@-30",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 32415
-   },
-   {
-    "werkzeug": "#14",
-    "datum": "@-31",
-    "schicht": "Früh",
-    "grund": "Standmenge erreicht",
-    "typ": "Montagedorn",
-    "soll": 30000,
-    "stueck": 32328
+    "stueck": 26256
    }
   ]
  },

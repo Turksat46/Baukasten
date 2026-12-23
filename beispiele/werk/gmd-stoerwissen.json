@@ -854,568 +854,184 @@
   ],
   "belege": [
    {
-    "loesung": "#3",
-    "ergebnis": "Ja",
-    "datum": "@-29",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Nein",
-    "datum": "@-26",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#14",
-    "ergebnis": "Ja",
-    "datum": "@-112",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-76",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-114",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-24",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Nein",
-    "datum": "@-75",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#14",
-    "ergebnis": "Nein",
-    "datum": "@-63",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-106",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Nein",
-    "datum": "@-41",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Nein",
-    "datum": "@-27",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-51",
-    "schicht": "Spät"
-   },
-   {
     "loesung": "#11",
-    "ergebnis": "Ja",
-    "datum": "@-6",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-60",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-58",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#7",
-    "ergebnis": "Ja",
-    "datum": "@-35",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-58",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#3",
-    "ergebnis": "Ja",
-    "datum": "@-29",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#14",
-    "ergebnis": "Ja",
-    "datum": "@-9",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-120",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Ja",
-    "datum": "@-99",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Ja",
-    "datum": "@-10",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-41",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Nein",
-    "datum": "@-70",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-10",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-49",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-118",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-58",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-11",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#7",
-    "ergebnis": "Ja",
-    "datum": "@-77",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-72",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-47",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#11",
-    "ergebnis": "Ja",
-    "datum": "@-117",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-98",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#5",
-    "ergebnis": "Ja",
-    "datum": "@-109",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-60",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-88",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Nein",
-    "datum": "@-7",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Ja",
-    "datum": "@-70",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#11",
-    "ergebnis": "Ja",
-    "datum": "@-2",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#3",
-    "ergebnis": "Ja",
-    "datum": "@-44",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-83",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-15",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-89",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Nein",
-    "datum": "@-50",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-95",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#9",
     "ergebnis": "Ja",
     "datum": "@-80",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-85",
-    "schicht": "Spät"
+    "schicht": "Früh"
    },
    {
     "loesung": "#6",
     "ergebnis": "Ja",
-    "datum": "@-117",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-19",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Ja",
-    "datum": "@-62",
+    "datum": "@-63",
     "schicht": "Früh"
    },
    {
-    "loesung": "#9",
+    "loesung": "#6",
     "ergebnis": "Ja",
-    "datum": "@-14",
+    "datum": "@-103",
     "schicht": "Nacht"
    },
    {
     "loesung": "#12",
     "ergebnis": "Ja",
-    "datum": "@-96",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-111",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-119",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-8",
+    "datum": "@-103",
     "schicht": "Nacht"
    },
    {
-    "loesung": "#1",
+    "loesung": "#8",
     "ergebnis": "Ja",
-    "datum": "@-35",
-    "schicht": "Spät"
+    "datum": "@-3",
+    "schicht": "Früh"
    },
    {
-    "loesung": "#10",
+    "loesung": "#13",
     "ergebnis": "Ja",
-    "datum": "@-58",
+    "datum": "@-46",
     "schicht": "Früh"
    },
    {
     "loesung": "#6",
     "ergebnis": "Ja",
     "datum": "@-59",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-42",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-26",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Ja",
-    "datum": "@-46",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-100",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#11",
-    "ergebnis": "Ja",
-    "datum": "@-23",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-113",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-28",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#5",
-    "ergebnis": "Ja",
-    "datum": "@-85",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-15",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-74",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Ja",
-    "datum": "@-92",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-46",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Ja",
-    "datum": "@-85",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-45",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#7",
-    "ergebnis": "Ja",
-    "datum": "@-62",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Ja",
-    "datum": "@-65",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-72",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-47",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#5",
-    "ergebnis": "Ja",
-    "datum": "@-111",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Nein",
-    "datum": "@-4",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-118",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-12",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-107",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#7",
-    "ergebnis": "Ja",
-    "datum": "@-54",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-101",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-80",
     "schicht": "Spät"
    },
    {
     "loesung": "#13",
     "ergebnis": "Ja",
-    "datum": "@-78",
+    "datum": "@-26",
     "schicht": "Spät"
    },
    {
-    "loesung": "#5",
+    "loesung": "#8",
     "ergebnis": "Ja",
-    "datum": "@-68",
-    "schicht": "Spät"
+    "datum": "@-104",
+    "schicht": "Früh"
    },
    {
-    "loesung": "#5",
+    "loesung": "#2",
     "ergebnis": "Nein",
-    "datum": "@-74",
-    "schicht": "Früh"
+    "datum": "@-98",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-89",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-77",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Nein",
+    "datum": "@-18",
+    "schicht": "Nacht"
    },
    {
     "loesung": "#9",
     "ergebnis": "Ja",
-    "datum": "@-71",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-34",
+    "datum": "@-39",
     "schicht": "Nacht"
    },
    {
     "loesung": "#5",
     "ergebnis": "Ja",
-    "datum": "@-67",
+    "datum": "@-55",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-83",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-31",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-27",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-113",
     "schicht": "Nacht"
    },
    {
     "loesung": "#4",
     "ergebnis": "Ja",
-    "datum": "@-120",
+    "datum": "@-68",
     "schicht": "Nacht"
    },
    {
-    "loesung": "#9",
+    "loesung": "#1",
     "ergebnis": "Ja",
-    "datum": "@-95",
+    "datum": "@-39",
     "schicht": "Nacht"
    },
    {
-    "loesung": "#2",
-    "ergebnis": "Nein",
-    "datum": "@-1",
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-38",
     "schicht": "Früh"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-33",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Ja",
+    "datum": "@-106",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Nein",
+    "datum": "@-79",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-88",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-12",
+    "schicht": "Spät"
    },
    {
     "loesung": "#4",
@@ -1424,46 +1040,76 @@
     "schicht": "Nacht"
    },
    {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-112",
+    "loesung": "#4",
+    "ergebnis": "Nein",
+    "datum": "@-118",
     "schicht": "Früh"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-83",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-1",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-109",
-    "schicht": "Nacht"
    },
    {
     "loesung": "#9",
     "ergebnis": "Ja",
-    "datum": "@-19",
+    "datum": "@-7",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Nein",
+    "datum": "@-93",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-72",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-33",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-103",
     "schicht": "Früh"
    },
    {
-    "loesung": "#7",
+    "loesung": "#11",
+    "ergebnis": "Nein",
+    "datum": "@-46",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
     "ergebnis": "Nein",
     "datum": "@-77",
     "schicht": "Früh"
    },
    {
-    "loesung": "#4",
+    "loesung": "#1",
     "ergebnis": "Ja",
-    "datum": "@-13",
+    "datum": "@-94",
     "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-35",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-5",
+    "schicht": "Nacht"
    },
    {
     "loesung": "#8",
@@ -1472,226 +1118,580 @@
     "schicht": "Nacht"
    },
    {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-14",
+    "schicht": "Spät"
+   },
+   {
     "loesung": "#6",
     "ergebnis": "Ja",
-    "datum": "@-46",
-    "schicht": "Früh"
+    "datum": "@-99",
+    "schicht": "Spät"
    },
    {
-    "loesung": "#11",
-    "ergebnis": "Nein",
-    "datum": "@-115",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#3",
+    "loesung": "#4",
     "ergebnis": "Ja",
-    "datum": "@-79",
+    "datum": "@-31",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-107",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-25",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-25",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-48",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-92",
     "schicht": "Spät"
    },
    {
     "loesung": "#9",
     "ergebnis": "Ja",
-    "datum": "@-49",
+    "datum": "@-54",
     "schicht": "Früh"
    },
    {
-    "loesung": "#13",
+    "loesung": "#8",
     "ergebnis": "Ja",
-    "datum": "@-108",
+    "datum": "@-9",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-19",
     "schicht": "Spät"
-   },
-   {
-    "loesung": "#15",
-    "ergebnis": "Ja",
-    "datum": "@-29",
-    "schicht": "Früh"
    },
    {
     "loesung": "#14",
     "ergebnis": "Ja",
-    "datum": "@-42",
+    "datum": "@-34",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-60",
     "schicht": "Früh"
    },
    {
-    "loesung": "#6",
+    "loesung": "#13",
     "ergebnis": "Ja",
     "datum": "@-82",
-    "schicht": "Spät"
+    "schicht": "Nacht"
    },
    {
-    "loesung": "#4",
+    "loesung": "#7",
     "ergebnis": "Ja",
-    "datum": "@-78",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Ja",
-    "datum": "@-8",
+    "datum": "@-77",
     "schicht": "Spät"
    },
    {
     "loesung": "#9",
     "ergebnis": "Ja",
-    "datum": "@-43",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-83",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-11",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-11",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Nein",
-    "datum": "@-1",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Nein",
-    "datum": "@-104",
+    "datum": "@-57",
     "schicht": "Nacht"
    },
    {
     "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-71",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Ja",
-    "datum": "@-87",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#11",
-    "ergebnis": "Ja",
-    "datum": "@-15",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#2",
-    "ergebnis": "Nein",
-    "datum": "@-106",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-62",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#1",
-    "ergebnis": "Ja",
-    "datum": "@-103",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Ja",
-    "datum": "@-16",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#12",
-    "ergebnis": "Nein",
-    "datum": "@-80",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#8",
-    "ergebnis": "Ja",
-    "datum": "@-2",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#4",
-    "ergebnis": "Nein",
-    "datum": "@-72",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#3",
-    "ergebnis": "Ja",
-    "datum": "@-45",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-86",
-    "schicht": "Früh"
-   },
-   {
-    "loesung": "#6",
-    "ergebnis": "Ja",
-    "datum": "@-10",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#9",
-    "ergebnis": "Ja",
-    "datum": "@-116",
-    "schicht": "Spät"
-   },
-   {
-    "loesung": "#10",
-    "ergebnis": "Ja",
-    "datum": "@-53",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#13",
-    "ergebnis": "Ja",
-    "datum": "@-26",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#14",
-    "ergebnis": "Nein",
-    "datum": "@-26",
-    "schicht": "Nacht"
-   },
-   {
-    "loesung": "#8",
     "ergebnis": "Ja",
     "datum": "@-85",
     "schicht": "Früh"
    },
    {
     "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-85",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-70",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-94",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
     "ergebnis": "Nein",
-    "datum": "@-28",
+    "datum": "@-84",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-19",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-96",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-49",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Nein",
+    "datum": "@-109",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-107",
     "schicht": "Nacht"
    },
    {
-    "loesung": "#5",
+    "loesung": "#4",
     "ergebnis": "Ja",
-    "datum": "@-27",
-    "schicht": "Nacht"
+    "datum": "@-82",
+    "schicht": "Früh"
    },
    {
-    "loesung": "#5",
+    "loesung": "#4",
     "ergebnis": "Ja",
-    "datum": "@-35",
+    "datum": "@-7",
     "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-117",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Nein",
+    "datum": "@-31",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-48",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-74",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-87",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-93",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-44",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-91",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-116",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-44",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Nein",
+    "datum": "@-11",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-96",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-7",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-83",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-5",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-112",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-14",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-95",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-71",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-110",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-46",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Nein",
+    "datum": "@-17",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#15",
+    "ergebnis": "Ja",
+    "datum": "@-98",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-103",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-69",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-19",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-38",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-59",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-9",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Ja",
+    "datum": "@-41",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-101",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-12",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-9",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-41",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-65",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-108",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-51",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-55",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-58",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-75",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Nein",
+    "datum": "@-108",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-94",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-47",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Nein",
+    "datum": "@-46",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-79",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-18",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-37",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Nein",
+    "datum": "@-104",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-76",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-21",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-100",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-6",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-56",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-110",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-78",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-104",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Nein",
+    "datum": "@-83",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Nein",
+    "datum": "@-71",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-47",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-11",
+    "schicht": "Nacht"
    }
   ]
  },
