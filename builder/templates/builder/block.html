@@ -76,8 +76,9 @@
           <tbody>
             {% for row in rows %}
               <tr>
-                {% for label, cell, href in row.cells %}<td data-label="{{ label }}">{% if href %}<a href="{{ href }}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+                {% for label, cell, href in row.cells %}<td data-label="{{ label }}">{% if href %}<a href="{{ href }}">{{ cell }}</a>{% elif forloop.first and row.href %}<a href="{{ row.href }}">{{ cell|default:row.record }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
                 <td class="row-actions">
+                  {% if row.href %}<a href="{{ row.href }}">{% translate "Öffnen" %}</a>{% endif %}
                   {% if entity.allow_edit %}
                     <a href="{% url 'record_edit' app.slug entity.slug row.record.pk %}?next={{ next|urlencode }}">{% translate "Bearbeiten" %}</a>
                   {% endif %}
@@ -113,7 +114,7 @@
           <article class="record-card">
             {% if card.photo %}<img class="record-card-photo" src="{{ card.photo }}" alt="" loading="lazy">{% endif %}
             <h4 class="record-title">
-              {% if entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.record.pk %}?next={{ next|urlencode }}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}
+              {% if card.href %}<a href="{{ card.href }}">{{ card.title }}</a>{% elif entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.record.pk %}?next={{ next|urlencode }}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}
             </h4>
             <dl>
               {% for label, value in card.details %}<div><dt>{{ label }}</dt><dd>{{ value|default:"–" }}</dd></div>{% endfor %}

@@ -741,8 +741,8 @@ prüfen.
 | | Bild | Bild von einer https-Adresse oder aus `/static/` |
 | | Begrüßung | „Hallo <Name>“ mit Datum |
 | | Aufklappbereich | Überschrift, die beim Klick einen Text aufklappt, z. B. für Fragen und Antworten |
-| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen |
-| | Karten | dieselben Einträge als Karten |
+| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst) und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`) |
+| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |

@@ -8777,3 +8777,27 @@ msgstr "Anyone using one of these apps sees the entries there, even without acce
 #: builder/kern/forms.py
 msgid "Prüfpunkte kommen aus einer Tabelle dieser App."
 msgstr "Check items come from a table of this app."
+
+#: builder/bausteine/blocks.py
+msgid "Die Seite bekommt die Nummer des Eintrags als ?id=… und seinen Namen (erstes Feld) als ?code=…."
+msgstr "The page receives the entry's number as ?id=… and its name (first field) as ?code=…."
+
+#: builder/bausteine/blocks.py
+msgid "Eintrag öffnet Seite (optional)"
+msgstr "Entry opens page (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Größte oder neueste zuerst"
+msgstr "Largest or newest first"
+
+#: builder/bausteine/blocks.py
+msgid "Kleinste oder älteste zuerst"
+msgstr "Smallest or oldest first"
+
+#: builder/bausteine/blocks.py
+msgid "Sortieren nach (optional, sonst neueste zuerst)"
+msgstr "Sort by (optional, otherwise newest first)"
+
+#: builder/bausteine/blocks.py
+msgid "Zahl, Datum, Text oder Auswahl. Leere Werte stehen zuletzt."
+msgstr "Number, date, text or choice. Empty values come last."

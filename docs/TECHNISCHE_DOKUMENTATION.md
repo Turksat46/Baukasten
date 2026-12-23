@@ -1107,7 +1107,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `stat` | Kennzahl | Auswertung | `label`, `entity`, `aggregate`, `field`, `unit`, `direction`, `warn_at`, `alarm_at`, `compare_field`, `compare_days`, `where` |  |
 | `timeline` | Verlauf | Auswertung | `label`, `entity`, `field`, `months`, `where` |  |
 | `arbeitsplatz` | Arbeitsplatz | Daten | `title`, `entity`, `line_field`, `station_field` |  |
-| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `where` |  |
+| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `csv_import` | CSV-Import | Daten | `entity`, `label` |  |
 | `detail` | Detailansicht | Daten | `title`, `entity`, `param`, `show_actions` |  |
 | `export` | CSV-Export | Daten | `entity`, `label` |  |
@@ -1118,7 +1118,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `open_unknown`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
-| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |
+| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `details` | Aufklappbereich | Inhalt | `title`, `text`, `open` |  |
 | `greeting` | Begrüßung | Inhalt | `text` |  |
 | `heading` | Überschrift | Inhalt | `text`, `subtitle`, `level` |  |
