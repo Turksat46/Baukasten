@@ -557,5 +557,10 @@
    "geloest": true,
    "jetzt": "Fortschritt mit „Datum >= quartalsanfang“."
   }
- ]
+ ],
+ "freigaben": {
+  "meldungen": [
+   "gmd-linien-tv"
+  ]
+ }
 }

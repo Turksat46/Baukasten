@@ -195,7 +195,7 @@ def user_info(user):
 
 
 def run(code, app, user=None, event=None, record=None, params=None, timeout=None, session=None,
-        nur_lesen=False):
+        nur_lesen=False, platz=None):
     """Führt Python-Code aus und gibt ein Result zurück. Wirft keine Ausnahmen für Fehler im Skript."""
     from ..kern import platform
 
@@ -207,6 +207,7 @@ def run(code, app, user=None, event=None, record=None, params=None, timeout=None
         "user": user_info(user),
         "event": event or {}, "record": record, "params": params or {}, "session": session or {},
         "max_calls": platform.value("script_max_calls"), **schicht.fuer_skripte(),
+        "platz": platz or {"linie": "", "station": ""},
     }
     errors = tempfile.TemporaryFile()
     kwargs = {}

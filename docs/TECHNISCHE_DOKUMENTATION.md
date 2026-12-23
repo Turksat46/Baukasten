@@ -567,7 +567,8 @@ Automatisierungen nutzen denselben Kindprozess im Modus „full“: echtes `exec
 Ausgaben gehen laufend als Protokollzeilen an den Elternprozess, Stoppen per SIGTERM.
 
 Beide bekommen beim Start `schicht` und `vorige_schicht` mit (`kern/schicht.py`, als Text; der
-Kindprozess rechnet nicht selbst). Ein Dauerläufer sieht die Schicht seines Starts.
+Kindprozess rechnet nicht selbst). Ein Dauerläufer sieht die Schicht seines Starts. Skripte in Seiten
+bekommen zusätzlich `platz` (`kontext.arbeitsplatz(request)`), auch auf Tafeln.
 
 ### Schicht, Arbeitsplatz und Vorbelegung
 
@@ -1095,7 +1096,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `query` | Datenbank-Abfrage | Anbindung | `query`, `title`, `max_rows`, `show_time` |  |
 | `tableau` | Tableau-Ansicht | Anbindung | `label`, `url`, `height`, `toolbar`, `hide_tabs`, `filters`, `selection_map` |  |
 | `boxplot` | Boxplot & Verteilung | Auswertung | `title`, `entity`, `query`, `field`, `group_field`, `show_outliers`, `where` |  |
-| `chart` | Balkendiagramm | Auswertung | `label`, `entity`, `field`, `agg`, `value_field`, `pareto`, `where` |  |
+| `chart` | Balkendiagramm | Auswertung | `label`, `entity`, `field`, `agg`, `value_field`, `pareto`, `target_field`, `order`, `where` |  |
 | `donut` | Kreisdiagramm | Auswertung | `label`, `entity`, `field`, `where` |  |
 | `heatmap` | Heatmap & Korrelation | Auswertung | `title`, `entity`, `query`, `mode`, `row_field`, `col_field`, `agg`, `value_field`, `where` |  |
 | `histogram` | Histogramm & Drift | Auswertung | `title`, `entity`, `query`, `field`, `bins`, `group_field`, `where` |  |
@@ -1107,7 +1108,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `stat` | Kennzahl | Auswertung | `label`, `entity`, `aggregate`, `field`, `unit`, `direction`, `warn_at`, `alarm_at`, `compare_field`, `compare_days`, `where` |  |
 | `timeline` | Verlauf | Auswertung | `label`, `entity`, `field`, `months`, `where` |  |
 | `arbeitsplatz` | Arbeitsplatz | Daten | `title`, `entity`, `line_field`, `station_field` |  |
-| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `where` |  |
+| `cards` | Karten | Daten | `entity`, `title`, `page_size`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `csv_import` | CSV-Import | Daten | `entity`, `label` |  |
 | `detail` | Detailansicht | Daten | `title`, `entity`, `param`, `show_actions` |  |
 | `export` | CSV-Export | Daten | `entity`, `label` |  |
@@ -1118,7 +1119,7 @@ verwenden (siehe `builder/bausteine/bausteinvertrag.json`). „Interaktiv“: De
 | `scan` | Scannen | Daten | `title`, `entity`, `field`, `mode`, `create_unknown`, `prefill`, `target_page`, `open_unknown`, `placeholder` |  |
 | `search` | Suchbox | Daten | `title`, `entity`, `field`, `target_page`, `placeholder` |  |
 | `sliders` | Schieberegler | Daten | `title`, `entity`, `field`, `label_field`, `min`, `max`, `step`, `unit`, `where` | ja |
-| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `where` |  |
+| `table` | Liste | Daten | `entity`, `title`, `page_size`, `searchable`, `columns`, `sort`, `sort_dir`, `target_page`, `where` |  |
 | `details` | Aufklappbereich | Inhalt | `title`, `text`, `open` |  |
 | `greeting` | Begrüßung | Inhalt | `text` |  |
 | `heading` | Überschrift | Inhalt | `text`, `subtitle`, `level` |  |

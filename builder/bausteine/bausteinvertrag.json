@@ -55,6 +55,9 @@
  "cards": [
   "entity",
   "page_size",
+  "sort",
+  "sort_dir",
+  "target_page",
   "title",
   "where"
  ],
@@ -63,7 +66,9 @@
   "entity",
   "field",
   "label",
+  "order",
   "pareto",
+  "target_field",
   "value_field",
   "where"
  ],
@@ -336,9 +341,13 @@
   "title"
  ],
  "table": [
+  "columns",
   "entity",
   "page_size",
   "searchable",
+  "sort",
+  "sort_dir",
+  "target_page",
   "title",
   "where"
  ],

@@ -293,6 +293,8 @@ def _globals(context):
         # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
         "schicht": context.get("schicht"),
         "vorige_schicht": context.get("vorige_schicht"),
+        # Linie und Station des Geräts, das die Seite zeigt: {"linie", "station"}, leere Texte ohne Platz
+        "platz": context.get("platz") or {"linie": "", "station": ""},
         # Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten.
         "session": _state["session"],
         "ScriptError": ScriptError,

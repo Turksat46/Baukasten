@@ -753,8 +753,8 @@ prüfen.
 | | Bild | Bild von einer https-Adresse oder aus `/static/` |
 | | Begrüßung | „Hallo <Name>“ mit Datum |
 | | Aufklappbereich | Überschrift, die beim Klick einen Text aufklappt, z. B. für Fragen und Antworten |
-| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen |
-| | Karten | dieselben Einträge als Karten |
+| Daten | Liste | Tabelle mit Suche, Blättern, Anlegen, Bearbeiten, Löschen; optional nach einem Feld sortiert (z. B. höchste zuerst), mit ausgewählten Spalten in eigener Reihenfolge und mit einer Seite, die ein Eintrag öffnet (`?id=…&code=<Name>`) |
+| | Karten | dieselben Einträge als Karten, auch mit Sortierung und Zielseite |
 | | Formular | neuen Eintrag direkt auf der Seite erfassen |
 | | CSV-Export | alle Einträge einer Tabelle herunterladen |
 | | CSV-Import | Einträge aus einer CSV-Datei in die Tabelle laden, mit Vorschau |
@@ -775,7 +775,7 @@ prüfen.
 | | Status-Leiste | Fortschritts- und Freigabeschritte eines Eintrags (`?id=…`) nach einem Auswahlfeld |
 | Auswertung | Kennzahl | Anzahl, Summe, Durchschnitt oder „Tage seit dem letzten / bis zum nächsten Datum“, optional mit Einheit, Ampel (gelb/rot ab, „Was ist schlecht?“) und Vergleich mit dem Vorzeitraum (z. B. diese gegen letzte Woche, mit Trendpfeil) |
 | | Fortschritt | Wert im Verhältnis zu einem Zielwert |
-| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste; optional als Pareto mit kumuliertem Anteil |
+| | Balkendiagramm | Anzahl, Summe oder Durchschnitt je Wert eines Feldes, als Rangliste oder in der Reihenfolge der Auswahlwerte (z. B. Stunden einer Schicht); optional mit Vergleichswert je Balken (Marke, z. B. Soll) oder als Pareto mit kumuliertem Anteil |
 | | Kreisdiagramm | Anteile der fünf häufigsten Werte, Rest als „Sonstige“ |
 | | Kreuztabelle | Pivot-Auswertung: Anzahl, Summe oder Durchschnitt nach Zeilen- und Spaltenfeld |
 | | Verlauf | Einträge pro Monat, nach einem Datumsfeld oder dem Erfassungsdatum |
@@ -2077,6 +2077,7 @@ als Objekt übergeben.
 | `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
 | `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
+| `platz` | – | Linie und Station des Geräts, das die Seite zeigt: `platz["linie"]`, `platz["station"]`; bei Tafeln die Angaben des Geräts, sonst aus dem Baustein „Arbeitsplatz“. Ohne Platz und in Skripten ohne Seite leere Texte; in Automatisierungen gibt es `platz` nicht |
 
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 `updated_at`.

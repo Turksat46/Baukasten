@@ -76,8 +76,9 @@
           <tbody>
             {% for row in rows %}
               <tr>
-                {% for label, cell, href in row.cells %}<td data-label="{{ label }}">{% if href %}<a href="{{ href }}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+                {% for label, cell, href in row.cells %}<td data-label="{{ label }}">{% if href %}<a href="{{ href }}">{{ cell }}</a>{% elif forloop.first and row.href %}<a href="{{ row.href }}">{{ cell|default:row.record }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
                 <td class="row-actions">
+                  {% if row.href %}<a href="{{ row.href }}">{% translate "Öffnen" %}</a>{% endif %}
                   {% if entity.allow_edit %}
                     <a href="{% url 'record_edit' app.slug entity.slug row.record.pk %}?next={{ next|urlencode }}">{% translate "Bearbeiten" %}</a>
                   {% endif %}
@@ -95,7 +96,7 @@
       </div>
       {% include "builder/_pager.html" %}
     {% else %}
-      <p class="empty">{% if query %}{% blocktranslate %}Keine Treffer für „{{ query }}“.{% endblocktranslate %}{% else %}{% translate "Noch keine Einträge. Mit „Neu“ legst du den ersten an." %}{% endif %}</p>
+      <p class="empty">{% if query %}{% blocktranslate %}Keine Treffer für „{{ query }}“.{% endblocktranslate %}{% elif entity.allow_create %}{% translate "Noch keine Einträge. Mit „Neu“ legst du den ersten an." %}{% else %}{% translate "Keine Einträge." %}{% endif %}</p>
     {% endif %}
   </section>
 
@@ -113,7 +114,7 @@
           <article class="record-card">
             {% if card.photo %}<img class="record-card-photo" src="{{ card.photo }}" alt="" loading="lazy">{% endif %}
             <h4 class="record-title">
-              {% if entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.record.pk %}?next={{ next|urlencode }}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}
+              {% if card.href %}<a href="{{ card.href }}">{{ card.title }}</a>{% elif entity.allow_edit %}<a href="{% url 'record_edit' app.slug entity.slug card.record.pk %}?next={{ next|urlencode }}">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}
             </h4>
             <dl>
               {% for label, value in card.details %}<div><dt>{{ label }}</dt><dd>{{ value|default:"–" }}</dd></div>{% endfor %}
@@ -165,11 +166,11 @@
   <section class="card">
     <h3 data-slot="label">{{ p.label }}</h3>
     {% for bar in bars %}
-      <div class="bar-row" data-tip="{{ bar.label }}" data-tip-value="{{ bar.count }}{% if p.unit %} {{ p.unit }}{% endif %}" data-tip-note="{% if pareto %}Σ {{ bar.cumulative }} % {% translate 'kumuliert' %}{% elif bar.share is not None %}{{ bar.share }} %{% endif %}">
+      <div class="bar-row" data-tip="{{ bar.label }}" data-tip-value="{{ bar.count }}{% if p.unit %} {{ p.unit }}{% endif %}" data-tip-note="{% if bar.target %}{{ target_label }}: {{ bar.target }}{% elif pareto %}Σ {{ bar.cumulative }} % {% translate 'kumuliert' %}{% elif bar.share is not None %}{{ bar.share }} %{% endif %}">
         <span class="bar-label">{% if bar.href %}<a href="{{ bar.href }}" class="chart-filter-link">{{ bar.label }}</a>{% else %}{{ bar.label }}{% endif %}</span>
-        <span class="bar-track"><span class="bar-fill" style="width: {{ bar.percent }}%"></span></span>
+        <span class="bar-track{% if bar.target %} has-target{% endif %}"><span class="bar-fill" style="width: {{ bar.percent }}%"></span>{% if bar.target %}<span class="bar-target" style="left: {{ bar.target_percent }}%"></span>{% endif %}</span>
         <span class="bar-count">{{ bar.count }}</span>
-        <span class="bar-share">{% if pareto %}<span title="{% translate 'kumuliert' %}">Σ {{ bar.cumulative }} %</span>{% elif bar.share is not None %}{{ bar.share }} %{% endif %}</span>
+        <span class="bar-share">{% if bar.target %}<span title="{{ target_label }}">/ {{ bar.target }}</span>{% elif pareto %}<span title="{% translate 'kumuliert' %}">Σ {{ bar.cumulative }} %</span>{% elif bar.share is not None %}{{ bar.share }} %{% endif %}</span>
       </div>
     {% empty %}
       <p class="empty">{% translate "Noch keine Daten." %}</p>

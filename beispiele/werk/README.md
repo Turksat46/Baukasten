@@ -17,7 +17,7 @@ python manage.py beispiel_werk --nur gmd-oee,gmd-sfm
 
 ## Fertige Datenbank
 
-`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 24 Apps mit
+`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 27 Apps mit
 Beispieldaten und einen Verwalter `pruefer` ohne Passwort. Ansehen in PowerShell:
 
 ```powershell
@@ -40,7 +40,7 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | 🍽️ **Kantine & Schichtessen** (`gmd-kantine`) – Speiseplan der Woche und Essensbestellung für die Spät- und Nachtschicht | Werker | einfach | 2 | 2 | 0 | 1 (1) |
 | 📒 **Schichtbuch & Übergabe** (`gmd-schichtbuch`) – Stückzahlen, Ausschuss und Besonderheiten je Schicht und Linie, mit Übergabe-Checkliste | Werker / Schichtführer | einfach | 2 | 2 | 1 | 1 (0) |
 | 💡 **Ideenmanagement** (`gmd-ideen`) – Verbesserungsvorschläge einreichen, Status verfolgen, umgesetzte Einsparungen | Alle Mitarbeitenden | einfach | 2 | 1 | 0 | 1 (1) |
-| 🚜 **Fahrzeug-Tagescheck** (`gmd-fahrzeugcheck`) – Täglicher Check vor Fahrtbeginn per Scan am Fahrzeug, Mängel mit Foto, gesperrte Fahrzeuge | Staplerfahrer · Routenzugfahrer · Werkstatt | einfach | 3 | 2 | 1 | 4 (3) |
+| 🚜 **Fahrzeug-Tagescheck** (`gmd-fahrzeugcheck`) – Täglicher Check vor Fahrtbeginn per Scan am Fahrzeug, Mängel mit Foto, gesperrte Fahrzeuge | Staplerfahrer · Routenzugfahrer · Werkstatt | einfach | 3 | 2 | 1 | 4 (4) |
 | 🚨 **Andon & Störungsmeldung** (`gmd-andon`) – Störungen an der Linie melden, Andon-Tafel mit Linienstatus, Stillstands-Pareto | Werker / Instandhaltung | mittel | 3 | 1 | 1 | 4 (4) |
 | 🧹 **5S-Audit** (`gmd-5s`) – 5S-Audits je Bereich erfassen, Entwicklung verfolgen, Maßnahmen abhaken | Meister / Werker | mittel | 3 | 2 | 1 | 3 (0) |
 | 🛠️ **TPM-Wartungsplan** (`gmd-tpm`) – Anlagen, Wartungsintervalle, Fälligkeiten und Rückmeldung der Wartung | Instandhaltung | mittel | 4 | 2 | 1 | 3 (3) |
@@ -51,10 +51,13 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | 💶 **Kostenstellen-Controlling** (`gmd-controlling`) – Ist-Kosten gegen Budget je Kostenstelle, Kostenarten-Pivot, Hochrechnung | Controller / Kostenstellenverantwortliche | mittel | 3 | 2 | 1 | 2 (0) |
 | 🪪 **Fremdfirmen & Besucher** (`gmd-besucher`) – Voranmeldung, Sicherheitsunterweisung, wer ist gerade im Werk (Evakuierungsliste) | Pforte / Ansprechpartner | mittel | 3 | 1 | 0 | 2 (2) |
 | 🔬 **Prüfmittelverwaltung** (`gmd-pruefmittel`) – Prüfmittel mit Kalibrierintervall, Fälligkeiten, Sperren und Ausleihe | Prüfmittelbeauftragter / Qualität | mittel | 3 | 2 | 0 | 3 (3) |
-| 🧅 **Layered Process Audit** (`gmd-lpa`) – Prozessaudits auf drei Ebenen, Erfüllungsquote, Abweichungen mit Maßnahmen | Meister · Abteilungsleiter · Werksleiter | mittel | 2 | 2 | 1 | 2 (0) |
-| ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 5 | 3 | 0 | 4 (3) |
-| 🕐 **Stunden-Tafel (Soll/Ist)** (`gmd-stundentafel`) – Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm | Linienführer · Meister | mittel | 3 | 1 | 0 | 3 (1) |
+| 🧅 **Layered Process Audit** (`gmd-lpa`) – Prozessaudits auf drei Ebenen, Erfüllungsquote, Abweichungen mit Maßnahmen | Meister · Abteilungsleiter · Werksleiter | mittel | 2 | 2 | 2 | 2 (1) |
+| ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 7 | 3 | 0 | 4 (4) |
+| 🕐 **Stunden-Tafel (Soll/Ist)** (`gmd-stundentafel`) – Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm | Linienführer · Meister | mittel | 3 | 1 | 0 | 3 (3) |
 | 🏭 **Stammdaten Shopfloor** (`gmd-stammdaten`) – Linien, Anlagen und Stationen einmal pflegen; Maschinenstunden aus dem Edge-Gateway | Meister, Arbeitsvorbereitung | mittel | 3 | 4 | 0 | 0 (0) |
+| 🚦 **Schichtstart & Arbeitsplatzfreigabe** (`gmd-schichtstart`) – Zu Schichtbeginn je Station Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch Einrichter oder Meister | Werker · Einrichter · Meister | mittel | 6 | 2 | 2 | 1 (0) |
+| 📝 **Prozessabweichungen & Sonderfreigaben** (`gmd-abweichung`) – Befristete Änderung an Prozess oder Prüfung beantragen, Freigabe nur durch die Qualität, läuft von selbst ab | Prozessingenieur · Qualität · Meister | mittel | 5 | 2 | 1 | 1 (1) |
+| 📺 **Linien-TV** (`gmd-linien-tv`) – Bildschirm an der Linie: Störungen, Soll/Ist, Freigaben, Sicherheit; richtet sich nach der Linie des Geräts | alle in der Halle | mittel | 5 | 0 | 3 | 2 (2) |
 | 🧾 **8D-Reklamationen** (`gmd-8d`) – Kundenreklamationen nach 8D: Status je Disziplin, Maßnahmen, Kosten, Alter | Qualitätsingenieur | komplex | 4 | 2 | 1 | 3 (2) |
 | 📐 **SPC Zahnstangen-Durchmesser** (`gmd-spc`) – Messwerte erfassen, Regelkarte, Verteilung, Prozessfähigkeit Cp/Cpk mit verstellbaren Toleranzen | Qualitätsingenieur | komplex | 3 | 2 | 1 | 3 (1) |
 | 🏭 **OEE-Cockpit** (`gmd-oee`) – Verfügbarkeit × Leistung × Qualität je Linie und Schicht, Trends, Ampeln und Verlustanalyse | Werksleiter / Fertigungsleiter | komplex | 3 | 1 | 0 | 3 (3) |
@@ -72,22 +75,25 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | Rechnen mit Datumsfeldern (Fälligkeit = letzte + Intervall, Alter in Tagen) | 5 | 4 von 5 | `gmd-tpm`, `gmd-8d`, `gmd-sicherheit`, `gmd-anlauf`, `gmd-pruefmittel` |
 | Balkendiagramm mit Summe/Durchschnitt statt Anzahl, Pareto | 5 | 4 von 5 | `gmd-andon`, `gmd-8d`, `gmd-smed`, `gmd-oee`, `gmd-energie` |
 | Große Darstellung für Linien-PC, Terminal und Handy | 3 | 3 von 3 | `gmd-fehlerteile`, `gmd-stundentafel`, `gmd-fahrzeugcheck` |
-| Checkliste als Teil eines Formulars (Auditfragen) | 2 | 0 von 2 | `gmd-lpa`, `gmd-fahrzeugcheck` |
+| Checkliste als Teil eines Formulars (Auditfragen) | 2 | 2 von 2 | `gmd-lpa`, `gmd-fahrzeugcheck` |
 | Fortschritt nur für einen Zeitraum (Monat, Quartal) | 2 | 2 von 2 | `gmd-smed`, `gmd-sicherheit` |
 | Foto als Feld (Kamera am Handy) | 2 | 2 von 2 | `gmd-fehlerteile`, `gmd-fahrzeugcheck` |
 | Statistische Kennzahl (Cp/Cpk, Anteil am Wochenende) | 2 | 0 von 2 | `gmd-spc`, `gmd-energie` |
 | Code scannen (Handscanner, Kamera) und Eintrag öffnen oder anlegen | 2 | 2 von 2 | `gmd-fehlerteile`, `gmd-fahrzeugcheck` |
+| Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang) | 2 | 2 von 2 | `gmd-stundentafel`, `gmd-linien-tv` |
+| Freigabe mit Ablaufdatum | 1 | 1 von 1 | `gmd-abweichung` |
 | SQDCP-Buchstabentafel als Monatsraster | 1 | 0 von 1 | `gmd-sfm` |
 | Diagramm über mehrere Zahlenfelder nebeneinander | 1 | 0 von 1 | `gmd-5s` |
-| Statuswechsel nur durch eine Rolle (Vier-Augen-Freigabe) | 1 | 0 von 1 | `gmd-fehlerteile` |
+| Übersicht, die auch zeigt, was noch nicht erfasst ist | 1 | 0 von 1 | `gmd-schichtstart` |
+| Statuswechsel nur durch eine Rolle (Vier-Augen-Freigabe) | 1 | 1 von 1 | `gmd-fehlerteile` |
+| Tabellen anderer Apps anzeigen | 1 | 1 von 1 | `gmd-linien-tv` |
 | Kennzahl mit Vergleich zum Vorzeitraum (Trendpfeil) | 1 | 1 von 1 | `gmd-oee` |
 | Qualifikationsmatrix mit ILUO-Symbolen | 1 | 0 von 1 | `gmd-quali` |
 | Meilensteine im Zeitstrahl | 1 | 0 von 1 | `gmd-anlauf` |
 | Netz-/Radardiagramm | 1 | 0 von 1 | `gmd-5s` |
 | SPC-Regelkarte mit oberer und unterer Eingriffsgrenze | 1 | 1 von 1 | `gmd-spc` |
-| Schicht, Linie und Station des Geräts vorbelegen | 1 | 0 von 1 | `gmd-stundentafel` |
+| Schicht, Linie und Station des Geräts vorbelegen | 1 | 1 von 1 | `gmd-stundentafel` |
 | Sicherheitskreuz (Tag je Feld, Farbe nach Ereignis) | 1 | 0 von 1 | `gmd-sicherheit` |
-| Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang) | 1 | 0 von 1 | `gmd-stundentafel` |
 | Fortschritt mit Zielwert aus einer Tabelle | 1 | 0 von 1 | `gmd-controlling` |
 
 ## Nachbauten im Einzelnen
@@ -195,7 +201,7 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 ### 🧅 Layered Process Audit
 
 - ⏳ **Kennzahl mit fester Bedingung (z. B. nur offene, nur heute)** – vorher: Soll/Ist je Ebene im laufenden Monat per Skript.
-- ⏳ **Checkliste als Teil eines Formulars (Auditfragen)** – vorher: Die 10 Auditfragen als Checkliste im Formular fehlen – nur Zähler i. O./n. i. O.
+- ✅ **Checkliste als Teil eines Formulars (Auditfragen)** – vorher: Die 10 Auditfragen als Checkliste im Formular fehlen – nur Zähler i. O./n. i. O. **Jetzt:** Feldtyp „Checkliste“ mit den 10 Fragen; „n. i. O.“ verlangt eine Bemerkung und wird sofort zur Abweichung.
 
 ### 📋 Shopfloor-Management (SQDCP)
 
@@ -209,17 +215,30 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 - ✅ **Code scannen (Handscanner, Kamera) und Eintrag öffnen oder anlegen** – vorher: Teile-ID von Hand abtippen; mit dem Handscanner landete der Code in irgendeinem Feld. **Jetzt:** Baustein „Scannen“ im Modus „Neu anlegen“: DMC scannen öffnet das Formular mit Teile-ID, Datum und Status vorbelegt.
 - ✅ **Foto als Feld (Kamera am Handy)** – vorher: Foto des Fehlers nur per E-Mail an die Qualität oder als Bild im formatierten Text. **Jetzt:** Feldtyp „Foto“: Am Handy öffnet sich die Kamera, große Fotos werden vor dem Hochladen verkleinert, Karten zeigen das Foto.
 - ✅ **Große Darstellung für Linien-PC, Terminal und Handy** – vorher: Formulare in Büro-Größe, an Linien-PCs mit Handschuhen kaum zu bedienen. **Jetzt:** Seiten-Darstellung „Shopfloor“: große Schrift, Touch-Flächen ab 52 px, auch im Formular dahinter.
-- ⏳ **Statuswechsel nur durch eine Rolle (Vier-Augen-Freigabe)** – vorher: Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt (Plan: P7).
+- ✅ **Statuswechsel nur durch eine Rolle (Vier-Augen-Freigabe)** – vorher: Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt. **Jetzt:** Freigabe-Regeln am Status: „Sonderfreigabe“ und „Freigegeben“ (auch das Entsperren eines Loses) setzt nur die Gruppe „Qualität“, nie die Person, die gemeldet hat; danach ist der Eintrag gesperrt.
 
 ### 🕐 Stunden-Tafel (Soll/Ist)
 
 - ✅ **Große Darstellung für Linien-PC, Terminal und Handy** – vorher: Eingabe am Linien-PC in Büro-Größe. **Jetzt:** Seiten-Darstellung „Shopfloor“ für Eintragen und Tafel.
-- ⏳ **Schicht, Linie und Station des Geräts vorbelegen** – vorher: Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher Linie es steht, und Soll kommt nicht aus der Taktzeit (Plan: P6).
-- ⏳ **Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang)** – vorher: Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel (Plan: P2).
+- ✅ **Schicht, Linie und Station des Geräts vorbelegen** – vorher: Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher Linie es steht. **Jetzt:** Der Linien-PC merkt sich seinen Platz (Baustein „Arbeitsplatz“). Linie, Schichttag, Schicht und Stunde sind im Formular vorbelegt, Kennzahlen und Liste zeigen nur die eigene Linie. Das Soll bleibt eine Eingabe.
+- ✅ **Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang)** – vorher: Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel am Linien-Bildschirm. **Jetzt:** Als „Gerät“ gekoppelter Bildschirm ohne Personen-Anmeldung (/tafel/). Die Seiten je Linie bringt die App „Linien-TV“ mit.
 
 ### 🚜 Fahrzeug-Tagescheck
 
 - ✅ **Code scannen (Handscanner, Kamera) und Eintrag öffnen oder anlegen** – vorher: Fahrzeug aus einer langen Liste wählen; der Code am Fahrzeug war nutzlos. **Jetzt:** Baustein „Scannen“: Code oder Nummer am Fahrzeug scannen öffnet den Check mit Fahrzeug, Datum und Ergebnis vorbelegt (Verweis über den Namen).
 - ✅ **Foto als Feld (Kamera am Handy)** – vorher: Mangel nur als Text beschrieben. **Jetzt:** Feldtyp „Foto“ im Check, Karten mit Foto für die Werkstatt.
 - ✅ **Große Darstellung für Linien-PC, Terminal und Handy** – vorher: Kleine Häkchen, am Handy mit Handschuhen schwer zu treffen. **Jetzt:** Seiten-Darstellung „Shopfloor“: große Häkchen und Schaltflächen, auch im Check-Formular.
-- ⏳ **Checkliste als Teil eines Formulars (Auditfragen)** – vorher: Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit i. O./n. i. O./entfällt und Bemerkung je Punkt (Plan: P5).
+- ✅ **Checkliste als Teil eines Formulars (Auditfragen)** – vorher: Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit i. O./n. i. O./entfällt und Bemerkung je Punkt. **Jetzt:** Feldtyp „Checkliste“ mit großen Knöpfen; „n. i. O.“ verlangt eine Bemerkung, und ein Mangel an Bremse oder Gabel sperrt das Fahrzeug von selbst.
+
+### 🚦 Schichtstart & Arbeitsplatzfreigabe
+
+- ⏳ **Übersicht, die auch zeigt, was noch nicht erfasst ist** – vorher: Stationen ohne Eintrag zeigt kein Baustein: Listen und Kennzahlen kennen nur, was erfasst ist. Ein Seitenskript vergleicht die Stammdaten mit den Freigaben und färbt Hinweis-Bausteine.
+
+### 📝 Prozessabweichungen & Sonderfreigaben
+
+- ✅ **Freigabe mit Ablaufdatum** – vorher: Eine Freigabe endet nicht von selbst: Der Status bliebe nach dem Ablaufdatum „Freigegeben“. **Jetzt:** „Aktiv“ ist kein Status, sondern eine Bedingung (Freigegeben und Gültig bis >= heute). Nach Ablauf verschwindet die Abweichung überall aus „Gilt heute“, ohne dass jemand etwas tut.
+
+### 📺 Linien-TV
+
+- ✅ **Tafel-Modus für Linien-Bildschirme (Vollbild, Geräte-Zugang)** – vorher: Für die Halle gab es nur öffentliche Seiten oder ein angemeldetes Konto am Fernseher, und je Linie eine Seite. **Jetzt:** Gekoppeltes Gerät mit vier Seiten im Wechsel. „Linie = meine-linie“ nimmt die Linie des Geräts, eine Seite reicht für alle.
+- ✅ **Tabellen anderer Apps anzeigen** – vorher: Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert. **Jetzt:** Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie.

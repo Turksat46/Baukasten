@@ -140,6 +140,24 @@
       "Verschrottet",
       "Sonderfreigabe",
       "Freigegeben"
+     ],
+     "approvals": [
+      {
+       "value": "Sonderfreigabe",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": true,
+       "lock": true
+      },
+      {
+       "value": "Freigegeben",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": true,
+       "lock": true
+      }
      ]
     },
     {
@@ -218,6 +236,16 @@
       "In Klärung",
       "Freigegeben",
       "Verschrottet"
+     ],
+     "approvals": [
+      {
+       "value": "Freigegeben",
+       "groups": [
+        "Qualität"
+       ],
+       "four_eyes": true,
+       "lock": true
+      }
      ]
     },
     {
@@ -351,10 +379,57 @@
       "entity": "fehlerteile",
       "title": "Alle Fehlerteile",
       "searchable": true,
-      "page_size": 15
+      "page_size": 15,
+      "target_page": "teil"
      }
     }
    ]
+  },
+  {
+   "title": "Fehlerteil",
+   "slug": "teil",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Entscheid",
+      "entity": "fehlerteile",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "fehlerteile"
+     }
+    }
+   ],
+   "show_in_nav": false
+  },
+  {
+   "title": "Sperrung",
+   "slug": "sperrung",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Entscheid",
+      "entity": "sperrungen",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "sperrungen"
+     }
+    }
+   ],
+   "show_in_nav": false
   },
   {
    "title": "Sperrlager",
@@ -408,7 +483,8 @@
      "props": {
       "title": "Offene Sperrungen",
       "entity": "sperrungen",
-      "where": "Status = Gesperrt, In Klärung"
+      "where": "Status = Gesperrt, In Klärung",
+      "target_page": "sperrung"
      }
     },
     {
@@ -426,6 +502,8 @@
       "title": "Abgeschlossen",
       "entity": "sperrungen",
       "where": "Status = Freigegeben, Verschrottet",
+      "columns": "nummer, menge, status",
+      "target_page": "sperrung",
       "page_size": 8
      }
     }
@@ -1329,8 +1407,18 @@
   },
   {
    "baustein": "freigabe_rolle",
-   "ersatz": "Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt (Plan: P7).",
-   "geloest": false
+   "ersatz": "Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt.",
+   "geloest": true,
+   "jetzt": "Freigabe-Regeln am Status: „Sonderfreigabe“ und „Freigegeben“ (auch das Entsperren eines Loses) setzt nur die Gruppe „Qualität“, nie die Person, die gemeldet hat; danach ist der Eintrag gesperrt."
   }
- ]
+ ],
+ "freigaben": {
+  "fehlerteile": [
+   "gmd-abweichung",
+   "gmd-linien-tv"
+  ],
+  "sperrungen": [
+   "gmd-linien-tv"
+  ]
+ }
 }

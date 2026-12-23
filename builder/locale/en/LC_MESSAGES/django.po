@@ -8805,3 +8805,60 @@ msgstr "The field “%(field)s” has approval rules. Please remove the rules at
 #: builder/laufzeit/views.py
 msgid "„%(field)s“ wurde inzwischen geändert und bleibt auf „%(value)s“."
 msgstr "“%(field)s” was changed in the meantime and stays “%(value)s”."
+
+#: builder/bausteine/blocks.py
+msgid "Die Seite bekommt die Nummer des Eintrags als ?id=… und seinen Namen (erstes Feld) als ?code=…."
+msgstr "The page receives the entry's number as ?id=… and its name (first field) as ?code=…."
+
+#: builder/bausteine/blocks.py
+msgid "Eintrag öffnet Seite (optional)"
+msgstr "Entry opens page (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Größte oder neueste zuerst"
+msgstr "Largest or newest first"
+
+#: builder/bausteine/blocks.py
+msgid "Kleinste oder älteste zuerst"
+msgstr "Smallest or oldest first"
+
+#: builder/bausteine/blocks.py
+msgid "Sortieren nach (optional, sonst neueste zuerst)"
+msgstr "Sort by (optional, otherwise newest first)"
+
+#: builder/bausteine/blocks.py
+msgid "Zahl, Datum, Text oder Auswahl. Leere Werte stehen zuletzt."
+msgstr "Number, date, text or choice. Empty values come last."
+
+#: builder/bausteine/blocks.py
+#, python-format
+msgid "Spalten: Ein Feld „%(name)s“ gibt es in dieser Tabelle nicht."
+msgstr "Columns: this table has no field “%(name)s”."
+
+#: builder/bausteine/blocks.py
+msgid "Spalten (optional)"
+msgstr "Columns (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Kurznamen oder Bezeichnungen mit Komma, z. B. titel, status. Leer: alle Felder, die in Listen erscheinen. Für Tafeln Namen von Personen weglassen."
+msgstr "Short names or labels separated by commas, e.g. title, status. Empty: all fields shown in lists. For boards, leave out names of people."
+
+#: builder/bausteine/blocks.py
+msgid "Vergleich mit Zahlenfeld, z. B. Soll (optional)"
+msgstr "Compare with number field, e.g. target (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Zeigt je Balken eine Marke und den Vergleichswert. Nur mit Summe oder Durchschnitt."
+msgstr "Shows a mark and the comparison value for each bar. Only with sum or average."
+
+#: builder/bausteine/blocks.py
+msgid "Reihenfolge der Balken"
+msgstr "Order of the bars"
+
+#: builder/bausteine/blocks.py
+msgid "Größter Wert zuerst"
+msgstr "Largest value first"
+
+#: builder/bausteine/blocks.py
+msgid "Wie die Auswahlwerte, sonst nach Beschriftung"
+msgstr "Like the choices, otherwise by label"

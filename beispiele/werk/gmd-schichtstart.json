@@ -1,0 +1,3405 @@
+{
+ "slug": "gmd-schichtstart",
+ "name": "Schichtstart & Arbeitsplatzfreigabe",
+ "icon": "🚦",
+ "description": "Zu Schichtbeginn je Station Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch Einrichter oder Meister",
+ "rolle": "Werker · Einrichter · Meister",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Prüfpunkte",
+   "slug": "pruefpunkte",
+   "fields": [
+    {
+     "label": "Prüfpunkt",
+     "key": "punkt",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Station (leer: alle)",
+     "key": "station",
+     "type": "reference",
+     "reference": "gmd-stammdaten:stationen"
+    },
+    {
+     "label": "Art",
+     "key": "art",
+     "type": "choice",
+     "choices": [
+      "Poka-Yoke",
+      "Erstteil",
+      "Werkzeug",
+      "Prüfmittel",
+      "Sicherheit"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Freigaben",
+   "slug": "freigaben",
+   "fields": [
+    {
+     "label": "Arbeitsplatz",
+     "key": "arbeitsplatz",
+     "type": "text",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Station",
+     "key": "station",
+     "type": "reference",
+     "reference": "gmd-stammdaten:stationen",
+     "required": true,
+     "default": "meine-station"
+    },
+    {
+     "label": "Linie",
+     "key": "linie",
+     "type": "reference",
+     "reference": "gmd-stammdaten:linien",
+     "default": "meine-linie"
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date",
+     "required": true,
+     "default": "schichttag"
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ],
+     "required": true,
+     "default": "aktuelle-schicht"
+    },
+    {
+     "label": "Prüfung",
+     "key": "pruefung",
+     "type": "checklist",
+     "reference": "pruefpunkte",
+     "required": true
+    },
+    {
+     "label": "Erstteil-DMC",
+     "key": "dmc",
+     "type": "text"
+    },
+    {
+     "label": "Messwert Erstteil",
+     "key": "messwert",
+     "type": "decimal"
+    },
+    {
+     "label": "Foto",
+     "key": "foto",
+     "type": "photo",
+     "show_in_list": false
+    },
+    {
+     "label": "Bemerkung",
+     "key": "bemerkung",
+     "type": "longtext",
+     "show_in_list": false
+    },
+    {
+     "label": "Status",
+     "key": "status",
+     "type": "choice",
+     "choices": [
+      "Offen",
+      "Zur Freigabe",
+      "Freigegeben",
+      "Gesperrt"
+     ],
+     "required": true,
+     "default": "Zur Freigabe",
+     "approvals": [
+      {
+       "value": "Freigegeben",
+       "groups": [
+        "Einrichter",
+        "Meister"
+       ],
+       "four_eyes": true,
+       "lock": true
+      },
+      {
+       "value": "Gesperrt",
+       "groups": [
+        "Einrichter",
+        "Meister"
+       ],
+       "four_eyes": false,
+       "lock": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "title": "Schichtstart",
+   "slug": "schichtstart",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Schichtstart",
+      "subtitle": "Station scannen, prüfen, zur Freigabe geben",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 8,
+     "props": {
+      "title": "Station scannen",
+      "entity": "freigaben",
+      "field": "station",
+      "mode": "new",
+      "placeholder": "z. B. LG-2 St. 10 Vormontage"
+     }
+    },
+    {
+     "type": "arbeitsplatz",
+     "width": 4,
+     "props": {
+      "entity": "freigaben",
+      "line_field": "linie",
+      "station_field": "station"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Meine Linie in dieser Schicht",
+      "entity": "freigaben",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "columns": "station, pruefung, messwert, status",
+      "searchable": false,
+      "page_size": 12,
+      "target_page": "freigabe"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Übersicht",
+   "slug": "uebersicht",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Freigaben dieser Schicht",
+      "subtitle": "Rot heißt: nicht anfahren",
+      "level": "1"
+     },
+     "name": "kopf"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Stationen frei",
+      "entity": "freigaben",
+      "where": "Datum >= schichtbeginn\nSchicht = aktuelle-schicht\nStatus = Freigegeben"
+     },
+     "name": "frei"
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Stationen",
+      "entity": "gmd-stammdaten:stationen"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Linien in Betrieb",
+      "entity": "gmd-stammdaten:linien",
+      "where": "In Betrieb = ja"
+     }
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie1"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie2"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie3"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie4"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie5"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie6"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie7"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie8"
+    },
+    {
+     "type": "notice",
+     "width": 4,
+     "props": {
+      "title": "",
+      "text": "…",
+      "tone": "info"
+     },
+     "name": "linie9"
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Freigeben",
+   "slug": "freigeben",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Arbeitsplätze freigeben",
+      "subtitle": "Einrichter und Meister · nie den eigenen Eintrag",
+      "level": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Wartet auf Freigabe",
+      "entity": "freigaben",
+      "where": "Status = Zur Freigabe",
+      "warn_at": "1",
+      "alarm_at": "4"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Gesperrt in dieser Schicht",
+      "entity": "freigaben",
+      "where": "Datum >= schichtbeginn\nSchicht = aktuelle-schicht\nStatus = Gesperrt",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Freigegeben in dieser Schicht",
+      "entity": "freigaben",
+      "where": "Datum >= schichtbeginn\nSchicht = aktuelle-schicht\nStatus = Freigegeben"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Wartet auf Freigabe",
+      "entity": "freigaben",
+      "where": "Status = Zur Freigabe",
+      "target_page": "freigabe",
+      "columns": "station, datum, schicht, pruefung, messwert",
+      "searchable": false
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Offen oder gesperrt",
+      "entity": "freigaben",
+      "where": "Status = Offen, Gesperrt",
+      "target_page": "freigabe",
+      "columns": "station, datum, schicht, pruefung, status",
+      "searchable": false,
+      "page_size": 10
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Freigabe",
+   "slug": "freigabe",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Freigabe",
+      "entity": "freigaben",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "freigaben"
+     }
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  },
+  {
+   "title": "Auswertung",
+   "slug": "auswertung",
+   "layout": [
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "freigaben",
+      "field": "linie",
+      "field2": "schicht",
+      "field3": "datum"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Schichtstarts mit n. i. O. je Station (30 Tage)",
+      "entity": "freigaben",
+      "field": "station",
+      "where": "Prüfung = n. i. O.\nDatum >= heute-30"
+     }
+    },
+    {
+     "type": "donut",
+     "width": 6,
+     "props": {
+      "label": "Nach Status",
+      "entity": "freigaben",
+      "field": "status"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Schichtstarts",
+      "entity": "freigaben",
+      "target_page": "freigabe",
+      "sort": "datum",
+      "columns": "station, datum, schicht, pruefung, messwert, status"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Prüfpunkte",
+   "slug": "pruefpunkte",
+   "layout": [
+    {
+     "type": "text",
+     "width": 12,
+     "props": {
+      "text": "Prüfpunkte ohne Station gelten überall. Eine Änderung gilt ab dem nächsten Schichtstart; ausgefüllte Listen bleiben, wie sie waren."
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "entity": "pruefpunkte",
+      "page_size": 50
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "pruefpunkte",
+      "submit_label": "Prüfpunkt anlegen"
+     }
+    }
+   ]
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Stand je Linie",
+   "language": "python",
+   "trigger": "page",
+   "code": "stationen = app.table(\"gmd-stammdaten:stationen\").all()\nletzter = {}\nif schicht:\n    for r in app.table(\"freigaben\").filter(datum=schicht[\"datum\"], schicht=schicht[\"name\"]):\n        letzter[r[\"station\"]] = r  # nach Nummer sortiert: Der jüngste Eintrag zählt\n\ndef stand(station):\n    # (frei?, Text) einer Station. Ohne Freigabe heißt immer: nicht frei.\n    r = letzter.get(station[\"id\"])\n    if r is None:\n        return False, \"Kein Schichtstart\"\n    if r[\"status\"] == \"Freigegeben\":\n        return True, \"Frei, Auflage beachten\" if checkliste_status(r[\"pruefung\"]) == \"nio\" else \"Frei\"\n    return False, {\"Zur Freigabe\": \"Wartet auf Freigabe\", \"Gesperrt\": \"Gesperrt\"}.get(r[\"status\"], \"Prüfung offen\")\n\ndef kurz(station):\n    return station[\"name\"].split(\" \", 1)[-1]  # „LG-2 St. 10 Vormontage“ -> „St. 10 Vormontage“\n\nlinien = [li for li in app.table(\"gmd-stammdaten:linien\").all() if li[\"aktiv\"]]\nfrei_gesamt = gesamt = 0\nfor i in range(9):\n    if i >= len(linien):\n        ui.hide(f\"linie{i + 1}\")\n        continue\n    zeilen, alle_frei = [], True\n    for s in sorted([s for s in stationen if s[\"linie\"] == linien[i][\"id\"]], key=lambda s: s[\"nummer\"] or 0):\n        frei, text = stand(s)\n        gesamt += 1\n        frei_gesamt += frei\n        alle_frei = alle_frei and frei\n        zeilen.append((\"🟢 \" if frei else \"🔴 \") + kurz(s) + (\"\" if text == \"Frei\" else \" – \" + text))\n    ui.set(f\"linie{i + 1}\", title=linien[i][\"name\"], text=\"\\n\".join(zeilen) or \"Keine Stationen angelegt\",\n           tone=\"success\" if zeilen and alle_frei else \"danger\")\nif len(linien) > 9:\n    message(\"Es gibt mehr Linien, als diese Übersicht Felder hat.\")\nui.set(\"frei\", value=f\"{frei_gesamt} von {gesamt}\", tone=\"success\" if gesamt and frei_gesamt == gesamt else \"danger\")\nui.set(\"kopf\", subtitle=f\"Schicht {schicht['name']} · Rot heißt: nicht anfahren\" if schicht else \"Zurzeit läuft keine Schicht\")\n",
+   "page": "uebersicht"
+  },
+  {
+   "name": "Linie zur Station",
+   "language": "python",
+   "trigger": "save",
+   "code": "# Die Station gehört zu genau einer Linie. Ein PC, der auf eine andere Linie eingestellt ist, darf das nicht verfälschen.\nstation = app.table(\"gmd-stammdaten:stationen\").get(int(record[\"station\"])) if record.get(\"station\") else None\nif station:\n    record[\"arbeitsplatz\"] = station[\"name\"]\n    if station[\"linie\"]:\n        record[\"linie\"] = station[\"linie\"]\n",
+   "entity": "freigaben"
+  }
+ ],
+ "beispieldaten": {
+  "pruefpunkte": [
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Ø zu groß“ wird aussortiert",
+    "station": "=ZS-1 St. 10 Drehen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Lagersitz Ø 24,00 ±0,01 mm",
+    "station": "=ZS-1 St. 10 Drehen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Teil verdreht“ wird nicht gespannt",
+    "station": "=ZS-1 St. 20 Räumen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Zahndicke 3,14 ±0,02 mm",
+    "station": "=ZS-1 St. 20 Räumen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster n. i. O. landet im roten Behälter",
+    "station": "=ZS-1 St. 30 Messen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Einstellmeister Ø 24,00 mm bestätigt",
+    "station": "=ZS-1 St. 30 Messen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Lager fehlt“ stoppt die Station",
+    "station": "=LG-2 St. 10 Vormontage",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Einbautiefe Lager 12,5 ±0,1 mm",
+    "station": "=LG-2 St. 10 Vormontage",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Presskraft zu niedrig“ wird erkannt",
+    "station": "=LG-2 St. 20 Einpressen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Presskraft 18,0 ±1,5 kN",
+    "station": "=LG-2 St. 20 Einpressen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Schrauber meldet „Schraube fehlt“ als n. i. O.",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Drehmoment 25 ±2 Nm",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „ohne Fett“ wird erkannt",
+    "station": "=LG-2 St. 40 Fetten",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Fettmenge 8,0 ±0,5 g",
+    "station": "=LG-2 St. 40 Fetten",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Dichtring fehlt“ stoppt die Station",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Fügekraft 6,0 ±0,5 kN",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Schrauber meldet „falscher Drehwinkel“ als n. i. O.",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Drehmoment 9,5 ±0,8 Nm",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Stecker nicht verriegelt“ wird erkannt",
+    "station": "=EPS-3 St. 30 Stecker und Kabel",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Haltekraft Stecker mind. 40 N",
+    "station": "=EPS-3 St. 30 Stecker und Kabel",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Lenkmoment zu hoch“ wird n. i. O.",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Lenkmoment 1,2 bis 1,8 Nm",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Geräusch“ wird n. i. O.",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Schallpegel höchstens 48 dB(A)",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Falsches Etikett wird vom Scanner abgelehnt",
+    "station": "=PR-4 St. 30 Verpacken",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Lage vollständig, 12 Teile",
+    "station": "=PR-4 St. 30 Verpacken",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „falsche Länge“ passt nicht in die Aufnahme",
+    "station": "=HT-5 St. 10 Beladen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Länge 742 ±1 mm",
+    "station": "=HT-5 St. 10 Beladen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Anlage stoppt bei zu wenig Kühlwasser",
+    "station": "=HT-5 St. 20 Härten",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Oberflächenhärte 58 ±2 HRC",
+    "station": "=HT-5 St. 20 Härten",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „krumm“ wird aussortiert",
+    "station": "=HT-5 St. 30 Richten",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Rundlauf höchstens 0,08 mm",
+    "station": "=HT-5 St. 30 Richten",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Grenzmuster „Hülse fehlt“ stoppt die Station",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Einpresstiefe 6,2 ±0,1 mm",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Poka-Yoke: Leckmuster wird als undicht erkannt",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "art": "Poka-Yoke"
+   },
+   {
+    "punkt": "Erstteil: Leckrate höchstens 2,0 ml/min",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "art": "Erstteil"
+   },
+   {
+    "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+    "art": "Werkzeug"
+   },
+   {
+    "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+    "art": "Prüfmittel"
+   },
+   {
+    "punkt": "Not-Halt und Schutztür geprüft",
+    "art": "Sicherheit"
+   }
+  ],
+  "freigaben": [
+   {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
+    "station": "=ZS-1 St. 10 Drehen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Ø zu groß“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lagersitz Ø 24,00 ±0,01 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26549983",
+    "messwert": 23.994,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
+    "station": "=ZS-1 St. 20 Räumen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Teil verdreht“ wird nicht gespannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Zahndicke 3,14 ±0,02 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26227083",
+    "messwert": 3.14,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
+    "station": "=ZS-1 St. 30 Messen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster n. i. O. landet im roten Behälter",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einstellmeister Ø 24,00 mm bestätigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26753034",
+    "messwert": 24.002,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
+    "station": "=LG-2 St. 10 Vormontage",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lager fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einbautiefe Lager 12,5 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26406605",
+    "messwert": 12.485,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
+    "station": "=LG-2 St. 20 Einpressen",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Presskraft zu niedrig“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Presskraft 18,0 ±1,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26173264",
+    "messwert": 18.44,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „Schraube fehlt“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 25 ±2 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26238774",
+    "messwert": 24.766,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 40 Fetten",
+    "station": "=LG-2 St. 40 Fetten",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „ohne Fett“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fettmenge 8,0 ±0,5 g",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26263777",
+    "messwert": 7.799,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Dichtring fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fügekraft 6,0 ±0,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26487848",
+    "messwert": 5.747,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „falscher Drehwinkel“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 9,5 ±0,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26377163",
+    "messwert": 9.264,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lenkmoment zu hoch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lenkmoment 1,2 bis 1,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26538208",
+    "messwert": 1.401,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Geräusch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Schallpegel höchstens 48 dB(A)",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26315618",
+    "messwert": 43.126,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
+    "station": "=PR-4 St. 30 Verpacken",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Falsches Etikett wird vom Scanner abgelehnt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lage vollständig, 12 Teile",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26587768",
+    "messwert": 12.0,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
+    "station": "=HT-5 St. 10 Beladen",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „falsche Länge“ passt nicht in die Aufnahme",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Länge 742 ±1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26212219",
+    "messwert": 742.324,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
+    "station": "=HT-5 St. 20 Härten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Anlage stoppt bei zu wenig Kühlwasser",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Oberflächenhärte 58 ±2 HRC",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26227392",
+    "messwert": 57.583,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
+    "station": "=HT-5 St. 30 Richten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „krumm“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Rundlauf höchstens 0,08 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26716040",
+    "messwert": 0.053,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Hülse fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einpresstiefe 6,2 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26950322",
+    "messwert": 6.189,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Leckmuster wird als undicht erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Leckrate höchstens 2,0 ml/min",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26268551",
+    "messwert": 1.146,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
+    "station": "=ZS-1 St. 10 Drehen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Ø zu groß“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lagersitz Ø 24,00 ±0,01 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26362682",
+    "messwert": 24.003,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
+    "station": "=ZS-1 St. 20 Räumen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Teil verdreht“ wird nicht gespannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Zahndicke 3,14 ±0,02 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26351935",
+    "messwert": 3.13,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
+    "station": "=ZS-1 St. 30 Messen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster n. i. O. landet im roten Behälter",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einstellmeister Ø 24,00 mm bestätigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26100880",
+    "messwert": 23.999,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
+    "station": "=LG-2 St. 10 Vormontage",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lager fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einbautiefe Lager 12,5 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26448181",
+    "messwert": 12.509,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
+    "station": "=LG-2 St. 20 Einpressen",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Presskraft zu niedrig“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Presskraft 18,0 ±1,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26157677",
+    "messwert": 18.206,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „Schraube fehlt“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 25 ±2 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26278223",
+    "messwert": 25.131,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Dichtring fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fügekraft 6,0 ±0,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26498788",
+    "messwert": 6.268,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „falscher Drehwinkel“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 9,5 ±0,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26792961",
+    "messwert": 9.445,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 30 Stecker und Kabel",
+    "station": "=EPS-3 St. 30 Stecker und Kabel",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Stecker nicht verriegelt“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Haltekraft Stecker mind. 40 N",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26687647",
+    "messwert": 45.217,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lenkmoment zu hoch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lenkmoment 1,2 bis 1,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26399675",
+    "messwert": 1.602,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Geräusch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Schallpegel höchstens 48 dB(A)",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26388123",
+    "messwert": 43.574,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
+    "station": "=PR-4 St. 30 Verpacken",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Falsches Etikett wird vom Scanner abgelehnt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lage vollständig, 12 Teile",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26879347",
+    "messwert": 12.0,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
+    "station": "=HT-5 St. 10 Beladen",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „falsche Länge“ passt nicht in die Aufnahme",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Länge 742 ±1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26321067",
+    "messwert": 742.233,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
+    "station": "=HT-5 St. 20 Härten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Anlage stoppt bei zu wenig Kühlwasser",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Oberflächenhärte 58 ±2 HRC",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26581765",
+    "messwert": 57.599,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
+    "station": "=HT-5 St. 30 Richten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „krumm“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Rundlauf höchstens 0,08 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26393515",
+    "messwert": 0.036,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Hülse fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einpresstiefe 6,2 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26611737",
+    "messwert": 6.221,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Leckmuster wird als undicht erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Leckrate höchstens 2,0 ml/min",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26476716",
+    "messwert": 0.934,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
+    "station": "=ZS-1 St. 10 Drehen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Ø zu groß“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lagersitz Ø 24,00 ±0,01 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26609124",
+    "messwert": 24.001,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
+    "station": "=ZS-1 St. 20 Räumen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Teil verdreht“ wird nicht gespannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Zahndicke 3,14 ±0,02 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26590665",
+    "messwert": 3.143,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
+    "station": "=ZS-1 St. 30 Messen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster n. i. O. landet im roten Behälter",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einstellmeister Ø 24,00 mm bestätigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26691426",
+    "messwert": 24.002,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
+    "station": "=LG-2 St. 10 Vormontage",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lager fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einbautiefe Lager 12,5 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26568228",
+    "messwert": 12.466,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
+    "station": "=LG-2 St. 20 Einpressen",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Presskraft zu niedrig“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Presskraft 18,0 ±1,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26779105",
+    "messwert": 17.459,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „Schraube fehlt“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 25 ±2 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26545848",
+    "messwert": 25.515,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 40 Fetten",
+    "station": "=LG-2 St. 40 Fetten",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „ohne Fett“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fettmenge 8,0 ±0,5 g",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26772510",
+    "messwert": 8.229,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Dichtring fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fügekraft 6,0 ±0,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26891214",
+    "messwert": 6.282,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „falscher Drehwinkel“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 9,5 ±0,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26529941",
+    "messwert": 9.681,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 30 Stecker und Kabel",
+    "station": "=EPS-3 St. 30 Stecker und Kabel",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Stecker nicht verriegelt“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Haltekraft Stecker mind. 40 N",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26477722",
+    "messwert": 45.477,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lenkmoment zu hoch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lenkmoment 1,2 bis 1,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26637459",
+    "messwert": 1.498,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Geräusch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Schallpegel höchstens 48 dB(A)",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26694168",
+    "messwert": 44.46,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
+    "station": "=PR-4 St. 30 Verpacken",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Falsches Etikett wird vom Scanner abgelehnt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lage vollständig, 12 Teile",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26972568",
+    "messwert": 12.0,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
+    "station": "=HT-5 St. 10 Beladen",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „falsche Länge“ passt nicht in die Aufnahme",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Länge 742 ±1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26327159",
+    "messwert": 742.423,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
+    "station": "=HT-5 St. 20 Härten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Anlage stoppt bei zu wenig Kühlwasser",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Oberflächenhärte 58 ±2 HRC",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26406386",
+    "messwert": 58.299,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
+    "station": "=HT-5 St. 30 Richten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „krumm“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Rundlauf höchstens 0,08 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26445144",
+    "messwert": 0.057,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Hülse fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einpresstiefe 6,2 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26653541",
+    "messwert": 6.16,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Leckmuster wird als undicht erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Leckrate höchstens 2,0 ml/min",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26448138",
+    "messwert": 0.814,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
+    "station": "=ZS-1 St. 10 Drehen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Ø zu groß“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lagersitz Ø 24,00 ±0,01 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26571562",
+    "messwert": 23.994,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
+    "station": "=ZS-1 St. 20 Räumen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Teil verdreht“ wird nicht gespannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Zahndicke 3,14 ±0,02 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26273673",
+    "messwert": 3.15,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
+    "station": "=ZS-1 St. 30 Messen",
+    "linie": "=ZS-1 Zahnstange",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster n. i. O. landet im roten Behälter",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einstellmeister Ø 24,00 mm bestätigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "ZS26802691",
+    "messwert": 23.999,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
+    "station": "=LG-2 St. 10 Vormontage",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lager fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einbautiefe Lager 12,5 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26418160",
+    "messwert": 12.505,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
+    "station": "=LG-2 St. 20 Einpressen",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Presskraft zu niedrig“ wird erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Presskraft 18,0 ±1,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Zur Freigabe",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26817840",
+    "messwert": 18.684
+   },
+   {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
+    "station": "=LG-2 St. 30 Verschrauben",
+    "linie": "=LG-2 Lenkgetriebe",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „Schraube fehlt“ als n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 25 ±2 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "LG26467798",
+    "messwert": 25.089,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
+    "station": "=EPS-3 St. 10 Motor fügen",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Dichtring fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Fügekraft 6,0 ±0,5 kN",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26460019",
+    "messwert": 5.858,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
+    "station": "=EPS-3 St. 20 Verschrauben",
+    "linie": "=EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Schrauber meldet „falscher Drehwinkel“ als n. i. O.",
+      "ergebnis": "nio",
+      "bemerkung": "Muster lief durch, Instandhaltung gerufen"
+     },
+     {
+      "punkt": "Erstteil: Drehmoment 9,5 ±0,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Gesperrt",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "EP26405108",
+    "messwert": 9.284,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
+    "station": "=PR-4 St. 10 Funktionsprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Lenkmoment zu hoch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lenkmoment 1,2 bis 1,8 Nm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26343110",
+    "messwert": 1.626,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
+    "station": "=PR-4 St. 20 Akustikprüfung",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Geräusch“ wird n. i. O.",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Schallpegel höchstens 48 dB(A)",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26681116",
+    "messwert": 45.159,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
+    "station": "=PR-4 St. 30 Verpacken",
+    "linie": "=PR-4 Endprüfung",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Falsches Etikett wird vom Scanner abgelehnt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Lage vollständig, 12 Teile",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "PR26805005",
+    "messwert": 12.0,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
+    "station": "=HT-5 St. 20 Härten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Anlage stoppt bei zu wenig Kühlwasser",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Oberflächenhärte 58 ±2 HRC",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Zur Freigabe",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "HT26993698",
+    "messwert": 58.194
+   },
+   {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
+    "station": "=HT-5 St. 30 Richten",
+    "linie": "=HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „krumm“ wird aussortiert",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Rundlauf höchstens 0,08 mm",
+      "ergebnis": null,
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Offen",
+    "_von": 1,
+    "_fertig": true
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
+    "station": "=VM-6 St. 10 Hülse montieren",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Grenzmuster „Hülse fehlt“ stoppt die Station",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Einpresstiefe 6,2 ±0,1 mm",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26848649",
+    "messwert": 6.221,
+    "_frei_von": 2
+   },
+   {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
+    "station": "=VM-6 St. 20 Dichtheit prüfen",
+    "linie": "=VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "pruefung": [
+     {
+      "punkt": "Poka-Yoke: Leckmuster wird als undicht erkannt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Erstteil: Leckrate höchstens 2,0 ml/min",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Werkzeuge und Vorrichtungen unbeschädigt, Standzeit frei",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Prüfmittel: Plakette gültig, Nullpunkt geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Not-Halt und Schutztür geprüft",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ],
+    "status": "Freigegeben",
+    "_von": 1,
+    "_fertig": true,
+    "dmc": "VM26742828",
+    "messwert": 0.997,
+    "_frei_von": 2
+   }
+  ]
+ },
+ "nachbauten": [
+  {
+   "baustein": "fehlende_eintraege",
+   "ersatz": "Stationen ohne Eintrag zeigt kein Baustein: Listen und Kennzahlen kennen nur, was erfasst ist. Ein Seitenskript vergleicht die Stammdaten mit den Freigaben und färbt Hinweis-Bausteine.",
+   "geloest": false
+  }
+ ],
+ "freigaben": {
+  "freigaben": [
+   "gmd-linien-tv"
+  ]
+ }
+}
