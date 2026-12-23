@@ -51,7 +51,7 @@ _OP_RE = re.compile("|".join(re.escape(op) for op, _k in OPERATORS))
 _DATE_WORD = re.compile(r"^(heute|today|wochenanfang|weekstart|monatsanfang|monthstart|quartalsanfang|quarterstart|"
                         r"jahresanfang|yearstart|schichtbeginn|shiftstart)\s*(?:([+-])\s*(\d{1,4}))?$",
                         re.IGNORECASE)
-MAX_LINES = 10
+MAX_LINES = 50  # mehr meldet der Baustein als Fehler, statt Zeilen still wegzulassen
 # Wörter für Text, Auswahl und Verweis -> Wort in kontext.wort()
 _CONTEXT_WORDS = {"aktuelle-schicht": kontext.SCHICHT, "current-shift": kontext.SCHICHT,
                   "meine-linie": kontext.LINIE, "my-line": kontext.LINIE,
@@ -178,7 +178,10 @@ def parse(text, entity, request=None):
     fields = list(entity.fields.all())
     result = []
     lines = [ln.strip() for ln in str(text).splitlines() if ln.strip() and not ln.strip().startswith("#")]
-    for line in lines[:MAX_LINES]:
+    if len(lines) > MAX_LINES:
+        raise ConditionError(_("Höchstens %(max)s Bedingungen je Baustein, hier sind es %(n)s.")
+                             % {"max": MAX_LINES, "n": len(lines)})
+    for line in lines:
         match = _OP_RE.search(line)
         if not match:
             raise ConditionError(_("Bedingung „%(line)s“: Vergleich fehlt (=, !=, <, >, <=, >=, enthält, ist leer).")

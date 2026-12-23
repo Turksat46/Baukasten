@@ -211,12 +211,19 @@ def _tracked():
         Device: (["name", "linie", "station", "rotation_seconds", "theme", "active"], "device",
                  lambda o: o.name, lambda o: None, lambda o: ""),
         PlatformSettings: (["public_rate", "ai_writes", "audit_retention_days", "script_timeout",
-                            "script_max_calls", "automation_max_timeout_minutes", "shifts"], "settings",
+                            "script_max_calls", "automation_max_timeout_minutes", "alert_channel", "alert_target",
+                            "alert_auth_header", "read_only", "read_only_text", "shifts"], "settings",
                            lambda o: "Einstellungen des Baukastens", lambda o: None, lambda o: ""),
     }
 
 
-SUMMARIZED = {"code": _summary_code, "layout": _summary_layout}
+def _summary_secret(value):
+    return "gesetzt" if value else ""
+
+
+# Alarm-Ziel und -Kopfzeile können Zugangsdaten enthalten (z. B. Webhook-Adresse): nie im Wortlaut
+SUMMARIZED = {"code": _summary_code, "layout": _summary_layout,
+              "alert_target": _summary_secret, "alert_auth_header": _summary_secret}
 
 
 def _value(field, value):

@@ -191,15 +191,15 @@ class SecurityHeadersMiddleware:
 # ---------------------------------------------------------------- API-Begrenzung
 
 
-def api_allowed(key_id):
-    """Höchstens API_RATE Anfragen je Schlüssel und Minute (über alle Pods, über den Cache)."""
+def api_allowed(key_id, anzahl=1):
+    """Höchstens API_RATE Anfragen je Schlüssel und Minute, API und MCP zusammen (über alle Pods, über den Cache)."""
     limit = settings.BAUKASTEN_API_RATE
     if not limit:
         return True
     bucket = f"api:{key_id}:{int(time.time() // 60)}"
     cache.add(bucket, 0, 90)
     try:
-        return cache.incr(bucket) <= limit
+        return cache.incr(bucket, anzahl) <= limit
     except ValueError:
-        cache.set(bucket, 1, 90)
+        cache.set(bucket, anzahl, 90)
         return True

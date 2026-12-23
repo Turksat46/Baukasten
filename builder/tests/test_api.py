@@ -385,6 +385,26 @@ class McpTests(Base):
                                     HTTP_AUTHORIZATION=f"Bearer {self.read_key}")
         self.assertEqual([a["id"] for a in response.json()], [1, 2])
 
+    def test_rate_limit_is_shared_with_the_api_and_counts_batches(self):
+        """Der MCP-Server lief an API_RATE vorbei."""
+        from django.core.cache import cache
+        from django.test import override_settings
+        cache.clear()
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {self.read_key}"}
+        with override_settings(BAUKASTEN_API_RATE=3):
+            self.assertEqual(self.rpc("ping").status_code, 200)
+            self.assertEqual(self.client.get(reverse("api_collection", args=["inventar", self.slug]), **auth).status_code, 200)
+            self.assertEqual(self.rpc("ping").status_code, 200)
+            denied = self.rpc("ping", msg_id=7)
+            self.assertEqual((denied.status_code, denied["Retry-After"], denied.json()["id"]), (429, "60", 7))
+            self.assertIn("Zu viele Anfragen", denied.json()["error"]["message"])
+            batch = json.dumps([{"jsonrpc": "2.0", "id": n, "method": "ping"} for n in range(4)])
+            denied = self.client.post(self.url, batch, content_type="application/json",
+                                      HTTP_AUTHORIZATION=f"Bearer {self.write_key}")
+            self.assertEqual(denied.status_code, 429)
+        with override_settings(BAUKASTEN_API_RATE=0):
+            self.assertEqual(self.rpc("ping").status_code, 200)
+
 
 class AiDesignerTests(TestCase):
     """Apps mit einer KI nach Wahl bauen: MCP-Server /mcp/designer/ (builder/schnittstellen/mcp_designer.py)."""
