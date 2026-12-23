@@ -297,8 +297,10 @@ class RecordForm(forms.Form):
         self.als_app = als_app
         self.nur = nur
         # Felder, die ein Skript füllt (show_in_form aus), erscheinen nicht im Formular,
-        # Formelfelder auch nicht: Ihr Wert wird beim Speichern berechnet.
-        self.entity_fields = [f for f in entity.fields.all() if f.show_in_form and not f.formula]
+        # Formelfelder auch nicht: Ihr Wert wird beim Speichern berechnet. Nennt ein Python-Skript der App ein
+        # solches Feld ausdrücklich (app.table(…).update(id, feld=…)), schreibt es den Wert.
+        genannt = set(nur if nur is not None else (args[0] if args and args[0] else {})) if als_app else set()
+        self.entity_fields = [f for f in entity.fields.all() if (f.show_in_form or f.key in genannt) and not f.formula]
         if record is not None and "initial" not in kwargs:
             kwargs["initial"] = self._initial(record)
         super().__init__(*args, **kwargs)
