@@ -1,0 +1,284 @@
+{
+ "slug": "gmd-schichtbericht",
+ "name": "Automatischer Schichtbericht",
+ "icon": "📰",
+ "description": "Nach jeder Schicht ein kurzer Bericht aus Stunden-Tafel, Andon, Fehlerteilen, Maschinen und Übergabe, Auffälliges zuerst",
+ "rolle": "Meister · Werksleitung",
+ "komplexitaet": "komplex",
+ "entities": [
+  {
+   "name": "Berichte",
+   "slug": "berichte",
+   "fields": [
+    {
+     "label": "Titel",
+     "key": "titel",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Lage",
+     "key": "lage",
+     "type": "choice",
+     "choices": [
+      "🔴 Handeln",
+      "🟡 Beobachten",
+      "🟢 Im Plan",
+      "⚪ Keine Daten"
+     ]
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date",
+     "required": true
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Ist (Stück)",
+     "key": "ist",
+     "type": "number"
+    },
+    {
+     "label": "Soll (Stück)",
+     "key": "soll",
+     "type": "number"
+    },
+    {
+     "label": "Erfüllung (%)",
+     "key": "erfuellung",
+     "type": "decimal",
+     "formula": "round(ist / soll * 100, 1)",
+     "show_in_form": false
+    },
+    {
+     "label": "Stillstand (min)",
+     "key": "stillstand",
+     "type": "decimal"
+    },
+    {
+     "label": "Fehlerteile",
+     "key": "fehlerteile",
+     "type": "number"
+    },
+    {
+     "label": "Bericht",
+     "key": "inhalt",
+     "type": "html",
+     "show_in_list": false
+    },
+    {
+     "label": "Schlüssel",
+     "key": "schluessel",
+     "type": "text",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Schichtende",
+     "key": "ende",
+     "type": "text",
+     "show_in_list": false
+    }
+   ],
+   "allow_create": false,
+   "allow_edit": false,
+   "allow_delete": false
+  }
+ ],
+ "pages": [
+  {
+   "title": "Schichtberichte",
+   "slug": "berichte",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Schichtberichte",
+      "subtitle": "Je Schicht einer, eine Viertelstunde nach Schichtende. Auffälliges steht oben",
+      "level": "1"
+     }
+    },
+    {
+     "type": "report_feed",
+     "width": 12,
+     "props": {
+      "title": "Berichte",
+      "entity": "berichte",
+      "field": "inhalt",
+      "title_field": "titel",
+      "source_field": "lage",
+      "page_size": 3
+     }
+    },
+    {
+     "type": "button",
+     "width": 6,
+     "props": {
+      "label": "Bericht jetzt erstellen",
+      "target": "script",
+      "script": "bericht-jetzt-erstellen"
+     }
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "tone": "info",
+      "text": "Erneuert den Bericht der letzten beendeten Schicht mit den jetzigen Zahlen, zum Beispiel nach einem Nachtrag."
+     }
+    }
+   ]
+  },
+  {
+   "title": "Verlauf",
+   "slug": "verlauf",
+   "layout": [
+    {
+     "type": "filter",
+     "width": 12,
+     "props": {
+      "entity": "berichte",
+      "field": "schicht",
+      "field2": "lage",
+      "field3": "datum"
+     }
+    },
+    {
+     "type": "line",
+     "width": 6,
+     "props": {
+      "label": "Ø Erfüllung je Tag (%)",
+      "entity": "berichte",
+      "date_field": "datum",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "period": "day",
+      "count": 14,
+      "unit": "%",
+      "threshold": "95"
+     }
+    },
+    {
+     "type": "line",
+     "width": 6,
+     "props": {
+      "label": "Stillstand je Tag (min)",
+      "entity": "berichte",
+      "date_field": "datum",
+      "aggregate": "sum",
+      "field": "stillstand",
+      "period": "day",
+      "count": 14,
+      "unit": "min"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Berichte",
+      "entity": "berichte",
+      "page_size": 21,
+      "target_page": "bericht"
+     }
+    }
+   ]
+  },
+  {
+   "title": "So entsteht der Bericht",
+   "slug": "info",
+   "layout": [
+    {
+     "type": "text",
+     "width": 12,
+     "props": {
+      "text": "Ein Skript läuft alle 15 Minuten im Hintergrund. Fehlt zu einer der letzten Schichten der Bericht, schreibt es ihn; gibt es ihn schon, passiert nichts. Stand der Hintergrunddienst still, holt es bis zu 6 Schichten nach."
+     }
+    },
+    {
+     "type": "details",
+     "width": 12,
+     "props": {
+      "title": "Was drinsteht und woher es kommt",
+      "text": "Stückzahl: Stunden-Tafel, Tag und Schicht\nStillstand: Maschinenstunden, genau die Stunden der Schicht\nStörungen: Andon, ganzer Tag (Andon kennt keine Schicht)\nFehlerteile und offene Sperrungen: Fehlerteile & Sperrung\nOffene Punkte: Schichtbuch, Übergabepunkte\nSperrungen, offene Störungen und Übergabepunkte zeigen den Stand beim Erstellen."
+     }
+    },
+    {
+     "type": "details",
+     "width": 12,
+     "props": {
+      "title": "Wann etwas auffällt",
+      "text": "🔴 Linie unter 85 % vom Soll, Anlage ab 60 Minuten Stillstand, offene Störung mit Priorität hoch\n🟡 Linie unter 95 %, Stunden nicht eingetragen, Sperrung älter als 7 Tage\nDie Grenzen stehen im Skript „Schichtbericht schreiben“."
+     }
+    },
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "tone": "info",
+      "title": "Keine Personen",
+      "text": "Der Bericht nennt Linien und Anlagen, nie Namen. Freitexte wie Übergabepunkte übernimmt er wörtlich: Dort bitte keine Namen eintragen."
+     }
+    }
+   ]
+  },
+  {
+   "title": "Bericht",
+   "slug": "bericht",
+   "layout": [
+    {
+     "type": "report_feed",
+     "width": 12,
+     "props": {
+      "title": "Bericht",
+      "entity": "berichte",
+      "where": "Titel = {code}",
+      "field": "inhalt",
+      "title_field": "titel",
+      "source_field": "lage"
+     }
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Zum Verlauf",
+      "target": "page",
+      "page": "verlauf",
+      "style": "secondary"
+     }
+    }
+   ],
+   "show_in_nav": false
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Schichtbericht schreiben",
+   "language": "python",
+   "trigger": "schedule",
+   "code": "import datetime\nLAGE = [\"🔴 Handeln\", \"🟡 Beobachten\", \"🟢 Im Plan\", \"⚪ Keine Daten\"]\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\n\nTAGE = [\"Mo\", \"Di\", \"Mi\", \"Do\", \"Fr\", \"Sa\", \"So\"]\n\n\ndef esc(text):\n    return str(text or \"\").replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\")\n\n\ndef zahl(wert, stellen=0):\n    return f\"{wert or 0:,.{stellen}f}\".replace(\",\", \"#\").replace(\".\", \",\").replace(\"#\", \".\")\n\n\ndef anzahl_von(n, eins, viele):\n    return f\"{zahl(n)} {eins if n == 1 else viele}\"\n\n\ndef tabelle(kopf, zeilen):\n    rumpf = \"\".join(\"<tr>\" + \"\".join(f\"<td>{z}</td>\" for z in zeile) + \"</tr>\" for zeile in zeilen)\n    return \"<table><thead><tr>\" + \"\".join(f\"<th>{k}</th>\" for k in kopf) + f\"</tr></thead><tbody>{rumpf}</tbody></table>\"\n\n\ndef titel(s):\n    tag = datetime.date.fromisoformat(s[\"datum\"])\n    return f\"{s['name']} · {TAGE[tag.weekday()]}, {tag.strftime('%d.%m.%Y')}\"\n\n\ndef bericht(s):\n    \"\"\"Alle Werte eines Berichts zur Schicht s. Keine Namen: Felder mit Personen werden gar nicht erst gelesen.\"\"\"\n    beginn, ende = datetime.datetime.fromisoformat(s[\"beginn\"]), datetime.datetime.fromisoformat(s[\"ende\"])\n    tage = sorted({s[\"datum\"], (ende - datetime.timedelta(seconds=1)).date().isoformat()})\n    stunden, zeit = [], beginn.replace(minute=0)\n    while zeit < ende:\n        stunden.append((zeit.date().isoformat(), f\"{zeit.hour:02d}:00\"))\n        zeit += datetime.timedelta(hours=1)\n    fehlen, rot, gelb, teile = [], [], [], []\n\n    def lesen(ref, name, **wo):\n        # Fehlt eine Freigabe, entsteht der Bericht trotzdem und sagt, was nicht darin steht.\n        try:\n            return app.table(ref).filter(limit=10000, **wo)\n        except ScriptError as fehler:\n            print(f\"{name}: {fehler}\")\n            if name not in fehlen:\n                fehlen.append(name)\n            return []\n\n    # Stückzahl gegen Soll je Linie\n    linien = {}\n    for z in lesen(\"gmd-stundentafel:stundenwerte\", \"Stunden-Tafel\", datum=s[\"datum\"], schicht=s[\"name\"]):\n        li = linien.setdefault(z[\"linie\"], {\"soll\": 0, \"ist\": 0, \"stunden\": set(), \"gruende\": {}})\n        li[\"soll\"] = li[\"soll\"] + (z[\"soll\"] or 0)\n        li[\"ist\"] = li[\"ist\"] + (z[\"ist\"] or 0)\n        li[\"stunden\"].add(z[\"stunde\"])\n        verlust = (z[\"soll\"] or 0) - (z[\"ist\"] or 0)\n        if verlust > 0 and z[\"grund\"]:\n            li[\"gruende\"][z[\"grund\"]] = li[\"gruende\"].get(z[\"grund\"], 0) + verlust\n    soll, ist = sum(li[\"soll\"] for li in linien.values()), sum(li[\"ist\"] for li in linien.values())\n    zeilen = []\n    for name, li in linien.items():\n        quote = 100 * li[\"ist\"] / li[\"soll\"] if li[\"soll\"] else None\n        grund = max(li[\"gruende\"].items(), key=lambda g: g[1])[0] if li[\"gruende\"] else \"\"\n        if quote is not None and quote < 95:\n            (rot if quote < 85 else gelb).append((quote - 100, f\"<strong>{esc(name)}</strong>: {zahl(quote, 1)} % vom Soll, {zahl(li['soll'] - li['ist'])} Stück fehlen\"\n                                                  + (f\" (vor allem {esc(grund)})\" if grund else \"\")))\n        if len(li[\"stunden\"]) < len(stunden):\n            gelb.append((0, f\"<strong>{esc(name)}</strong>: nur {len(li['stunden'])} von {len(stunden)} Stunden eingetragen\"))\n        zeilen.append((quote if quote is not None else 999, [esc(name), zahl(li[\"soll\"]), zahl(li[\"ist\"]), zahl(quote, 1) + \" %\" if quote is not None else \"–\", esc(grund) or \"–\"]))\n    if zeilen:\n        zeilen.sort(key=lambda z: z[0])\n        teile.append(\"<h4>Stückzahl</h4>\" + tabelle([\"Linie\", \"Soll\", \"Ist\", \"Erfüllung\", \"Hauptgrund\"], [z[1] for z in zeilen]))\n\n    # Stillstand aus den Maschinenstunden, genau die Stunden dieser Schicht\n    anlagen, codes, gemessen = {}, {}, False\n    for tag in tage:\n        for z in lesen(MASCHINENSTUNDEN, \"Maschinenstunden\", datum=tag):\n            if (z[\"datum\"], z[\"stunde\"]) in stunden:\n                gemessen = True\n                minuten = z[\"stillstand_min\"] or 0\n                anlagen[z[\"anlage\"]] = anlagen.get(z[\"anlage\"], 0) + minuten\n                if minuten and z[\"stoercode\"]:\n                    codes[(z[\"anlage\"], z[\"stoercode\"])] = codes.get((z[\"anlage\"], z[\"stoercode\"]), 0) + minuten\n    stillstand = sum(anlagen.values())\n    steher = sorted([(m, a) for a, m in anlagen.items() if m >= 1], reverse=True)[:3]\n    zeilen = []\n    for minuten, anlage in steher:\n        ursachen = sorted([(m, c) for (a, c), m in codes.items() if a == anlage], reverse=True)\n        zeilen.append([esc(anlage), zahl(minuten) + \" min\", esc(ursachen[0][1]) if ursachen else \"–\"])\n        if minuten >= 60:\n            rot.append((-minuten / 10, f\"<strong>{esc(anlage)}</strong>: {zahl(minuten)} min Stillstand\" + (f\" (vor allem {esc(ursachen[0][1])})\" if ursachen else \"\")))\n    if zeilen:\n        teile.append(\"<h4>Stillstand</h4>\" + tabelle([\"Anlage\", \"Stillstand\", \"Häufigste Ursache\"], zeilen))\n\n    # Andon kennt nur den Tag, nicht die Schicht\n    stoerungen = lesen(\"gmd-andon:stoerungen\", \"Andon\", gemeldet=s[\"datum\"])\n    stoerungen.sort(key=lambda r: -(r[\"dauer_min\"] or 0))\n    hoch = [r for r in stoerungen if r[\"prioritaet\"] == \"Hoch\" and r[\"status\"] != \"Behoben\"]\n    if hoch:\n        rot.append((-5, f\"{len(hoch)} Störung{'en' if len(hoch) > 1 else ''} mit Priorität hoch noch offen: \" + esc(\", \".join(f\"{r['titel']} ({r['linie'].split(' ')[0]})\" for r in hoch[:3]))))\n    if stoerungen:\n        teile.append(\"<h4>Größte Störungen des Tages (Andon)</h4>\" + tabelle([\"Störung\", \"Linie\", \"Stillstand\", \"Status\"],\n                     [[esc(r[\"titel\"]), esc(r[\"linie\"]), zahl(r[\"dauer_min\"]) + \" min\", esc(r[\"status\"])] for r in stoerungen[:3]]))\n\n    # Fehlerteile dieser Schicht. Nach Mitternacht gefundene tragen schon das nächste Datum; der Zeitpunkt der\n    # Eingabe trennt sie von der Nacht davor und danach.\n    arten = {a[\"id\"]: a[\"name\"] for a in lesen(\"gmd-fehlerteile:fehlerarten\", \"Fehlerteile\")}\n    fehler, menge = {}, 0\n    for tag in tage:\n        for r in lesen(\"gmd-fehlerteile:fehlerteile\", \"Fehlerteile\", gefunden=tag, schicht=s[\"name\"]):\n            erfasst = datetime.datetime.fromisoformat(r[\"created_at\"])\n            if len(tage) > 1 and (erfasst < beginn or (tag != s[\"datum\"] and erfasst > ende)):\n                continue\n            anzahl = r[\"menge\"] or 1\n            menge += anzahl\n            fehler[arten.get(r[\"fehlerart\"], \"ohne Fehlerart\")] = fehler.get(arten.get(r[\"fehlerart\"], \"ohne Fehlerart\"), 0) + anzahl\n    sperrungen = [r for r in lesen(\"gmd-fehlerteile:sperrungen\", \"Sperrungen\") if r[\"status\"] in (\"Gesperrt\", \"In Klärung\")]\n    punkte = []\n    if menge:\n        punkte.append(anzahl_von(menge, \"Fehlerteil\", \"Fehlerteile\") + \": \" + esc(\", \".join(f\"{a} ({n})\" for a, n in sorted(fehler.items(), key=lambda x: -x[1])[:3])))\n    if sperrungen:\n        tageszahlen = [(datetime.date.fromisoformat(s[\"datum\"]) - datetime.date.fromisoformat(r[\"gesperrt_am\"])).days for r in sperrungen if r[\"gesperrt_am\"]]\n        alter = max(tageszahlen + [0])\n        punkte.append(f\"{anzahl_von(len(sperrungen), 'offene Sperrung', 'offene Sperrungen')} mit {zahl(sum(r['menge'] or 0 for r in sperrungen))} Teilen\" + (f\", älteste seit {anzahl_von(alter, 'Tag', 'Tagen')}\" if alter else \"\"))\n        if alter > 7:\n            gelb.append((-1, f\"Älteste Sperrung ist {alter} Tage offen\"))\n    if punkte:\n        teile.append(\"<h4>Qualität</h4><ul>\" + \"\".join(f\"<li>{p}</li>\" for p in punkte) + \"</ul>\")\n\n    offen = [r for r in lesen(\"gmd-schichtbuch:uebergabe\", \"Schichtbuch\") if not r[\"erledigt\"]]\n    if offen:\n        mehr = f\"<li>und {len(offen) - 5} weitere</li>\" if len(offen) > 5 else \"\"\n        teile.append(\"<h4>Offen aus der Übergabe</h4><ul>\" + \"\".join(f\"<li>{esc(r['punkt'])} ({esc((r['linie'] or 'alle').split(' ')[0])})</li>\" for r in offen[:5]) + mehr + \"</ul>\")\n\n    leer = not linien and not gemessen\n    if not leer and not linien and \"Stunden-Tafel\" not in fehlen:\n        gelb.append((-2, \"Für diese Schicht sind keine Stundenwerte eingetragen\"))\n    kopf = []\n    if linien:\n        kopf.append(f\"{zahl(ist)} von {zahl(soll)} Stück\" + (f\" ({zahl(100 * ist / soll, 1)} %)\" if soll else \"\"))\n    if gemessen:\n        kopf.append(f\"{zahl(stillstand)} min Stillstand\")\n    kopf += [anzahl_von(menge, \"Fehlerteil\", \"Fehlerteile\"), anzahl_von(len(sperrungen), \"offene Sperrung\", \"offene Sperrungen\")]\n    html = f\"<p><strong>{' · '.join(kopf)}</strong></p>\"\n    if leer:\n        html += \"<p>Für diese Schicht liegen weder Stundenwerte noch Maschinenstunden vor. Lief die Produktion, fehlen Eingaben.</p>\"\n    elif rot or gelb:\n        rot.sort(key=lambda x: x[0])\n        gelb.sort(key=lambda x: x[0])\n        html += \"<ul>\" + \"\".join(f\"<li>🔴 {x[1]}</li>\" for x in rot) + \"\".join(f\"<li>🟡 {x[1]}</li>\" for x in gelb) + \"</ul>\"\n    else:\n        html += \"<p>🟢 Keine Auffälligkeiten.</p>\"\n    if fehlen:\n        html += \"<p>⚠️ Nicht enthalten, weil die Tabelle für diese App nicht lesbar ist: \" + esc(\", \".join(fehlen)) + \".</p>\"\n    lage = LAGE[3] if leer else (LAGE[0] if rot else (LAGE[1] if gelb or fehlen else LAGE[2]))\n    return {\"titel\": titel(s), \"lage\": lage, \"datum\": s[\"datum\"], \"schicht\": s[\"name\"], \"ist\": ist if linien else None, \"soll\": soll if linien else None,\n            \"stillstand\": round(stillstand, 1) if gemessen else None, \"fehlerteile\": menge, \"inhalt\": html + \"\".join(teile),\n            \"schluessel\": f\"{s['datum']}|{s['name']}\", \"ende\": s[\"ende\"]}\n\n\ndef ablegen(s, erneuern=False):\n    \"\"\"Genau ein Bericht je Schicht und Tag. Gibt „neu“, „erneuert“ oder „“ (gab es schon) zurück.\"\"\"\n    berichte, schluessel = app.table(\"berichte\"), f\"{s['datum']}|{s['name']}\"\n    da = berichte.first(schluessel=schluessel)\n    if da and not erneuern:\n        return \"\"\n    if da:\n        berichte.update(da[\"id\"], bericht(s))\n    else:\n        berichte.create(bericht(s))\n    # Liefen Zeitplan und Button gleichzeitig, bleibt der älteste.\n    for doppelt in berichte.filter(schluessel=schluessel)[1:]:\n        berichte.delete(doppelt[\"id\"])\n    return \"erneuert\" if da else \"neu\"\n\n\n# Die vorige Schicht und alles, was seit dem letzten Lauf fehlt (letzte_schichten: bis zu 6, neueste zuerst).\n# 15 Minuten warten: Die letzte Stunde wird oft erst nach Schichtende eingetragen.\njetzt = datetime.datetime.now(datetime.timezone.utc)\nfor s in reversed(letzte_schichten or [vorige_schicht]):\n    if s and datetime.datetime.fromisoformat(s[\"ende\"]) + datetime.timedelta(minutes=15) <= jetzt and ablegen(s):\n        print(\"Bericht geschrieben:\", titel(s))\n",
+   "interval_minutes": 15
+  },
+  {
+   "name": "Bericht jetzt erstellen",
+   "language": "python",
+   "trigger": "button",
+   "code": "import datetime\nLAGE = [\"🔴 Handeln\", \"🟡 Beobachten\", \"🟢 Im Plan\", \"⚪ Keine Daten\"]\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\n\nTAGE = [\"Mo\", \"Di\", \"Mi\", \"Do\", \"Fr\", \"Sa\", \"So\"]\n\n\ndef esc(text):\n    return str(text or \"\").replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\")\n\n\ndef zahl(wert, stellen=0):\n    return f\"{wert or 0:,.{stellen}f}\".replace(\",\", \"#\").replace(\".\", \",\").replace(\"#\", \".\")\n\n\ndef anzahl_von(n, eins, viele):\n    return f\"{zahl(n)} {eins if n == 1 else viele}\"\n\n\ndef tabelle(kopf, zeilen):\n    rumpf = \"\".join(\"<tr>\" + \"\".join(f\"<td>{z}</td>\" for z in zeile) + \"</tr>\" for zeile in zeilen)\n    return \"<table><thead><tr>\" + \"\".join(f\"<th>{k}</th>\" for k in kopf) + f\"</tr></thead><tbody>{rumpf}</tbody></table>\"\n\n\ndef titel(s):\n    tag = datetime.date.fromisoformat(s[\"datum\"])\n    return f\"{s['name']} · {TAGE[tag.weekday()]}, {tag.strftime('%d.%m.%Y')}\"\n\n\ndef bericht(s):\n    \"\"\"Alle Werte eines Berichts zur Schicht s. Keine Namen: Felder mit Personen werden gar nicht erst gelesen.\"\"\"\n    beginn, ende = datetime.datetime.fromisoformat(s[\"beginn\"]), datetime.datetime.fromisoformat(s[\"ende\"])\n    tage = sorted({s[\"datum\"], (ende - datetime.timedelta(seconds=1)).date().isoformat()})\n    stunden, zeit = [], beginn.replace(minute=0)\n    while zeit < ende:\n        stunden.append((zeit.date().isoformat(), f\"{zeit.hour:02d}:00\"))\n        zeit += datetime.timedelta(hours=1)\n    fehlen, rot, gelb, teile = [], [], [], []\n\n    def lesen(ref, name, **wo):\n        # Fehlt eine Freigabe, entsteht der Bericht trotzdem und sagt, was nicht darin steht.\n        try:\n            return app.table(ref).filter(limit=10000, **wo)\n        except ScriptError as fehler:\n            print(f\"{name}: {fehler}\")\n            if name not in fehlen:\n                fehlen.append(name)\n            return []\n\n    # Stückzahl gegen Soll je Linie\n    linien = {}\n    for z in lesen(\"gmd-stundentafel:stundenwerte\", \"Stunden-Tafel\", datum=s[\"datum\"], schicht=s[\"name\"]):\n        li = linien.setdefault(z[\"linie\"], {\"soll\": 0, \"ist\": 0, \"stunden\": set(), \"gruende\": {}})\n        li[\"soll\"] = li[\"soll\"] + (z[\"soll\"] or 0)\n        li[\"ist\"] = li[\"ist\"] + (z[\"ist\"] or 0)\n        li[\"stunden\"].add(z[\"stunde\"])\n        verlust = (z[\"soll\"] or 0) - (z[\"ist\"] or 0)\n        if verlust > 0 and z[\"grund\"]:\n            li[\"gruende\"][z[\"grund\"]] = li[\"gruende\"].get(z[\"grund\"], 0) + verlust\n    soll, ist = sum(li[\"soll\"] for li in linien.values()), sum(li[\"ist\"] for li in linien.values())\n    zeilen = []\n    for name, li in linien.items():\n        quote = 100 * li[\"ist\"] / li[\"soll\"] if li[\"soll\"] else None\n        grund = max(li[\"gruende\"].items(), key=lambda g: g[1])[0] if li[\"gruende\"] else \"\"\n        if quote is not None and quote < 95:\n            (rot if quote < 85 else gelb).append((quote - 100, f\"<strong>{esc(name)}</strong>: {zahl(quote, 1)} % vom Soll, {zahl(li['soll'] - li['ist'])} Stück fehlen\"\n                                                  + (f\" (vor allem {esc(grund)})\" if grund else \"\")))\n        if len(li[\"stunden\"]) < len(stunden):\n            gelb.append((0, f\"<strong>{esc(name)}</strong>: nur {len(li['stunden'])} von {len(stunden)} Stunden eingetragen\"))\n        zeilen.append((quote if quote is not None else 999, [esc(name), zahl(li[\"soll\"]), zahl(li[\"ist\"]), zahl(quote, 1) + \" %\" if quote is not None else \"–\", esc(grund) or \"–\"]))\n    if zeilen:\n        zeilen.sort(key=lambda z: z[0])\n        teile.append(\"<h4>Stückzahl</h4>\" + tabelle([\"Linie\", \"Soll\", \"Ist\", \"Erfüllung\", \"Hauptgrund\"], [z[1] for z in zeilen]))\n\n    # Stillstand aus den Maschinenstunden, genau die Stunden dieser Schicht\n    anlagen, codes, gemessen = {}, {}, False\n    for tag in tage:\n        for z in lesen(MASCHINENSTUNDEN, \"Maschinenstunden\", datum=tag):\n            if (z[\"datum\"], z[\"stunde\"]) in stunden:\n                gemessen = True\n                minuten = z[\"stillstand_min\"] or 0\n                anlagen[z[\"anlage\"]] = anlagen.get(z[\"anlage\"], 0) + minuten\n                if minuten and z[\"stoercode\"]:\n                    codes[(z[\"anlage\"], z[\"stoercode\"])] = codes.get((z[\"anlage\"], z[\"stoercode\"]), 0) + minuten\n    stillstand = sum(anlagen.values())\n    steher = sorted([(m, a) for a, m in anlagen.items() if m >= 1], reverse=True)[:3]\n    zeilen = []\n    for minuten, anlage in steher:\n        ursachen = sorted([(m, c) for (a, c), m in codes.items() if a == anlage], reverse=True)\n        zeilen.append([esc(anlage), zahl(minuten) + \" min\", esc(ursachen[0][1]) if ursachen else \"–\"])\n        if minuten >= 60:\n            rot.append((-minuten / 10, f\"<strong>{esc(anlage)}</strong>: {zahl(minuten)} min Stillstand\" + (f\" (vor allem {esc(ursachen[0][1])})\" if ursachen else \"\")))\n    if zeilen:\n        teile.append(\"<h4>Stillstand</h4>\" + tabelle([\"Anlage\", \"Stillstand\", \"Häufigste Ursache\"], zeilen))\n\n    # Andon kennt nur den Tag, nicht die Schicht\n    stoerungen = lesen(\"gmd-andon:stoerungen\", \"Andon\", gemeldet=s[\"datum\"])\n    stoerungen.sort(key=lambda r: -(r[\"dauer_min\"] or 0))\n    hoch = [r for r in stoerungen if r[\"prioritaet\"] == \"Hoch\" and r[\"status\"] != \"Behoben\"]\n    if hoch:\n        rot.append((-5, f\"{len(hoch)} Störung{'en' if len(hoch) > 1 else ''} mit Priorität hoch noch offen: \" + esc(\", \".join(f\"{r['titel']} ({r['linie'].split(' ')[0]})\" for r in hoch[:3]))))\n    if stoerungen:\n        teile.append(\"<h4>Größte Störungen des Tages (Andon)</h4>\" + tabelle([\"Störung\", \"Linie\", \"Stillstand\", \"Status\"],\n                     [[esc(r[\"titel\"]), esc(r[\"linie\"]), zahl(r[\"dauer_min\"]) + \" min\", esc(r[\"status\"])] for r in stoerungen[:3]]))\n\n    # Fehlerteile dieser Schicht. Nach Mitternacht gefundene tragen schon das nächste Datum; der Zeitpunkt der\n    # Eingabe trennt sie von der Nacht davor und danach.\n    arten = {a[\"id\"]: a[\"name\"] for a in lesen(\"gmd-fehlerteile:fehlerarten\", \"Fehlerteile\")}\n    fehler, menge = {}, 0\n    for tag in tage:\n        for r in lesen(\"gmd-fehlerteile:fehlerteile\", \"Fehlerteile\", gefunden=tag, schicht=s[\"name\"]):\n            erfasst = datetime.datetime.fromisoformat(r[\"created_at\"])\n            if len(tage) > 1 and (erfasst < beginn or (tag != s[\"datum\"] and erfasst > ende)):\n                continue\n            anzahl = r[\"menge\"] or 1\n            menge += anzahl\n            fehler[arten.get(r[\"fehlerart\"], \"ohne Fehlerart\")] = fehler.get(arten.get(r[\"fehlerart\"], \"ohne Fehlerart\"), 0) + anzahl\n    sperrungen = [r for r in lesen(\"gmd-fehlerteile:sperrungen\", \"Sperrungen\") if r[\"status\"] in (\"Gesperrt\", \"In Klärung\")]\n    punkte = []\n    if menge:\n        punkte.append(anzahl_von(menge, \"Fehlerteil\", \"Fehlerteile\") + \": \" + esc(\", \".join(f\"{a} ({n})\" for a, n in sorted(fehler.items(), key=lambda x: -x[1])[:3])))\n    if sperrungen:\n        tageszahlen = [(datetime.date.fromisoformat(s[\"datum\"]) - datetime.date.fromisoformat(r[\"gesperrt_am\"])).days for r in sperrungen if r[\"gesperrt_am\"]]\n        alter = max(tageszahlen + [0])\n        punkte.append(f\"{anzahl_von(len(sperrungen), 'offene Sperrung', 'offene Sperrungen')} mit {zahl(sum(r['menge'] or 0 for r in sperrungen))} Teilen\" + (f\", älteste seit {anzahl_von(alter, 'Tag', 'Tagen')}\" if alter else \"\"))\n        if alter > 7:\n            gelb.append((-1, f\"Älteste Sperrung ist {alter} Tage offen\"))\n    if punkte:\n        teile.append(\"<h4>Qualität</h4><ul>\" + \"\".join(f\"<li>{p}</li>\" for p in punkte) + \"</ul>\")\n\n    offen = [r for r in lesen(\"gmd-schichtbuch:uebergabe\", \"Schichtbuch\") if not r[\"erledigt\"]]\n    if offen:\n        mehr = f\"<li>und {len(offen) - 5} weitere</li>\" if len(offen) > 5 else \"\"\n        teile.append(\"<h4>Offen aus der Übergabe</h4><ul>\" + \"\".join(f\"<li>{esc(r['punkt'])} ({esc((r['linie'] or 'alle').split(' ')[0])})</li>\" for r in offen[:5]) + mehr + \"</ul>\")\n\n    leer = not linien and not gemessen\n    if not leer and not linien and \"Stunden-Tafel\" not in fehlen:\n        gelb.append((-2, \"Für diese Schicht sind keine Stundenwerte eingetragen\"))\n    kopf = []\n    if linien:\n        kopf.append(f\"{zahl(ist)} von {zahl(soll)} Stück\" + (f\" ({zahl(100 * ist / soll, 1)} %)\" if soll else \"\"))\n    if gemessen:\n        kopf.append(f\"{zahl(stillstand)} min Stillstand\")\n    kopf += [anzahl_von(menge, \"Fehlerteil\", \"Fehlerteile\"), anzahl_von(len(sperrungen), \"offene Sperrung\", \"offene Sperrungen\")]\n    html = f\"<p><strong>{' · '.join(kopf)}</strong></p>\"\n    if leer:\n        html += \"<p>Für diese Schicht liegen weder Stundenwerte noch Maschinenstunden vor. Lief die Produktion, fehlen Eingaben.</p>\"\n    elif rot or gelb:\n        rot.sort(key=lambda x: x[0])\n        gelb.sort(key=lambda x: x[0])\n        html += \"<ul>\" + \"\".join(f\"<li>🔴 {x[1]}</li>\" for x in rot) + \"\".join(f\"<li>🟡 {x[1]}</li>\" for x in gelb) + \"</ul>\"\n    else:\n        html += \"<p>🟢 Keine Auffälligkeiten.</p>\"\n    if fehlen:\n        html += \"<p>⚠️ Nicht enthalten, weil die Tabelle für diese App nicht lesbar ist: \" + esc(\", \".join(fehlen)) + \".</p>\"\n    lage = LAGE[3] if leer else (LAGE[0] if rot else (LAGE[1] if gelb or fehlen else LAGE[2]))\n    return {\"titel\": titel(s), \"lage\": lage, \"datum\": s[\"datum\"], \"schicht\": s[\"name\"], \"ist\": ist if linien else None, \"soll\": soll if linien else None,\n            \"stillstand\": round(stillstand, 1) if gemessen else None, \"fehlerteile\": menge, \"inhalt\": html + \"\".join(teile),\n            \"schluessel\": f\"{s['datum']}|{s['name']}\", \"ende\": s[\"ende\"]}\n\n\ndef ablegen(s, erneuern=False):\n    \"\"\"Genau ein Bericht je Schicht und Tag. Gibt „neu“, „erneuert“ oder „“ (gab es schon) zurück.\"\"\"\n    berichte, schluessel = app.table(\"berichte\"), f\"{s['datum']}|{s['name']}\"\n    da = berichte.first(schluessel=schluessel)\n    if da and not erneuern:\n        return \"\"\n    if da:\n        berichte.update(da[\"id\"], bericht(s))\n    else:\n        berichte.create(bericht(s))\n    # Liefen Zeitplan und Button gleichzeitig, bleibt der älteste.\n    for doppelt in berichte.filter(schluessel=schluessel)[1:]:\n        berichte.delete(doppelt[\"id\"])\n    return \"erneuert\" if da else \"neu\"\n\n\nif not vorige_schicht:\n    message(\"Es gibt noch keine beendete Schicht.\")\nelif ablegen(vorige_schicht, erneuern=True) == \"neu\":\n    message(f\"Bericht {titel(vorige_schicht)} erstellt.\")\nelse:\n    message(f\"Bericht {titel(vorige_schicht)} mit den jetzigen Zahlen erneuert.\")\n"
+  }
+ ],
+ "beispieldaten": {
+  "berichte": []
+ },
+ "nachbauten": [],
+ "zeitstempel": {
+  "berichte": "ende"
+ }
+}

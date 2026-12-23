@@ -2540,5 +2540,10 @@
    "ersatz": "Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel (Plan: P2).",
    "geloest": false
   }
- ]
+ ],
+ "freigaben": {
+  "stundenwerte": [
+   "gmd-schichtbericht"
+  ]
+ }
 }

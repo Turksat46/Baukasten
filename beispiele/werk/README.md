@@ -17,7 +17,7 @@ python manage.py beispiel_werk --nur gmd-oee,gmd-sfm
 
 ## Fertige Datenbank
 
-`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 24 Apps mit
+`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 28 Apps mit
 Beispieldaten und einen Verwalter `pruefer` ohne Passwort. Ansehen in PowerShell:
 
 ```powershell
@@ -55,11 +55,15 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 5 | 3 | 0 | 4 (3) |
 | 🕐 **Stunden-Tafel (Soll/Ist)** (`gmd-stundentafel`) – Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm | Linienführer · Meister | mittel | 3 | 1 | 0 | 3 (1) |
 | 🏭 **Stammdaten Shopfloor** (`gmd-stammdaten`) – Linien, Anlagen und Stationen einmal pflegen; Maschinenstunden aus dem Edge-Gateway | Meister, Arbeitsvorbereitung | mittel | 3 | 4 | 0 | 0 (0) |
+| 🔎 **Rückverfolgbarkeit** (`gmd-rueckverfolgung`) – Teil scannen und Lebenslauf sehen: Prozessdaten, Chargen, Sperrungen; Charge suchen und betroffene Teile finden | Q-Prüfer · Meister | mittel | 4 | 4 | 2 | 0 (0) |
+| 🛠️ **Werkzeug-Standzeiten** (`gmd-werkzeuge`) – Werkzeugwechsel nach Stückzahl: fällige Werkzeuge, Wechsel per Scan buchen, Standmenge Ist gegen Soll | Einrichter · Werkzeugausgabe | mittel | 5 | 2 | 5 | 0 (0) |
+| 🧠 **Störungswissen** (`gmd-stoerwissen`) – Bewährte Lösungen je Anlage und Störcode, Rangliste nach „hat geholfen“, Sicherheit zuerst. KI-Vorschläge wären über MCP möglich, sind aber nicht eingeschaltet | Instandhalter | mittel | 9 | 3 | 7 | 0 (0) |
 | 🧾 **8D-Reklamationen** (`gmd-8d`) – Kundenreklamationen nach 8D: Status je Disziplin, Maßnahmen, Kosten, Alter | Qualitätsingenieur | komplex | 4 | 2 | 1 | 3 (2) |
 | 📐 **SPC Zahnstangen-Durchmesser** (`gmd-spc`) – Messwerte erfassen, Regelkarte, Verteilung, Prozessfähigkeit Cp/Cpk mit verstellbaren Toleranzen | Qualitätsingenieur | komplex | 3 | 2 | 1 | 3 (1) |
 | 🏭 **OEE-Cockpit** (`gmd-oee`) – Verfügbarkeit × Leistung × Qualität je Linie und Schicht, Trends, Ampeln und Verlustanalyse | Werksleiter / Fertigungsleiter | komplex | 3 | 1 | 0 | 3 (3) |
 | 🚀 **Projekt Anlauf EPS Gen 5** (`gmd-anlauf`) – Arbeitspakete, Meilensteine, Risiken und offene Punkte bis SOP | Projektingenieur / Projektleiter | komplex | 3 | 3 | 1 | 4 (2) |
 | ⚡ **Energiemonitoring** (`gmd-energie`) – Verbrauch je Halle und Medium, Kosten, Grundlast am Wochenende, Einspar-Simulation | Facility Management / Werksleitung | komplex | 3 | 2 | 2 | 2 (0) |
+| 📰 **Automatischer Schichtbericht** (`gmd-schichtbericht`) – Nach jeder Schicht ein kurzer Bericht aus Stunden-Tafel, Andon, Fehlerteilen, Maschinen und Übergabe, Auffälliges zuerst | Meister · Werksleitung | komplex | 4 | 1 | 2 | 0 (0) |
 | 📋 **Shopfloor-Management (SQDCP)** (`gmd-sfm`) – Tägliche Runde: SQDCP-Ampeln je Bereich, Themenspeicher mit automatischer Eskalation über 4 Stufen, Trends | Werksleiter · Abteilungsleiter · Meister | extrem komplex | 6 | 3 | 2 | 4 (3) |
 
 ## Fehlende Bausteine nach Häufigkeit

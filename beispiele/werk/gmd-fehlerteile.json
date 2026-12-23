@@ -1332,5 +1332,19 @@
    "ersatz": "Den Status „Sonderfreigabe“ oder „Freigegeben“ kann jede Person mit Schreibrecht setzen; ein Vier-Augen-Entscheid durch die Qualität fehlt (Plan: P7).",
    "geloest": false
   }
- ]
+ ],
+ "freigaben": {
+  "fehlerteile": [
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
+  ],
+  "fehlerarten": [
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
+  ],
+  "sperrungen": [
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
+  ]
+ }
 }

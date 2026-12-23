@@ -6325,5 +6325,16 @@
    }
   ]
  },
- "nachbauten": []
+ "nachbauten": [],
+ "freigaben": {
+  "anlagen": [
+   "gmd-werkzeuge",
+   "gmd-stoerwissen"
+  ],
+  "maschinenstunden": [
+   "gmd-werkzeuge",
+   "gmd-stoerwissen",
+   "gmd-schichtbericht"
+  ]
+ }
 }
