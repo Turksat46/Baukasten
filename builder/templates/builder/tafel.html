@@ -1,4 +1,4 @@
-{% load i18n baukasten %}{% get_current_language as LANG %}<!doctype html>
+{% load i18n static baukasten %}{% get_current_language as LANG %}<!doctype html>
 <html lang="{{ LANG }}" data-theme-fest="{% if device.theme != 'auto' %}{{ device.theme }}{% endif %}">
 <head>
   {% include "builder/_tafel_kopf.html" %}
@@ -8,6 +8,7 @@
   <div class="tafel-offline" role="alert" data-offline hidden></div>
   <main class="tafel-flaeche" data-flaeche><p class="tafel-leer" data-leer>{% translate "Wird geladen …" %}</p></main>
   <footer class="tafel-fuss">
+    <span class="tafel-marke"><img src="{% static 'builder/logo.svg' %}" alt="">Baukasten</span>
     <span class="tafel-titel" data-titel>{{ device.name }}</span>
     <span class="tafel-punkte" data-punkte aria-hidden="true"></span>
     <time data-uhr></time>

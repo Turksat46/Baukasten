@@ -502,7 +502,7 @@ nie Gäste). Je Anfrage sind die freigegebenen Tabellen am App-Objekt gemerkt; `
 Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit einer Person:
 `blocks.person(user)` bzw. `RecordForm(leser=…)`, ohne sie steht „#id“.
 
-**Tafeln** (`Device`, ADR 0019): In den Ansichten unter `/tafel/` ist `request.user` ein
+**Tafeln** (`Device`, ADR 0019, Überblick in [TAFELN.md](TAFELN.md)): In den Ansichten unter `/tafel/` ist `request.user` ein
 `GeraeteNutzer` (nicht angemeldet, mit `.geraet`) und `request.geraet` das Gerät; sonst wird das
 Cookie nirgends gelesen. Lesbar sind Tabellen, die ein Baustein einer freigegebenen Seite zeigt
 (`policy.tabellen_der_seite`). Rechte: `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `TAFEL_FREIGEBEN`.

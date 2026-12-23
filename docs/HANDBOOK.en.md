@@ -559,7 +559,8 @@ lines. The workplace is a convenience, not access control: whoever may read the 
 
 A **board** is a screen at the line that shows pages without anyone signing in:
 full screen, in turn, view only. The pages do not have to be public, and should
-not be.
+not be. The whole concept with pictures, troubleshooting and a checklist for the
+first screen: [Boards](TAFELN.md) (German).
 
 1. **Create a device:** Designer → **Devices**, enter a name and the location.
 2. **Release pages:** tick the pages; the number sets the order. You can choose
@@ -570,7 +571,8 @@ not be.
    device is off for more than a year.
 
 The board picks a text size so that the page fits without scrolling if possible; longer pages are shown section by section.
-So keep board pages short: a few key figures, short lists. If the network fails,
+So keep board pages short: a few key figures, short lists. The footer shows the Baukasten logo with app and page on the left,
+page number and clock on the right. If the network fails,
 the last picture stays and "No connection since …" appears above it.
 
 What a board may and may not do:
