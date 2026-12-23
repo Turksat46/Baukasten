@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("builder", "0038_schichtkontext"),
+        ("builder", "0039_checkliste_und_freigabe"),
     ]
 
     operations = [

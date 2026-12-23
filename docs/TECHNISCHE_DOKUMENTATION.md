@@ -492,7 +492,7 @@ Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit ein
 **Tafeln** (`Device`, ADR 0019): In den Ansichten unter `/tafel/` ist `request.user` ein
 `GeraeteNutzer` (nicht angemeldet, mit `.geraet`) und `request.geraet` das Gerät; sonst wird das
 Cookie nirgends gelesen. Lesbar sind Tabellen, die ein Baustein einer freigegebenen Seite zeigt
-(`policy.tabellen_der_seite`). Rechte: `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `FREIGEBEN`.
+(`policy.tabellen_der_seite`). Rechte: `GERAET_ANLEGEN`, `GERAET_VERWALTEN`, `TAFEL_FREIGEBEN`.
 Seitenskripte laufen dort mit `nur_lesen=True` (`scripting/python.py`, `Handler.NUR_LESEN`).
 
 ---

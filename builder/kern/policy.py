@@ -43,7 +43,7 @@ SC3_EINSTUFEN = "sc3_einstufen"    # auf SC3 hochstufen bzw. neu als SC3 anlegen
 
 # Seite
 SEHEN = "sehen"
-FREIGEBEN = "freigeben"            # für ein Gerät freigeben oder die Freigabe entziehen
+TAFEL_FREIGEBEN = "tafel_freigeben"          # für ein Gerät freigeben oder die Freigabe entziehen
 
 # Tabelle
 LESEN = "lesen"                    # Einträge sehen: Listen, Kennzahlen, Diagramme, Bearbeiten-Formular
@@ -113,7 +113,7 @@ def _app(user, action, app):
 
 
 def _seite(user, action, page):
-    if action == FREIGEBEN:
+    if action == TAFEL_FREIGEBEN:
         # Wer die App bearbeitet, verantwortet, was in der Halle zu sehen ist. „Nur Eigentümer“ nie.
         return not page.owner_only and _app(user, BEARBEITEN, page.app)
     if action != SEHEN:
@@ -279,7 +279,7 @@ def verwaltbare_geraete(user):
 
 
 def freigebbare_seiten(user):
-    """Seiten, die user für ein Gerät freigeben darf. Gleiche Regel wie darf(user, FREIGEBEN, seite)."""
+    """Seiten, die user für ein Gerät freigeben darf. Gleiche Regel wie darf(user, TAFEL_FREIGEBEN, seite)."""
     if not _angemeldet(user):
         return Page.objects.none()
     return Page.objects.filter(app__in=App.editable_by(user).filter(kind=App.APP), owner_only=False)

@@ -24,7 +24,7 @@ ERWARTET = {
     (policy.SEHEN, "seite_kosten"): {"controller", "designer"},
     (policy.SEHEN, "seite_oeffentlich"): set(ROLLEN),
     # Geräte (ADR 0019): „designer“ hat App und Gerät angelegt; das Gerät selbst prüft tests/test_geraete.py
-    (policy.FREIGEBEN, "seite_kosten"): {"designer"},
+    (policy.TAFEL_FREIGEBEN, "seite_kosten"): {"designer"},
     (policy.GERAET_ANLEGEN, None): {"designer"},
     (policy.GERAET_VERWALTEN, "geraet"): {"designer"},
     (policy.LESEN, "kosten"): {"controller", "leitung", "designer"},
@@ -113,7 +113,7 @@ class RechteMatrixTests(TestCase):
         """Ergebnis des echten Zugriffswegs: True (erlaubt), False (abgelehnt) oder None (kein Weg)."""
         if action == policy.TEAM_ANLEGEN:  # leerer Name: legt nichts an, zeigt nur den Hinweis
             return self._ok(self.client.post(reverse("teams"), {"name": ""}))
-        if action in (policy.GERAET_ANLEGEN, policy.GERAET_VERWALTEN, policy.FREIGEBEN):
+        if action in (policy.GERAET_ANLEGEN, policy.GERAET_VERWALTEN, policy.TAFEL_FREIGEBEN):
             return self._http_geraet(action, key)
         obj = self.objects[key]
         if isinstance(obj, GroupInfo):

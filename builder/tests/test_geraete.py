@@ -338,7 +338,7 @@ class PolicyTests(GeraeteBase):
         for user in (self.designer, self.kollege, self.werker, self.admin, AnonymousUser()):
             with self.subTest(user=str(user)):
                 self.assertEqual(set(policy.freigebbare_seiten(user)),
-                                 {p for p in Page.objects.all() if policy.darf(user, policy.FREIGEBEN, p)})
+                                 {p for p in Page.objects.all() if policy.darf(user, policy.TAFEL_FREIGEBEN, p)})
                 self.assertEqual(set(policy.verwaltbare_geraete(user)),
                                  {d for d in Device.objects.all() if policy.darf(user, policy.GERAET_VERWALTEN, d)})
 

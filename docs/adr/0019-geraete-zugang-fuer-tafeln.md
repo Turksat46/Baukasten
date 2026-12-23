@@ -26,7 +26,7 @@ Konto, das dauerhaft angemeldet ist (alle an der Tastatur handeln in dessen Name
   das letzte Bild stehen; ein Puls alle 20 Sekunden merkt Ausfall und Entzug.
 - **Skripte nur lesend:** Python-Seitenskripte laufen mit einer Positivliste lesender Befehle und
   den Tabellenrechten des Geräts, ohne `session`. JavaScript wird nicht ausgeliefert.
-- **Freigeben** darf, wer die App der Seite bearbeiten darf (`FREIGEBEN`); zurücknehmen auch auf
+- **Freigeben** darf, wer die App der Seite bearbeiten darf (`TAFEL_FREIGEBEN`); zurücknehmen auch auf
   Geräten anderer. Jede Freigabe steht im Änderungsprotokoll der App.
 
 ## Verworfen

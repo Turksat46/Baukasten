@@ -1,7 +1,7 @@
 """Geräte verwalten: Bildschirme („Tafeln“) anlegen, koppeln, Seiten freigeben, Zugang entziehen (ADR 0019).
 
 Wer was darf, entscheidet builder/kern/policy.py: GERAET_ANLEGEN (Designer), GERAET_VERWALTEN (wer das
-Gerät angelegt hat, und Verwalter), FREIGEBEN je Seite (wer die App bearbeiten darf). Wer eine App
+Gerät angelegt hat, und Verwalter), TAFEL_FREIGEBEN je Seite (wer die App bearbeiten darf). Wer eine App
 bearbeitet, sieht auch fremde Geräte, die ihre Seiten zeigen, und kann die Freigabe zurücknehmen.
 """
 from django import forms
@@ -95,12 +95,12 @@ FREI, NICHT_FREI = "Für die Tafel „%(name)s“ freigegeben", "Nicht mehr für
 
 
 def _setze_seiten(user, device, chosen):
-    """Freigaben auf den gewählten Stand bringen. Neue Seiten nur mit Recht FREIGEBEN; fehlt es für eine,
+    """Freigaben auf den gewählten Stand bringen. Neue Seiten nur mit Recht TAFEL_FREIGEBEN; fehlt es für eine,
     ändert sich nichts und die Antwort ist 403."""
     current = {r.page_id: r for r in device.releases.select_related("page__app")}
     added = [Page.objects.select_related("app").filter(pk=pk).first() for pk in chosen if pk not in current]
     for page in added:
-        if page is None or not policy.darf(user, policy.FREIGEBEN, page):
+        if page is None or not policy.darf(user, policy.TAFEL_FREIGEBEN, page):
             raise PermissionDenied
     for page in added:
         DevicePage.objects.create(device=device, page=page, order=chosen[page.pk])
@@ -184,7 +184,7 @@ def device_detail(request, pk):
 def release_withdraw(request, pk, page):
     """Freigabe einer Seite zurücknehmen: auch bei fremden Geräten, wenn man die App bearbeiten darf."""
     release = get_object_or_404(DevicePage.objects.select_related("device", "page__app"), device=pk, page=page)
-    policy.pruefe(request.user, policy.FREIGEBEN, release.page)
+    policy.pruefe(request.user, policy.TAFEL_FREIGEBEN, release.page)
     release.delete()
     _freigabe_log(release.device, release.page, NICHT_FREI)
     messages.success(request, _("„%(page)s“ ist für „%(name)s“ nicht mehr freigegeben.")
