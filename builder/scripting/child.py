@@ -293,6 +293,7 @@ def _globals(context):
         # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
         "schicht": context.get("schicht"),
         "vorige_schicht": context.get("vorige_schicht"),
+        "letzte_schichten": context.get("letzte_schichten") or [],  # beendete Schichten, neueste zuerst
         # Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten.
         "session": _state["session"],
         "ScriptError": ScriptError,
@@ -369,6 +370,7 @@ def _full_globals(context):
         # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
         "schicht": context.get("schicht"),
         "vorige_schicht": context.get("vorige_schicht"),
+        "letzte_schichten": context.get("letzte_schichten") or [],  # beendete Schichten, neueste zuerst
         "ScriptError": ScriptError,
         "Stopped": Stopped,
     }

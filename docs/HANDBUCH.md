@@ -2065,6 +2065,7 @@ als Objekt übergeben.
 | `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
 | `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
+| `letzte_schichten` | – | die letzten bis zu 6 beendeten Schichten in derselben Form, neueste zuerst. Damit holt ein zeitgesteuertes Skript nach, was ausgefallen ist, während der Hintergrunddienst stand |
 
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und
 `updated_at`.

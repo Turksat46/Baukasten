@@ -2011,6 +2011,7 @@ as an object.
 | `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields |
 | `record` | – | the saved entry (only "after saving") |
 | `schicht`, `vorige_schicht` | – | current and previous shift when the run started, in automations too: `schicht["name"]`, `["datum"]` (shift day), `["beginn"]`, `["ende"]` (start, end) as text, e.g. `2026-12-22T22:00:00+01:00`. `schicht` is `None` in a gap |
+| `letzte_schichten` | – | up to 6 most recently finished shifts in the same form, newest first. A scheduled script uses it to catch up on runs missed while the background service was down |
 
 Entries are dictionaries with `id`, the fields' short names, `created_at` and
 `updated_at`.

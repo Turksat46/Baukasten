@@ -151,6 +151,13 @@ def vorige(jetzt=None):
     return beendet[-1] if beendet else None
 
 
+def letzte(jetzt=None, anzahl=6):
+    """Die zuletzt beendeten Schichten, neueste zuerst, höchstens anzahl und nur aus den letzten Tagen (_umgebung).
+    So holt ein geplantes Skript nach, was beim Stillstand des Hintergrunddienstes ausgefallen ist."""
+    jetzt = _jetzt(jetzt)
+    return [s for s in reversed(_umgebung(jetzt)) if s.ende <= jetzt][:anzahl]
+
+
 def schichttag(jetzt=None):
     """Schichttag der laufenden Schicht, in einer Lücke der letzten Schicht."""
     schicht = aktuelle(jetzt) or vorige(jetzt)
@@ -158,8 +165,9 @@ def schichttag(jetzt=None):
 
 
 def fuer_skripte(jetzt=None):
-    """{"schicht": …, "vorige_schicht": …} für den Kindprozess der Skripte."""
+    """{"schicht": …, "vorige_schicht": …, "letzte_schichten": […]} für den Kindprozess der Skripte."""
     jetzt = jetzt or timezone.now()
     laufend, davor = aktuelle(jetzt), vorige(jetzt)
     return {"schicht": laufend.als_dict() if laufend else None,
-            "vorige_schicht": davor.als_dict() if davor else None}
+            "vorige_schicht": davor.als_dict() if davor else None,
+            "letzte_schichten": [s.als_dict() for s in letzte(jetzt)]}
