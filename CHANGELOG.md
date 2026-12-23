@@ -177,7 +177,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   im Baukasten-Stil mit Status 503, die sich von selbst neu lädt. Das Caddyfile schreibt jetzt `caddy.sh`
   (geprüft mit `caddy validate`), auch bei jedem Update.
 - **Pi Zero: Beispiel-Apps ohne SSH:** Ändert sich `pi-zero/beispiele.stand`, installiert
-  `aktualisieren.sh` beim nächsten Lauf alle Beispiel-Apps (`demo`, `beispiel_*`).
+  `aktualisieren.sh` beim nächsten Lauf alle Beispiel-Apps (`demo`, `beispiel_*`), oder nur die Befehle, die in
+  der Datei unter der Zahl stehen. Vorher sichert es die Datenbank.
 - Bausteine „Liste“ und „Karten“: `columns` (nur Liste), Sortierung und Zielseite je Eintrag (`?id=…&code=…`). Balkendiagramm:
   `target_field`, `order`.
 - Python-Skripte: `platz` (Linie und Station des Geräts, auch auf Tafeln), `letzte_schichten` (bis zu 6 beendete Schichten zum

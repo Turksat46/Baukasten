@@ -304,15 +304,22 @@ fi
 
 # ---- Beispiel-Apps auf Wunsch, ohne SSH ----
 # Ändert sich der Inhalt von pi-zero/beispiele.stand im ausgerollten Stand, installiert der nächste Lauf
-# alle Beispiel-Apps (vorhandene bleiben, wie bei den Befehlen ohne --neu). Fehler einzelner Apps
-# stoppen nichts; der Stand gilt danach als erledigt.
+# alle Beispiel-Apps (vorhandene bleiben, wie bei den Befehlen ohne --neu). Stehen in der Datei unter der
+# Zahl Befehle (je Zeile einer, nur demo und beispiel_*), laufen nur diese, der Reihe nach. Vorher wird die
+# Datenbank nach vor-beispielen.sqlite3 gesichert. Fehler einzelner Apps stoppen nichts; der Stand gilt
+# danach als erledigt.
 STAND_DATEI="$AKTUELL/pi-zero/beispiele.stand"
 if [ -f "$STAND_DATEI" ] && [ -f "$ZUSTAND/ausgerollt" ] \
     && [ "$(cat "$STAND_DATEI")" != "$(cat "$ZUSTAND/beispiele" 2>/dev/null)" ]; then
     echo "==> Beispiel-Apps installieren (pi-zero/beispiele.stand; auf dem Pi Zero dauert das)"
-    for befehl in demo beispiel_einwilligung beispiel_einsatzplanung beispiel_berichte beispiel_datascience beispiel_werk; do
+    db_sichern "$ZUSTAND/vor-beispielen.sqlite3"
+    mapfile -t BEFEHLE < <(grep -E '^(demo|beispiel_[a-z]+)( |$)' "$STAND_DATEI" || true)
+    [ "${#BEFEHLE[@]}" -gt 0 ] || BEFEHLE=(demo beispiel_einwilligung beispiel_einsatzplanung beispiel_berichte
+        beispiel_datascience beispiel_werk)
+    for befehl in "${BEFEHLE[@]}"; do
         echo "--> $befehl"
-        manage baukasten "$befehl" || echo "WARNUNG: $befehl ist fehlgeschlagen." >&2
+        read -ra TEILE <<<"$befehl"
+        manage baukasten "${TEILE[@]}" || echo "WARNUNG: $befehl ist fehlgeschlagen." >&2
     done
     cat "$STAND_DATEI" >"$ZUSTAND/beispiele"
     echo "==> Beispiel-Apps fertig"
