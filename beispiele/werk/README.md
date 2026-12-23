@@ -17,7 +17,7 @@ python manage.py beispiel_werk --nur gmd-oee,gmd-sfm
 
 ## Fertige Datenbank
 
-`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 23 Apps mit
+`beispiele/werk/datenbank/werk.sqlite3` (nur lokal, steht in `.gitignore`) enthält alle 24 Apps mit
 Beispieldaten und einen Verwalter `pruefer` ohne Passwort. Ansehen in PowerShell:
 
 ```powershell
@@ -54,6 +54,7 @@ plus Beispieldaten. Im Designer lässt sie sich auch über „App importieren“
 | 🧅 **Layered Process Audit** (`gmd-lpa`) – Prozessaudits auf drei Ebenen, Erfüllungsquote, Abweichungen mit Maßnahmen | Meister · Abteilungsleiter · Werksleiter | mittel | 2 | 2 | 1 | 2 (0) |
 | ⛔ **Fehlerteile & Sperrung** (`gmd-fehlerteile`) – Fehlerteil an der Linie scannen und mit Foto melden, Entscheid durch Qualität, Sperrlager, Pareto | Werker · Q-Prüfer · Meister | mittel | 5 | 3 | 0 | 4 (3) |
 | 🕐 **Stunden-Tafel (Soll/Ist)** (`gmd-stundentafel`) – Soll/Ist je Stunde und Linie, Grund bei Abweichung, Tafel für den Linien-Bildschirm | Linienführer · Meister | mittel | 3 | 1 | 0 | 3 (1) |
+| 🏭 **Stammdaten Shopfloor** (`gmd-stammdaten`) – Linien, Anlagen und Stationen einmal pflegen; Maschinenstunden aus dem Edge-Gateway | Meister, Arbeitsvorbereitung | mittel | 3 | 4 | 0 | 0 (0) |
 | 🧾 **8D-Reklamationen** (`gmd-8d`) – Kundenreklamationen nach 8D: Status je Disziplin, Maßnahmen, Kosten, Alter | Qualitätsingenieur | komplex | 4 | 2 | 1 | 3 (2) |
 | 📐 **SPC Zahnstangen-Durchmesser** (`gmd-spc`) – Messwerte erfassen, Regelkarte, Verteilung, Prozessfähigkeit Cp/Cpk mit verstellbaren Toleranzen | Qualitätsingenieur | komplex | 3 | 2 | 1 | 3 (1) |
 | 🏭 **OEE-Cockpit** (`gmd-oee`) – Verfügbarkeit × Leistung × Qualität je Linie und Schicht, Trends, Ampeln und Verlustanalyse | Werksleiter / Fertigungsleiter | komplex | 3 | 1 | 0 | 3 (3) |

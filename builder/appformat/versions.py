@@ -258,7 +258,7 @@ def _apply_snapshot(app, data):
             entity.fields.exclude(key__in=keep).delete()
 
         # Freigaben für Tafeln hängen an der Seite, nicht am Stand: über den Kurznamen wieder anhängen
-        freigaben = list(DevicePage.objects.filter(page__app=app).values_list("page__slug", "device_id", "order"))
+        tafeln = list(DevicePage.objects.filter(page__app=app).values_list("page__slug", "device_id", "order"))
         app.pages.all().delete()
         for position, item in enumerate(pages, start=1):
             page = Page.objects.create(
@@ -274,7 +274,7 @@ def _apply_snapshot(app, data):
             if names:
                 page.groups.set(Group.objects.filter(name__in=names))
             DevicePage.objects.bulk_create([DevicePage(page=page, device_id=device, order=order)
-                                            for slug, device, order in freigaben if slug == page.slug])
+                                            for slug, device, order in tafeln if slug == page.slug])
         _apply_logic(app, data)
     except (KeyError, TypeError, ValueError, IntegrityError) as exc:
         if isinstance(exc, InvalidSnapshot):

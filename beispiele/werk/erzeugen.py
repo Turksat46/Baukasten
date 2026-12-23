@@ -9,7 +9,11 @@ Jede Datei ist eine App-Definition im selben Format, das der KI-Designer (MCP-Se
 
 Konventionen in den Beispieldaten:
 - Datumswerte „@-3“ / „@+10“ heißen „heute minus 3 Tage“ / „heute plus 10 Tage“.
-- Verweise „#4“ zeigen auf den 4. Beispieleintrag der Zieltabelle.
+- Verweise „#4“ zeigen auf den 4. Beispieleintrag der Zieltabelle; „=Name“ auf den Eintrag mit diesem Namen
+  (auch in freigegebenen Tabellen anderer Apps).
+- „schicht:0“, „schicht:-1“ (Name der laufenden, der vorigen Schicht), „schichttag:0“, „schichttag:-1“ (ihr Datum)
+  „stundentag:-2“ und „stunde:-2“ (angefangene Stunde vor zwei Stunden, „06:00“) passen zum Zeitpunkt des Ladens.
+- „_von“: 1 oder 2 – der Eintrag gilt als von dieser Beispielperson angelegt (nur für „Vier Augen“ nötig).
 
 Szenarien und Daten sind erfunden. Jede App nennt unter „nachbauten“, welche Bausteine
 gefehlt haben und wie sie ersatzweise gebaut wurden (Skript, Hinweis-Baustein, …).
@@ -18,93 +22,13 @@ import json
 import random
 from pathlib import Path
 
+from helfer import APPS, LINIEN, NACHNAMEN, SCHICHTEN, VORNAMEN, app, b, f, gap, page, script, t
+
 OUT = Path(__file__).resolve().parent
 R = random.Random(4711)
 
-LINIEN = ["ZS-1 Zahnstange", "LG-2 Lenkgetriebe", "EPS-3 Servoeinheit", "PR-4 Endprüfung", "HT-5 Härterei",
-          "VM-6 Ventilmontage"]
-SCHICHTEN = ["Früh", "Spät", "Nacht"]
-VORNAMEN = ["Ayşe", "Bernd", "Chiara", "Dragan", "Elif", "Frank", "Gül", "Heike", "Ivan", "Jana", "Kemal", "Lena",
-            "Marco", "Nadine", "Oleksandr", "Petra", "Rüdiger", "Selin", "Thomas", "Uwe", "Vesna", "Wolfgang",
-            "Yusuf", "Zoe"]
-NACHNAMEN = ["Abele", "Bauer", "Celik", "Dietrich", "Engel", "Fuchs", "Gruber", "Hahn", "Ilić", "Jäger", "Kaya",
-             "Lutz", "Maier", "Nowak", "Ott", "Pfeiffer", "Rapp", "Schäfer", "Traub", "Ulrich", "Vogel", "Wolf"]
-
-
 def person():
     return f"{R.choice(VORNAMEN)} {R.choice(NACHNAMEN)}"
-
-
-def f(label, key, type="text", choices=None, ref=None, required=False, formula="", liste=True, formular=True):
-    out = {"label": label, "key": key, "type": type}
-    if choices:
-        out["choices"] = choices
-    if ref:
-        out["reference"] = ref
-    if required:
-        out["required"] = True
-    if formula:
-        out["formula"] = formula
-    if not liste:
-        out["show_in_list"] = False
-    if not formular:
-        out["show_in_form"] = False
-    return out
-
-
-def b(type, width=12, name=None, refresh=None, **props):
-    out = {"type": type, "width": width, "props": props}
-    if name:
-        out["name"] = name
-    if refresh:
-        out["refresh"] = refresh  # Sekunden, für Tafeln am Linien-Bildschirm
-    return out
-
-
-def t(name, slug, *fields):
-    return {"name": name, "slug": slug, "fields": list(fields)}
-
-
-def page(title, slug, *layout, nav=True, public=False, shopfloor=False):
-    out = {"title": title, "slug": slug, "layout": list(layout)}
-    if shopfloor:
-        out["display"] = "shopfloor"
-    if not nav:
-        out["show_in_nav"] = False
-    if public:
-        out["public"] = True
-    return out
-
-
-def script(name, code, trigger="page", page=None, entity=None, interval=None):
-    out = {"name": name, "language": "python", "trigger": trigger, "code": code.strip() + "\n"}
-    if page:
-        out["page"] = page
-    if entity:
-        out["entity"] = entity
-    if interval:
-        out["interval_minutes"] = interval
-    return out
-
-
-def gap(key, ersatz, jetzt=""):
-    """Ein fehlender Baustein, wie er zuerst ersatzweise gebaut wurde und – falls inzwischen eingebaut – wie jetzt."""
-    out = {"baustein": key, "ersatz": ersatz, "geloest": bool(jetzt)}
-    if jetzt:
-        out["jetzt"] = jetzt
-    return out
-
-
-APPS = []
-
-
-def app(slug, name, icon, rolle, komplexitaet, description, entities, pages, data, scripts=(), nachbauten=()):
-    APPS.append({
-        "slug": slug, "name": name, "icon": icon, "description": description,
-        "rolle": rolle, "komplexitaet": komplexitaet,
-        "entities": entities, "pages": pages, "scripts": list(scripts),
-        "beispieldaten": data, "nachbauten": list(nachbauten),
-    })
 
 
 def days(lo, hi):
@@ -1589,6 +1513,12 @@ if record.get("ergebnis") == "Mangel – gesperrt" and record.get("fahrzeug"):
          jetzt="Seiten-Darstellung „Shopfloor“: große Häkchen und Schaltflächen, auch im Check-Formular."),
      gap("checkliste_im_formular", "Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit "
                                    "i. O./n. i. O./entfällt und Bemerkung je Punkt (Plan: P5).")])
+
+
+# Die Wellen 2 und 3 für den Shopfloor stehen in eigenen Dateien (eigener Zufall, damit die Daten hier gleich bleiben).
+import stammdaten  # noqa: E402,F401
+import welle2  # noqa: E402,F401
+import welle3  # noqa: E402,F401
 
 
 BAUSTEIN_NAMEN = {

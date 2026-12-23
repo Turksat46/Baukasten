@@ -4,8 +4,11 @@ Die Dateien erzeugt beispiele/werk/erzeugen.py. Jede Datei ist eine Definition i
 KI-Designers (ai_designer.normalize) plus Beispieldaten:
 - „@-3“ in einem Datumsfeld heißt „heute minus 3 Tage“,
 - „#4“ in einem Verweisfeld zeigt auf den 4. Beispieleintrag der Zieltabelle,
+- „=Name“ in einem Verweisfeld zeigt auf den Eintrag mit diesem Namen, auch in einer anderen Werks-App,
+- „schicht:0“, „schichttag:-1“, „stunde:-2“ meinen die laufende oder vorige Schicht und Stunden davor,
 - „bild:datei.jpg“ in einem Foto-Feld ist ein Bild aus beispiele/werk/bilder/.
-Nach dem Anlegen eines Eintrags laufen die Skripte „Nach dem Speichern“ wie beim Speichern im Formular.
+Tabellen, die eine Werks-App für andere freigibt („freigaben“), werden geteilt, bevor die nutzende App geladen
+wird; Gruppen aus Freigabe-Regeln entstehen als Teams. Nach dem Anlegen eines Eintrags laufen die Skripte „Nach dem Speichern“ wie beim Speichern im Formular.
 """
 import json
 import re
@@ -14,19 +17,37 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from builder.appformat import ai_designer, versions
-from builder.kern import audit
+from builder.kern import audit, freigaben, schicht
 from builder.kern.rich import store_image
-from builder.models import App, Field, Record, Script
+from builder.models import App, Entity, Field, GroupInfo, Record, Script
 from builder.scripting import triggers
 
 ORDNER = Path(settings.BASE_DIR) / "beispiele" / "werk"
 DATUM = re.compile(r"^@([+-]?\d+)$")
 VERWEIS = re.compile(r"^#(\d+)$")
+ZEIT = re.compile(r"^(schicht|schichttag|stunde|stundentag|maschinenstunde:[A-Z0-9-]+):-?(\d+)$")
 BILD = re.compile(r"^bild:([a-z0-9-]+\.jpg)$")
+
+
+def zeitwert(art, zurueck):
+    """„schicht:-1“, „schichttag:0“, „stunde:-2“ zum Zeitpunkt des Ladens."""
+    zurueck = int(zurueck)
+    if art.startswith(("stunde", "maschinenstunde")):
+        zeit = timezone.localtime(timezone.now() - timedelta(hours=zurueck))
+        if art == "stunde":
+            return f"{zeit.hour:02d}:00"
+        tag = zeit.date().isoformat()  # Schlüssel wie plugins/maschinendaten: „ANLAGE|JJJJ-MM-TT|HH“
+        return tag if art == "stundentag" else f"{art.partition(':')[2]}|{tag}|{zeit.hour:02d}"
+    jetzt = timezone.now()
+    laufend = schicht.aktuelle(jetzt) or schicht.vorige(jetzt)
+    for _i in range(zurueck):
+        laufend = schicht.vorige(laufend.beginn) or laufend
+    return laufend.name if art == "schicht" else laufend.datum.isoformat()
 
 
 class Command(BaseCommand):
@@ -45,12 +66,53 @@ class Command(BaseCommand):
         self.verbosity = options["verbosity"]
         self.ordner = Path(options["ordner"])
         owner = get_user_model().objects.filter(is_superuser=True).order_by("id").first()
+        alle = [json.loads(path.read_text(encoding="utf-8")) for path in files]
+        # {nutzende App: [(Quell-App, Tabelle)]}; Quellen zuerst laden, damit Verweise auf sie gelten
+        self.geteilt = {}
+        for data in alle:
+            for tabelle, apps in (data.get("freigaben") or {}).items():
+                for slug in apps:
+                    self.geteilt.setdefault(slug, []).append((data["slug"], tabelle))
         with audit.quiet():
-            for path in files:
-                data = json.loads(path.read_text(encoding="utf-8"))
+            for data in sorted(alle, key=lambda d: self._tiefe(d["slug"])):
                 if nur and data["slug"] not in nur:
                     continue
                 self._load(data, options["neu"], owner)
+
+    def _tiefe(self, slug, gesehen=()):
+        """0: liest keine andere Werks-App, sonst eins mehr als die tiefste Quelle."""
+        quellen = {q for q, _t in self.geteilt.get(slug, []) if q not in gesehen and q != slug}
+        return max((1 + self._tiefe(q, (*gesehen, slug)) for q in quellen), default=0)
+
+    def _freigaben(self, app):
+        """Tabellen anderer Werks-Apps, die diese App liest, für sie freigeben."""
+        for quelle, tabelle in self.geteilt.get(app.slug, []):
+            entity = Entity.objects.filter(app__slug=quelle, slug=tabelle).first()
+            if entity is None:
+                self.stdout.write(self.style.WARNING(f"  {app.slug}: {quelle}:{tabelle} fehlt, zuerst {quelle} laden."))
+                continue
+            freigaben.setze(entity, [*entity.shared_apps.all(), app])
+
+    def _wieder_freigeben(self, app):
+        """Ist nur die Quell-App ersetzt worden, bekommen vorhandene nutzende Apps die Freigabe zurück."""
+        for slug, quellen in self.geteilt.items():
+            nutzer = App.objects.filter(slug=slug).first()
+            for quelle, tabelle in quellen:
+                if nutzer and quelle == app.slug:
+                    entity = app.entities.get(slug=tabelle)
+                    freigaben.setze(entity, [*entity.shared_apps.all(), nutzer])
+
+    def _gruppen(self, data, owner):
+        """Gruppen aus Freigabe-Regeln anlegen. Neue bekommen den Verwalter als Mitglied, sonst könnte beim
+        Vorführen niemand freigeben; vorhandene Gruppen bleiben, wie sie sind."""
+        namen = {g for e in data.get("entities", []) for f in e["fields"] for r in f.get("approvals") or []
+                 for g in r["groups"]}
+        for name in sorted(namen):
+            group, neu = Group.objects.get_or_create(name=name)
+            if neu:
+                GroupInfo.objects.get_or_create(group=group, defaults={"origin": GroupInfo.TEAM, "owner": owner})
+                if owner:
+                    owner.groups.add(group)
 
     def _load(self, data, replace, owner):
         slug = data["slug"]
@@ -61,11 +123,14 @@ class Command(BaseCommand):
                 return
             existing.delete()
         definition = {k: data[k] for k in ("name", "icon", "description", "entities", "pages", "scripts") if k in data}
-        try:
-            snapshot, warnings = ai_designer.normalize(definition)
-        except ai_designer.Invalid as exc:
-            raise CommandError(f"{slug}: " + "; ".join(exc.errors)) from exc
+        self._gruppen(data, owner)
         app = App.objects.create(name=data["name"], slug=slug, published=True, created_by=owner)
+        self._freigaben(app)
+        try:
+            snapshot, warnings = ai_designer.normalize(definition, app)
+        except ai_designer.Invalid as exc:
+            app.delete()
+            raise CommandError(f"{slug}: " + "; ".join(exc.errors)) from exc
         versions.apply(app, snapshot)
         for page in data.get("pages", []):
             if page.get("public"):
@@ -73,19 +138,42 @@ class Command(BaseCommand):
         # Der KI-Designer legt Skripte ausgeschaltet an (ein Mensch prüft sie erst). Diese Beispiele
         # stammen aus dem Repository und sind geprüft, darum hier gleich einschalten.
         app.scripts.update(enabled=True)
+        self._wieder_freigeben(app)
         count = self._data(app, data.get("beispieldaten") or {})
         if self.verbosity:
             for w in warnings:
                 self.stdout.write(self.style.WARNING(f"  {slug}: {w}"))
             self.stdout.write(self.style.SUCCESS(f"{slug}: {app.name} – {count} Einträge (/a/{slug}/)"))
 
+    def _nummer(self, field, name):
+        """Nummer des Eintrags mit diesem Namen in der Zieltabelle des Verweises."""
+        if field.reference_id not in self.namen:
+            key = field.reference.label_key() if field.reference_id else None
+            self.namen[field.reference_id] = {str(r.data.get(key)): r.pk for r in field.reference.records.all()} if key else {}
+        return self.namen[field.reference_id].get(name)
+
+    def _person(self, nummer):
+        """Beispielperson ohne Passwort (kann sich nicht anmelden), nur als „angelegt von“."""
+        if not nummer:
+            return None
+        user, neu = get_user_model().objects.get_or_create(
+            username=f"werk-beispiel-{nummer}", defaults={"first_name": "Beispiel", "last_name": f"Person {nummer}"})
+        if neu:
+            user.set_unusable_password()
+            user.save()
+        return user
+
     def _data(self, app, rows_by_table):
         today = timezone.localdate()
+        self.namen = {}  # Verweise „=Name“, je App neu (Zieltabellen können gerade erst gefüllt worden sein)
         entities = {e.slug: e for e in app.entities.all()}
         created = {}  # slug -> [pk, …] in Reihenfolge der Beispieldaten
         count = 0
         # Tabellen ohne Verweise zuerst, damit „#n“ aufgelöst werden kann
-        order = sorted(rows_by_table, key=lambda s: entities[s].fields.filter(type=Field.REFERENCE).exists())
+        def hat_verweise(slug):
+            return entities[slug].fields.filter(type=Field.REFERENCE, reference__app=app).count()
+
+        order = sorted(rows_by_table, key=hat_verweise)
         save_scripts = {s.entity_id for s in Script.objects.filter(app=app, trigger=Script.SAVE, enabled=True)}
         has_global_save = Script.objects.filter(app=app, trigger=Script.SAVE, enabled=True, entity__isnull=True).exists()
         for slug in order:
@@ -105,11 +193,15 @@ class Command(BaseCommand):
                         target = created.get(f.reference.slug if f.reference else "", [])
                         index = int(VERWEIS.match(value).group(1)) - 1
                         value = target[index] if 0 <= index < len(target) else None  # wie das Formular: Zahl
+                    elif f.type == Field.REFERENCE and isinstance(value, str) and value.startswith("="):
+                        value = self._nummer(f, value[1:])
+                    elif isinstance(value, str) and ZEIT.match(value):
+                        value = zeitwert(*ZEIT.match(value).groups())
                     elif f.type == Field.PHOTO and isinstance(value, str) and BILD.match(value):
                         datei = self.ordner / "bilder" / BILD.match(value).group(1)
                         value = store_image(app, datei.read_bytes()) if datei.exists() else None
                     values[key] = value
-                record = Record.objects.create(entity=entity, data=values)
+                record = Record.objects.create(entity=entity, data=values, created_by=self._person(row.get("_von")))
                 if run_scripts:
                     triggers.on_save(record, True, None)
                 created[slug].append(record.pk)
