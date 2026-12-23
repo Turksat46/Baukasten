@@ -113,7 +113,8 @@ class HelpTests(Base):
                     if src.startswith("/hilfe/bilder/"):
                         response = self.client.get(src)
                         self.assertEqual(response.status_code, 200, src)
-                        response.close()
+                        # Lesen statt response.close(): close() trennt unter PostgreSQL die Verbindung des Tests.
+                        self.assertTrue(b"".join(response.streaming_content), src)
                     else:
                         self.assertTrue(src.startswith("/static/"), src)
                 for href in re.findall(r'<a href="([^"]+)"', body):
