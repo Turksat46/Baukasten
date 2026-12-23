@@ -1157,7 +1157,8 @@ andere Apps.
   Seiten, Skripte und Abfragen).
 - **Wiederherstellen:** bringt Einstellungen, Felder und Seiten auf den
   gespeicherten Stand. Vorher wird der aktuelle Stand automatisch als neue
-  Version gesichert, das Zurückgehen lässt sich also selbst zurücknehmen.
+  Version gesichert, das Zurückgehen lässt sich also selbst zurücknehmen. Wer die App benutzen
+  darf, bleibt dabei, wie es ist.
 - **Daten bleiben erhalten:** Einträge werden nie gelöscht. Tabellen, die es in
   der alten Version noch nicht gab, bleiben mitsamt ihren Daten bestehen; der
   Baukasten weist darauf hin. Felder, die es damals nicht gab, verschwinden aus
@@ -1165,9 +1166,14 @@ andere Apps.
 - **Herunterladen und importieren:** „Herunterladen“ liefert die Version als
   Datei. Auf der Startseite des Designers legt „App aus Datei anlegen“ daraus
   eine neue App an, zum Beispiel um eine App von der Test- in die
-  Produktivumgebung zu bringen. Die neue App ist zunächst ein Entwurf. Gruppen, die es dort
-  nicht gibt, fehlen danach bei den Rechten: vor dem Veröffentlichen prüfen, wer die App, Seiten
-  und Tabellen sieht. Eine Datei darf höchstens 5 MB groß sein.
+  Produktivumgebung zu bringen. Die neue App ist zunächst ein Entwurf. Eine Datei
+  darf höchstens 5 MB groß sein.
+- **Gruppen in der Datei:** Die Datei nennt die Gruppen der App, ihrer Seiten und Tabellen mit
+  Namen. Gibt es eine Gruppe am Ziel nicht, legt der Baukasten sie ohne Mitglieder an und nennt sie
+  in einem Hinweis. Bis Mitglieder eingetragen sind, sehen nur Bearbeiter der App, was die Gruppe
+  schützt. Lass sie eintragen oder wähle im Designer andere Gruppen. Mehr als 50 fehlende Gruppen lehnt der
+  Baukasten ab. Ältere Dateien nennen die Gruppen der App noch nicht: Prüfe dort vor dem
+  Veröffentlichen, wer die App sieht.
 - **Datei in eine bestehende App einspielen:** In der Karte „Versionen“ unter
   „Heruntergeladene Version einspielen“ eine Datei wählen. Die App bekommt den
   Stand der Datei; der jetzige Stand wird vorher als Version gesichert, Einträge
@@ -1257,7 +1263,7 @@ seite start "Übersicht"
 
 | Teil | Angaben |
 |---|---|
-| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `übersetzungen` (JSON) |
+| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `gruppen`, `übersetzungen` (JSON) |
 | `tabelle` | `anlegen`, `bearbeiten`, `löschen`, `api` (`ja`/`nein`), `lesen`, `schreiben` (Gruppen, z. B. `[Qualität]`) |
 | Feld (eine Zeile) | `-> tabelle` oder `-> app:tabelle`, `[Auswahlwerte oder Prüfpunkte]`, `pflicht`, `nicht-in-liste`, `nicht-im-formular`, `formel="…"`, `vorbelegung="…"` |
 | `seite` | `navigation`, `öffentlich`, `darstellung` (`standard`, `shopfloor`), `gruppen`, `nur-eigentümer` |
@@ -1320,7 +1326,7 @@ Oben rechts im Designer einer App (oder Automatisierung) legt **„App duplizier
 sofort eine vollständige Kopie des Aufbaus (Tabellen, Felder, Formeln, Seiten,
 Skripte, Abfragen und Übersetzungen – ohne Datensätze) als neuen Entwurf
 `„<Name> (Kopie)“` an. Die Kopie gehört dir. Was nicht zu einer [Version](#versionen) gehört, kommt
-nicht mit, nur der Data Owner bleibt.
+nicht mit, nur der Data Owner bleibt. Die Gruppen, die die App benutzen dürfen, gelten auch für die Kopie.
 
 Eine App löschst du in der App-Liste des Designers („Löschen“) oder in der App
 ganz unten („App löschen“). Das dürfen nur Eigentümerin und Verwalter. Gelöscht werden Tabellen, Daten, Seiten, Versionen

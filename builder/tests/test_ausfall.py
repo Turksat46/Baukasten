@@ -41,18 +41,56 @@ class RedisAusfallTests(Base):
         except AttributeError:
             pass
         ausfall._pause_bis = 0.0
+        ausfall._lokal.clear()
 
     def test_zugriffe_sind_fehltreffer(self):
         cache = django_cache.caches["default"]
         self.assertIsInstance(cache, ausfall.AusfallsichererRedisCache)
         self.assertEqual(cache.get("x", "standard"), "standard")
         self.assertIsNone(cache.set("x", 1))
-        self.assertFalse(cache.add("x", 1))
+        self.assertTrue(cache.add("x", 1))
         self.assertEqual(cache.get_many(["a", "b"]), {})
         self.assertEqual(cache.get_or_set("y", 7), 7)
         with self.assertRaises(ValueError):
             cache.incr("zaehler")
         self.assertEqual(ausfall.erreichbar(), 0)
+
+    def test_merker_gelten_waehrend_des_ausfalls_im_prozess(self):
+        cache = django_cache.caches["default"]
+        self.assertTrue(cache.add("merker", "a", 60))
+        self.assertFalse(cache.add("merker", "b", 60))
+        self.assertEqual(cache.get("merker"), "a")
+        self.assertTrue(cache.delete("merker"))
+        self.assertTrue(cache.add("merker", "c", 60))
+        with mock.patch.object(ausfall.time, "monotonic", return_value=ausfall.time.monotonic() + 61):
+            self.assertIsNone(cache.get("merker"))
+            self.assertTrue(cache.add("merker", "d", 60))
+        cache.set("merker", "e")
+        self.assertIsNone(cache.get("merker"))
+
+    @override_settings(BAUKASTEN_ALERT_REPEAT_MINUTES=60)
+    def test_alarm_geht_trotz_ausfall_raus_aber_nicht_doppelt(self):
+        from ..anbindung import alerts, plugins
+
+        werte = {"alert_channel": "probe", "alert_target": "ziel"}
+        kanal = mock.Mock()
+        with mock.patch.object(alerts.platform, "value", side_effect=lambda name: werte.get(name, "")), \
+                mock.patch.dict(plugins.CHANNELS, {"probe": kanal}):
+            self.assertTrue(alerts.notify_failure("Worker", "kaputt", "Einzelheiten"))
+            self.assertFalse(alerts.notify_failure("Worker", "kaputt", "Einzelheiten"))
+            self.assertTrue(alerts.notify_failure("Worker", "etwas anderes", ""))
+        self.assertEqual(kanal.send.call_count, 2)
+
+    @override_settings(BAUKASTEN_QUERY_PARALLEL=1, BAUKASTEN_QUERY_WAIT=0)
+    def test_abfragen_laufen_und_bleiben_begrenzt(self):
+        from ..anbindung import datasources
+
+        with datasources.slot("lager", 30):
+            with self.assertRaises(datasources.QueryBusy):
+                with datasources.slot("lager", 30):
+                    pass
+        with datasources.slot("lager", 30):  # der Platz ist wieder frei
+            pass
 
     def test_nach_fehler_wird_redis_eine_weile_nicht_gefragt(self):
         cache = django_cache.caches["default"]

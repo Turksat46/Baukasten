@@ -84,7 +84,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/app_i18n.py` | Übersetzung von App-Inhalten |
 | `builder/kern/rich.py` | formatierter Text (Feldtyp HTML) und Berichte |
 | `builder/kern/page_path.py` | Adresse der Seite eines Bausteins |
-| `builder/kern/cache.py` | Redis-Cache, der ausfallen darf: Fehler werden zu Fehltreffern |
+| `builder/kern/cache.py` | Redis-Cache, der ausfallen darf: Fehler werden zu Fehltreffern, Merker (`add`) führt dann jeder Prozess selbst |
 
 ## anbindung/ — andere Systeme
 

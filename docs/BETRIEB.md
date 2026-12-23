@@ -349,7 +349,7 @@ groups:
       - alert: BaukastenCacheAusgefallen
         expr: min(baukasten_cache_up) == 0
         for: 5m
-        annotations: {summary: "Redis nicht erreichbar – Live-Abfragen und eigene Alarme des Baukastens fallen aus, Störfall 6.13"}
+        annotations: {summary: "Redis nicht erreichbar – Anmeldesperre und API-Begrenzung zählen nicht, Störfall 6.13"}
       - alert: BaukastenAutomatisierungenStauen
         expr: max(baukasten_automation_waiting_requests) > 0
         for: 10m
@@ -509,9 +509,10 @@ Meist ist der WSL-VM der Speicher zu knapp oder zu großzügig bemessen. In
   werden langsamer. Anmelden und Arbeiten gehen weiter: Sitzungen liegen in der Datenbank, der
   Cache gilt dann als leer (`builder/kern/cache.py`).
 - **Folgen, solange er fehlt:** Anmeldesperre und API-Begrenzung zählen nicht; `baukasten_worker_up`
-  zeigt 0, obwohl der Hintergrunddienst laufen kann. Live-Abfragen melden „ausgelastet“, der KI-Chat kann keine
-  Vorschläge speichern, Verbindungen werden nicht geprüft und der Baukasten **sendet keine Alarme**
-  (außer mit `ALERT_REPEAT_MINUTES=0`). Deshalb `baukasten_cache_up` von außen überwachen.
+  zeigt 0, obwohl der Hintergrunddienst laufen kann. Alarme, Live-Abfragen, Verbindungsprüfung und KI-Chat
+  laufen weiter. „Nur einmal“ gilt dann je Prozess statt für alle gemeinsam: Derselbe Alarm kann mehrfach
+  kommen, und die Obergrenze gleichzeitiger Live-Abfragen gilt je Prozess, externe Datenbanken bekommen
+  also mehr Last. Deshalb `baukasten_cache_up` von außen überwachen.
 - **Dauert es länger:** `CACHE_BACKEND=database` setzen und Web und Hintergrunddienst neu starten. Dann liegt
   der Cache in PostgreSQL; die Tabelle dafür hat der Migrations-Job angelegt.
 - **Hilft:** `kubectl -n baukasten rollout restart deploy/baukasten-redis` bzw. die Redis-Instanz

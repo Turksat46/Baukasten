@@ -920,8 +920,12 @@ erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die 
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
 
-**Nicht im Stand** sind Einträge, KI-Zugänge samt Schlüssel, API-Schlüssel, Nutzergruppen der App und Data Owner. Die
+**Nicht im Stand** sind Einträge, KI-Zugänge samt Schlüssel, API-Schlüssel und Data Owner. Die
 Schutzklasse steht darin: Der Import übernimmt sie und bittet um Einstufung, das Wiederherstellen ändert sie nicht.
+Ebenso die Nutzergruppen der App (`app.groups`, nur wenn beschränkt): Import und Kopie übernehmen sie, Wiederherstellen nicht.
+
+**Fehlende Gruppen** (App, Seiten, Tabellen) legt das Einspielen leer an (`_gruppen`), statt sie wegzulassen: Ohne Gruppe
+hieße „für alle offen“. Hinweis und Änderungsprotokoll nennen sie, höchstens `MAX_NEUE_GRUPPEN` (50) je Datei.
 
 **Tabellen anderer Apps** stehen als `app:tabelle` im Stand, die Freigabe selbst nie. Fehlt sie beim
 Einspielen, bleibt `Field.reference` leer und `reference_offen` hält die Adresse (auch für den

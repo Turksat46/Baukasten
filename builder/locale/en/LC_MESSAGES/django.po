@@ -9348,3 +9348,11 @@ msgstr "Back to the handbook"
 #: builder/templates/designer/geraete.html
 msgid "Anleitung"
 msgstr "Guide"
+
+#: builder/appformat/versions.py
+msgid "Die Datei nennt mehr als %(max)s Gruppen, die es hier nicht gibt."
+msgstr "The file names more than %(max)s groups that do not exist here."
+
+#: builder/appformat/versions.py
+msgid "Diese Gruppen gab es hier nicht, sie wurden ohne Mitglieder angelegt: %(groups)s. Was sie schützen, sehen bis dahin nur Bearbeiter der App. Bitte Mitglieder eintragen lassen oder im Designer andere Gruppen wählen."
+msgstr "These groups did not exist here and were created without members: %(groups)s. Until members are added, only editors of the app can see what they protect. Have members added or choose other groups in the designer."

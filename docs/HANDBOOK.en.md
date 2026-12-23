@@ -1124,16 +1124,19 @@ apps.
   `~` modified — for tables, fields, pages, scripts and queries).
 - **Restore:** brings settings, fields and pages back to the saved state.
   Before that, the current state is automatically saved as a new version, so
-  going back can itself be undone.
+  going back can itself be undone. Who may use the app stays as it is.
 - **Data is kept:** entries are never deleted. Tables that did not exist in the
   old version remain with their data; Baukasten points this out. Fields that
   did not exist then disappear from the interface, their values stay stored.
 - **Download and import:** "Download" delivers the version as a file. On the
   Designer's start page, "Create app from file" creates a new app from it, for
   example to move an app from the test to the production environment. The new
-  app is a draft at first. Groups that do not exist there are missing from the
-  permissions afterwards: before publishing, check who sees the app, its pages and
-  tables. A file may be at most 5 MB.
+  app is a draft at first. A file may be at most 5 MB.
+- **Groups in the file:** The file names the groups of the app, its pages and its tables. If a
+  group does not exist at the destination, Baukasten creates it without members and names it in a
+  notice. Until members are added, only editors of the app see what the group protects. Have
+  members added or choose other groups in the Designer. Baukasten rejects more than 50 missing groups. Older
+  files do not name the app's groups yet: there, check who sees the app before publishing.
 - **Load a file into an existing app:** In the "Versions" card, under
   "Import downloaded version", choose a file. The app takes the state
   of the file; the current state is saved as a version first, entries are kept.
@@ -1218,7 +1221,7 @@ seite start "Übersicht"
 
 | Part | Keywords |
 |---|---|
-| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `übersetzungen` (JSON) |
+| `app` | `symbol`, `beschreibung`, `art` (`app`, `automatisierung`), `schutzklasse`, `gruppen`, `übersetzungen` (JSON) |
 | `tabelle` | `anlegen`, `bearbeiten`, `löschen`, `api` (`ja`/`nein`), `lesen`, `schreiben` (groups, e.g. `[Qualität]`) |
 | Field (one line) | `-> table` or `-> app:table`, `[choices or check items]`, `pflicht`, `nicht-in-liste`, `nicht-im-formular`, `formel="…"`, `vorbelegung="…"` |
 | `seite` | `navigation`, `öffentlich`, `darstellung` (`standard`, `shopfloor`), `gruppen`, `nur-eigentümer` |
@@ -1280,6 +1283,7 @@ At the top right of an app's (or automation's) Designer page, **"Duplicate app"*
 clones the entire structure (tables, fields, formulas, pages, scripts, queries and
 translations — without records) into a new draft `"<Name> (Copy)"`. The copy belongs to you. What
 is not part of a [version](#versions) is not copied, only the data owner is kept.
+The groups that may use the app also apply to the copy.
 
 You delete an app in the Designer's app list ("Delete") or at the very bottom of
 the app ("Delete app"). Only the owner and administrators can do this. Tables,

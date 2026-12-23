@@ -338,6 +338,7 @@ def version_restore(request, app, pk):
     try:
         _data, notes = versions.upgrade(version.snapshot)
         notes += [text for _field, _regeln, text in versions.regel_aenderungen(version.app, version.snapshot)]
+        notes += versions.hinweis_neue_gruppen(versions.neue_gruppen_beim_einspielen(version.snapshot))
         kept = versions.restore(version, request.user)
         notes += versions.missing_shares(version.app)
     except versions.InvalidSnapshot as exc:
