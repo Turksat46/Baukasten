@@ -563,3 +563,22 @@ msgstr[1] "%s entries selected"
 #: builder/static/builder/home.js
 msgid "Wird angelegt …"
 msgstr "Creating …"
+
+#: builder/static/builder/designer.js
+msgid "Tabelle einer anderen App: Der Baustein zeigt sie nur an. Gäste öffentlicher Seiten sehen sie nicht."
+msgstr "Table of another app: the block only displays it. Guests of public pages do not see it."
+
+#: builder/static/builder/designer.js
+msgid "hier nicht möglich, nur lesbar"
+msgstr "not possible here, read-only"
+
+#: builder/static/builder/designer.js
+msgid "nicht verfügbar"
+msgstr "not available"
+
+msgid "Für diese Tafel ist keine Seite freigegeben."
+msgstr "No page is released for this board."
+
+#, javascript-format
+msgid "Keine Verbindung seit %s Uhr. Die Anzeige ist nicht aktuell."
+msgstr "No connection since %s. The display is not up to date."

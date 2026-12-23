@@ -4,14 +4,17 @@ Ein Stand enthält den Aufbau der App (Einstellungen, Tabellen, Felder, Seiten),
 nicht die erfassten Daten. Beim Wiederherstellen gehen deshalb keine Einträge
 verloren: Tabellen, die es im alten Stand noch nicht gab, bleiben bestehen.
 """
+import re
 from datetime import time
 
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
 
-from ..bausteine.blocks import clean_layout
-from ..models import SC1, App, AppVersion, DataQuery, Entity, Field, Page, Script, schutzklasse_rang
+from ..bausteine.blocks import clean_layout, fremde_bezuege
+from ..kern import freigaben
+from ..kern.freigabe import saubere_regeln
+from ..models import SC1, App, AppVersion, DataQuery, DevicePage, Entity, Field, Page, Script, schutzklasse_rang
 
 FORMAT_PREFIX = "baukasten-app/"
 FORMAT_VERSION = 2
@@ -46,10 +49,12 @@ def snapshot(app):
                 "write_groups": sorted(g.name for g in e.write_groups.all()),
                 "fields": [
                     {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
-                     "choices": f.choices, "reference": f.reference.slug if f.reference else None,
+                     "choices": f.choices, "reference": freigaben.ziel_adresse(f),
                      "show_in_list": f.show_in_list, "show_in_form": f.show_in_form,
-                     "formula": f.formula, "order": f.order}
-                    for f in e.fields.select_related("reference")
+                     "formula": f.formula, "default": f.default, "order": f.order,
+                     # Nur wenn vorhanden: Fehlt der Schlüssel, bleiben beim Einspielen vorhandene Regeln
+                     **({"approvals": f.approvals} if f.approvals else {})}
+                    for f in e.fields.select_related("reference__app", "entity__app")
                 ],
             }
             for e in app.entities.prefetch_related("read_groups", "write_groups")
@@ -138,6 +143,7 @@ def upgrade(data):
         number += 1
     data["format"] = FORMAT
     notes.extend(_missing_blocks(data))
+    notes.extend(_missing_groups(data))
     return data, notes
 
 
@@ -153,6 +159,22 @@ def _missing_blocks(data):
             notes.append(_("Seite „%(page)s“: Diese Bausteine gibt es in dieser Version nicht. Sie bleiben "
                            "gespeichert, werden aber erst nach einem passenden Update angezeigt: %(types)s.") % {"page": page.get("title") or page.get("slug"), "types": ", ".join(missing)})
     return notes
+
+
+def _missing_groups(data):
+    """Gruppen aus Freigabe-Regeln, die es hier nicht gibt: Die Regel bleibt, berechtigt aber niemanden."""
+    names = set()
+    for entity in data.get("entities") or []:
+        for f in (entity.get("fields") or []) if isinstance(entity, dict) else []:
+            rules = f.get("approvals") if isinstance(f, dict) else None
+            if isinstance(rules, list):
+                names |= {str(n) for r in rules if isinstance(r, dict) and isinstance(r.get("groups"), list)
+                          for n in r["groups"]}
+    missing = sorted(names - set(Group.objects.filter(name__in=names).values_list("name", flat=True))) if names else []
+    if not missing:
+        return []
+    return [_("Freigabe-Regeln nennen Gruppen, die es hier nicht gibt: %(groups)s. Bis das im Designer geändert ist, "
+              "darf dort niemand freigeben.") % {"groups": ", ".join(missing)}]
 
 
 class AutomationNotAllowed(InvalidSnapshot):
@@ -219,16 +241,27 @@ def _apply_snapshot(app, data):
                 field.type = item["type"]
                 field.required = bool(item.get("required"))
                 field.choices = _text(item.get("choices"), 5000)
-                target = wanted.get(item.get("reference")) or (by_slug.get(item.get("reference")), None)
-                field.reference = target[0] if item.get("reference") else None
+                if field.type == Field.CHECKLIST and freigaben.ist_fremd(item.get("reference")):
+                    raise InvalidSnapshot(_("Feld „%(field)s“: Prüfpunkte kommen aus einer Tabelle dieser App.")
+                                          % {"field": field.label})
+                _set_reference(app, field, item.get("reference"), wanted, by_slug)
                 field.show_in_list = bool(item.get("show_in_list", True))
                 field.show_in_form = bool(item.get("show_in_form", True))
                 field.formula = _text(item.get("formula"), 200)
+                field.default = _text(item.get("default"), 200)
                 field.order = int(item.get("order") or position)
+                if item.get("approvals"):  # ohne Angabe (auch ältere Versionen) bleiben vorhandene Regeln
+                    try:
+                        field.approvals = saubere_regeln(item["approvals"])
+                    except ValueError as exc:
+                        raise InvalidSnapshot(_("Freigabe-Regeln im Feld „%(field)s“: %(error)s")
+                                              % {"field": field.label, "error": exc}) from exc
                 field.save()
                 keep.add(key)
             entity.fields.exclude(key__in=keep).delete()
 
+        # Freigaben für Tafeln hängen an der Seite, nicht am Stand: über den Kurznamen wieder anhängen
+        tafeln = list(DevicePage.objects.filter(page__app=app).values_list("page__slug", "device_id", "order"))
         app.pages.all().delete()
         for position, item in enumerate(pages, start=1):
             page = Page.objects.create(
@@ -243,12 +276,54 @@ def _apply_snapshot(app, data):
             names = [str(n) for n in item.get("groups") or [] if isinstance(n, str)]
             if names:
                 page.groups.set(Group.objects.filter(name__in=names))
+            DevicePage.objects.bulk_create([DevicePage(page=page, device_id=device, order=order)
+                                            for slug, device, order in tafeln if slug == page.slug])
         _apply_logic(app, data)
     except (KeyError, TypeError, ValueError, IntegrityError) as exc:
         if isinstance(exc, InvalidSnapshot):
             raise
         raise InvalidSnapshot("Die Datei ist unvollständig oder beschädigt.") from exc
     return sorted(e.name for slug, e in by_slug.items() if slug not in wanted)
+
+
+def _set_reference(app, field, ref, wanted, by_slug):
+    """Zieltabelle eines Verweisfelds: eigene Tabelle oder „app:tabelle“. Eine Datei vergibt keine Rechte:
+    Ist die fremde Tabelle nicht freigegeben, bleibt der Verweis offen und merkt sich nur die Adresse."""
+    if not freigaben.ist_fremd(ref):
+        target = wanted.get(ref) or (by_slug.get(ref), None)
+        field.reference = target[0] if ref else None
+        field.reference_offen = ""
+        return
+    if field.pk and field.reference_id and freigaben.adresse(app, field.reference) == ref:
+        return  # zeigt schon dorthin; ob die Freigabe noch gilt, prüft jede Anzeige selbst
+    target = freigaben.tabelle(app, ref)
+    # Für das Feld eine unmarkierte Fassung: Hier ist die Tabelle Ziel, nicht Anzeige.
+    field.reference = Entity.objects.get(pk=target.pk) if target else None
+    field.reference_offen = "" if target else _text(ref, 110)
+
+
+_TABLE_CALL = re.compile(r"""\btable\(\s*["']([-\w]+:[-\w]+)["']""")
+
+
+def missing_shares(app):
+    """Hinweise auf Tabellen anderer Apps, die diese App nennt, aber (noch) nicht lesen darf."""
+    app.__dict__.pop("_fremde_tabellen", None)
+    found = {}  # Adresse -> Stellen
+    fields = Field.objects.filter(entity__app=app, type=Field.REFERENCE).select_related("reference__app", "entity__app")
+    for f in fields:
+        ref = freigaben.ziel_adresse(f)
+        if freigaben.ist_fremd(ref) and not freigaben.verweis_erlaubt(f, frisch=True):
+            found.setdefault(ref, []).append(_("Feld „%(name)s“") % {"name": f.label})
+    for page in app.pages.all():
+        for ref in fremde_bezuege(app, page.layout):
+            found.setdefault(ref, []).append(_("Seite „%(name)s“") % {"name": page.title})
+    for script in app.scripts.all():
+        for ref in sorted(set(_TABLE_CALL.findall(script.code or ""))):
+            if freigaben.tabelle(app, ref) is None:
+                found.setdefault(ref, []).append(_("Skript „%(name)s“") % {"name": script.name})
+    return [_("Die Tabelle „%(table)s“ einer anderen App ist für diese App nicht freigegeben. Bis dahin leer: "
+              "%(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, im Designer auf der Seite der Tabelle.")
+            % {"table": ref, "places": ", ".join(places)} for ref, places in sorted(found.items())]
 
 
 def _apply_logic(app, data):
@@ -294,6 +369,45 @@ def keep_owner_only(app, data, user):
     return data
 
 
+def regel_aenderungen(app, data):
+    """Was der Stand „data“ an den vorhandenen Freigabe-Regeln der App ändern würde (ADR 0020), als Liste von
+    (Feld, Regeln nachher, Text). Vor dem Einspielen aufrufen. Menschen bekommen es als Hinweis und im
+    Protokoll, der KI-Zugang lehnt ab (mcp_designer)."""
+    data, _notes = upgrade(data)
+    neu = {(e.get("slug"), f.get("key")): f for e in data["entities"] if isinstance(e, dict)
+           for f in e.get("fields") or [] if isinstance(f, dict)}
+    tabellen = {e.get("slug") for e in data["entities"] if isinstance(e, dict)}
+    result = []
+    for field in Field.objects.filter(entity__app=app, entity__slug__in=tabellen).select_related("entity"):
+        alt, item = field.approvals or [], neu.get((field.entity.slug, field.key))
+        name = {"field": f"{field.entity.name}: {field.label}"}
+        if item is None:
+            if alt:
+                result.append((field, [], _("Das Feld „%(field)s“ fällt weg und mit ihm seine Freigabe-Regeln.") % name))
+            continue
+        try:
+            regeln = saubere_regeln(item.get("approvals")) or alt  # ohne Angabe bleiben vorhandene Regeln
+        except ValueError:
+            continue  # apply() lehnt den Stand mit einem Text ab
+        if regeln != alt:
+            result.append((field, regeln, _("Die Freigabe-Regeln am Feld „%(field)s“ ändern sich.") % name))
+        werte = [c.strip() for c in str(item.get("choices") or "").splitlines()]
+        weg = [r["value"] for r in alt if r["value"] not in werte]
+        if alt and (item.get("type") != field.type or weg):
+            result.append((field, regeln, _("Das Feld „%(field)s“ hat Freigabe-Regeln und bekommt einen anderen Typ oder "
+                                            "verliert geschützte Werte (%(values)s).")
+                           % {**name, "values": ", ".join(weg or [r["value"] for r in alt])}))
+    return result
+
+
+def _protokolliere_regeln(app, aenderungen):
+    from ..kern import audit
+
+    for field, regeln, text in aenderungen:
+        audit.log("update", "field", app=app, target_id=field.pk, label=field.label, scope=field.entity.slug,
+                  changes={"approvals": [field.approvals, regeln]}, note=text)
+
+
 def restore(version, user=None):
     """Stellt einen Stand wieder her und sichert vorher den aktuellen, damit sich das rückgängig machen lässt."""
     snapshot = keep_owner_only(version.app, version.snapshot, user)
@@ -302,7 +416,9 @@ def restore(version, user=None):
                    automatic=True)
     from ..kern import audit
 
+    aenderungen = regel_aenderungen(version.app, snapshot)
     kept = apply(version.app, snapshot)
+    _protokolliere_regeln(version.app, aenderungen)
     audit.log("restore", "version", app=version.app, target_id=version.number, label=f"Version {version.number}",
               note=version.note)
     return kept
@@ -333,7 +449,7 @@ def import_app(data, user=None, name_override=None):
 
     audit.log("import", "app", app=app, target_id=app.pk, label=app.name,
               note=f"{app.entities.count()} Tabellen, {app.pages.count()} Seiten")
-    app.import_notes = notes
+    app.import_notes = notes + missing_shares(app)
     return app
 
 
@@ -380,10 +496,16 @@ def diff(current, target):
                 changes.append(noun_removed % {"name": name})
 
     def _entity_changed(c_ent, t_ent):
-        c_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""))
+        c_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""),
+                     f.get("default") or "")
                     for f in (c_ent.get("fields") or [])]
-        t_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""))
+        t_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""),
+                     f.get("default") or "")
                     for f in (t_ent.get("fields") or [])]
+        # Freigabe-Regeln zählen nur, wenn die Version welche nennt: Ohne Angabe bleiben die vorhandenen.
+        c_rules = {f.get("key"): f.get("approvals") for f in c_ent.get("fields") or []}
+        if any(f.get("approvals") and f["approvals"] != c_rules.get(f.get("key")) for f in t_ent.get("fields") or []):
+            return True
         c_rights = [sorted(c_ent.get(k) or []) for k in ("read_groups", "write_groups")]
         t_rights = [sorted(t_ent.get(k) or []) for k in ("read_groups", "write_groups")]
         return c_ent.get("name") != t_ent.get("name") or c_fields != t_fields or c_rights != t_rights
@@ -452,8 +574,10 @@ def restore_from_file(app, data, user=None, filename=""):
                               _("Die Datei enthält eine normale App, diese App ist aber eine Automatisierung."))
     backup = create_version(app, user, _("Automatisch gesichert vor dem Einspielen der Datei %(name)s")
                             % {"name": filename or "?"}, automatic=True)
+    aenderungen = regel_aenderungen(app, data)
     kept = apply(app, keep_owner_only(app, data, user))
+    _protokolliere_regeln(app, aenderungen)
     audit.log("restore", "version", app=app, target_id=backup.number, label=_("aus Datei %(name)s") % {"name": filename},
               note=_("Datei aus Baukasten %(version)s; vorher gesichert als Version %(number)s")
               % {"version": data.get("baukasten_version", "?"), "number": backup.number})
-    return backup, kept, notes
+    return backup, kept, notes + [text for _field, _regeln, text in aenderungen] + missing_shares(app)

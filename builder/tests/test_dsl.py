@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -13,6 +14,7 @@ from django.urls import reverse
 
 from ..appformat import ai_designer, dsl, versions
 from ..models import App, DesignerToken
+from ..scripting import triggers
 from .base import TestCase
 
 WERK = Path(settings.BASE_DIR) / "beispiele" / "werk"
@@ -84,11 +86,14 @@ class RoundtripTests(TestCase):
         return versions.import_app(snapshot, self.user)
 
     def test_all_werk_apps_roundtrip(self):
-        files = sorted(WERK.glob("gmd-*.json"))
-        self.assertGreaterEqual(len(files), 20)
-        for path in files:
-            with self.subTest(app=path.stem):
-                snapshot = versions.snapshot(self._app_from_werk(path))
+        # Über den Lader: Einige Apps verweisen auf Tabellen anderer Werks-Apps, die dafür freigegeben sein müssen.
+        with mock.patch.object(triggers, "on_save"):
+            call_command("beispiel_werk", verbosity=0)
+        apps = App.objects.filter(slug__startswith="gmd-").order_by("slug")
+        self.assertEqual([a.slug for a in apps], sorted(p.stem for p in WERK.glob("gmd-*.json")))
+        for app in apps:
+            with self.subTest(app=app.slug):
+                snapshot = versions.snapshot(app)
                 with_ids = dsl.dump(snapshot, ids=True)
                 self.assertEqual(dsl.parse(with_ids), snapshot)  # verlustfrei
                 text = dsl.dump(snapshot)
@@ -120,9 +125,9 @@ class RoundtripTests(TestCase):
                 "fields": [
                     {"key": "a", "label": "ja", "type": "choice", "required": False,
                      "choices": "x\n\n y \n[z]\n12\nja", "reference": None, "show_in_list": False,
-                     "show_in_form": True, "formula": "", "order": 7},
+                     "show_in_form": True, "formula": "", "default": "", "order": 7},
                     {"key": "b", "label": "B", "type": "text", "required": True, "choices": "Rest",
-                     "reference": None, "show_in_list": True, "show_in_form": True, "formula": "", "order": 2},
+                     "reference": None, "show_in_list": True, "show_in_form": True, "formula": "", "default": "", "order": 2},
                 ]}],
             "pages": [{"slug": "p", "title": "P", "show_in_nav": False, "public": True, "display": "standard", "order": 3, "groups": ["G"], "owner_only": False,
                        "layout": [

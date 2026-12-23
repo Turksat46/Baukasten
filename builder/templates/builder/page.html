@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n baukasten %}
 {% block title %}{% if page %}{{ page.title|tr }} – {% endif %}{{ app.name|tr }}{% endblock %}
+{% block body_attrs %}{% if user.is_authenticated and request.GET.ansicht == "tafel" and not draft_preview %} class="tafel-ansicht"{% endif %}{% endblock %}
 {% block nav %}{% include "builder/_appnav.html" %}{% endblock %}
 {% block main_class %}container{% if page.display == "shopfloor" %} shopfloor{% endif %}{% endblock %}
 {% block content %}
@@ -29,9 +30,14 @@
 {% if can_design and page and not draft_preview %}
   <a class="edit-link" href="{% url 'designer_page' app.slug page.pk %}">{% translate "Seite im Designer bearbeiten" %}</a>
 {% endif %}
+{% if user.is_authenticated and page and not draft_preview %}
+  <a class="edit-link tafel-an" href="?ansicht=tafel" data-tafel-an>{% translate "Tafel-Modus" %}</a>
+  <a class="btn btn-secondary btn-small tafel-aus" href="?" data-tafel-aus>{% translate "Tafel-Modus verlassen" %}</a>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="{% asset 'builder/inputs.js' %}" defer></script>
+{% if user.is_authenticated and page and not draft_preview %}<script src="{% asset 'builder/tafel_ansicht.js' %}" defer></script>{% endif %}
 {% if interactive %}
   <script src="{% asset 'builder/dnd.js' %}" defer></script>
   <script src="{% asset 'builder/planning.js' %}" defer></script>

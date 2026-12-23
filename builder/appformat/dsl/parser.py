@@ -6,7 +6,7 @@ vorhandene Code danach wie bei einer JSON-Datei: versions.apply() bzw. ai_design
 """
 from dataclasses import dataclass, field
 
-from .syntax import (ATTRIBUTE_RE, FIELD_TYPES, KINDS, SLUG_RE, TRIGGERS, Problem, ascii_alias, literal,
+from .syntax import (ADDRESS_RE, ATTRIBUTE_RE, FIELD_TYPES, KINDS, SLUG_RE, TRIGGERS, Problem, ascii_alias, literal,
                      read_value, tokens, unblock)
 
 FORMAT = "baukasten-app/2"
@@ -221,9 +221,10 @@ def _children(line, attrs, errors, other=None):
 APP_KEYS = ("symbol", "beschreibung", "art", "schutzklasse", "übersetzungen")
 SCHUTZKLASSEN = {"SC1": "SC1", "SC2": "SC2", "SC3": "SC3", "sc1": "SC1", "sc2": "SC2", "sc3": "SC3"}
 TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
-FIELD_KEYS = ("formel", "reihenfolge")
+FIELD_KEYS = ("formel", "vorbelegung", "reihenfolge")
 FIELD_FLAGS = {"pflicht": ("required", True), "nicht-in-liste": ("show_in_list", False),
                "nicht-im-formular": ("show_in_form", False)}
+APPROVAL_FLAGS = {"vier-augen": "four_eyes", "sperre": "lock"}
 PAGE_KEYS = ("navigation", "öffentlich", "darstellung", "gruppen", "nur-eigentümer", "reihenfolge")
 BLOCK_KEYS = ("name", "aktualisieren", "id")
 SCRIPT_KEYS = ("sprache", "auslöser", "seite", "tabelle", "intervall", "aktiv", "uhrzeit", "werktags", "zeitlimit",
@@ -280,6 +281,8 @@ class _Parser:
     def check_references(self):
         tables, pages = self.seen["tabelle"], self.seen["seite"]
         for number, col, kind, target in self.checks:
+            if kind == "tabelle" and ":" in target:
+                continue  # Tabelle einer anderen App: Ob sie freigegeben ist, prüft das Einspielen
             known = tables if kind == "tabelle" else pages
             if target not in known:
                 what = "Tabelle" if kind == "tabelle" else "Seite"
@@ -333,9 +336,6 @@ class _Parser:
         })
 
     def field(self, line, position, keys):
-        if line.children:
-            raise Problem("Unter einem Feld darf nichts eingerückt stehen; Formel als formel=\"…\" in die Zeile.",
-                          line.children[0].indent + 1)
         attrs = _Attributes(line, "einem Feld", FIELD_KEYS, self.errors)
         positional = _split(tokens(line.text, offset=line.indent), attrs, line)
         key = _slug(positional[0], "des Felds")
@@ -351,7 +351,7 @@ class _Parser:
                           positional[1][2])
         item = {"key": key, "label": key, "type": FIELD_TYPES.get(type_name, type_name), "required": False,
                 "choices": "", "reference": None, "show_in_list": True, "show_in_form": True, "formula": "",
-                "order": position}
+                "default": "", "order": position}
         rest, label = positional[2:], None
         for index, (kind, value, col, raw) in enumerate(rest):
             if kind == "arrow":
@@ -367,20 +367,52 @@ class _Parser:
                 flag, setting = FIELD_FLAGS[raw]
                 item[flag] = setting
             elif kind == "word" and after_arrow:
-                if not SLUG_RE.match(raw):
-                    raise Problem("Nach „->“ steht der Kurzname der Zieltabelle.", col)
+                if not ADDRESS_RE.match(raw):
+                    raise Problem("Nach „->“ steht der Kurzname der Zieltabelle (bei einer anderen App "
+                                  "app:tabelle).", col)
                 item["reference"] = raw
                 self.checks.append((line.number, col, "tabelle", raw))
             else:
                 raise Problem(f"„{raw if raw is not None else value}“ verstehe ich hier nicht. Möglich: Bezeichnung, "
-                              f"-> zieltabelle, [Auswahl, …], {', '.join(FIELD_FLAGS)}, formel=…, reihenfolge=….",
+                              f"-> zieltabelle, [Auswahl, …], {', '.join(FIELD_FLAGS)}, formel=…, vorbelegung=…, reihenfolge=….",
                               col)
         arrows = [t for t in rest if t[0] == "arrow"]
         if arrows and not item["reference"]:
             raise Problem("Nach „->“ fehlt der Kurzname der Zieltabelle.", arrows[0][2])
         item["formula"] = attrs.get("formel", "text", "")
+        item["default"] = attrs.get("vorbelegung", "text", "")
         item["order"] = attrs.get("reihenfolge", "int", position)
+        rules = []
+        for child in line.children:
+            try:
+                rules.append(self.approval(child, rules))
+            except Problem as exc:
+                self.errors.append((child.number, exc.col, exc.message))
+        if rules:
+            item["approvals"] = rules
         return item
+
+    def approval(self, line, rules):
+        """freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre"""
+        parts = tokens(line.text, offset=line.indent)
+        if parts[0][0] != "word" or parts[0][3] != "freigabe":
+            raise Problem("Unter einem Feld stehen nur Freigabe-Regeln: freigabe \"Wert\" gruppen=[…] vier-augen "
+                          "sperre. Eine Formel gehört als formel=\"…\" in die Zeile des Felds.", line.indent + 1)
+        if line.children:
+            raise Problem("Unter einer Freigabe-Regel darf nichts eingerückt stehen.", line.indent + 1)
+        attrs = _Attributes(line, "einer Freigabe-Regel", ("gruppen",), self.errors)
+        positional = _split(parts[1:], attrs, line)
+        if not positional:
+            raise Problem("Nach „freigabe“ steht der geschützte Auswahlwert in Anführungszeichen.", line.indent + 1)
+        rule = {"value": _name(positional[0]), "groups": sorted(set(attrs.get("gruppen", "list", []))),
+                "four_eyes": False, "lock": False}
+        if any(r["value"] == rule["value"] for r in rules):
+            raise Problem(f"Für „{rule['value']}“ gibt es schon eine Freigabe-Regel.", positional[0][2])
+        for kind, _value, col, raw in positional[1:]:
+            if kind != "word" or raw not in APPROVAL_FLAGS:
+                raise Problem(f"Das verstehe ich hier nicht. Möglich: gruppen=[…], {', '.join(APPROVAL_FLAGS)}.", col)
+            rule[APPROVAL_FLAGS[raw]] = True
+        return rule
 
     # --- seite ---
     def page(self, line, keyword):

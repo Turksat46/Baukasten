@@ -1974,5 +1974,10 @@
    "ersatz": "Soll/Ist-Ampel der letzten Schicht: Hinweis-Baustein, dessen Farbe (tone) ein Seitenskript setzt.",
    "geloest": false
   }
- ]
+ ],
+ "freigaben": {
+  "uebergabe": [
+   "gmd-schichtbericht"
+  ]
+ }
 }

@@ -284,6 +284,21 @@ Wenn nicht: unter `/admin/` → Seiten bei „Sichtbar für Gruppen“ eine Grup
 die neue Version beachtet Gruppen bei „Nur Eigentümer“ nicht, nach dem erneuten Ausrollen die
 Gruppe wieder entfernen.
 
+**Löschen kann während des Rolling Updates und nach dem Rückweg scheitern.** Neue Tabellen, die auf
+vorhandene zeigen, räumt nur der neue Code mit auf; der alte läuft gegen den Fremdschlüssel und meldet einen
+Serverfehler. Es wird nichts gelöscht und nichts halb geändert. Mit Tafeln, gemeinsamen Stammdaten und
+Freigaben (Migrationen 0037 bis 0040) betrifft das unter dem alten Code:
+
+| Vorgang | scheitert, wenn |
+|---|---|
+| Seite löschen, Version oder Datei in die App einspielen | eine Seite der App für eine Tafel freigegeben ist |
+| Eintrag, Tabelle oder App löschen | ein Eintrag darin einen Freigabe-Nachweis hat |
+| Tabelle löschen | sie für andere Apps freigegeben ist |
+| App löschen | sie eine Tabelle freigibt oder eine freigegebene nutzt oder eine Seite auf einer Tafel zeigt |
+
+Alles andere geht weiter. Während des Rolling Updates genügt es, den Vorgang danach zu wiederholen. Nach einem
+Rückweg damit bis zum erneuten Ausrollen warten; für Tafeln hilft es, vorher ihre Seiten abzuwählen.
+
 Dank Abschnitt 8 läuft die vorige Version mit der migrierten Datenbank weiter. Nur wenn eine
 Datenmigration Inhalte kaputtgemacht hat: Sicherung von vor dem Release zurückspielen
 ([`BETRIEB.md`](BETRIEB.md), Abschnitt 4.2). Das verliert alle Eingaben seit dem Release und braucht

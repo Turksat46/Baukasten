@@ -1,0 +1,19 @@
+{% load i18n baukasten %}{% get_current_language as LANG %}<!doctype html>
+<html lang="{{ LANG }}" data-theme-fest="{% if device.theme != 'auto' %}{{ device.theme }}{% endif %}">
+<head>
+  {% include "builder/_tafel_kopf.html" %}
+  <title>{{ device.name }} – Baukasten</title>
+</head>
+<body class="tafel" id="tafel" data-naechste="{% url 'tafel_naechste' %}" data-puls="{% url 'tafel_puls' %}" data-baustein="{% url 'tafel_baustein' 0 'BLOCK' %}" data-start="{% url 'tafel' %}" data-version="{{ version }}" data-zeitzone="{{ zeitzone }}">
+  <div class="tafel-offline" role="alert" data-offline hidden></div>
+  <main class="tafel-flaeche" data-flaeche><p class="tafel-leer" data-leer>{% translate "Wird geladen …" %}</p></main>
+  <footer class="tafel-fuss">
+    <span class="tafel-titel" data-titel>{{ device.name }}</span>
+    <span class="tafel-punkte" data-punkte aria-hidden="true"></span>
+    <time data-uhr></time>
+  </footer>
+  <noscript>{% translate "Die Tafel braucht JavaScript." %}</noscript>
+  <script src="{% url 'javascript-catalog' %}"></script>
+  <script src="{% asset 'builder/tafel.js' %}"></script>
+</body>
+</html>

@@ -77,7 +77,15 @@ Jede Beispiel-App ist ein eigener Befehl und darf mehrmals laufen (vorhandene bl
 | Personaleinsatz (Planung, Kanban) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_einsatzplanung` |
 | Agenten-Berichte | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_berichte` |
 | Data Science & Model Monitoring | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_datascience` |
-| Werks-Apps (20 Stück, auf dem Pi Zero langsam) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_werk` |
+| Werks-Apps (31 Stück, auf dem Pi Zero langsam) | `sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_werk` |
+
+Sind die Werks-Apps schon aus einem Stand vor Welle 2/3 da, bricht `beispiel_werk` bei „Linien-TV“ ab: Die alte
+Stunden-Tafel hat das Feld „fehlmenge“ noch nicht. Dann zuerst nur diese App ersetzen (**ihre Einträge gehen
+dabei verloren**), danach `beispiel_werk` wie oben:
+
+```bash
+sudo /opt/baukasten/aktuell/pi-zero/manage.sh beispiel_werk --neu --nur gmd-stundentafel
+```
 
 Die Inventar-Demo braucht in `/etc/baukasten/baukasten.env` diese zwei Zeilen (bei neuen Installationen
 schon drin), danach `sudo systemctl restart baukasten-web baukasten-worker`:

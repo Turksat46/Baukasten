@@ -22,9 +22,10 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .. import hooks
 from .api import authenticate, find_records, start_automation, unauthorized
+from ..kern import freigaben
 from ..models import Field, Record, Script, ScriptRun
-from .openapi import TYPE_SCHEMAS
-from ..scripting.ops import OpsError, save_record, serialize
+from .openapi import TYPE_SCHEMAS, approval_note
+from ..scripting.ops import OpsError, delete_records, save_record, serialize
 
 log = logging.getLogger(__name__)
 
@@ -49,13 +50,19 @@ def _field_schema(field, for_filter=False):
     description = field.label
     if field.type == Field.CHOICE:
         schema["enum"] = field.choice_list()
-    if field.type == Field.REFERENCE and field.reference:
+    if field.type == Field.REFERENCE and freigaben.verweis_erlaubt(field):
         description += f" (Nummer eines Eintrags aus „{field.reference.name}“)"
     if field.type == Field.DATE:
         description += " (Format JJJJ-MM-TT)"
     if field.type == Field.HTML and not for_filter:
         description += (" (HTML oder Markdown; Bilder als <img src=\"data:image/png;base64,…\"> werden gespeichert,"
                         " Skripte entfernt)")
+    if field.type == Field.CHECKLIST:
+        description += " (Prüfpunkte mit Ergebnis io, nio oder entfaellt; nio braucht eine Bemerkung)"
+        if for_filter:
+            schema = {"type": "string", "enum": ["io", "nio", "offen"]}
+    if not for_filter:
+        description += approval_note(field)
     if for_filter:
         description = f"Nur Einträge, bei denen „{field.label}“ genau diesen Wert hat"
     elif field.required:
@@ -115,7 +122,7 @@ def build_tools(app, key):
             continue
         if entity.allow_create:
             def run_create(args, request, entity=entity, fields=fields):
-                return serialize(save_record(entity, args), fields)
+                return serialize(save_record(entity, args, api=True), fields)
 
             add(_tool_name("create", entity.slug), f"{entity.name} anlegen",
                 f"Legt einen Eintrag in „{entity.name}“ an. Es gelten dieselben Prüfungen wie im Formular.",
@@ -127,7 +134,7 @@ def build_tools(app, key):
                 record = Record.objects.filter(pk=args.pop("id", None), entity=entity).first()
                 if record is None:
                     raise ToolError("Diesen Eintrag gibt es nicht.")
-                return serialize(save_record(entity, args, record=record, partial=True), fields)
+                return serialize(save_record(entity, args, record=record, partial=True, api=True), fields)
 
             add(_tool_name("update", entity.slug), f"{entity.name} ändern",
                 f"Ändert einzelne Felder eines Eintrags in „{entity.name}“. Nicht genannte Felder bleiben, wie sie sind.",
@@ -135,7 +142,7 @@ def build_tools(app, key):
                 run_update, read_only=False)
         if entity.allow_delete:
             def run_delete(args, request, entity=entity):
-                deleted, _detail = Record.objects.filter(pk=args.get("id"), entity=entity).delete()
+                deleted = delete_records(entity, Record.objects.filter(pk=args.get("id"), entity=entity))
                 if not deleted:
                     raise ToolError("Diesen Eintrag gibt es nicht.")
                 return {"deleted": True, "id": args.get("id")}

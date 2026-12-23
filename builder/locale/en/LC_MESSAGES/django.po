@@ -8036,3 +8036,849 @@ msgstr "Classification not saved: %(fehler)s"
 #: builder/anbindung/datasources.py
 msgid "Die Abfrage ist fehlgeschlagen. Die Einzelheiten stehen im Protokoll des Servers."
 msgstr "The query failed. The details are in the server log."
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Arbeitsplatz"
+msgstr "Workplace"
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Auswahlfeld oder Verweis derselben Tabelle."
+msgstr "Choice or reference field of the same table."
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Auswahlfeld oder Verweis; seine Werte stehen zur Wahl. Bei einem Verweis zählt der Name (erstes Feld)."
+msgstr "Choice or reference field; its values can be selected. For a reference the name (first field) counts."
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Feld mit den Linien"
+msgstr "Field with the lines"
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Feld mit den Stationen (optional)"
+msgstr "Field with the stations (optional)"
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Für „Arbeitsplatz“ ist keine Tabelle ausgewählt."
+msgstr "No table is selected for “Workplace”."
+
+#: builder/bausteine/arbeitsplatz/__init__.py builder/bausteine/arbeitsplatz/baustein.html
+msgid "Linie"
+msgstr "Line"
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "Linie und Station dieses Geräts anzeigen und einstellen, für „meine-linie“ in Formularen und Bedingungen"
+msgstr "Show and set the line and station of this device, for “meine-linie” in forms and conditions"
+
+#: builder/bausteine/arbeitsplatz/__init__.py builder/bausteine/arbeitsplatz/baustein.html
+msgid "Station"
+msgstr "Station"
+
+#: builder/bausteine/arbeitsplatz/__init__.py
+msgid "„Arbeitsplatz“ braucht ein Feld mit den Linien (Auswahl oder Verweis)."
+msgstr "“Workplace” needs a field with the lines (choice or reference)."
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "Dieser Platz:"
+msgstr "This workplace:"
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "Dieses Gerät ist gekoppelt. Linie und Station stellt ein, wer die Geräte verwaltet."
+msgstr "This device is paired. Whoever manages the devices sets its line and station."
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "Einstellen"
+msgstr "Set"
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "Für dieses Gerät merken"
+msgstr "Remember for this device"
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "Gilt in diesem Browser für alle, die sich hier anmelden, und in allen Apps."
+msgstr "Applies in this browser to everyone who signs in here, and in all apps."
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "noch nicht eingestellt"
+msgstr "not set yet"
+
+#: builder/bausteine/arbeitsplatz/baustein.html
+msgid "– nicht eingestellt –"
+msgstr "– not set –"
+
+#: builder/bausteine/conditions.py
+msgid "Eine Bedingung je Zeile, z. B. „Status != Erledigt“, „Fällig < heute“, „Datum >= monatsanfang“ oder „Bestand < Mindestbestand“. Auch „Datum >= schichtbeginn“, „Schicht = aktuelle-schicht“, „Linie = meine-linie“ und „Teil = {code}“ (Parameter ?code=… der Adresse)."
+msgstr "One condition per line, e.g. “Status != Done”, “Due < today”, “Date >= monthstart” or “Stock < Minimum stock”. Also “Date >= shiftstart”, “Shift = current-shift”, “Line = my-line” and “Part = {code}” (parameter ?code=… of the address)."
+
+#: builder/bausteine/conditions.py
+msgid "Für diesen Platz ist noch keine Linie oder Station eingestellt."
+msgstr "No line or station has been set for this workplace yet."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Die Seite bekommt auch den gescannten Code als ?code=…, z. B. für die Bedingung „Teil = {code}“."
+msgstr "The page also gets the scanned code as ?code=…, e.g. for the condition “Part = {code}”."
+
+#: builder/bausteine/scan/__init__.py
+msgid "Kurzname=Wert, mehrere mit Semikolon, z. B. datum=heute; schicht=aktuelle-schicht; linie=meine-linie"
+msgstr "short name=value, several separated by semicolons, e.g. datum=heute; schicht=aktuelle-schicht; linie=meine-linie"
+
+#: builder/bausteine/scan/__init__.py
+msgid "Zielseite auch öffnen, wenn nichts gefunden wurde (nur mit ?code=)"
+msgstr "Also open the target page if nothing was found (only with ?code=)"
+
+#: builder/kern/kontext.py
+msgid "Bitte eine Zahl eintragen."
+msgstr "Please enter a number."
+
+#: builder/kern/kontext.py
+msgid "Bitte heute, schichttag oder ein Datum wie 2026-12-24 eintragen."
+msgstr "Please enter heute, schichttag or a date such as 2026-12-24."
+
+#: builder/kern/kontext.py
+msgid "Bitte ja oder nein eintragen."
+msgstr "Please enter ja (yes) or nein (no)."
+
+#: builder/kern/kontext.py
+msgid "Diesen Feldtyp kann man nicht vorbelegen."
+msgstr "This field type cannot have a default value."
+
+#: builder/kern/kontext.py
+msgid "„%(value)s“ steht nicht in den Auswahlwerten."
+msgstr "“%(value)s” is not one of the choices."
+
+#: builder/kern/kontext.py
+msgid "„%(word)s“ passt nicht zu diesem Feldtyp, nur zu: %(types)s."
+msgstr "“%(word)s” does not fit this field type, only: %(types)s."
+
+#: builder/kern/schicht.py
+msgid "Das Schichtmodell ist leer. Beispiel: Früh=06:00-14:00"
+msgstr "The shift model is empty. Example: Early=06:00-14:00"
+
+#: builder/kern/schicht.py
+msgid "Höchstens %(max)s Schichten."
+msgstr "At most %(max)s shifts."
+
+#: builder/kern/schicht.py
+msgid "Schichtmodell, Zeile „%(line)s“: Beginn und Ende sind gleich. Ein ganzer Tag ist 00:00-24:00."
+msgstr "Shift model, line “%(line)s”: start and end are the same. A whole day is 00:00-24:00."
+
+#: builder/kern/schicht.py
+msgid "Schichtmodell, Zeile „%(line)s“: Die Uhrzeit gibt es nicht (00:00 bis 23:59, Ende auch 24:00)."
+msgstr "Shift model, line “%(line)s”: this time does not exist (00:00 to 23:59, the end may also be 24:00)."
+
+#: builder/kern/schicht.py
+msgid "Schichtmodell, Zeile „%(line)s“: Erwartet wird Name=Beginn-Ende, z. B. Früh=06:00-14:00."
+msgstr "Shift model, line “%(line)s”: expected is name=start-end, e.g. Early=06:00-14:00."
+
+#: builder/kern/schicht.py
+msgid "Schichtmodell: Die Schicht „%(name)s“ steht doppelt."
+msgstr "Shift model: the shift “%(name)s” appears twice."
+
+#: builder/kern/schicht.py
+msgid "Schichtmodell: „%(a)s“ und „%(b)s“ überschneiden sich."
+msgstr "Shift model: “%(a)s” and “%(b)s” overlap."
+
+#: builder/laufzeit/arbeitsplatz.py
+msgid "Der Platz ist in diesem Browser gemerkt."
+msgstr "The workplace is remembered in this browser."
+
+#: builder/laufzeit/arbeitsplatz.py
+msgid "Diese Linie oder Station steht hier nicht zur Wahl."
+msgstr "This line or station is not available here."
+
+#: builder/laufzeit/arbeitsplatz.py
+msgid "Für diesen Browser ist kein Platz mehr eingestellt."
+msgstr "No workplace is set for this browser any more."
+
+#: builder/models.py
+msgid "Je Zeile Name=Beginn-Ende, z. B. „Früh=06:00-14:00“. Lücken sind erlaubt, Überlappungen nicht. Eine Nachtschicht gehört zu dem Tag, an dem sie beginnt."
+msgstr "One name=start-end per line, e.g. “Early=06:00-14:00”. Gaps are allowed, overlaps are not. A night shift belongs to the day it starts."
+
+#: builder/models.py
+msgid "Schichtmodell"
+msgstr "Shift model"
+
+#: builder/models.py
+msgid "Steht beim Öffnen eines neuen Formulars schon im Feld, lässt sich aber ändern: ein fester Wert oder heute, schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich."
+msgstr "Already in the field when a new form opens, but can be changed: a fixed value or heute (today), schichttag (shift day), aktuelle-schicht (current shift), aktuelle-stunde (current hour), meine-linie (my line), meine-station (my station), ich (me)."
+
+#: builder/models.py
+msgid "Vorbelegung (optional)"
+msgstr "Default value (optional)"
+
+#: builder/templates/builder/block.html
+msgid "Auf der Seite „%(page)s“ einstellen"
+msgstr "Set it on the page “%(page)s”"
+
+#: builder/templates/builder/block.html
+msgid "Das stellt ein, wer die Geräte verwaltet."
+msgstr "Whoever manages the devices sets this."
+
+#: builder/templates/builder/block.html
+msgid "Einstellen lässt sich das mit dem Baustein „Arbeitsplatz“."
+msgstr "It can be set with the “Workplace” block."
+
+#: builder/templates/builder/block.html
+msgid "Für diesen Platz ist noch keine Linie eingestellt."
+msgstr "No line has been set for this workplace yet."
+
+#: builder/templates/builder/block.html
+msgid "Für diesen Platz ist noch keine Station eingestellt."
+msgstr "No station has been set for this workplace yet."
+
+#: builder/templates/designer/field.html
+msgid "Die Vorbelegung ist nur ein Vorschlag im Formular. API, Skripte und CSV-Import setzen sie nicht."
+msgstr "The default value is only a suggestion in the form. The API, scripts and CSV import do not set it."
+
+#: builder/templates/designer/field.html
+msgid "Einen festen Wert (bei Auswahl einen der Auswahlwerte, bei Verweisen den Namen des Eintrags, bei Ja/Nein ja oder nein) oder eines dieser Wörter:"
+msgstr "A fixed value (for a choice one of its values, for a reference the name of the entry, for yes/no ja or nein) or one of these words:"
+
+#: builder/templates/designer/field.html
+msgid "Linie und Station dieses Geräts, eingestellt im Baustein „Arbeitsplatz“"
+msgstr "line and station of this device, set in the “Workplace” block"
+
+#: builder/templates/designer/field.html
+msgid "Name der laufenden Schicht, z. B. Früh"
+msgstr "name of the current shift, e.g. Früh"
+
+#: builder/templates/designer/field.html
+msgid "Tag, an dem die laufende Schicht begonnen hat (Datumsfeld); nachts um 2 Uhr also gestern"
+msgstr "day the current shift started (date field); at 2 am that is yesterday"
+
+#: builder/templates/designer/field.html
+msgid "Was kann ich vorbelegen?"
+msgstr "What can I enter as a default value?"
+
+#: builder/templates/designer/field.html
+msgid "angefangene Stunde, z. B. 06:00"
+msgstr "the hour that has begun, e.g. 06:00"
+
+#: builder/templates/designer/field.html
+msgid "die angemeldete Person (Feldtyp Person)"
+msgstr "the signed-in person (field type Person)"
+
+#: builder/templates/designer/field.html
+msgid "heutiges Datum (Datumsfeld)"
+msgstr "today's date (date field)"
+
+msgid "Freigaben"
+msgstr "Approvals"
+
+#, python-format
+msgid "In die Tabelle „%(name)s“ lässt sich nicht spiegeln: Sie hat Freigabe-Regeln."
+msgstr "Cannot mirror into the table “%(name)s”: it has approval rules."
+
+#, python-format
+msgid "Freigabe-Regeln im Feld „%(field)s“: %(error)s"
+msgstr "Approval rules in the field “%(field)s”: %(error)s"
+
+#, python-format
+msgid "Freigabe-Regeln nennen Gruppen, die es hier nicht gibt: %(groups)s. Bis das im Designer geändert ist, darf dort niemand freigeben."
+msgstr "Approval rules name groups that do not exist here: %(groups)s. Until this is changed in the Designer, nobody can approve there."
+
+msgid "Das Feld hat Freigabe-Regeln. Entferne sie zuerst, dann lässt sich der Typ ändern."
+msgstr "The field has approval rules. Remove them first, then the type can be changed."
+
+msgid "Diese Gruppe gibt es nicht (mehr). Bitte die Seite neu laden."
+msgstr "This group does not exist (any more). Please reload the page."
+
+#, python-format
+msgid "Für „%(value)s“ gibt es eine Freigabe-Regel. Nimm dort den Haken heraus oder lass den Auswahlwert stehen."
+msgstr "There is an approval rule for “%(value)s”. Clear its checkbox or keep the choice."
+
+#, python-format
+msgid "%(io)s von %(alle)s i. O."
+msgstr "%(io)s of %(alle)s OK"
+
+#, python-format
+msgid "%(n)s entfällt"
+msgid_plural "%(n)s entfallen"
+msgstr[0] "%(n)s n/a"
+msgstr[1] "%(n)s n/a"
+
+#, python-format
+msgid "%(n)s n. i. O."
+msgstr "%(n)s not OK"
+
+#, python-format
+msgid "%(n)s offen"
+msgstr "%(n)s open"
+
+msgid "Bemerkung"
+msgstr "Remark"
+
+msgid "Bitte alle Prüfpunkte beantworten."
+msgstr "Please answer all check items."
+
+msgid "Die Prüfpunkte passen nicht zu den Angaben im Formular (z. B. Station geändert). Es wurde nichts gespeichert. Hier steht jetzt die passende Liste; bitte ausfüllen und noch einmal speichern."
+msgstr "The check items do not match the details in the form (e.g. station changed). Nothing was saved. The matching list is shown here now; please fill it in and save again."
+
+#, python-format
+msgid "Diesen Prüfpunkt gibt es hier nicht: „%(point)s“."
+msgstr "This check item does not exist here: “%(point)s”."
+
+msgid "Ein Prüfpunkt kommt doppelt vor."
+msgstr "A check item appears twice."
+
+#, python-format
+msgid "Eine Bemerkung hat höchstens %(max)s Zeichen."
+msgstr "A remark has at most %(max)s characters."
+
+msgid "Eine Bemerkung ist ein Text."
+msgstr "A remark is a text."
+
+#, python-format
+msgid "Eine Checkliste hat höchstens %(max)s Prüfpunkte."
+msgstr "A checklist has at most %(max)s check items."
+
+msgid "Eine Checkliste ist eine Liste von Prüfpunkten mit Ergebnis (JSON)."
+msgstr "A checklist is a list of check items with a result (JSON)."
+
+msgid "Für diese Angaben gibt es keine Prüfpunkte (z. B. Station wählen)."
+msgstr "There are no check items for these details (e.g. choose a station)."
+
+msgid "Prüfpunkt"
+msgstr "Check item"
+
+msgid "entfällt"
+msgstr "n/a"
+
+msgid "i. O."
+msgstr "OK"
+
+msgid "n. i. O."
+msgstr "not OK"
+
+msgid "offen"
+msgstr "open"
+
+#, python-format
+msgid "„%(value)s“ ist kein Ergebnis. Erlaubt: io, nio, entfaellt."
+msgstr "“%(value)s” is not a result. Allowed: io, nio, entfaellt."
+
+#, python-format
+msgid "„n. i. O.“ braucht eine Bemerkung: %(point)s"
+msgstr "“Not OK” needs a remark: %(point)s"
+
+msgid "Eine Checkliste braucht entweder Prüfpunkte (einer pro Zeile) oder eine Tabelle mit den Prüfpunkten, nicht beides."
+msgstr "A checklist needs either check items (one per line) or a table with the check items, not both."
+
+#, python-format
+msgid "%(n)s Einträge sind gesperrt, z. B. „%(record)s“."
+msgstr "%(n)s entries are locked, e.g. “%(record)s”."
+
+#, python-format
+msgid "%(script)s (ausgelöst von %(name)s)"
+msgstr "%(script)s (triggered by %(name)s)"
+
+msgid "Die Gruppen einer Freigabe-Regel sind eine Liste von Namen."
+msgstr "The groups of an approval rule are a list of names."
+
+#, python-format
+msgid "Dieser Eintrag ist gesperrt, solange „%(field)s“ auf „%(value)s“ steht. Ändern und löschen: %(reason)s."
+msgstr "This entry is locked while “%(field)s” is “%(value)s”. Change and delete: %(reason)s."
+
+msgid "Eine Freigabe-Regel braucht den geschützten Wert (value)."
+msgstr "An approval rule needs the protected value (value)."
+
+msgid "Eine Freigabe-Regel hat value, groups, four_eyes und lock."
+msgstr "An approval rule has value, groups, four_eyes and lock."
+
+msgid "Freigabe-Regeln sind eine Liste."
+msgstr "Approval rules are a list."
+
+#, python-format
+msgid "Für „%(value)s“ gibt es schon eine Freigabe-Regel."
+msgstr "There is already an approval rule for “%(value)s”."
+
+msgid "erst nach dem Anlegen, durch eine andere Person"
+msgstr "only after creation, by another person"
+
+msgid "four_eyes und lock sind Ja/Nein-Werte."
+msgstr "four_eyes and lock are yes/no values."
+
+msgid "nicht durch die Person, die den Eintrag angelegt hat"
+msgstr "not by the person who created the entry"
+
+#, python-format
+msgid "nur %(groups)s"
+msgstr "only %(groups)s"
+
+msgid "nur angemeldete Personen"
+msgstr "only signed-in people"
+
+#, python-format
+msgid "„%(value)s“ darfst du nicht setzen: %(reason)s."
+msgstr "You may not set “%(value)s”: %(reason)s."
+
+#, python-format
+msgid "Der Name „%(name)s“ steht in Freigabe-Regeln einer App. Bitte einen anderen Namen wählen und das Team dort eintragen."
+msgstr "The name “%(name)s” is used in approval rules of an app. Please choose another name and add the team there."
+
+msgid "Freigabe-Regeln"
+msgstr "Approval rules"
+
+msgid "Für „Auswahl“: ein Wert pro Zeile. Für „Checkliste“: ein Prüfpunkt pro Zeile."
+msgstr "For “Choice”: one value per line. For “Checklist”: one check item per line."
+
+msgid "Für „Verweis auf Tabelle“. Bei „Checkliste“: Tabelle mit den Prüfpunkten (erstes Feld = Text)."
+msgstr "For “Reference to a table”. For “Checklist”: table with the check items (first field = text)."
+
+msgid "Prüfpunkte mit Ergebnis; „nio“ braucht eine Bemerkung"
+msgstr "Check items with a result; “nio” needs a remark"
+
+#, python-format
+msgid "nur durch eine berechtigte Person in der App: %(values)s"
+msgstr "only by an authorized person in the app: %(values)s"
+
+msgid "Nach einer Checkliste filtert man mit io, nio oder offen."
+msgstr "Filter a checklist by io, nio or offen."
+
+#, python-format
+msgid "„%(value)s“ gesetzt durch %(name)s am %(date)s"
+msgstr "“%(value)s” set by %(name)s on %(date)s"
+
+msgid "gesperrt"
+msgstr "locked"
+
+msgid "Bemerkung (Pflicht bei n. i. O.)"
+msgstr "Remark (required if not OK)"
+
+#, python-format
+msgid "Bemerkung zu %(punkt)s"
+msgstr "Remark on %(punkt)s"
+
+msgid "Für diese Angaben gibt es keine Prüfpunkte."
+msgstr "There are no check items for these details."
+
+msgid "Dieser Wert ist geschützt"
+msgstr "This value is protected"
+
+msgid "Es gibt noch keine Gruppen."
+msgstr "There are no groups yet."
+
+msgid "Freigabe: Wer darf welchen Wert setzen?"
+msgstr "Approval: who may set which value?"
+
+msgid "Ohne Haken darf jede Person mit Schreibrecht den Wert setzen. Die Regeln gelten für alle, auch für Bearbeiter der App. Nur Python-Skripte der App sind ausgenommen."
+msgstr "Without a check mark, everyone with write access may set the value. The rules apply to everyone, including app editors. Only the app's Python scripts are exempt."
+
+msgid "Setzen dürfen nur Mitglieder von (nichts gewählt: alle mit Schreibrecht):"
+msgstr "Only members of these groups may set it (none selected: everyone with write access):"
+
+msgid "Sperre: Danach ändern und löschen nur noch Berechtigte den Eintrag"
+msgstr "Lock: afterwards only authorized people change and delete the entry"
+
+msgid "Vier Augen: nicht die Person, die den Eintrag angelegt hat"
+msgstr "Four eyes: not the person who created the entry"
+
+msgid "gibt es nicht: berechtigt niemanden"
+msgstr "does not exist: authorizes nobody"
+
+msgid "nicht mehr in der Auswahl"
+msgstr "no longer among the choices"
+
+msgid "App nicht veröffentlicht: erscheint erst danach."
+msgstr "App not published: appears only after that."
+
+msgid "Buttons, Formulare und Filter fehlen auf der Tafel."
+msgstr "Buttons, forms and filters are missing on the board."
+
+#, python-format
+msgid "Gerät „%(name)s“ angelegt. Wähle jetzt die Seiten und kopple den Bildschirm."
+msgstr "Device “%(name)s” created. Now choose the pages and pair the screen."
+
+#, python-format
+msgid "Gerät „%(name)s“ gelöscht."
+msgstr "Device “%(name)s” deleted."
+
+msgid "Gespeichert. Die Tafel übernimmt es beim nächsten Seitenwechsel."
+msgstr "Saved. The board picks it up at the next page change."
+
+msgid "JavaScript-Skripte laufen auf Tafeln nicht."
+msgstr "JavaScript scripts do not run on boards."
+
+msgid "Nicht gekoppelt"
+msgstr "Not paired"
+
+#, python-format
+msgid "Nur für Gruppen lesbar, auf der Tafel gesperrt: %(names)s."
+msgstr "Readable only by groups, locked on the board: %(names)s."
+
+msgid "Pausiert"
+msgstr "Paused"
+
+msgid "Python-Skripte laufen auf Tafeln nur lesend."
+msgstr "Python scripts run read-only on boards."
+
+msgid "Verbunden"
+msgstr "Connected"
+
+msgid "Wartet auf Kopplung"
+msgstr "Waiting for pairing"
+
+msgid "Zugang entzogen. Der Bildschirm zeigt spätestens nach etwa 20 Sekunden nichts mehr."
+msgstr "Access revoked. The screen stops showing anything after about 20 seconds at the latest."
+
+#, python-format
+msgid "„%(page)s“ ist für „%(name)s“ nicht mehr freigegeben."
+msgstr "“%(page)s” is no longer released for “%(name)s”."
+
+msgid "Zugang entzogen"
+msgstr "access revoked"
+
+msgid "gekoppelt"
+msgstr "paired"
+
+msgid "Der Code stimmt nicht oder ist abgelaufen. Einen neuen gibt es im Baukasten unter „Geräte“."
+msgstr "The code is wrong or has expired. Get a new one in Baukasten under “Devices”."
+
+#, python-format
+msgid "Zu viele falsche Codes. Bitte in %(minutes)s Minuten erneut versuchen."
+msgstr "Too many wrong codes. Please try again in %(minutes)s minutes."
+
+msgid "Aus: Das Gerät zeigt nichts mehr, bleibt aber gekoppelt."
+msgstr "Off: the device shows nothing any more but stays paired."
+
+msgid "Bei nur einer Seite: so oft wird sie neu geladen."
+msgstr "With only one page: how often it is reloaded."
+
+msgid "Freigabe für ein Gerät"
+msgstr "Release for a device"
+
+msgid "Freigaben für Geräte"
+msgstr "Releases for devices"
+
+msgid "Freigegebene Seiten"
+msgstr "Released pages"
+
+msgid "Gerät"
+msgstr "Device"
+
+msgid "Geräte"
+msgstr "Devices"
+
+msgid "Reihenfolge"
+msgstr "Order"
+
+msgid "Seitenwechsel alle … Sekunden"
+msgstr "Change page every … seconds"
+
+msgid "Wie der Browser"
+msgstr "Same as the browser"
+
+msgid "Wo das Gerät steht."
+msgstr "Where the device is located."
+
+msgid "z. B. „Tafel Montage 3“"
+msgstr "e.g. “Board Assembly 3”"
+
+msgid "Auf Tafeln dürfen Skripte nur lesen."
+msgstr "On boards, scripts may only read."
+
+msgid "Tafel-Modus"
+msgstr "Board mode"
+
+msgid "Tafel-Modus verlassen"
+msgstr "Leave board mode"
+
+msgid "Die Tafel braucht JavaScript."
+msgstr "The board needs JavaScript."
+
+msgid "Den Code gibt es im Baukasten: Designer → Geräte → Gerät → „Neuen Code erzeugen“."
+msgstr "Get the code in Baukasten: Designer → Devices → device → “Create new code”."
+
+msgid "Diese Tafel ist gerade pausiert. Sobald sie im Baukasten wieder aktiv ist, geht es hier von selbst weiter."
+msgstr "This board is paused. It continues by itself as soon as it is active again in Baukasten."
+
+msgid "Dieser Bildschirm hat keinen Zugang mehr. Zum Weitermachen neu koppeln."
+msgstr "This screen no longer has access. Pair it again to continue."
+
+msgid "Koppeln"
+msgstr "Pair"
+
+msgid "Kopplungscode"
+msgstr "Pairing code"
+
+msgid "Tafel koppeln"
+msgstr "Pair board"
+
+msgid "Ein Skript dieser Seite konnte auf der Tafel nicht laufen. Skripte dürfen hier nur lesen."
+msgstr "A script of this page could not run on the board. Scripts may only read here."
+
+msgid "Alle in der Halle können mitlesen, auch Besucher und Fremdfirmen."
+msgstr "Everyone on the shop floor can read along, including visitors and contractors."
+
+msgid "Nie die Leistung einzelner Personen, auch nicht über Namen in einer Liste."
+msgstr "Never the performance of individual people, not even through names in a list."
+
+msgid "Was auf eine Tafel gehört"
+msgstr "What belongs on a board"
+
+msgid "Zahlen der Linie: Stückzahl, Störungen, Fehlerteile, Termine."
+msgstr "Figures of the line: output, disruptions, defective parts, dates."
+
+msgid "Am Bildschirm öffnen:"
+msgstr "Open on the screen:"
+
+msgid "Bildschirm koppeln"
+msgstr "Pair screen"
+
+msgid "Du darfst noch keine App bearbeiten, deren Seiten du freigeben könntest."
+msgstr "You may not edit any app yet whose pages you could release."
+
+#, python-format
+msgid "Erzeuge einen Code, öffne am Bildschirm %(tafel_url)s und tippe ihn dort ein."
+msgstr "Create a code, open %(tafel_url)s on the screen and type it in there."
+
+msgid "Freigaben stehen im Änderungsprotokoll der jeweiligen App."
+msgstr "Releases are recorded in the audit log of the respective app."
+
+msgid "Gerät löschen"
+msgstr "Delete device"
+
+#, python-format
+msgid "Gerät „%(name)s“ endgültig löschen?"
+msgstr "Permanently delete device “%(name)s”?"
+
+#, python-format
+msgid "Gilt %(code_minutes)s Minuten und nur einmal. Der Code wird nur jetzt angezeigt. Ein bisher gekoppelter Bildschirm verliert den Zugang, sobald der Code benutzt wird."
+msgstr "Valid for %(code_minutes)s minutes and only once. The code is shown only now. A screen paired before loses access as soon as the code is used."
+
+msgid "Neuen Code erzeugen"
+msgstr "Create new code"
+
+msgid "Noch nie gekoppelt."
+msgstr "Never paired yet."
+
+msgid "Nur diese Seiten zeigt der Bildschirm, ohne Anmeldung. Freigeben kannst du Seiten der Apps, die du bearbeiten darfst. Die Zahl bestimmt die Reihenfolge."
+msgstr "The screen shows only these pages, without sign-in. You can release pages of the apps you may edit. The number sets the order."
+
+#, python-format
+msgid "Reihenfolge von „%(title)s“"
+msgstr "Order of “%(title)s”"
+
+msgid "Zugang entziehen"
+msgstr "Revoke access"
+
+msgid "Zugang entziehen? Der Bildschirm zeigt dann nichts mehr, bis er neu gekoppelt wird."
+msgstr "Revoke access? The screen then shows nothing until it is paired again."
+
+msgid "Zuletzt gesehen:"
+msgstr "Last seen:"
+
+msgid "Bildschirme in der Halle („Tafeln“): zeigen freigegebene Seiten ohne Anmeldung, nur zum Ansehen."
+msgstr "Screens on the shop floor (“boards”): show released pages without sign-in, view only."
+
+msgid "Deine Seiten auf Geräten anderer"
+msgstr "Your pages on other people's devices"
+
+msgid "Freigabe entziehen"
+msgstr "Withdraw release"
+
+msgid "Neues Gerät"
+msgstr "New device"
+
+msgid "Noch kein Gerät."
+msgstr "No device yet."
+
+msgid "Tafeln"
+msgstr "Boards"
+
+msgid "Zuletzt gesehen"
+msgstr "Last seen"
+
+#: builder/appformat/versions.py
+#, python-format
+msgid "Die Tabelle „%(table)s“ einer anderen App ist für diese App nicht freigegeben. Bis dahin leer: %(places)s. Freigeben kann sie, wer die andere App bearbeiten darf, im Designer auf der Seite der Tabelle."
+msgstr "The table \"%(table)s\" of another app is not shared with this app. Empty until then: %(places)s. Anyone who may edit the other app can share it in the Designer on the table's page."
+
+#: builder/appformat/versions.py
+#, python-format
+msgid "Feld „%(name)s“"
+msgstr "field \"%(name)s\""
+
+#: builder/appformat/versions.py
+#, python-format
+msgid "Seite „%(name)s“"
+msgstr "page \"%(name)s\""
+
+#: builder/appformat/versions.py
+#, python-format
+msgid "Skript „%(name)s“"
+msgstr "script \"%(name)s\""
+
+#: builder/bausteine/blocks.py
+msgid "Diese Daten sehen nur angemeldete Personen, die die App benutzen dürfen."
+msgstr "Only signed-in people who may use the app can see this data."
+
+#: builder/bausteine/blocks.py
+#, python-format
+msgid "„%(name)s“ gehört zur App „%(app)s“ und lässt sich hier nur lesen."
+msgstr "\"%(name)s\" belongs to the app \"%(app)s\" and is read-only here."
+
+#: builder/entwurf/designer.py
+msgid "Freigabe gespeichert."
+msgstr "Sharing saved."
+
+#: builder/kern/forms.py
+msgid "Der gespeicherte Wert bleibt."
+msgstr "The stored value is kept."
+
+#: builder/kern/forms.py
+msgid "Die Tabelle, auf die dieses Feld verweist, gibt es nicht mehr."
+msgstr "The table this field refers to no longer exists."
+
+#: builder/kern/forms.py
+msgid "nicht mehr freigegeben"
+msgstr "no longer shared"
+
+#: builder/kern/freigaben.py
+#, python-format
+msgid "Die Tabelle „%(name)s“ gibt es nicht oder sie ist für diese App nicht (mehr) freigegeben."
+msgstr "The table \"%(name)s\" does not exist or is not (or no longer) shared with this app."
+
+#: builder/models.py
+msgid "Diese Apps dürfen die Einträge auf ihren Seiten, in Verweisen und Skripten lesen, nie ändern."
+msgstr "These apps may read the entries on their pages, in references and in scripts, but never change them."
+
+#: builder/models.py
+msgid "Für andere Apps freigeben (nur lesen)"
+msgstr "Share with other apps (read only)"
+
+#: builder/templates/designer/_delete.html
+msgid "Andere Apps nutzen Tabellen dieser App. Nach dem Löschen fehlen dort Daten und Namen:"
+msgstr "Other apps use tables of this app. After deletion, data and names will be missing there:"
+
+#: builder/templates/designer/_genutzt_von.html
+#, python-format
+msgid "%(n)s Verweisfeld"
+msgid_plural "%(n)s Verweisfelder"
+msgstr[0] "%(n)s reference field"
+msgstr[1] "%(n)s reference fields"
+
+#: builder/templates/designer/_genutzt_von.html
+msgid "freigegeben, aber noch nicht verwendet"
+msgstr "shared, but not used yet"
+
+#: builder/templates/designer/_genutzt_von.html
+msgid "nicht freigegeben"
+msgstr "not shared"
+
+#: builder/templates/designer/entity.html
+msgid "Andere Apps nutzen diese Tabelle. Nach dem Löschen fehlen dort Daten und Namen:"
+msgstr "Other apps use this table. After deletion, data and names will be missing there:"
+
+#: builder/templates/designer/entity.html
+msgid "Die andere App gibt diese Tabelle nicht (mehr) frei. Werte bleiben gespeichert, Namen fehlen."
+msgstr "The other app does not (or no longer) share this table. Values stay stored, names are missing."
+
+#: builder/templates/designer/entity.html
+msgid "Es gibt keine andere App, die du bearbeiten darfst."
+msgstr "There is no other app you may edit."
+
+#: builder/templates/designer/entity.html
+msgid "Freigabe speichern"
+msgstr "Save sharing"
+
+#: builder/templates/designer/entity.html
+msgid "Genutzt von"
+msgstr "Used by"
+
+#: builder/templates/designer/entity.html
+#, python-format
+msgid "Stammdaten einmal pflegen, überall nutzen: Diese Apps dürfen die Einträge in Bausteinen, Verweisfeldern und Skripten lesen (Adresse %(ref)s), nie ändern."
+msgstr "Maintain master data once, use it everywhere: these apps may read the entries in blocks, reference fields and scripts (address %(ref)s), but never change them."
+
+#: builder/templates/designer/entity.html
+msgid "Wer eine dieser Apps benutzt, sieht die Einträge dort auch ohne Zugang zu dieser App. „Lesen dürfen“ oben gilt weiter, Gäste öffentlicher Seiten sehen sie nie."
+msgstr "Anyone using one of these apps sees the entries there, even without access to this app. \"May read\" above still applies; guests of public pages never see them."
+
+#: builder/kern/forms.py
+msgid "Prüfpunkte kommen aus einer Tabelle dieser App."
+msgstr "Check items come from a table of this app."
+
+#: builder/admin.py
+msgid "„%(field)s“ hat Freigabe-Regeln. Erlaubt sind nur die Auswahlwerte: %(values)s."
+msgstr "“%(field)s” has approval rules. Only its choices are allowed: %(values)s."
+
+#: builder/appformat/versions.py
+msgid "Das Feld „%(field)s“ fällt weg und mit ihm seine Freigabe-Regeln."
+msgstr "The field “%(field)s” is removed, and its approval rules with it."
+
+#: builder/appformat/versions.py
+msgid "Das Feld „%(field)s“ hat Freigabe-Regeln und bekommt einen anderen Typ oder verliert geschützte Werte (%(values)s)."
+msgstr "The field “%(field)s” has approval rules and gets another type or loses protected values (%(values)s)."
+
+#: builder/appformat/versions.py
+msgid "Die Freigabe-Regeln am Feld „%(field)s“ ändern sich."
+msgstr "The approval rules of the field “%(field)s” change."
+
+#: builder/appformat/versions.py
+msgid "Feld „%(field)s“: Prüfpunkte kommen aus einer Tabelle dieser App."
+msgstr "Field “%(field)s”: check items come from a table of this app."
+
+#: builder/entwurf/designer.py
+msgid "Das Feld „%(field)s“ hat Freigabe-Regeln. Bitte zuerst die Regeln am Feld entfernen, dann lässt es sich löschen."
+msgstr "The field “%(field)s” has approval rules. Please remove the rules at the field first, then it can be deleted."
+
+#: builder/laufzeit/views.py
+msgid "„%(field)s“ wurde inzwischen geändert und bleibt auf „%(value)s“."
+msgstr "“%(field)s” was changed in the meantime and stays “%(value)s”."
+
+#: builder/bausteine/blocks.py
+msgid "Die Seite bekommt die Nummer des Eintrags als ?id=… und seinen Namen (erstes Feld) als ?code=…."
+msgstr "The page receives the entry's number as ?id=… and its name (first field) as ?code=…."
+
+#: builder/bausteine/blocks.py
+msgid "Eintrag öffnet Seite (optional)"
+msgstr "Entry opens page (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Größte oder neueste zuerst"
+msgstr "Largest or newest first"
+
+#: builder/bausteine/blocks.py
+msgid "Kleinste oder älteste zuerst"
+msgstr "Smallest or oldest first"
+
+#: builder/bausteine/blocks.py
+msgid "Sortieren nach (optional, sonst neueste zuerst)"
+msgstr "Sort by (optional, otherwise newest first)"
+
+#: builder/bausteine/blocks.py
+msgid "Zahl, Datum, Text oder Auswahl. Leere Werte stehen zuletzt."
+msgstr "Number, date, text or choice. Empty values come last."
+
+#: builder/bausteine/blocks.py
+#, python-format
+msgid "Spalten: Ein Feld „%(name)s“ gibt es in dieser Tabelle nicht."
+msgstr "Columns: this table has no field “%(name)s”."
+
+#: builder/bausteine/blocks.py
+msgid "Spalten (optional)"
+msgstr "Columns (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Kurznamen oder Bezeichnungen mit Komma, z. B. titel, status. Leer: alle Felder, die in Listen erscheinen. Für Tafeln Namen von Personen weglassen."
+msgstr "Short names or labels separated by commas, e.g. title, status. Empty: all fields shown in lists. For boards, leave out names of people."
+
+#: builder/bausteine/blocks.py
+msgid "Vergleich mit Zahlenfeld, z. B. Soll (optional)"
+msgstr "Compare with number field, e.g. target (optional)"
+
+#: builder/bausteine/blocks.py
+msgid "Zeigt je Balken eine Marke und den Vergleichswert. Nur mit Summe oder Durchschnitt."
+msgstr "Shows a mark and the comparison value for each bar. Only with sum or average."
+
+#: builder/bausteine/blocks.py
+msgid "Reihenfolge der Balken"
+msgstr "Order of the bars"
+
+#: builder/bausteine/blocks.py
+msgid "Größter Wert zuerst"
+msgstr "Largest value first"
+
+#: builder/bausteine/blocks.py
+msgid "Wie die Auswahlwerte, sonst nach Beschriftung"
+msgstr "Like the choices, otherwise by label"

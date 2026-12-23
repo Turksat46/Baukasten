@@ -71,7 +71,8 @@
      "label": "Datum",
      "key": "datum",
      "type": "date",
-     "required": true
+     "required": true,
+     "default": "heute"
     },
     {
      "label": "Schicht",
@@ -81,7 +82,8 @@
       "Früh",
       "Spät",
       "Nacht"
-     ]
+     ],
+     "default": "aktuelle-schicht"
     },
     {
      "label": "Fahrer/in",
@@ -89,39 +91,23 @@
      "type": "text"
     },
     {
-     "label": "Bremse in Ordnung",
-     "key": "bremse",
-     "type": "bool",
-     "show_in_list": false
-    },
-    {
-     "label": "Hupe und Licht in Ordnung",
-     "key": "hupe_licht",
-     "type": "bool",
-     "show_in_list": false
-    },
-    {
-     "label": "Gabel, Kette, Anhängekupplung in Ordnung",
-     "key": "gabel",
-     "type": "bool",
-     "show_in_list": false
-    },
-    {
-     "label": "Batterie geladen, Kabel unbeschädigt",
-     "key": "batterie",
-     "type": "bool",
-     "show_in_list": false
-    },
-    {
-     "label": "Reifen in Ordnung",
-     "key": "reifen",
-     "type": "bool",
-     "show_in_list": false
+     "label": "Prüfung",
+     "key": "pruefung",
+     "type": "checklist",
+     "choices": [
+      "Bremse",
+      "Hupe und Licht",
+      "Gabel, Kette, Anhängekupplung",
+      "Batterie geladen, Kabel unbeschädigt",
+      "Reifen"
+     ],
+     "required": true
     },
     {
      "label": "Mangel",
      "key": "mangel",
-     "type": "text"
+     "type": "text",
+     "show_in_form": false
     },
     {
      "label": "Foto vom Mangel",
@@ -137,7 +123,8 @@
       "Mangel – fahrbereit",
       "Mangel – gesperrt"
      ],
-     "required": true
+     "required": true,
+     "default": "In Ordnung"
     }
    ]
   }
@@ -164,7 +151,6 @@
       "entity": "checks",
       "field": "fahrzeug",
       "mode": "new",
-      "prefill": "datum=heute; ergebnis=In Ordnung",
       "placeholder": "z. B. STP-01"
      }
     },
@@ -294,6 +280,26 @@
       "field": "fahrzeug",
       "where": "Datum >= heute-14"
      }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Checks mit Mangel je Fahrzeug (14 Tage)",
+      "entity": "checks",
+      "field": "fahrzeug",
+      "where": "Datum >= heute-14\nPrüfung = n. i. O."
+     }
+    },
+    {
+     "type": "donut",
+     "width": 6,
+     "props": {
+      "label": "Prüfung (14 Tage)",
+      "entity": "checks",
+      "field": "pruefung",
+      "where": "Datum >= heute-14"
+     }
     }
    ]
   }
@@ -303,7 +309,7 @@
    "name": "Fahrzeug sperren",
    "language": "python",
    "trigger": "save",
-   "code": "if record.get(\"ergebnis\") == \"Mangel – gesperrt\" and record.get(\"fahrzeug\"):\n    app.table(\"fahrzeuge\").update(int(record[\"fahrzeug\"]), status=\"Gesperrt\")\n    message(\"Das Fahrzeug ist gesperrt. Die Werkstatt sieht den Mangel unter „Mängel“.\")\n",
+   "code": "# Mit „n. i. O.“ an Bremse oder Gabel fährt niemand mehr, auch wenn die Person „fahrbereit“ gewählt hat.\nnio = [p for p in record.get(\"pruefung\") or [] if p.get(\"ergebnis\") == \"nio\"]\nif nio:\n    record[\"mangel\"] = \"; \".join(p.get(\"bemerkung\") or p[\"punkt\"] for p in nio)\n    if any(p[\"punkt\"].startswith((\"Bremse\", \"Gabel\")) for p in nio):\n        record[\"ergebnis\"] = \"Mangel – gesperrt\"\n    elif record.get(\"ergebnis\") == \"In Ordnung\":\n        record[\"ergebnis\"] = \"Mangel – fahrbereit\"\nif record.get(\"ergebnis\") == \"Mangel – gesperrt\" and record.get(\"fahrzeug\"):\n    app.table(\"fahrzeuge\").update(int(record[\"fahrzeug\"]), status=\"Gesperrt\")\n",
    "entity": "checks"
   }
  ],
@@ -379,919 +385,2667 @@
     "datum": "@-9",
     "schicht": "Spät",
     "fahrer": "Lena Ilić",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-9",
     "schicht": "Spät",
     "fahrer": "Ivan Maier",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-9",
     "schicht": "Früh",
     "fahrer": "Jana Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-9",
     "schicht": "Spät",
     "fahrer": "Uwe Maier",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-9",
     "schicht": "Spät",
     "fahrer": "Bernd Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-9",
     "schicht": "Früh",
     "fahrer": "Bernd Kaya",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-8",
     "schicht": "Früh",
     "fahrer": "Selin Abele",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-8",
     "schicht": "Früh",
     "fahrer": "Lena Pfeiffer",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-8",
     "schicht": "Spät",
     "fahrer": "Frank Hahn",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-8",
     "schicht": "Spät",
     "fahrer": "Wolfgang Schäfer",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-8",
     "schicht": "Spät",
     "fahrer": "Uwe Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-8",
     "schicht": "Früh",
     "fahrer": "Rüdiger Rapp",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-8",
     "schicht": "Spät",
     "fahrer": "Rüdiger Abele",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-8",
     "schicht": "Spät",
     "fahrer": "Bernd Vogel",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-8",
     "schicht": "Früh",
     "fahrer": "Bernd Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Thomas Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Uwe Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Petra Rapp",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Heike Pfeiffer",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Frank Dietrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-7",
     "schicht": "Früh",
     "fahrer": "Lena Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-7",
     "schicht": "Spät",
     "fahrer": "Kemal Dietrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-6",
     "schicht": "Früh",
     "fahrer": "Heike Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-6",
     "schicht": "Spät",
     "fahrer": "Frank Lutz",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-6",
     "schicht": "Früh",
     "fahrer": "Lena Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-6",
     "schicht": "Spät",
     "fahrer": "Ivan Nowak",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-6",
     "schicht": "Früh",
     "fahrer": "Rüdiger Maier",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-6",
     "schicht": "Spät",
     "fahrer": "Lena Ilić",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-6",
     "schicht": "Spät",
     "fahrer": "Nadine Vogel",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-6",
     "schicht": "Spät",
     "fahrer": "Jana Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-5",
     "schicht": "Spät",
     "fahrer": "Uwe Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-5",
     "schicht": "Früh",
     "fahrer": "Elif Nowak",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-5",
     "schicht": "Spät",
     "fahrer": "Chiara Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-5",
     "schicht": "Früh",
     "fahrer": "Yusuf Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-5",
     "schicht": "Früh",
     "fahrer": "Oleksandr Abele",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-5",
     "schicht": "Früh",
     "fahrer": "Lena Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": false,
     "ergebnis": "Mangel – fahrbereit",
+    "_fertig": false,
     "mangel": "Reifen abgefahren",
-    "foto": "bild:routenzug-reifen.jpg"
+    "foto": "bild:routenzug-reifen.jpg",
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "nio",
+      "bemerkung": "Reifen abgefahren"
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-5",
     "schicht": "Früh",
     "fahrer": "Zoe Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-4",
     "schicht": "Spät",
     "fahrer": "Chiara Wolf",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-4",
     "schicht": "Spät",
     "fahrer": "Gül Ott",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-4",
     "schicht": "Früh",
     "fahrer": "Heike Jäger",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-4",
     "schicht": "Spät",
     "fahrer": "Bernd Engel",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-4",
     "schicht": "Spät",
     "fahrer": "Chiara Traub",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-4",
     "schicht": "Früh",
     "fahrer": "Selin Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-4",
     "schicht": "Früh",
     "fahrer": "Ivan Lutz",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-4",
     "schicht": "Früh",
     "fahrer": "Yusuf Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-3",
     "schicht": "Spät",
     "fahrer": "Lena Hahn",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-3",
     "schicht": "Früh",
     "fahrer": "Rüdiger Kaya",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-3",
     "schicht": "Spät",
     "fahrer": "Yusuf Abele",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-3",
     "schicht": "Früh",
     "fahrer": "Marco Celik",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-3",
     "schicht": "Spät",
     "fahrer": "Lena Ott",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": false,
     "ergebnis": "Mangel – fahrbereit",
+    "_fertig": false,
     "mangel": "Reifen abgefahren",
-    "foto": "bild:routenzug-reifen.jpg"
+    "foto": "bild:routenzug-reifen.jpg",
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "nio",
+      "bemerkung": "Reifen abgefahren"
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-3",
     "schicht": "Früh",
     "fahrer": "Petra Dietrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-3",
     "schicht": "Spät",
     "fahrer": "Wolfgang Gruber",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-2",
     "schicht": "Früh",
     "fahrer": "Dragan Ilić",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-2",
     "schicht": "Früh",
     "fahrer": "Chiara Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": false,
-    "batterie": true,
-    "reifen": true,
     "ergebnis": "Mangel – gesperrt",
+    "_fertig": false,
     "mangel": "Gabelzinke verbogen",
-    "foto": "bild:stapler-gabel.jpg"
+    "foto": "bild:stapler-gabel.jpg",
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "nio",
+      "bemerkung": "Gabelzinke verbogen"
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-2",
     "schicht": "Früh",
     "fahrer": "Zoe Jäger",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@-2",
     "schicht": "Spät",
     "fahrer": "Wolfgang Schäfer",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-2",
     "schicht": "Früh",
     "fahrer": "Vesna Wolf",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-2",
     "schicht": "Spät",
     "fahrer": "Chiara Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-2",
     "schicht": "Früh",
     "fahrer": "Elif Maier",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-2",
     "schicht": "Spät",
     "fahrer": "Thomas Ott",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-2",
     "schicht": "Spät",
     "fahrer": "Bernd Wolf",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@-1",
     "schicht": "Früh",
     "fahrer": "Marco Abele",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@-1",
     "schicht": "Früh",
     "fahrer": "Gül Celik",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@-1",
     "schicht": "Spät",
     "fahrer": "Chiara Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@-1",
     "schicht": "Spät",
     "fahrer": "Nadine Ulrich",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#6",
     "datum": "@-1",
     "schicht": "Früh",
     "fahrer": "Bernd Wolf",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@-1",
     "schicht": "Früh",
     "fahrer": "Rüdiger Kaya",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@-1",
     "schicht": "Spät",
     "fahrer": "Jana Wolf",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#9",
     "datum": "@-1",
     "schicht": "Spät",
     "fahrer": "Uwe Rapp",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#1",
     "datum": "@+0",
     "schicht": "Früh",
     "fahrer": "Ivan Ilić",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#2",
     "datum": "@+0",
     "schicht": "Früh",
     "fahrer": "Ivan Jäger",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#3",
     "datum": "@+0",
     "schicht": "Spät",
     "fahrer": "Bernd Fuchs",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#4",
     "datum": "@+0",
     "schicht": "Früh",
     "fahrer": "Frank Vogel",
-    "bremse": false,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
     "ergebnis": "Mangel – gesperrt",
-    "mangel": "Bremse zieht einseitig"
+    "_fertig": false,
+    "mangel": "Bremse zieht einseitig",
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "nio",
+      "bemerkung": "Bremse zieht einseitig"
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#5",
     "datum": "@+0",
     "schicht": "Spät",
     "fahrer": "Frank Ott",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#7",
     "datum": "@+0",
     "schicht": "Früh",
     "fahrer": "Elif Rapp",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    },
    {
     "fahrzeug": "#8",
     "datum": "@+0",
     "schicht": "Früh",
     "fahrer": "Nadine Engel",
-    "bremse": true,
-    "hupe_licht": true,
-    "gabel": true,
-    "batterie": true,
-    "reifen": true,
-    "ergebnis": "In Ordnung"
+    "ergebnis": "In Ordnung",
+    "_fertig": true,
+    "pruefung": [
+     {
+      "punkt": "Bremse",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Hupe und Licht",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Gabel, Kette, Anhängekupplung",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Batterie geladen, Kabel unbeschädigt",
+      "ergebnis": "io",
+      "bemerkung": ""
+     },
+     {
+      "punkt": "Reifen",
+      "ergebnis": "io",
+      "bemerkung": ""
+     }
+    ]
    }
   ]
  },
@@ -1316,8 +3070,9 @@
   },
   {
    "baustein": "checkliste_im_formular",
-   "ersatz": "Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit i. O./n. i. O./entfällt und Bemerkung je Punkt (Plan: P5).",
-   "geloest": false
+   "ersatz": "Prüfpunkte als einzelne Ja/Nein-Felder statt einer Checkliste mit i. O./n. i. O./entfällt und Bemerkung je Punkt.",
+   "geloest": true,
+   "jetzt": "Feldtyp „Checkliste“ mit großen Knöpfen; „n. i. O.“ verlangt eine Bemerkung, und ein Mangel an Bremse oder Gabel sperrt das Fahrzeug von selbst."
   }
  ]
 }

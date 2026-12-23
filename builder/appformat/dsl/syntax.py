@@ -22,7 +22,7 @@ FORMAT_LINE = "format"
 FIELD_TYPES = {
     "text": "text", "langtext": "longtext", "html": "html", "zahl": "number", "kommazahl": "decimal",
     "datum": "date", "janein": "bool", "auswahl": "choice", "email": "email", "link": "url",
-    "verweis": "reference", "foto": "photo", "person": "person",
+    "verweis": "reference", "foto": "photo", "person": "person", "checkliste": "checklist",
 }
 FIELD_TYPE_NAMES = {internal: name for name, internal in FIELD_TYPES.items()}
 
@@ -42,6 +42,7 @@ ASCII = {"loeschen": "löschen", "oeffentlich": "öffentlich", "uebersetzungen":
 
 NUMBER_RE = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?[0-9]+)?$")
 SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
+ADDRESS_RE = re.compile(r"^[-a-zA-Z0-9_]+(:[-a-zA-Z0-9_]+)?$")  # tabelle oder app:tabelle
 ATTRIBUTE_RE = re.compile(r"^([^\W\d][\w-]*):(?=\s|$)")
 KEYWORDS = {"ja": True, "nein": False, "null": None}
 LIST_SPECIAL = set('",[]')

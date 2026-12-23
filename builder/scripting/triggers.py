@@ -4,10 +4,13 @@ import logging
 import time
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from ..models import App, Script, ScriptRun
+from ..kern import kontext
+from ..kern.geraete import GeraeteNutzer
+from ..models import App, Record, Script, ScriptRun
 from . import python
 from .ops import serialize
 
@@ -16,19 +19,24 @@ KEEP_RUNS = 20
 MAX_TEXT = 20000
 
 
-def execute(script, trigger, user=None, event=None, record=None, params=None, store="always", request=None):
+def execute(script, trigger, user=None, event=None, record=None, params=None, store="always", request=None,
+            nur_lesen=False, platz=None):
     """Führt ein Python-Skript aus und protokolliert den Lauf.
 
     store: "always" oder "errors" (Seitenaufrufe: nur Fehler speichern, sonst entstünde pro Aufruf ein Eintrag).
+    nur_lesen: kein Schreiben in Tabellen, keine ausgehenden Nachrichten, keine Plugin-Funktionen (Tafeln).
+    platz: Linie und Station des Geräts (kontext.arbeitsplatz), im Skript ``platz``; sonst aus request.
     """
     started = time.monotonic()
     event = {"trigger": trigger, **(event or {})}
     session = load_session(request, script.app) if request is not None else None
+    if platz is None and request is not None:
+        platz = kontext.arbeitsplatz(request)
     from ..kern import audit
 
     with audit.context(via="script", actor=f"Skript {script.name}"):
         result = python.run(script.code, script.app, user=user, event=event, record=record, params=params,
-                            session=session)
+                            session=session, nur_lesen=nur_lesen, platz=platz)
     if request is not None and result.ok and result.session is not None and result.session != session:
         save_session(request, script.app, result.session)
     result.duration_ms = int((time.monotonic() - started) * 1000)
@@ -81,10 +89,12 @@ def page_scripts(app, page, language=Script.PYTHON):
 def run_page(request, app, page):
     """Python-Skripte einer Seite. Gibt (Änderungen je Baustein, Meldungen, Fehler) zurück."""
     ui, messages, errors = {}, [], []
+    tafel = isinstance(request.user, GeraeteNutzer)  # nur lesen und kein Merkzettel in der Sitzung
     for script in page_scripts(app, page):
         result = execute(script, Script.PAGE, user=request.user,
                          event={"page": page.slug if page else ""}, params=request.GET.dict(), store="errors",
-                         request=request)
+                         request=None if tafel else request, nur_lesen=tafel,
+                         platz=kontext.arbeitsplatz(request))
         for name, values in result.ui.items():
             ui.setdefault(name, {}).update(values)
         messages.extend(result.messages)
@@ -111,10 +121,14 @@ def on_save(record, created, user):
             changed = {k: v for k, v in result.record.items() if k in keys and before.get(k) != v}
         if changed:
             # Direkt speichern: kein erneutes Auslösen der Skripte, Werte so wie vom Skript gesetzt.
-            record.data = {**record.data, **changed}
             from ..kern import audit
 
-            with audit.context(via="script", actor=f"Skript {script.name}"):  # die Änderung stammt vom Skript
+            with transaction.atomic(), audit.context(via="script", actor=f"Skript {script.name}"):
+                # Auf den jetzigen Stand anwenden: Während das Skript lief, kann jemand freigegeben haben.
+                stand = Record.objects.select_for_update(of=("self",)).filter(pk=record.pk).first()
+                if stand is None:
+                    return
+                record.data = {**stand.data, **changed}
                 record.save(update_fields=["data", "updated_at"])
 
 

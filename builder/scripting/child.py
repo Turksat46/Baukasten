@@ -234,6 +234,17 @@ def _inplacevar(op, x, y):
     return _INPLACE[op](x, y)
 
 
+def checkliste_status(wert):
+    """Status einer Checkliste: „nio“, „offen“ oder „io“, leer „“. Dieselbe Regel wie
+    kern/checkliste.py status(); der Kindprozess lädt keinen Baukasten-Code (Test: test_checkliste)."""
+    ergebnisse = [p.get("ergebnis") for p in wert if isinstance(p, dict) and p.get("punkt")] if isinstance(wert, list) else []
+    if not ergebnisse:
+        return ""
+    if "nio" in ergebnisse:
+        return "nio"
+    return "io" if all(e in ("io", "entfaellt") for e in ergebnisse) else "offen"
+
+
 def _apply(func, *args, **kwargs):
     return func(*args, **kwargs)
 
@@ -274,10 +285,17 @@ def _globals(context):
         "db": Db(),
         "message": message,
         "token": token,
+        "checkliste_status": checkliste_status,
         "user": context.get("user"),
         "event": context.get("event") or {},
         "record": context.get("record"),
         "params": context.get("params") or {},
+        # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
+        "schicht": context.get("schicht"),
+        "vorige_schicht": context.get("vorige_schicht"),
+        "letzte_schichten": context.get("letzte_schichten") or [],  # beendete Schichten, neueste zuerst
+        # Linie und Station des Geräts, das die Seite zeigt: {"linie", "station"}, leere Texte ohne Platz
+        "platz": context.get("platz") or {"linie": "", "station": ""},
         # Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten.
         "session": _state["session"],
         "ScriptError": ScriptError,
@@ -346,10 +364,15 @@ def _full_globals(context):
         "db": Db(),
         "message": message,
         "token": token,
+        "checkliste_status": checkliste_status,
         "secret": secret,
         "plugin": plugin,
         "event": context.get("event") or {},
         "params": context.get("params") or {},
+        # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
+        "schicht": context.get("schicht"),
+        "vorige_schicht": context.get("vorige_schicht"),
+        "letzte_schichten": context.get("letzte_schichten") or [],  # beendete Schichten, neueste zuerst
         "ScriptError": ScriptError,
         "Stopped": Stopped,
     }

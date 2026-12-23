@@ -39,6 +39,7 @@ ACTION_LABELS = {
     "create": _("angelegt"), "update": _("geändert"), "delete": _("gelöscht"), "restore": _("wiederhergestellt"),
     "import": _("importiert"), "sync": _("abgeglichen"), "share": _("Freigabe"), "start": _("gestartet"),
     "stop": _("gestoppt"), "export": _("exportiert"),
+    "pair": _("gekoppelt"), "revoke": _("Zugang entzogen"),
 }
 
 
@@ -80,7 +81,7 @@ def via_for_path(path):
         return "ki"
     if path.startswith("/mcp/"):
         return "mcp"
-    if path.startswith("/designer/"):
+    if path.startswith(("/designer/", "/geraete/")):
         return "designer"
     if path.startswith("/admin/"):
         return "admin"
@@ -188,14 +189,15 @@ def _summary_layout(value):
 
 # Modell -> (verfolgte Felder, Typ im Protokoll, Bezeichnung, App, Tabelle für „scope“)
 def _tracked():
-    from ..models import ApiKey, App, DataQuery, DesignerToken, Entity, Field, Page, PlatformSettings, Script
+    from ..models import ApiKey, App, DataQuery, DesignerToken, Device, Entity, Field, Page, PlatformSettings, Script
 
     return {
         App: (["name", "description", "icon", "published", "kind", "schutzklasse", "eingestuft", "data_owner_id"], "app",
               lambda o: o.name, lambda o: o, lambda o: ""),
         Entity: (["name", "allow_create", "allow_edit", "allow_delete", "api_enabled"], "entity",
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),
-        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form"], "field",
+        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form", "default",
+                 "approvals"], "field",
                 lambda o: f"{o.entity.name}: {o.label}", lambda o: o.entity.app, lambda o: o.entity.slug),
         Page: (["title", "show_in_nav", "public", "display", "layout"], "page", lambda o: o.title, lambda o: o.app,
                lambda o: ""),
@@ -206,8 +208,10 @@ def _tracked():
                     "query", lambda o: o.name, lambda o: o.app, lambda o: ""),
         ApiKey: (["name", "can_write"], "key", lambda o: f"{o.name} ({o.prefix}…)", lambda o: o.app, lambda o: ""),
         DesignerToken: (["name"], "token", lambda o: f"{o.name} ({o.prefix}…)", lambda o: None, lambda o: ""),
+        Device: (["name", "linie", "station", "rotation_seconds", "theme", "active"], "device",
+                 lambda o: o.name, lambda o: None, lambda o: ""),
         PlatformSettings: (["public_rate", "ai_writes", "audit_retention_days", "script_timeout",
-                            "script_max_calls", "automation_max_timeout_minutes"], "settings",
+                            "script_max_calls", "automation_max_timeout_minutes", "shifts"], "settings",
                            lambda o: "Einstellungen des Baukastens", lambda o: None, lambda o: ""),
     }
 
@@ -364,5 +368,9 @@ def describe(entry):
 def _short(value):
     if value is None or value == "":
         return "–"
+    if isinstance(value, list) and value and isinstance(value[0], dict) and "punkt" in value[0]:
+        from .checkliste import zusammenfassung
+
+        return zusammenfassung(value)
     text = str(value)
     return text if len(text) <= 60 else text[:57] + "…"

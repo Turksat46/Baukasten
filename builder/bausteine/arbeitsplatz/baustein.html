@@ -1,0 +1,32 @@
+{% load i18n %}<section class="card workplace-block">
+  {% if p.title %}<h3 data-slot="title">{{ p.title }}</h3>{% endif %}
+  <p class="workplace-now"><span aria-hidden="true">📍</span> {% translate "Dieser Platz:" %}
+    {% if platz.linie or platz.station %}<strong>{{ linie_anzeige }}{% if platz.linie and platz.station %} · {% endif %}{{ station_anzeige }}</strong>
+    {% else %}<span class="muted">{% translate "noch nicht eingestellt" %}</span>{% endif %}</p>
+  {% if geraet %}<p class="muted small">{% translate "Dieses Gerät ist gekoppelt. Linie und Station stellt ein, wer die Geräte verwaltet." %}</p>{% endif %}
+  {% if aenderbar %}
+    <details{% if not platz.linie and not platz.station %} open{% endif %}>
+      <summary>{% if platz.linie or platz.station %}{% translate "Ändern" %}{% else %}{% translate "Einstellen" %}{% endif %}</summary>
+      <form class="form" method="post" action="{{ action_url }}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div><label for="linie-{{ bid }}">{% translate "Linie" %}</label>
+          <select name="linie" id="linie-{{ bid }}">
+            <option value="">{% translate "– nicht eingestellt –" %}</option>
+            {% for wert, anzeige in linien %}<option value="{{ wert }}"{% if wert == platz.linie %} selected{% endif %}>{{ anzeige }}</option>{% endfor %}
+          </select>
+        </div>
+        {% if stationen is not None %}
+          <div><label for="station-{{ bid }}">{% translate "Station" %}</label>
+            <select name="station" id="station-{{ bid }}">
+              <option value="">{% translate "– nicht eingestellt –" %}</option>
+              {% for wert, anzeige in stationen %}<option value="{{ wert }}"{% if wert == platz.station %} selected{% endif %}>{{ anzeige }}</option>{% endfor %}
+            </select>
+          </div>
+        {% endif %}
+        <div class="actions"><button class="btn" type="submit">{% translate "Für dieses Gerät merken" %}</button></div>
+      </form>
+      <p class="muted small">{% translate "Gilt in diesem Browser für alle, die sich hier anmelden, und in allen Apps." %}</p>
+    </details>
+  {% endif %}
+</section>

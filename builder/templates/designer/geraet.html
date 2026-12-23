@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ device.name }} – {% translate "Geräte" %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'designer_home' %}">{% translate "Designer" %}</a> / <a href="{% url 'devices' %}">{% translate "Geräte" %}</a> / {{ device.name }}</p>
+<div class="page-head">
+  <div>
+    <h1>{{ device.name }} <span class="badge{% if device.tone %} badge-{{ device.tone }}{% endif %}">{{ device.status }}</span></h1>
+    <p class="subtitle">{% if device.last_seen %}{% translate "Zuletzt gesehen:" %} {{ device.last_seen|date:"SHORT_DATETIME_FORMAT" }}{% else %}{% translate "Noch nie gekoppelt." %}{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col col-8">
+    <form method="post" class="form">
+      {% csrf_token %}<input type="hidden" name="action" value="save">
+      <section class="card" id="seiten">
+        <h3>{% translate "Freigegebene Seiten" %}</h3>
+        <p class="muted small">{% translate "Nur diese Seiten zeigt der Bildschirm, ohne Anmeldung. Freigeben kannst du Seiten der Apps, die du bearbeiten darfst. Die Zahl bestimmt die Reihenfolge." %}</p>
+        {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+        {% for app, items in groups %}
+          <fieldset class="device-pages">
+            <legend>{{ app.icon }} {{ app.name }}</legend>
+            {% for item in items %}
+              <div class="device-page">
+                <label class="check-line"><input type="checkbox" name="seiten" value="{{ item.page.pk }}"{% if item.checked %} checked{% endif %}> {{ item.page.title }}</label>
+                <input type="number" name="position_{{ item.page.pk }}" min="1" max="9999" value="{{ item.order }}" aria-label="{% blocktranslate with title=item.page.title %}Reihenfolge von „{{ title }}“{% endblocktranslate %}">
+                {% if item.notes %}<p class="muted small">{{ item.notes|join:" " }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          </fieldset>
+        {% empty %}
+          <p class="empty">{% translate "Du darfst noch keine App bearbeiten, deren Seiten du freigeben könntest." %}</p>
+        {% endfor %}
+      </section>
+      <section class="card device-form" id="einstellungen">
+        <h3>{% translate "Einstellungen" %}</h3>
+        {{ form.as_div }}
+        <button class="btn">{% translate "Speichern" %}</button>
+      </section>
+    </form>
+  </div>
+
+  <div class="col col-4">
+    <section class="card" id="kopplung">
+      <h3>{% translate "Bildschirm koppeln" %}</h3>
+      {% if code %}
+        <p>{% translate "Am Bildschirm öffnen:" %} <strong>{{ tafel_url }}</strong></p>
+        <p class="device-code" data-code>{{ code }}</p>
+        <p class="muted small">{% blocktranslate %}Gilt {{ code_minutes }} Minuten und nur einmal. Der Code wird nur jetzt angezeigt. Ein bisher gekoppelter Bildschirm verliert den Zugang, sobald der Code benutzt wird.{% endblocktranslate %}</p>
+      {% else %}
+        <p class="small">{% blocktranslate %}Erzeuge einen Code, öffne am Bildschirm {{ tafel_url }} und tippe ihn dort ein.{% endblocktranslate %}</p>
+      {% endif %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="code"><button class="btn{% if code %} btn-secondary{% endif %}">{% translate "Neuen Code erzeugen" %}</button></form>
+      {% if device.token_hash %}
+        <form method="post" data-confirm="{% translate 'Zugang entziehen? Der Bildschirm zeigt dann nichts mehr, bis er neu gekoppelt wird.' %}">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button class="link danger">{% translate "Zugang entziehen" %}</button></form>
+      {% endif %}
+    </section>
+    {% include "designer/_geraete_hinweis.html" %}
+    <section class="card" id="protokoll">
+      <h3>{% translate "Änderungsprotokoll" %}</h3>
+      <ul class="plain small audit-recent">
+        {% for e in history %}<li><span class="muted">{{ e.created_at|date:"SHORT_DATETIME_FORMAT" }}</span> · {{ e.who }} · {{ e.action_label }}{% if e.note %} · {{ e.note }}{% elif e.summary %} · {{ e.summary }}{% endif %}</li>{% endfor %}
+      </ul>
+      <p class="muted small">{% translate "Freigaben stehen im Änderungsprotokoll der jeweiligen App." %}</p>
+      <form method="post" data-confirm="{% blocktranslate with name=device.name %}Gerät „{{ name }}“ endgültig löschen?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="link danger">{% translate "Gerät löschen" %}</button></form>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1708 @@
+{
+ "slug": "gmd-stoerwissen",
+ "name": "Störungswissen",
+ "icon": "🧠",
+ "description": "Bewährte Lösungen je Anlage und Störcode, Rangliste nach „hat geholfen“, Sicherheit zuerst. KI-Vorschläge wären über MCP möglich, sind aber nicht eingeschaltet",
+ "rolle": "Instandhalter",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Störcodes",
+   "slug": "stoercodes",
+   "fields": [
+    {
+     "label": "Code",
+     "key": "code",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Bedeutung",
+     "key": "bedeutung",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "name": "Lösungen",
+   "slug": "loesungen",
+   "fields": [
+    {
+     "label": "Lösung",
+     "key": "titel",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Gefahr",
+     "key": "gefahr",
+     "type": "choice",
+     "choices": [
+      "Absperren und sichern (LOTO)",
+      "Anlage anhalten, Schutzbereich beachten",
+      "Keine besondere Gefahr"
+     ],
+     "required": true
+    },
+    {
+     "label": "Worauf achten?",
+     "key": "gefahr_hinweis",
+     "type": "text",
+     "show_in_list": false
+    },
+    {
+     "label": "Anlage",
+     "key": "anlage",
+     "type": "reference",
+     "reference": "gmd-stammdaten:anlagen"
+    },
+    {
+     "label": "Störcode",
+     "key": "stoercode",
+     "type": "reference",
+     "reference": "stoercodes"
+    },
+    {
+     "label": "Störungsbild",
+     "key": "stoerungsbild",
+     "type": "text"
+    },
+    {
+     "label": "Schritte",
+     "key": "schritte",
+     "type": "longtext",
+     "required": true,
+     "show_in_list": false
+    },
+    {
+     "label": "Dauer (min)",
+     "key": "dauer",
+     "type": "number"
+    },
+    {
+     "label": "Ersatzteil",
+     "key": "ersatzteil",
+     "type": "text"
+    },
+    {
+     "label": "Foto",
+     "key": "foto",
+     "type": "photo",
+     "show_in_list": false
+    },
+    {
+     "label": "Hat geholfen",
+     "key": "geholfen",
+     "type": "number",
+     "show_in_form": false
+    },
+    {
+     "label": "Hat nicht geholfen",
+     "key": "nicht_geholfen",
+     "type": "number",
+     "show_in_form": false
+    },
+    {
+     "label": "Bewährung (%)",
+     "key": "bewaehrung",
+     "type": "number",
+     "formula": "(geholfen + 1) / (geholfen + nicht_geholfen + 2) * 100",
+     "show_in_form": false
+    }
+   ]
+  },
+  {
+   "name": "Belege",
+   "slug": "belege",
+   "fields": [
+    {
+     "label": "Lösung",
+     "key": "loesung",
+     "type": "reference",
+     "reference": "loesungen",
+     "required": true
+    },
+    {
+     "label": "Hat geholfen",
+     "key": "ergebnis",
+     "type": "choice",
+     "choices": [
+      "Ja",
+      "Nein"
+     ],
+     "required": true
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date"
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ]
+    }
+   ],
+   "allow_create": false,
+   "allow_edit": false,
+   "allow_delete": false
+  }
+ ],
+ "pages": [
+  {
+   "title": "Suche",
+   "slug": "suche",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Was hat hier schon geholfen?",
+      "subtitle": "Störcode oder Anlage scannen, bewährteste Lösung zuerst",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 6,
+     "props": {
+      "title": "Störcode",
+      "entity": "stoercodes",
+      "field": "code",
+      "target_page": "treffer",
+      "open_unknown": true,
+      "placeholder": "z. B. E205"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 6,
+     "props": {
+      "title": "Anlage",
+      "placeholder": "z. B. LG-SCHRAUB-1",
+      "entity": "gmd-stammdaten:anlagen",
+      "field": "kurzname",
+      "target_page": "anlage",
+      "open_unknown": true
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Lösungen, bewährteste zuerst",
+      "page_size": 10,
+      "entity": "loesungen",
+      "sort": "bewaehrung",
+      "target_page": "loesung",
+      "searchable": true,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Offene Störungen",
+   "slug": "offen",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Offene Störungen",
+      "subtitle": "Aus dem Andon. Öffnen zeigt, was bei diesem Störungsbild geholfen hat",
+      "level": "2"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Offen",
+      "entity": "gmd-andon:stoerungen",
+      "where": "Status != Behoben",
+      "sort": "gemeldet",
+      "target_page": "stoerung",
+      "columns": "titel, linie, kategorie, prioritaet, status, gemeldet, dauer_min"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Lösung erfassen",
+   "slug": "erfassen",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Lösung erfassen",
+      "subtitle": "Kurz und so, dass die nächste Schicht es nachmachen kann",
+      "level": "1"
+     }
+    },
+    {
+     "type": "form",
+     "width": 12,
+     "props": {
+      "entity": "loesungen",
+      "submit_label": "Lösung speichern"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Bad Actors",
+   "slug": "bad-actors",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Bad Actors",
+      "subtitle": "Welche Anlagen und Störcodes kosten am meisten Zeit? Letzte 7 Tage",
+      "level": "2"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Stillstand je Anlage (min)",
+      "entity": "gmd-stammdaten:maschinenstunden",
+      "field": "anlage",
+      "agg": "sum",
+      "value_field": "stillstand_min",
+      "where": "Datum >= heute-7",
+      "pareto": true
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Stillstand je Störcode (min)",
+      "entity": "gmd-stammdaten:maschinenstunden",
+      "field": "stoercode",
+      "agg": "sum",
+      "value_field": "stillstand_min",
+      "where": "Datum >= heute-7\nStörcode ist nicht leer",
+      "pareto": true
+     }
+    },
+    {
+     "type": "output",
+     "width": 6,
+     "props": {
+      "label": "Wissenslücken: Stillstand ohne passende Lösung"
+     },
+     "name": "luecken"
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Andon: Stillstand je Störung (min, 30 Tage)",
+      "entity": "gmd-andon:stoerungen",
+      "field": "titel",
+      "agg": "sum",
+      "value_field": "dauer_min",
+      "where": "Gemeldet am >= heute-30",
+      "pareto": true
+     }
+    },
+    {
+     "type": "pivot",
+     "width": 12,
+     "props": {
+      "title": "Anlage × Störcode (min)",
+      "entity": "gmd-stammdaten:maschinenstunden",
+      "row_field": "anlage",
+      "col_field": "stoercode",
+      "agg": "sum",
+      "value_field": "stillstand_min",
+      "where": "Datum >= heute-7\nStörcode ist nicht leer"
+     }
+    }
+   ]
+  },
+  {
+   "title": "So funktioniert es",
+   "slug": "info",
+   "layout": [
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "title": "Rangliste statt Urteil",
+      "tone": "info",
+      "text": "Niemand gibt Lösungen frei oder verwirft sie. Wer eine Lösung ausprobiert hat, drückt „Hat geholfen“ oder „Hat nicht geholfen“. Danach richtet sich die Reihenfolge. Wenige Rückmeldungen zählen vorsichtig: 1 von 1 ergibt 67 %, 14 von 15 ergibt 88 %."
+     }
+    },
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "title": "Sicherheit zuerst",
+      "tone": "warning",
+      "text": "Jede Lösung nennt oben, ob abgesperrt werden muss. Die Angabe ersetzt weder Betriebsanweisung noch Gefährdungsbeurteilung."
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Störcodes",
+      "entity": "stoercodes",
+      "searchable": false
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Letzte Rückmeldungen",
+      "entity": "belege",
+      "sort": "datum",
+      "page_size": 8,
+      "searchable": false
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "stoercodes",
+      "submit_label": "Störcode anlegen"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Lösung",
+   "slug": "loesung",
+   "layout": [
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "title": "Vor dem Eingriff",
+      "text": "Feld „Gefahr“ unten beachten.",
+      "tone": "warning"
+     },
+     "name": "gefahr"
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "loesungen",
+      "title": "Lösung"
+     }
+    },
+    {
+     "type": "button",
+     "width": 6,
+     "props": {
+      "label": "👍 Hat geholfen",
+      "target": "script",
+      "script": "hat-geholfen"
+     },
+     "name": "ja"
+    },
+    {
+     "type": "button",
+     "width": 6,
+     "props": {
+      "label": "Hat nicht geholfen",
+      "target": "script",
+      "script": "hat-nicht-geholfen",
+      "style": "secondary"
+     },
+     "name": "nein"
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  },
+  {
+   "title": "Lösungen zum Störcode",
+   "slug": "treffer",
+   "layout": [
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "title": "Störcode",
+      "text": "Auf der Seite „Suche“ einen Störcode scannen.",
+      "tone": "info"
+     },
+     "name": "urteil"
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "An dieser Anlage",
+      "where": "Störcode = {code}\nAnlage = {anlage}",
+      "entity": "loesungen",
+      "sort": "bewaehrung",
+      "target_page": "loesung",
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
+     },
+     "name": "genau"
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Zu diesem Störcode",
+      "where": "Störcode = {code}",
+      "entity": "loesungen",
+      "sort": "bewaehrung",
+      "target_page": "loesung",
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
+     },
+     "name": "alle"
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Lösung erfassen",
+      "target": "page",
+      "page": "erfassen",
+      "style": "secondary"
+     }
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  },
+  {
+   "title": "Lösungen zur Anlage",
+   "slug": "anlage",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Lösungen zur Anlage",
+      "level": "1"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Anlage",
+      "entity": "gmd-stammdaten:anlagen",
+      "where": "Kurzname = {code}",
+      "searchable": false,
+      "columns": "kurzname, bezeichnung, art"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Bewährteste zuerst",
+      "where": "Anlage = {code}",
+      "entity": "loesungen",
+      "sort": "bewaehrung",
+      "target_page": "loesung",
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 12,
+     "props": {
+      "title": "Andere Anlage",
+      "placeholder": "z. B. LG-SCHRAUB-1",
+      "entity": "gmd-stammdaten:anlagen",
+      "field": "kurzname",
+      "target_page": "anlage",
+      "open_unknown": true
+     }
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Lösung erfassen",
+      "target": "page",
+      "page": "erfassen",
+      "style": "secondary"
+     }
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  },
+  {
+   "title": "Lösungen zur Störung",
+   "slug": "stoerung",
+   "layout": [
+    {
+     "type": "notice",
+     "width": 12,
+     "props": {
+      "title": "Störung",
+      "text": "Auf der Seite „Offene Störungen“ eine Störung öffnen.",
+      "tone": "info"
+     },
+     "name": "urteil"
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Hat bei diesem Störungsbild geholfen",
+      "where": "Störungsbild = {code}",
+      "entity": "loesungen",
+      "sort": "bewaehrung",
+      "target_page": "loesung",
+      "searchable": false,
+      "columns": "titel, gefahr, anlage, stoercode, dauer, ersatzteil, geholfen, bewaehrung"
+     },
+     "name": "gleich"
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Lösung erfassen",
+      "target": "page",
+      "page": "erfassen",
+      "style": "secondary"
+     }
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Gefahr zuerst",
+   "language": "python",
+   "trigger": "page",
+   "code": "nummer = str(params.get(\"id\") or \"\")\nw = app.table(\"loesungen\").get(int(nummer)) if nummer.isdigit() else None\nif not w:\n    ui.set(\"gefahr\", tone=\"info\", title=\"Keine Lösung gewählt\", text=\"Über „Suche“ eine Lösung öffnen.\")\n    for name in (\"ja\", \"nein\"):\n        ui.hide(name)\nelse:\n    hinweis = w[\"gefahr_hinweis\"] or \"\"\n    if (w[\"gefahr\"] or \"\").startswith(\"Absperren\"):\n        ui.set(\"gefahr\", tone=\"danger\", title=\"Zuerst: absperren und sichern\", text=\"Hauptschalter aus, abschließen, Schild anbringen, Energiefreiheit prüfen.\\n\" + hinweis)\n    elif (w[\"gefahr\"] or \"\").startswith(\"Anlage anhalten\"):\n        ui.set(\"gefahr\", tone=\"warning\", title=\"Zuerst: Anlage anhalten\", text=hinweis or \"Schutzbereich beachten.\")\n    else:\n        ui.set(\"gefahr\", tone=\"success\", title=\"Keine besondere Gefahr bekannt\", text=hinweis or \"Trotzdem hinsehen, bevor du anfängst.\")\n",
+   "page": "loesung"
+  },
+  {
+   "name": "Treffer zum Störcode",
+   "language": "python",
+   "trigger": "page",
+   "code": "code = (params.get(\"code\") or \"\").strip()\nanlage = (params.get(\"anlage\") or \"\").strip()\nif not anlage:\n    ui.hide(\"genau\")\nif not code:\n    ui.set(\"urteil\", tone=\"info\", title=\"Kein Störcode gewählt\", text=\"Auf der Seite „Suche“ einen Störcode scannen.\")\n    ui.hide(\"alle\")\nelse:\n    treffer = [c for c in app.table(\"stoercodes\").all() if c[\"code\"].lower() == code.lower()]\n    anzahl = app.table(\"loesungen\").count(stoercode=treffer[0][\"id\"]) if treffer else 0\n    name = f\"{treffer[0]['code']} {treffer[0]['bedeutung'] or ''}\" if treffer else code\n    if anzahl:\n        ui.set(\"urteil\", tone=\"info\", title=name, text=f\"{anzahl} Lösungen, bewährteste zuerst.\" if anzahl > 1 else \"Eine Lösung bekannt.\")\n    else:\n        ui.set(\"urteil\", tone=\"warning\", title=f\"{name}: noch keine Lösung\", text=\"Störung behoben? Dann bitte die Lösung erfassen, damit die nächste Schicht sie findet.\")\n",
+   "page": "treffer"
+  },
+  {
+   "name": "Treffer zur Störung",
+   "language": "python",
+   "trigger": "page",
+   "code": "nummer = str(params.get(\"id\") or \"\")\ns = app.table(\"gmd-andon:stoerungen\").get(int(nummer)) if nummer.isdigit() else None\nif not s:\n    ui.set(\"urteil\", tone=\"info\", title=\"Keine Störung gewählt\", text=\"Auf der Seite „Offene Störungen“ eine Störung öffnen.\")\n    ui.hide(\"gleich\")\nelse:\n    gleich = [w for w in app.table(\"loesungen\").all() if (w[\"stoerungsbild\"] or \"\").lower() == (s[\"titel\"] or \"\").lower()]\n    text = f\"{s['linie']} · {s['kategorie'] or 'ohne Kategorie'} · {s['status']}\"\n    if gleich:\n        ui.set(\"urteil\", tone=\"info\", title=s[\"titel\"], text=text)\n    else:\n        ui.set(\"urteil\", tone=\"warning\", title=f\"{s['titel']}: noch keine Lösung\", text=text + \"\\nNach dem Beheben bitte die Lösung erfassen. Unter „Suche“ lässt sich auch nach dem Störcode suchen.\")\n",
+   "page": "stoerung"
+  },
+  {
+   "name": "Wissenslücken",
+   "language": "python",
+   "trigger": "page",
+   "code": "import datetime\nbekannt = {c[\"id\"]: c[\"code\"] for c in app.table(\"stoercodes\").all()}\nanlagen = {a[\"id\"]: a[\"kurzname\"] for a in app.table(\"gmd-stammdaten:anlagen\").all()}\ngedeckt = {(anlagen.get(w[\"anlage\"]), bekannt.get(w[\"stoercode\"])) for w in app.table(\"loesungen\").all()}\nminuten = {}\nfor tag in range(8):\n    datum = (datetime.date.today() - datetime.timedelta(days=tag)).isoformat()\n    for z in app.table(\"gmd-stammdaten:maschinenstunden\").filter(limit=10000, datum=datum):\n        if z[\"stoercode\"] and z[\"stillstand_min\"]:\n            minuten[(z[\"anlage\"], z[\"stoercode\"])] = minuten.get((z[\"anlage\"], z[\"stoercode\"]), 0) + z[\"stillstand_min\"]\nluecken = [(m, a, c) for (a, c), m in minuten.items() if (a, c.split(\" \")[0]) not in gedeckt]\nluecken.sort(reverse=True)\nif luecken:\n    ui.set(\"luecken\", rows=[{\"Anlage\": a, \"Störcode\": c, \"Stillstand\": f\"{m:.0f} min\"} for m, a, c in luecken[:8]])\nelif minuten:\n    ui.set(\"luecken\", text=\"Zu jedem Störcode mit Stillstand gibt es an dieser Anlage eine Lösung.\")\nelse:\n    ui.set(\"luecken\", text=\"Kein Stillstand mit Störcode in den letzten 8 Tagen.\")\n",
+   "page": "bad-actors"
+  },
+  {
+   "name": "Hat geholfen",
+   "language": "python",
+   "trigger": "button",
+   "code": "import time\nnummer = str(params.get(\"id\") or \"\")\nloesung = app.table(\"loesungen\").get(int(nummer)) if nummer.isdigit() else None\nif not loesung:\n    raise ScriptError(\"Bitte zuerst eine Lösung öffnen.\")\nzuletzt = session.get(\"beleg\") or {}\nif zuletzt.get(\"loesung\") == loesung[\"id\"] and time.time() - zuletzt.get(\"zeit\", 0) < 300:\n    message(\"An diesem Gerät schon gezählt. Eine weitere Rückmeldung geht in 5 Minuten.\")\nelse:\n    belege = app.table(\"belege\")\n    belege.create(loesung=loesung[\"id\"], ergebnis=\"Ja\", datum=(schicht or vorige_schicht or {}).get(\"datum\"),\n                  schicht=(schicht or {}).get(\"name\"))\n    app.table(\"loesungen\").update(loesung[\"id\"], geholfen=belege.count(loesung=loesung[\"id\"], ergebnis=\"Ja\"),\n                                  nicht_geholfen=belege.count(loesung=loesung[\"id\"], ergebnis=\"Nein\"))\n    session[\"beleg\"] = {\"loesung\": loesung[\"id\"], \"zeit\": time.time()}\n    message(\"Danke! Die Rückmeldung zählt für die Rangliste.\")\n"
+  },
+  {
+   "name": "Hat nicht geholfen",
+   "language": "python",
+   "trigger": "button",
+   "code": "import time\nnummer = str(params.get(\"id\") or \"\")\nloesung = app.table(\"loesungen\").get(int(nummer)) if nummer.isdigit() else None\nif not loesung:\n    raise ScriptError(\"Bitte zuerst eine Lösung öffnen.\")\nzuletzt = session.get(\"beleg\") or {}\nif zuletzt.get(\"loesung\") == loesung[\"id\"] and time.time() - zuletzt.get(\"zeit\", 0) < 300:\n    message(\"An diesem Gerät schon gezählt. Eine weitere Rückmeldung geht in 5 Minuten.\")\nelse:\n    belege = app.table(\"belege\")\n    belege.create(loesung=loesung[\"id\"], ergebnis=\"Nein\", datum=(schicht or vorige_schicht or {}).get(\"datum\"),\n                  schicht=(schicht or {}).get(\"name\"))\n    app.table(\"loesungen\").update(loesung[\"id\"], geholfen=belege.count(loesung=loesung[\"id\"], ergebnis=\"Ja\"),\n                                  nicht_geholfen=belege.count(loesung=loesung[\"id\"], ergebnis=\"Nein\"))\n    session[\"beleg\"] = {\"loesung\": loesung[\"id\"], \"zeit\": time.time()}\n    message(\"Danke! Die Rückmeldung zählt für die Rangliste.\")\n"
+  },
+  {
+   "name": "Neue Lösung vorbereiten",
+   "language": "python",
+   "trigger": "save",
+   "code": "for feld in (\"geholfen\", \"nicht_geholfen\"):\n    if record.get(feld) is None:\n        record[feld] = 0\n",
+   "entity": "loesungen"
+  }
+ ],
+ "beispieldaten": {
+  "stoercodes": [
+   {
+    "code": "E101",
+    "bedeutung": "Teil fehlt"
+   },
+   {
+    "code": "E205",
+    "bedeutung": "Drehmoment nicht erreicht"
+   },
+   {
+    "code": "E310",
+    "bedeutung": "Lichtgitter unterbrochen"
+   },
+   {
+    "code": "E412",
+    "bedeutung": "Werkzeugbruch"
+   },
+   {
+    "code": "E520",
+    "bedeutung": "Druckluft niedrig"
+   }
+  ],
+  "loesungen": [
+   {
+    "titel": "Schraubernuss verschlissen: Nuss tauschen",
+    "stoerungsbild": "Schrauber NOK",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Spindel kann nachlaufen, bis zum Stillstand warten.",
+    "schritte": "1. Letzte fünf Kurven ansehen: Drehmoment fällt, Winkel steigt?\n2. Nuss abziehen und Sechskant gegen eine neue halten\n3. Nuss tauschen, Sicherungsring prüfen\n4. Wechsel in „Werkzeug-Standzeiten“ buchen\n5. Drei Teile verschrauben und Kurve prüfen",
+    "dauer": 12,
+    "ersatzteil": "Schraubernuss SW 13, Schrank A3",
+    "geholfen": 14,
+    "nicht_geholfen": 1,
+    "stoercode": "=E205",
+    "anlage": "=LG-SCHRAUB-1",
+    "foto": "bild:schraubernuss.jpg"
+   },
+   {
+    "titel": "Schraube schräg angesetzt: Zuführung reinigen",
+    "stoerungsbild": "Schrauber NOK",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Zuführung drucklos machen.",
+    "schritte": "1. Zuführschlauch abziehen\n2. Späne und Klebereste ausblasen\n3. Mundstück auf Grat prüfen",
+    "dauer": 20,
+    "ersatzteil": "",
+    "geholfen": 6,
+    "nicht_geholfen": 4,
+    "stoercode": "=E205",
+    "anlage": "=LG-SCHRAUB-1"
+   },
+   {
+    "titel": "Drehmomentaufnehmer driftet: Nullabgleich",
+    "stoerungsbild": "Schrauber NOK",
+    "gefahr": "Keine besondere Gefahr",
+    "gefahr_hinweis": "",
+    "schritte": "1. Schraubprogramm anhalten\n2. Nullabgleich am Bediengerät starten\n3. Mit Referenzaufnehmer gegenprüfen\n4. Abweichung über 2 %: Aufnehmer tauschen",
+    "dauer": 25,
+    "ersatzteil": "Drehmomentaufnehmer 50 Nm",
+    "geholfen": 5,
+    "nicht_geholfen": 0,
+    "stoercode": "=E205",
+    "anlage": "=EPS-SCHRAUB-1"
+   },
+   {
+    "titel": "Vereinzeler klemmt: Schieber lösen",
+    "stoerungsbild": "Ritzel fehlen am Band",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Quetschstelle am Schieber.",
+    "schritte": "1. Automatik aus\n2. Teil von Hand aus der Führung nehmen\n3. Schieber auf Leichtgang prüfen und reinigen\n4. Leerfahrt, dann Automatik",
+    "dauer": 8,
+    "ersatzteil": "",
+    "geholfen": 11,
+    "nicht_geholfen": 2,
+    "stoercode": "=E101",
+    "anlage": "=LG-PRESS-1"
+   },
+   {
+    "titel": "Anwesenheitssensor verstellt",
+    "stoerungsbild": "Ritzel fehlen am Band",
+    "gefahr": "Keine besondere Gefahr",
+    "gefahr_hinweis": "",
+    "schritte": "1. Sensor-LED beobachten: Teil da, LED aus?\n2. Abstand auf 2 mm einstellen\n3. Halter mit Schraubensicherung festziehen",
+    "dauer": 10,
+    "ersatzteil": "Näherungsschalter M12",
+    "geholfen": 7,
+    "nicht_geholfen": 1,
+    "stoercode": "=E101",
+    "anlage": "=ZS-DREH-1"
+   },
+   {
+    "titel": "Lichtgitter reinigen und ausrichten",
+    "stoerungsbild": "Lichtschranke verschmutzt",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Lichtgitter nie überbrücken.",
+    "schritte": "1. Sender und Empfänger mit weichem Tuch reinigen\n2. Ausrichtanzeige: alle Segmente grün\n3. Halter auf Schlagspuren prüfen\n4. Schutzfunktion mit Prüfstab testen",
+    "dauer": 6,
+    "ersatzteil": "",
+    "geholfen": 19,
+    "nicht_geholfen": 1,
+    "stoercode": "=E310",
+    "anlage": "=EPS-FUEGE-1",
+    "foto": "bild:lichtgitter.jpg"
+   },
+   {
+    "titel": "Kabelbruch am Empfänger",
+    "stoerungsbild": "Lichtschranke verschmutzt",
+    "gefahr": "Absperren und sichern (LOTO)",
+    "gefahr_hinweis": "Schaltschrank nur durch Elektrofachkraft.",
+    "schritte": "1. Hauptschalter aus, abschließen, Schild anbringen\n2. Spannungsfreiheit prüfen\n3. Leitung durchmessen, besonders an der Schleppkette\n4. Leitung tauschen, Schutzfunktion testen",
+    "dauer": 45,
+    "ersatzteil": "Anschlussleitung M12, 8-polig, 10 m",
+    "geholfen": 4,
+    "nicht_geholfen": 1,
+    "stoercode": "=E310",
+    "anlage": "=VM-MONT-1"
+   },
+   {
+    "titel": "Räumnadel gebrochen: Nadel tauschen",
+    "stoerungsbild": "Roboter Kollision",
+    "gefahr": "Absperren und sichern (LOTO)",
+    "gefahr_hinweis": "Hydraulik drucklos machen, scharfe Bruchkanten.",
+    "schritte": "1. Hauptschalter aus, abschließen, Schild anbringen\n2. Hydraulikspeicher entspannen, Manometer auf 0\n3. Bruchstücke mit Zange entfernen, nichts mit der Hand\n4. Nadel tauschen, Halter auf Risse prüfen\n5. Erstes Teil messen lassen",
+    "dauer": 55,
+    "ersatzteil": "Räumnadel, Schrank B2",
+    "geholfen": 8,
+    "nicht_geholfen": 0,
+    "stoercode": "=E412",
+    "anlage": "=ZS-RAEUM-1"
+   },
+   {
+    "titel": "Wendeplatte ausgebrochen: Platte und Unterlage tauschen",
+    "stoerungsbild": "Roboter Kollision",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Werkstück und Futter sind heiß.",
+    "schritte": "1. Spindel anhalten, Tür öffnen\n2. Platte und Unterlage tauschen\n3. Werkzeugkorrektur zurücksetzen\n4. Durchmesser am ersten Teil messen",
+    "dauer": 15,
+    "ersatzteil": "Wendeplatte, Schrank C1",
+    "geholfen": 12,
+    "nicht_geholfen": 2,
+    "stoercode": "=E412",
+    "anlage": "=ZS-DREH-1"
+   },
+   {
+    "titel": "Kupplung undicht: Leckage suchen",
+    "stoerungsbild": "Hydraulikdruck niedrig",
+    "gefahr": "Absperren und sichern (LOTO)",
+    "gefahr_hinweis": "Schläuche können peitschen: vor dem Trennen drucklos machen.",
+    "schritte": "1. Wartungseinheit absperren und entlüften\n2. Mit Lecksuchspray an Kupplungen und Verteiler suchen\n3. O-Ring oder Kupplung tauschen\n4. Druck 10 Minuten beobachten",
+    "dauer": 30,
+    "ersatzteil": "O-Ring-Satz Kupplung NW 7",
+    "geholfen": 9,
+    "nicht_geholfen": 2,
+    "stoercode": "=E520",
+    "anlage": "=PR-PRUEF-2"
+   },
+   {
+    "titel": "Filter der Wartungseinheit zu",
+    "stoerungsbild": "Hydraulikdruck niedrig",
+    "gefahr": "Absperren und sichern (LOTO)",
+    "gefahr_hinweis": "Vor dem Öffnen entlüften.",
+    "schritte": "1. Druckdifferenz am Filter ablesen: über 0,5 bar tauschen\n2. Absperren, entlüften\n3. Filterelement tauschen, Kondensat ablassen",
+    "dauer": 15,
+    "ersatzteil": "Filterelement 5 µm",
+    "geholfen": 5,
+    "nicht_geholfen": 1,
+    "stoercode": "=E520",
+    "anlage": "=VM-MONT-1"
+   },
+   {
+    "titel": "Greiferbacken reinigen und fetten",
+    "stoerungsbild": "Greifer klemmt",
+    "gefahr": "Anlage anhalten, Schutzbereich beachten",
+    "gefahr_hinweis": "Roboter in Wartungsstellung fahren.",
+    "schritte": "1. Backen von Hand bewegen: ruckfrei?\n2. Führung reinigen, dünn fetten\n3. Endlagen prüfen",
+    "dauer": 12,
+    "ersatzteil": "",
+    "geholfen": 6,
+    "nicht_geholfen": 1,
+    "anlage": "=LG-PRESS-1"
+   },
+   {
+    "titel": "Prüfadapter tauschen und Nullpunkt setzen",
+    "stoerungsbild": "Prüfstand Fehlercode 217",
+    "gefahr": "Keine besondere Gefahr",
+    "gefahr_hinweis": "",
+    "schritte": "1. Gutteil zweimal prüfen: Streuung über 0,1 Nm?\n2. Adapter tauschen\n3. Nullpunkt mit Kalibrierteil setzen\n4. Referenzteil gut und schlecht prüfen",
+    "dauer": 18,
+    "ersatzteil": "Prüfadapter, Schrank A7",
+    "geholfen": 10,
+    "nicht_geholfen": 2,
+    "anlage": "=PR-PRUEF-2"
+   },
+   {
+    "titel": "Feldbus-Stecker an der Schleppkette prüfen",
+    "stoerungsbild": "SPS-Kommunikation gestört",
+    "gefahr": "Absperren und sichern (LOTO)",
+    "gefahr_hinweis": "Ofen heiß und unter Spannung.",
+    "schritte": "1. Busdiagnose öffnen: ab welchem Teilnehmer?\n2. Hauptschalter aus, abschließen\n3. Stecker auf Bruch prüfen, Schirm auflegen\n4. Bus neu starten",
+    "dauer": 40,
+    "ersatzteil": "Busstecker",
+    "geholfen": 3,
+    "nicht_geholfen": 2,
+    "anlage": "=HT-OFEN-1"
+   },
+   {
+    "titel": "Schraubencharge prüfen lassen",
+    "stoerungsbild": "Schrauber NOK",
+    "gefahr": "Keine besondere Gefahr",
+    "gefahr_hinweis": "",
+    "schritte": "1. Charge am Behälter mit „Rückverfolgbarkeit“ suchen\n2. Häufen sich Fehler in einer Charge: Q-Prüfer rufen",
+    "dauer": 10,
+    "ersatzteil": "",
+    "geholfen": 1,
+    "nicht_geholfen": 0,
+    "stoercode": "=E205"
+   }
+  ],
+  "belege": [
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-80",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-63",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-103",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-103",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-3",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-46",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-59",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-26",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-104",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-98",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-89",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-77",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Nein",
+    "datum": "@-18",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-39",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-55",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-83",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-31",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-27",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-113",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-68",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-39",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-38",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-33",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Ja",
+    "datum": "@-106",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Nein",
+    "datum": "@-79",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-88",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-12",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-17",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Nein",
+    "datum": "@-118",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-7",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Nein",
+    "datum": "@-93",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-72",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-33",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-103",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Nein",
+    "datum": "@-46",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Nein",
+    "datum": "@-77",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-94",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-35",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-5",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-109",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-14",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-99",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-31",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-107",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-25",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-25",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-48",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-92",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-54",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-9",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-19",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Ja",
+    "datum": "@-34",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-60",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-82",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-77",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-57",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-85",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-85",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-70",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-94",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Nein",
+    "datum": "@-84",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-19",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-96",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-49",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Nein",
+    "datum": "@-109",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-107",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-82",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-7",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-117",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Nein",
+    "datum": "@-31",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-48",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-74",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-87",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-93",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-44",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-91",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-116",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-44",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Nein",
+    "datum": "@-11",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-96",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-7",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-83",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-5",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-112",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#11",
+    "ergebnis": "Ja",
+    "datum": "@-14",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-95",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-71",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-110",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#7",
+    "ergebnis": "Ja",
+    "datum": "@-46",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Nein",
+    "datum": "@-17",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#15",
+    "ergebnis": "Ja",
+    "datum": "@-98",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-103",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-69",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#12",
+    "ergebnis": "Ja",
+    "datum": "@-19",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-38",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-59",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-9",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Ja",
+    "datum": "@-41",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-32",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-101",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-12",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-9",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-41",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-65",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-108",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-51",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#4",
+    "ergebnis": "Ja",
+    "datum": "@-55",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-58",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#8",
+    "ergebnis": "Ja",
+    "datum": "@-75",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-24",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Nein",
+    "datum": "@-108",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-94",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-47",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-84",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Nein",
+    "datum": "@-46",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-79",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Nein",
+    "datum": "@-18",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-37",
+    "schicht": "Früh"
+   },
+   {
+    "loesung": "#14",
+    "ergebnis": "Nein",
+    "datum": "@-104",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-76",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#13",
+    "ergebnis": "Ja",
+    "datum": "@-42",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#1",
+    "ergebnis": "Ja",
+    "datum": "@-21",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-100",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#10",
+    "ergebnis": "Ja",
+    "datum": "@-6",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-56",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Ja",
+    "datum": "@-110",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#2",
+    "ergebnis": "Ja",
+    "datum": "@-78",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#5",
+    "ergebnis": "Ja",
+    "datum": "@-104",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Nein",
+    "datum": "@-83",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#9",
+    "ergebnis": "Nein",
+    "datum": "@-71",
+    "schicht": "Nacht"
+   },
+   {
+    "loesung": "#6",
+    "ergebnis": "Ja",
+    "datum": "@-47",
+    "schicht": "Spät"
+   },
+   {
+    "loesung": "#3",
+    "ergebnis": "Ja",
+    "datum": "@-11",
+    "schicht": "Nacht"
+   }
+  ]
+ },
+ "nachbauten": []
+}

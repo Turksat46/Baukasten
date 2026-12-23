@@ -53,9 +53,13 @@ def guide():
             "name": "Name der App (Pflicht)", "description": "kurze Beschreibung", "icon": "ein Emoji",
             "kind": "app (Standard) oder automation (nur Python-Skripte im Hintergrund, keine Seiten)",
             "entities": "Tabellen: [{name, slug?, allow_create?, allow_edit?, allow_delete?, fields: [...]}]",
-            "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice), "
-                      "reference? (slug der Zieltabelle, nur reference), formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
-                      "show_in_list?, show_in_form?}]",
+            "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice und checklist), "
+                      "reference? (slug der Zieltabelle, nur reference; bei checklist die Tabelle mit den Prüfpunkten statt choices), "
+                      "approvals? (nur choice: [{value, groups: [Gruppennamen], four_eyes, lock}] – wer einen Wert setzen darf; "
+                      "vorhandene Regeln ändert nur ein Mensch im Designer), "
+                      "formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
+                      "show_in_list?, show_in_form?, default? (Vorbelegung im neuen Formular: fester Wert oder heute, "
+                      "schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich)}]",
             "pages": "Seiten: [{title, slug?, show_in_nav?, display? (standard|shopfloor: groß für Touch und Linien-PCs), layout: [Bausteine]}]",
             "block": "Baustein: {type, width? (3, 4, 6, 8 oder 12 von 12 Spalten), name? (für Skripte), "
                      "props: {Einstellungen}}",
@@ -72,6 +76,10 @@ def guide():
                                 "key eines Feldes dieser Tabelle, vom Typ page den slug einer Seite. Hat eine "
                                 "field-Einstellung \"of\", gehört das Feld zu der Tabelle in dieser Einstellung "
                                 "(z. B. of: target); nennt \"of\" selbst ein Verweisfeld, zu dessen Zieltabelle.",
+        "shared_tables": "Tabellen anderer Apps, die für diese App freigegeben sind, nennt get_app unter "
+                         "available_shared_tables. Ihr slug „app:tabelle“ gilt in entity-Einstellungen, als "
+                         "reference und in app.table('app:tabelle'), immer nur lesend (nicht in form, csv_import, "
+                         "export). Freigeben kann nur ein Mensch im Designer der anderen App.",
         "script_triggers": {"app": list(Script.APP_TRIGGERS), "automation": list(Script.AUTOMATION_TRIGGERS)},
         "script_commands": ("Python: app.table('slug').filter(feld=wert) / .create(feld=wert) / .update(id, …) / "
                             ".count(); ui.set('name', value=…); message('…'); print(); in Automatisierungen echtes "
@@ -108,7 +116,7 @@ def guide():
                      "get_app mit as_text=true). Eine Zeile je Feld und je Einstellung, Einrückung mit 2 "
                      "Leerzeichen, mehrzeiliger Code nach „code: |“ eingerückt darunter. Fehler nennen Zeile "
                      "und Spalte.",
-            "fields": "Feldzeile: key typ \"Bezeichnung\" [-> zieltabelle] [[Auswahl, …]] [pflicht] "
+            "fields": "Feldzeile: key typ \"Bezeichnung\" [-> zieltabelle oder app:tabelle] [[Auswahl, …]] [pflicht] "
                       "[nicht-in-liste] [nicht-im-formular] [formel=\"…\"]. Typen: " + ", ".join(dsl.syntax.FIELD_TYPES),
             "blocks": "Bausteinzeile: typ [breite] [name=…], darunter je Einstellung „schlüssel: wert“.",
             "values": "Text ohne Anführung bis Zeilenende; \"…\" wenn er wie Zahl, ja/nein oder null aussieht; "
@@ -189,6 +197,18 @@ def _get(app, args, request):
 def _invalid(exc):
     return ToolError("Die Definition ist nicht gültig:\n- " + "\n- ".join(exc.errors)
                      + ("\nHinweise:\n- " + "\n- ".join(exc.warnings) if exc.warnings else ""))
+
+
+def _restore(app, version, user):
+    """Version wiederherstellen, außer sie ändert Freigabe-Regeln (ADR 0020). Gibt die erhaltenen Tabellen zurück."""
+    try:
+        aenderungen = versions.regel_aenderungen(app, version.snapshot)
+        if aenderungen:
+            raise ToolError("Diese Version ändert Freigabe-Regeln. Wiederherstellen kann sie nur ein Mensch im "
+                            "Designer:\n- " + "\n- ".join(text for _field, _regeln, text in aenderungen))
+        return versions.restore(version, user)
+    except versions.InvalidSnapshot as exc:
+        raise ToolError(f"Diese Version lässt sich nicht wiederherstellen: {exc}") from exc
 
 
 def _list_custom_blocks():
@@ -358,11 +378,12 @@ def build_tools(token, request):
         version = AppVersion.objects.filter(app=app, number=args.get("number")).first()
         if version is None:
             raise ToolError("Diese Version gibt es nicht. Siehe list_versions.")
-        kept = versions.restore(version, user)
+        kept = _restore(app, version, user)
         return {"restored": version.number, "app": ai_designer.summary(app), "kept_tables": kept}
 
     add("restore_version", "Version wiederherstellen",
-        "Holt einen gespeicherten Stand zurück. Der jetzige Stand wird vorher selbst als Version gesichert.",
+        "Holt einen gespeicherten Stand zurück. Der jetzige Stand wird vorher selbst als Version gesichert. "
+        "Stände, die Freigabe-Regeln ändern würden, werden abgelehnt.",
         _object({"app": app_arg, "number": {"type": "integer", "description": "Nummer der Version"}},
                 ["app", "number"]), write(run_restore), read_only=False, destructive=True)
 

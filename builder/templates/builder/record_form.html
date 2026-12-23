@@ -10,9 +10,10 @@
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% if form_prefix %}<input type="hidden" name="form_prefix" value="{{ form_prefix }}">{% endif %}
-    {{ form.as_div }}
+    {% include "builder/_nachweise.html" with gesperrt=form.gesperrt nachweise=form.nachweise %}
+    {% if form.gesperrt %}<fieldset class="form-gesperrt" disabled>{{ form.as_div }}</fieldset>{% else %}{{ form.as_div }}{% endif %}
     <div class="actions">
-      <button class="btn">{% translate "Speichern" %}</button>
+      {% if not form.gesperrt %}<button class="btn">{% translate "Speichern" %}</button>{% endif %}
       <a class="btn btn-secondary" href="{{ next }}">{% translate "Abbrechen" %}</a>
     </div>
   </form>

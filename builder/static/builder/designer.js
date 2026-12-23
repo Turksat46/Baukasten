@@ -194,8 +194,9 @@
 
   function addBlock(type, index) {
     var props = defaults(type);
-    // Gibt es nur eine Tabelle, ist sie die naheliegende Wahl.
-    if ("entity" in props && cfg.entities.length === 1) props.entity = cfg.entities[0].slug;
+    // Gibt es nur eine eigene Tabelle, ist sie die naheliegende Wahl.
+    var own = cfg.entities.filter(function (e) { return !e.shared; });
+    if ("entity" in props && own.length === 1) props.entity = own[0].slug;
     var block = { id: uid(), type: type, width: 12, props: props };
     layout.splice(index === undefined ? layout.length : index, 0, block);
     selectedId = block.id;
@@ -468,7 +469,15 @@
   function optionList(spec, block) {
     switch (spec.type) {
       case "select": return spec.options;
-      case "entity": return [["", gettext("– wählen –")]].concat(cfg.entities.map(function (e) { return [e.slug, e.name]; }));
+      case "entity":
+        // Freigegebene Tabellen anderer Apps („App › Tabelle“) nur dort, wo der Baustein bloß liest.
+        var tables = cfg.entities.filter(function (e) { return !(spec.own && e.shared); })
+          .map(function (e) { return [e.slug, e.name]; });
+        var chosen = block.props[spec.key];
+        if (chosen && !tables.some(function (t) { return t[0] === chosen; })) {
+          tables.push([chosen, chosen + " – " + (entity(chosen) ? gettext("hier nicht möglich, nur lesbar") : gettext("nicht verfügbar"))]);
+        }
+        return [["", gettext("– wählen –")]].concat(tables);
       case "field":
         var ent = fieldEntity(spec, block);
         return [["", gettext("– wählen –")]].concat((ent ? ent.fields : []).map(function (f) { return [f.key, f.label]; }));
@@ -539,6 +548,10 @@
     }
     var row = el("div", { class: "prop" }, el("label", { for: id, text: spec.label }), input);
     if (spec.help) row.appendChild(el("p", { class: "muted small", text: spec.help }));
+    var picked = spec.type === "entity" ? entity(value) : null;
+    if (picked && picked.shared) {
+      row.appendChild(el("p", { class: "muted small", text: gettext("Tabelle einer anderen App: Der Baustein zeigt sie nur an. Gäste öffentlicher Seiten sehen sie nicht.") }));
+    }
     if (spec.type === "entity" && !cfg.entities.length) {
       row.appendChild(el("p", { class: "muted small", text: gettext("Diese App hat noch keine Tabelle. Lege zuerst eine an.") }));
     }

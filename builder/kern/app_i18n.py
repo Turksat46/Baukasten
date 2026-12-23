@@ -94,7 +94,7 @@ def collect(app):
         add(entity.name, gettext("Tabelle „%(name)s“") % {"name": entity.name})
         for field in entity.fields.all():
             add(field.label, gettext("Feld in „%(name)s“") % {"name": entity.name})
-            for choice in field.choice_list() if field.type == field.CHOICE else []:
+            for choice in field.choice_list() if field.type in (field.CHOICE, field.CHECKLIST) else []:
                 add(choice, gettext("Auswahlwert von „%(name)s“") % {"name": field.label})
     types = all_types()
     for page in app.pages.all():
