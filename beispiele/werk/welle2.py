@@ -296,8 +296,8 @@ app("gmd-abweichung", "Prozessabweichungen & Sonderfreigaben", "📝", "Prozessi
      page("Antrag", "antrag",
           b("heading", text="Abweichung beantragen", subtitle="Befristet, begründet, abgesichert. Fertig? Status „Beantragt“ wählen.",
             level="2"),
-          b("form", width=8, entity="abweichungen", submit_label="Antrag speichern"),
-          b("table", width=4, title="Entwürfe", entity="abweichungen", where="Status = Entwurf", columns="nummer, titel",
+          b("form", entity="abweichungen", submit_label="Antrag speichern"),
+          b("table", title="Entwürfe", entity="abweichungen", where="Status = Entwurf", columns="nummer, titel, linie, bis",
             searchable=False, target_page="abweichung")),
      page("Freigabe", "freigabe",
           b("heading", text="Offene Anträge", subtitle="Freigeben darf nur die Qualität, nie den eigenen Antrag", level="2"),
@@ -345,6 +345,17 @@ linie = platz["linie"]
 ui.set("kopf", text=linie or "Für diesen Bildschirm ist keine Linie eingestellt",
        subtitle="__TITEL__" + (f" · Schicht {schicht['name']}" if schicht else ""))
 """
+# Stück gegen Stück, nicht der Durchschnitt der Stundenwerte: So passt die Zahl zu Soll und Ist daneben.
+ERFUELLUNG_CODE = """
+soll = ist = 0
+if linie and schicht:
+    for r in app.table("gmd-stundentafel:stundenwerte").filter(linie=linie, datum=schicht["datum"], schicht=schicht["name"]):
+        soll += r["soll"] or 0
+        ist += r["ist"] or 0
+if soll:
+    prozent = round(ist / soll * 100)
+    ui.set("erfuellung", value=prozent, tone="success" if prozent >= 95 else "warning" if prozent >= 85 else "danger")
+"""
 MAX_STATIONEN = 6
 TV_STATIONEN_CODE = STAND_CODE.replace("__QUELLE__", "gmd-schichtstart:freigaben") + f"""
 meine = [li["id"] for li in app.table("gmd-stammdaten:linien").all() if linie and li["name"].lower() == linie.lower()]
@@ -367,7 +378,10 @@ app("gmd-linien-tv", "Linien-TV", "📺", "alle in der Halle", "mittel",
     "Bildschirm an der Linie: Störungen, Soll/Ist, Freigaben, Sicherheit; richtet sich nach der Linie des Geräts",
     [],
     [page("Jetzt an der Linie", "jetzt",
-          b("heading", text="Jetzt an der Linie", subtitle="", level="1", name="kopf"),
+          b("heading", width=8, text="Jetzt an der Linie", subtitle="", level="1", name="kopf"),
+          # Zeigt nebenbei die Tabelle „Linien“: Ohne sie kann ein Bildschirm „Linie = meine-linie“ bei Verweisen nicht auflösen.
+          b("stat", width=4, label="Ziel je Schicht", entity="gmd-stammdaten:linien", where="Name = meine-linie", aggregate="sum",
+            field="ziel_schicht", unit="Stk."),
           b("stat", width=4, label="Offene Störungen", entity=ANDON, where=STOERUNG_HIER, warn_at="1", alarm_at="3"),
           b("stat", width=4, label="Fehlerteile heute", entity="gmd-fehlerteile:fehlerteile",
             where="Linie = meine-linie\nGefunden am = heute", aggregate="sum", field="menge", unit="Stk.", warn_at="1", alarm_at="5"),
@@ -376,7 +390,7 @@ app("gmd-linien-tv", "Linien-TV", "📺", "alle in der Halle", "mittel",
           b("stat", width=4, label="Soll bis jetzt", entity=STUNDEN, aggregate="sum", field="soll", where=MEINE_SCHICHT, unit="Stk."),
           b("stat", width=4, label="Ist", entity=STUNDEN, aggregate="sum", field="ist", where=MEINE_SCHICHT, unit="Stk."),
           b("stat", width=4, label="Erfüllung", entity=STUNDEN, aggregate="avg", field="erfuellung", where=MEINE_SCHICHT, unit="%",
-            direction="lower_worse", warn_at="95", alarm_at="85"),
+            direction="lower_worse", warn_at="95", alarm_at="85", name="erfuellung"),
           b("table", width=6, title="Störungen", entity=ANDON, where=STOERUNG_HIER,
             columns="titel, prioritaet, status", searchable=False, page_size=4),
           b("table", width=6, title="Gilt heute anders", entity="gmd-abweichung:abweichungen", where=f"Linie = meine-linie\n{GILT}",
@@ -386,7 +400,7 @@ app("gmd-linien-tv", "Linien-TV", "📺", "alle in der Halle", "mittel",
           b("heading", text="Diese Schicht", subtitle="", level="1", name="kopf"),
           b("stat", width=6, label="Ist", entity=STUNDEN, aggregate="sum", field="ist", where=MEINE_SCHICHT, unit="Stk."),
           b("stat", width=6, label="Erfüllung", entity=STUNDEN, aggregate="avg", field="erfuellung", where=MEINE_SCHICHT, unit="%",
-            direction="lower_worse", warn_at="95", alarm_at="85"),
+            direction="lower_worse", warn_at="95", alarm_at="85", name="erfuellung"),
           b("chart", width=6, label="Ist je Stunde, Strich = Soll (Stück)", entity=STUNDEN, field="stunde", agg="sum", value_field="ist",
             target_field="soll", order="field", where=MEINE_SCHICHT),
           b("chart", width=6, label="Fehlmenge nach Grund (Stück)", entity=STUNDEN, field="grund", agg="sum", value_field="fehlmenge",
@@ -429,12 +443,13 @@ app("gmd-linien-tv", "Linien-TV", "📺", "alle in der Halle", "mittel",
                          "3. „Neuen Code erzeugen“. Am Bildschirm die Adresse mit /tafel/ öffnen und den Code eintippen (15 Minuten gültig).\n"
                          "4. Auf den Bildschirm klicken: Vollbild."),
           b("button", label="Geräte öffnen (für Designer)", target="url", url="/geraete/"),
-          b("table", title="Linien in den Stammdaten", entity="gmd-stammdaten:linien", columns="name, bereich", searchable=False))],
+          b("table", title="Linien in den Stammdaten", entity="gmd-stammdaten:linien", columns="name, bereich", searchable=False,
+            sort="name", sort_dir="asc"))],
     {},
-    [script("Kopf Jetzt an der Linie", KOPF_CODE.replace("__TITEL__", "Jetzt an der Linie"), page="jetzt"),
-     script("Kopf Diese Schicht", KOPF_CODE.replace("__TITEL__", "Diese Schicht, Soll und Ist"), page="schicht"),
+    [script("Kopf Jetzt an der Linie", KOPF_CODE.replace("__TITEL__", "Jetzt an der Linie") + ERFUELLUNG_CODE, page="jetzt"),
+     script("Kopf Diese Schicht", KOPF_CODE.replace("__TITEL__", "Diese Schicht, Soll und Ist") + ERFUELLUNG_CODE, page="schicht"),
      script("Stand der Stationen", KOPF_CODE.replace("__TITEL__", "Freigaben zum Schichtstart") + TV_STATIONEN_CODE, page="freigaben")],
     [gap("tafel_modus", "Für die Halle gab es nur öffentliche Seiten oder ein angemeldetes Konto am Fernseher, und je Linie eine Seite.",
          jetzt="Gekoppeltes Gerät mit vier Seiten im Wechsel. „Linie = meine-linie“ nimmt die Linie des Geräts, eine Seite reicht für alle."),
      gap("fremde_tabellen", "Jede App kannte nur ihre eigenen Tabellen; für eine gemeinsame Tafel hätte man Daten kopiert.",
-         jetzt="Elf Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie.")])
+         jetzt="Tabellen aus acht Apps, nur lesend freigegeben, keine Kopie.")])

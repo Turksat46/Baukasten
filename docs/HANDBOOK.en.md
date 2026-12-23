@@ -715,7 +715,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Image | image from an https address or from `/static/` |
 | | Greeting | "Hello <name>" with date |
 | | Expandable section | a heading that expands a text when clicked, e.g. for questions and answers |
-| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first) and with a page that an entry opens (`?id=…&code=<name>`) |
+| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first), with selected columns in your own order and with a page that an entry opens (`?id=…&code=<name>`) |
 | | Cards | the same entries as cards, with the same sorting and target page |
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
@@ -737,7 +737,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Status bar | progress and approval steps of an entry (`?id=…`) by a choice field |
 | Evaluation | Key figure | count, sum, average or "days since the last / until the next date", optionally with a unit, traffic light (yellow/red from, "what is bad?") and comparison with the previous period (e.g. this week against last week, with trend arrow) |
 | | Progress | value relative to a target |
-| | Bar chart | count, sum or average per value of a field, as a ranking; optionally as Pareto with cumulative share |
+| | Bar chart | count, sum or average per value of a field, as a ranking or in the order of the choices (e.g. hours of a shift); optionally with a comparison value per bar (mark, e.g. target) or as Pareto with cumulative share |
 | | Donut chart | shares of the five most frequent values, the rest as "Other" |
 | | Pivot table | pivot summary: count, sum or average by a row and a column field |
 | | Timeline | entries per month, by a date field or the creation date |
@@ -2011,6 +2011,7 @@ as an object.
 | `event`, `params` | `event`, `params` | trigger and address parameters (`?line=3` → `params["line"]`); button scripts get the parameters of the page the button is on, plus the page's input fields |
 | `record` | – | the saved entry (only "after saving") |
 | `schicht`, `vorige_schicht` | – | current and previous shift when the run started, in automations too: `schicht["name"]`, `["datum"]` (shift day), `["beginn"]`, `["ende"]` (start, end) as text, e.g. `2026-12-22T22:00:00+01:00`. `schicht` is `None` in a gap |
+| `platz` | – | line and station of the device showing the page: `platz["linie"]` (line), `platz["station"]`; on boards the values of the device, otherwise from the "Workplace" block. Empty texts without a workplace and in scripts without a page; automations have no `platz` |
 
 Entries are dictionaries with `id`, the fields' short names, `created_at` and
 `updated_at`.

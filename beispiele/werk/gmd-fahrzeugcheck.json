@@ -309,7 +309,7 @@
    "name": "Fahrzeug sperren",
    "language": "python",
    "trigger": "save",
-   "code": "# Mit „n. i. O.“ an Bremse oder Gabel fährt niemand mehr, auch wenn die Person „fahrbereit“ gewählt hat.\nnio = [p for p in record.get(\"pruefung\") or [] if p.get(\"ergebnis\") == \"nio\"]\nif nio:\n    record[\"mangel\"] = \"; \".join(p.get(\"bemerkung\") or p[\"punkt\"] for p in nio)\n    if any(p[\"punkt\"].startswith((\"Bremse\", \"Gabel\")) for p in nio):\n        record[\"ergebnis\"] = \"Mangel – gesperrt\"\n    elif record.get(\"ergebnis\") == \"In Ordnung\":\n        record[\"ergebnis\"] = \"Mangel – fahrbereit\"\nif record.get(\"ergebnis\") == \"Mangel – gesperrt\" and record.get(\"fahrzeug\"):\n    app.table(\"fahrzeuge\").update(int(record[\"fahrzeug\"]), status=\"Gesperrt\")\n    message(\"Das Fahrzeug ist gesperrt. Die Werkstatt sieht den Mangel unter „Mängel“.\")\n",
+   "code": "# Mit „n. i. O.“ an Bremse oder Gabel fährt niemand mehr, auch wenn die Person „fahrbereit“ gewählt hat.\nnio = [p for p in record.get(\"pruefung\") or [] if p.get(\"ergebnis\") == \"nio\"]\nif nio:\n    record[\"mangel\"] = \"; \".join(p.get(\"bemerkung\") or p[\"punkt\"] for p in nio)\n    if any(p[\"punkt\"].startswith((\"Bremse\", \"Gabel\")) for p in nio):\n        record[\"ergebnis\"] = \"Mangel – gesperrt\"\n    elif record.get(\"ergebnis\") == \"In Ordnung\":\n        record[\"ergebnis\"] = \"Mangel – fahrbereit\"\nif record.get(\"ergebnis\") == \"Mangel – gesperrt\" and record.get(\"fahrzeug\"):\n    app.table(\"fahrzeuge\").update(int(record[\"fahrzeug\"]), status=\"Gesperrt\")\n",
    "entity": "checks"
   }
  ],

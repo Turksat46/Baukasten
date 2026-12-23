@@ -403,3 +403,27 @@ class ScriptShiftTests(KontextBase):
             outcome = automation.run(script, {}, automation.Control(), zeilen.append)
         self.assertEqual(outcome.status, ScriptRun.OK, (outcome, zeilen))
         self.assertIn("Früh Nacht", zeilen)
+
+    def test_page_script_knows_the_workplace(self):
+        from ..kern import geraete
+        from ..models import Device, DevicePage, Page, Script
+
+        def zeigt(client, url, params=None):
+            antwort = client.get(url, params or {})
+            return antwort.json()["html"] if antwort["Content-Type"].startswith("application/json") else antwort.content.decode()
+
+        self.assertEqual(python_scripts.run("print(platz)", self.app).log, ["{'linie': '', 'station': ''}"])
+        seite = Page.objects.create(app=self.app, title="Platz", slug="platz", layout=[{**make_block("heading", text="?"), "name": "kopf"}])
+        Script.objects.create(app=self.app, name="Kopf", language=Script.PYTHON, trigger=Script.PAGE, page=seite, enabled=True,
+                              code="ui.set('kopf', text='Linie ' + (platz['linie'] or 'fehlt'))")
+        self.client.force_login(self.user)
+        url = reverse("page", args=[self.app.slug, "platz"])
+        self.assertIn("Linie fehlt", zeigt(self.client, url, {"linie": "Erfunden"}))  # die Adresse zählt nicht
+        request = platz(request_for(self.user), "L-Browser")
+        self.client.cookies[kontext.COOKIE] = request.COOKIES[kontext.COOKIE]
+        self.assertIn("Linie L-Browser", zeigt(self.client, url))
+        # Tafel: die Linie des Geräts, auch wenn der Browser eine andere gemerkt hat
+        geraet = Device.objects.create(name="TV", linie="L-Tafel")
+        DevicePage.objects.create(device=geraet, page=seite, order=1)
+        self.client.post(reverse("tafel"), {"code": geraete.neuer_code(geraet)})
+        self.assertIn("Linie L-Tafel", zeigt(self.client, reverse("tafel_naechste")))

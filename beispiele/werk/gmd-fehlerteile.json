@@ -379,10 +379,57 @@
       "entity": "fehlerteile",
       "title": "Alle Fehlerteile",
       "searchable": true,
-      "page_size": 15
+      "page_size": 15,
+      "target_page": "teil"
      }
     }
    ]
+  },
+  {
+   "title": "Fehlerteil",
+   "slug": "teil",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Entscheid",
+      "entity": "fehlerteile",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "fehlerteile"
+     }
+    }
+   ],
+   "show_in_nav": false
+  },
+  {
+   "title": "Sperrung",
+   "slug": "sperrung",
+   "layout": [
+    {
+     "type": "stepper",
+     "width": 12,
+     "props": {
+      "title": "Entscheid",
+      "entity": "sperrungen",
+      "field": "status"
+     }
+    },
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "sperrungen"
+     }
+    }
+   ],
+   "show_in_nav": false
   },
   {
    "title": "Sperrlager",
@@ -436,7 +483,8 @@
      "props": {
       "title": "Offene Sperrungen",
       "entity": "sperrungen",
-      "where": "Status = Gesperrt, In Klärung"
+      "where": "Status = Gesperrt, In Klärung",
+      "target_page": "sperrung"
      }
     },
     {
@@ -454,6 +502,8 @@
       "title": "Abgeschlossen",
       "entity": "sperrungen",
       "where": "Status = Freigegeben, Verschrottet",
+      "columns": "nummer, menge, status",
+      "target_page": "sperrung",
       "page_size": 8
      }
     }

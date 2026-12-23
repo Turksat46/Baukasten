@@ -1355,7 +1355,13 @@ app("gmd-fehlerteile", "Fehlerteile & Sperrung", "⛔", "Werker · Q-Prüfer · 
           b("stat", width=4, label="Älter als 2 Tage und offen", entity="fehlerteile",
             where="Status = Offen, Gesperrt\nGefunden am < heute-2", alarm_at="1"),
           b("kanban", title="Nach Status", entity="fehlerteile", field="status", detail="fehlerart", limit=10),
-          b("table", entity="fehlerteile", title="Alle Fehlerteile", searchable=True, page_size=15)),
+          b("table", entity="fehlerteile", title="Alle Fehlerteile", searchable=True, page_size=15, target_page="teil")),
+     page("Fehlerteil", "teil",
+          b("stepper", title="Entscheid", entity="fehlerteile", field="status"),
+          b("detail", entity="fehlerteile"), nav=False),
+     page("Sperrung", "sperrung",
+          b("stepper", title="Entscheid", entity="sperrungen", field="status"),
+          b("detail", entity="sperrungen"), nav=False),
      page("Sperrlager", "sperrlager",
           b("heading", text="Sperrlager", level="2"),
           b("stat", width=4, label="Gesperrte Lose", entity="sperrungen", where="Status = Gesperrt, In Klärung"),
@@ -1363,10 +1369,10 @@ app("gmd-fehlerteile", "Fehlerteile & Sperrung", "⛔", "Werker · Q-Prüfer · 
             where="Status = Gesperrt, In Klärung", unit="Stk."),
           b("stat", width=4, label="Älteste Sperrung (Tage)", entity="sperrungen", aggregate="days_since",
             field="gesperrt_am", where="Status = Gesperrt, In Klärung", warn_at="7", alarm_at="14"),
-          b("table", title="Offene Sperrungen", entity="sperrungen", where="Status = Gesperrt, In Klärung"),
+          b("table", title="Offene Sperrungen", entity="sperrungen", where="Status = Gesperrt, In Klärung", target_page="sperrung"),
           b("form", width=6, entity="sperrungen", submit_label="Sperrung anlegen"),
           b("table", width=6, title="Abgeschlossen", entity="sperrungen", where="Status = Freigegeben, Verschrottet",
-            page_size=8)),
+            columns="nummer, menge, status", target_page="sperrung", page_size=8)),
      page("Auswertung", "auswertung",
           b("filter", entity="fehlerteile", field="linie", field2="gefunden"),
           b("chart", width=6, label="Pareto: Fehlerteile nach Fehlerart (Stück)", entity="fehlerteile",
@@ -1576,7 +1582,6 @@ if nio:
         record["ergebnis"] = "Mangel – fahrbereit"
 if record.get("ergebnis") == "Mangel – gesperrt" and record.get("fahrzeug"):
     app.table("fahrzeuge").update(int(record["fahrzeug"]), status="Gesperrt")
-    message("Das Fahrzeug ist gesperrt. Die Werkstatt sieht den Mangel unter „Mängel“.")
 """, trigger="save", entity="checks")],
     [gap("scannen", "Fahrzeug aus einer langen Liste wählen; der Code am Fahrzeug war nutzlos.",
          jetzt="Baustein „Scannen“: Code oder Nummer am Fahrzeug scannen öffnet den Check mit Fahrzeug, Datum und "

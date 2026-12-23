@@ -308,7 +308,7 @@
     },
     {
      "type": "form",
-     "width": 8,
+     "width": 12,
      "props": {
       "entity": "abweichungen",
       "submit_label": "Antrag speichern"
@@ -316,12 +316,12 @@
     },
     {
      "type": "table",
-     "width": 4,
+     "width": 12,
      "props": {
       "title": "Entwürfe",
       "entity": "abweichungen",
       "where": "Status = Entwurf",
-      "columns": "nummer, titel",
+      "columns": "nummer, titel, linie, bis",
       "searchable": false,
       "target_page": "abweichung"
      }
