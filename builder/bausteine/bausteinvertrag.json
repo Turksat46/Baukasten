@@ -55,6 +55,9 @@
  "cards": [
   "entity",
   "page_size",
+  "sort",
+  "sort_dir",
+  "target_page",
   "title",
   "where"
  ],
@@ -339,6 +342,9 @@
   "entity",
   "page_size",
   "searchable",
+  "sort",
+  "sort_dir",
+  "target_page",
   "title",
   "where"
  ],

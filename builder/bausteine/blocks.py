@@ -14,14 +14,15 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField
+from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField, Value
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast, Substr, TruncMonth
+from django.db.models.functions import Cast, NullIf, Substr, TruncMonth
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -341,6 +342,38 @@ def filtered(request, entity, records=None):
 
 # ---------- prepare-Funktionen ----------
 
+SORT_NUMBERS = (Field.NUMBER, Field.DECIMAL)
+SORT_TYPES = (*SORT_NUMBERS, Field.DATE, Field.TEXT, Field.CHOICE)
+
+
+def _sorted(records, entity, props):
+    """Reihenfolge von Liste und Karten: nach einem Feld (leere Werte zuletzt), sonst neueste Einträge zuerst."""
+    f = next((f for f in entity.fields.all() if f.key == props.get("sort") and f.type in SORT_TYPES), None)
+    if f is None:
+        return records
+    # Leer ist ein fehlender Schlüssel, "" oder null (SQLite liefert dafür den Text „null“).
+    text = NullIf(NullIf(Cast(KeyTextTransform(f.key, "data"), TextField()), Value("", TextField())), Value("null", TextField()))
+    records = records.annotate(_sort=Cast(text, FloatField()) if f.type in SORT_NUMBERS else text)
+    order = F("_sort").asc(nulls_last=True) if props.get("sort_dir") == "asc" else F("_sort").desc(nulls_last=True)
+    return records.order_by(order, "-id")
+
+
+def _row_links(request, app, entity, props, records):
+    """{Nummer: Adresse} der Seite, die ein Eintrag öffnet (Einstellung „target_page“), mit ?id=… und dem Namen
+    des Eintrags als ?code=…, wie beim Baustein „Scannen“. Ob die Person die Seite sehen darf, prüft die Seite."""
+    slug = props.get("target_page")
+    target = app.pages.filter(slug=slug).first() if slug else None
+    if target is None:
+        return {}
+    base, key = reverse("page", args=[app.slug, target.slug]), entity.label_key()
+    links = {}
+    for r in records:
+        name = r.data.get(key) if key else None
+        code = {"code": name} if isinstance(name, (str, int, float)) and name != "" else {}
+        links[r.pk] = f"{base}?{urlencode({'id': r.pk, **code})}"
+    return links
+
+
 def prep_table(request, app, block):
     props, bid = block["props"], block["id"]
     entity = _entity(app, props.get("entity"))
@@ -353,13 +386,14 @@ def prep_table(request, app, block):
     if query and props.get("searchable", True):
         records = records.annotate(_text=Cast("data", TextField())).filter(_text__icontains=query)
     size = min(max(int(props.get("page_size") or 20), 1), 200)
-    page_obj = Paginator(records, size).get_page(request.GET.get(f"p_{bid}"))
+    page_obj = Paginator(_sorted(records, entity, props), size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(columns, page_obj.object_list)
     # Durch eine Freigabe gesperrte Einträge: kein „Löschen“, „Bearbeiten“ zeigt den Grund.
     gesperrt = {r.pk for r in page_obj.object_list if policy.sperre(request.user, r, fields)} if any(
         f.approvals for f in fields) else set()
+    links = _row_links(request, app, entity, props, page_obj.object_list)
     rows = [
-        {"record": r, "gesperrt": r.pk in gesperrt, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
+        {"record": r, "href": links.get(r.pk, ""), "gesperrt": r.pk in gesperrt, "cells": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs), link_target(f, r.data.get(f.key)))
                                 for f in columns]}
         for r in page_obj.object_list
     ]
@@ -921,10 +955,11 @@ def prep_cards(request, app, block):
     photo_field = next((f for f in fields if f.type == Field.PHOTO and f.show_in_list), None)
     detail_fields = [f for f in fields[1:] if f.show_in_list and f is not photo_field][:4]
     size = min(max(int(props.get("page_size") or 6), 1), 60)
-    page_obj = Paginator(filtered(request, entity), size).get_page(request.GET.get(f"p_{bid}"))
+    page_obj = Paginator(_sorted(filtered(request, entity), entity, props), size).get_page(request.GET.get(f"p_{bid}"))
     refs = reference_labels(fields, page_obj.object_list)
+    links = _row_links(request, app, entity, props, page_obj.object_list)
     cards = [
-        {"record": r,
+        {"record": r, "href": links.get(r.pk, ""),
          "title": display_value(title_field, r.data.get(title_field.key), refs) or f"#{r.pk}",
          "details": [(app_i18n.t(f.label), display_value(f, r.data.get(f.key), refs)) for f in detail_fields],
          "photo": link_target(photo_field, r.data.get(photo_field.key)) if photo_field else ""}
@@ -1172,16 +1207,26 @@ register("greeting", _("Begrüßung"), "👋", [
 ], prep_greeting, hint=_("Begrüßt den Nutzer mit Namen und Datum"))
 
 # Daten
+SORT = [
+    {"key": "sort", "label": _("Sortieren nach (optional, sonst neueste zuerst)"), "type": "field",
+     "help": _("Zahl, Datum, Text oder Auswahl. Leere Werte stehen zuletzt.")},
+    {"key": "sort_dir", "label": _("Reihenfolge"), "type": "select", "default": "desc",
+     "options": [["desc", _("Größte oder neueste zuerst")], ["asc", _("Kleinste oder älteste zuerst")]]},
+]
+ROW_PAGE = {"key": "target_page", "label": _("Eintrag öffnet Seite (optional)"), "type": "page",
+            "help": _("Die Seite bekommt die Nummer des Eintrags als ?id=… und seinen Namen (erstes Feld) als ?code=….")}
 register("table", _("Liste"), "📋", [
     ENTITY,
     {"key": "title", "label": _("Titel (optional, sonst Name der Tabelle)"), "type": "text", "default": ""},
     {"key": "page_size", "label": _("Zeilen pro Seite"), "type": "number", "default": 20},
     {"key": "searchable", "label": _("Suchfeld anzeigen"), "type": "checkbox", "default": True},
+    *SORT, ROW_PAGE,
 ], prep_table, "Daten", _("Tabelle mit Suche, Anlegen, Bearbeiten"))
 register("cards", _("Karten"), "🗂️", [
     ENTITY,
     {"key": "title", "label": _("Titel (optional)"), "type": "text", "default": ""},
     {"key": "page_size", "label": _("Karten pro Seite"), "type": "number", "default": 6},
+    *SORT, ROW_PAGE,
 ], prep_cards, "Daten", _("Einträge als Karten statt als Zeilen"))
 register("form", _("Formular"), "✏️", [
     OWN_ENTITY,

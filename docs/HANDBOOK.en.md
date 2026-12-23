@@ -715,8 +715,8 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Image | image from an https address or from `/static/` |
 | | Greeting | "Hello <name>" with date |
 | | Expandable section | a heading that expands a text when clicked, e.g. for questions and answers |
-| Data | List | table with search, paging, create, edit, delete |
-| | Cards | the same entries as cards |
+| Data | List | table with search, paging, create, edit, delete; optionally sorted by a field (e.g. highest first) and with a page that an entry opens (`?id=…&code=<name>`) |
+| | Cards | the same entries as cards, with the same sorting and target page |
 | | Form | capture a new entry directly on the page |
 | | CSV export | download all entries of a table |
 | | CSV import | load entries from a CSV file into the table, with preview |

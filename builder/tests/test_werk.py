@@ -117,6 +117,34 @@ class WerkBausteinTests(TestCase):
         self.assertContains(response, "▲ +170")
         self.assertContains(response, "stat-delta-up is-bad")
 
+    def _zeilen(self, response):
+        import re
+
+        return re.findall(r'<td data-label="Titel">(?:<a [^>]*>)?([^<]+)', response.content.decode())
+
+    def test_table_sort(self):
+        def reihe(**props):
+            return self._zeilen(self._page(make_block("table", entity="stoerungen", **props)))
+
+        Record.objects.create(entity=self.entity, data={"titel": "F", "status": "Offen", "minuten": None})
+        self.assertEqual(reihe(), ["F", "E", "D", "C", "B", "A"])
+        self.assertEqual(reihe(sort="minuten"), ["A", "C", "B", "D", "E", "F"])  # als Zahl, leere zuletzt
+        self.assertEqual(reihe(sort="minuten", sort_dir="asc"), ["E", "D", "B", "C", "A", "F"])
+        self.assertEqual(reihe(sort="faellig", sort_dir="asc"), ["D", "A", "C", "B", "E", "F"])
+        self.assertEqual(reihe(sort="gibt-es-nicht"), ["F", "E", "D", "C", "B", "A"])
+        self.assertEqual(reihe(sort="minuten", where="Status = Offen", page_size=2), ["A", "D"])
+
+    def test_row_opens_page(self):
+        Page.objects.create(app=self.app, title="Alt", slug="alt", layout=[])
+        record = Record.objects.create(entity=self.entity, data={"titel": "Ü & 100 %", "status": "Offen"})
+        ziel = f"/a/werk/p/tafel/?id={record.pk}&amp;code=%C3%9C+%26+100+%25"
+        for art in ("table", "cards"):
+            self.assertContains(self._page(make_block(art, entity="stoerungen", target_page="tafel")), f'href="{ziel}"')
+            self.assertNotContains(self._page(make_block(art, entity="stoerungen", target_page="fehlt")), "code=")
+        # Auch ohne Änderungsrecht (Tabelle nur zum Lesen) lässt sich der Eintrag öffnen
+        Entity.objects.filter(pk=self.entity.pk).update(allow_edit=False)
+        self.assertContains(self._page(make_block("cards", entity="stoerungen", target_page="tafel")), ziel)
+
     def test_chart_sum_and_pareto(self):
         response = self._page(make_block("chart", label="Stillstand", entity="stoerungen", field="kategorie",
                                          agg="sum", value_field="minuten", pareto=True))
@@ -235,8 +263,10 @@ class WerkAppsTests(TestCase):
             for page in app.pages.all():
                 url = reverse("page", args=[app.slug, page.slug])
                 if not page.show_in_nav:  # Detailseite: Eintrag der Tabelle ihres Detail-Bausteins
-                    slug = next(b["props"]["entity"] for b in page.layout if b["type"] in ("detail", "stepper"))
-                    url += f"?id={Record.objects.filter(entity__app=app, entity__slug=slug).first().pk}"
+                    slug = next((b["props"]["entity"] for b in page.layout if b["type"] in ("detail", "stepper")), "")
+                    if slug:  # sonst Zielseite eines Scans, die nur ?code= braucht
+                        quelle, _sep, tabelle = slug.rpartition(":")
+                        url += f"?id={Record.objects.filter(entity__app__slug=quelle or app.slug, entity__slug=tabelle).first().pk}"
                 with mock.patch.object(python, "run", return_value=empty):  # Seitenskripte nicht ausführen
                     response = self.client.get(url)
                 self.assertEqual(response.status_code, 200, url)
