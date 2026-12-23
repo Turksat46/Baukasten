@@ -1,7 +1,7 @@
 """Der Teil für den Baukasten (Entry Point „baukasten.plugins“): Treiber „mesdemo“ zum Vorführen.
 
 Eine Skript-Funktion für Schichtsummen gibt es bewusst nicht: Sie bräuchte interne Importe
-(builder.models). Skripte lesen die Stunden einfach mit table("maschinenstunden").filter(...)."""
+(builder.models). Skripte lesen die Stunden einfach mit app.table("maschinenstunden").filter(...)."""
 from builder.sdk import Plugin
 
 from . import __version__

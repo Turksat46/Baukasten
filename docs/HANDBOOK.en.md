@@ -1544,6 +1544,9 @@ image** through `requirements-plugins.in` (package from the internal package ind
 version range); then regenerate the lock file and build the image. Under `/verwaltung/plugins/`
 administrators see what is loaded, what it contributes and which plugins failed to load.
 
+For machine counters and faults there is `plugins/maschinendaten/`: a small program at the line writes them
+to a table once per hour (guide, in German: `docs/anleitungen/maschinendaten.md`).
+
 **Checking:** plugin repositories run the SDK's conformance tests in their CI:
 
 ```python

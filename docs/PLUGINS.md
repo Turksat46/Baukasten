@@ -60,6 +60,19 @@ nie mit f-Strings.
 **Nur im Hintergrunddienst:** `Plugin(worker_only=True)`, z. B. für einen Kanal, der Geheimnisse
 braucht, die nur der Worker hat.
 
+## Mitgeliefert: `plugins/maschinendaten/`
+
+Maschinendaten je Stunde aus MQTT, OPC UA, SQL oder CSV. Ein Muster dafür, wie ein Plugin mit einem
+Programm außerhalb des Baukastens zusammenarbeitet:
+
+- Das **Edge-Gateway** (`python -m baukasten_maschinendaten`) importiert weder Django noch `builder` und
+  schreibt über die REST-API. Der Entry Point zeigt deshalb auf ein eigenes Modul
+  (`baukasten_maschinendaten.plugin:plugin`), nicht auf das Paket selbst.
+- Der **Plugin-Teil** bringt den Treiber `mesdemo` mit: erfundene MES-Daten als Datenquelle zum Vorführen.
+
+Einrichten: [anleitungen/maschinendaten.md](anleitungen/maschinendaten.md). Das Paket steht bewusst nicht
+in `requirements-plugins.in`; das Gateway braucht den Baukasten auf seinem Rechner nicht.
+
 ## 4. Ausliefern
 
 Fürs Image: Paket in die interne Paketablage legen, mit Versionsgrenze in

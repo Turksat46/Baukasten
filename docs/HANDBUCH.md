@@ -1589,6 +1589,9 @@ kommt ein Plugin über `requirements-plugins.in` (Paket aus der internen Paketab
 Versionsgrenze), danach Lockdatei neu erzeugen und Image bauen. Unter `/verwaltung/plugins/`
 sehen Verwalter, was geladen ist, was es beisteuert und welche Plugins nicht laden konnten.
 
+Für Zähler und Störungen von Maschinen gibt es `plugins/maschinendaten/`: Ein kleines Programm an der Linie
+schreibt sie je Stunde in eine Tabelle (Anleitung: `docs/anleitungen/maschinendaten.md`).
+
 **Prüfen:** Plugin-Repositories führen die Konformitätstests des SDK in ihrer CI aus:
 
 ```python
