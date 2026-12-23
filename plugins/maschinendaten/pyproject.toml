@@ -1,0 +1,33 @@
+# Maschinendaten: Edge-Gateway (läuft ohne Django nahe an der Linie) und ein kleines Baukasten-Plugin.
+#   Gateway:  pip install ./plugins/maschinendaten            (mit MQTT: "./plugins/maschinendaten[mqtt]")
+#   Plugin:   dasselbe Paket, installiert im Python des Baukastens
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "baukasten-maschinendaten"
+version = "0.1.0"
+description = "Zähler, Störcodes und Stückzahlen je Stunde aus MQTT, OPC UA, SQL oder CSV in den Baukasten"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "tzdata; sys_platform == 'win32'",   # Windows bringt keine Zeitzonen-Datenbank mit
+]
+
+[project.optional-dependencies]
+mqtt = ["paho-mqtt>=2.0,<3"]
+opcua = ["asyncua>=1.1,<4"]
+postgres = ["psycopg[binary]>=3.1,<4"]
+sqlserver = ["pyodbc>=5,<6"]
+
+[project.scripts]
+baukasten-gateway = "baukasten_maschinendaten.gateway:main"
+
+# So findet der Baukasten das Plugin beim Start (builder/anbindung/plugins.py). Eigenes Modul,
+# damit das Gateway ohne Django startet.
+[project.entry-points."baukasten.plugins"]
+maschinendaten = "baukasten_maschinendaten.plugin:plugin"
+
+[tool.setuptools]
+packages = ["baukasten_maschinendaten", "baukasten_maschinendaten.quellen", "baukasten_maschinendaten.tests"]
