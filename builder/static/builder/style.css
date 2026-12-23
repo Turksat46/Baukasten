@@ -893,6 +893,7 @@ main.help-page { display: grid; grid-template-columns: 280px minmax(0, 1fr); ali
 .help-body h3 { margin: 1.6rem 0 .5rem; scroll-margin-top: 74px; }
 .help-body h4 { scroll-margin-top: 74px; }
 .help-body p, .help-body li { max-width: 75ch; }
+.help-body img { max-width: 100%; height: auto; border-radius: var(--radius); }
 .help-body hr { display: none; }
 .help-body table { border-collapse: collapse; margin: .8rem 0 1.1rem; font-size: .9rem; }
 .help-body th, .help-body td, .help-body tr:last-child td { border: 1px solid var(--line); padding: .35rem .65rem; text-align: left; vertical-align: top; }

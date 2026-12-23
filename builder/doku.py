@@ -11,12 +11,13 @@ Geprüft wird, was von Hand geschrieben bleibt, aber zum Code passen muss:
 - jede Umgebungsvariable aus config/settings.py steht in beiden Handbüchern,
 - jede Kennzahl aus builder/metrics.py steht im Betriebshandbuch,
 - jeder Standard-Baustein steht in der Bausteintabelle beider Handbücher,
-- deutsches und englisches Handbuch haben dieselbe Gliederung,
+- deutsche und englische Fassung (Handbuch, Tafeln) haben dieselbe Gliederung,
 - interne Verweise (#anker) und Verweise auf Dateien im Repository gehen ins Leere nicht,
 - Grenzen im Handbuch, die eine Funktion inzwischen aufhebt (GRENZEN unten).
 """
 import ast
 import re
+from itertools import zip_longest
 from pathlib import Path
 
 from django.conf import settings
@@ -28,10 +29,14 @@ ROOT = Path(settings.BASE_DIR)
 DE = ROOT / "docs" / "HANDBUCH.md"
 EN = ROOT / "docs" / "HANDBOOK.en.md"
 BETRIEB = ROOT / "docs" / "BETRIEB.md"
-DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", DE, EN, BETRIEB,
-        ROOT / "docs" / "TAFELN.md",
-        ROOT / "docs" / "TECHNISCHE_DOKUMENTATION.md", ROOT / "docs" / "EINARBEITUNG.md",
-        *sorted((ROOT / "docs" / "adr").glob("*.md"))]
+# Dokumente in zwei Sprachen: gleiche Gliederung, gleich viele Codeblöcke und Tabellenzeilen je Abschnitt
+TRANSLATED = [(DE, EN), (ROOT / "docs" / "TAFELN.md", ROOT / "docs" / "TAFELN.en.md")]
+DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md",
+        *sorted((ROOT / "docs").glob("*.md")),
+        *sorted((ROOT / "docs" / "adr").glob("*.md")),
+        *sorted((ROOT / "docs" / "anleitungen").glob("*.md")),
+        *(ROOT / folder / "README.md" for folder in (
+            "beispiele/werk", "clients/python", "k8s/lokal/plattform", "plugins/beispiel", "plugins/maschinendaten"))]
 MARK = re.compile(r"<!-- auto:(?P<name>[a-z0-9-]+) -->(?P<body>.*?)<!-- /auto:(?P=name) -->", re.S)
 # Umgebungsvariablen, die bewusst nicht im Handbuch stehen
 ENV_INTERNAL = {"DEMO_DATASOURCE_FILE"}
@@ -165,6 +170,7 @@ def _links(text):
             continue
         if not fenced:
             result += re.findall(r"\]\(([^)\s]+)\)", line)
+            result += re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', line)
     return result
 
 
@@ -172,19 +178,32 @@ def _check_links(path, text):
     problems = []
     anchors = _anchors(text)
     for target in _links(text):
-        if target.startswith(("http://", "https://", "mailto:")):
+        if target.startswith(("http://", "https://", "mailto:", "data:")):
             continue
         file_part, _sep, anchor = target.partition("#")
         if not file_part:
             if anchor and anchor not in anchors:
-                problems.append(f"{path.name}: Verweis auf #{anchor} – diese Überschrift gibt es nicht")
+                problems.append(f"{path.relative_to(ROOT)}: Verweis auf #{anchor} – diese Überschrift gibt es nicht")
             continue
         linked = (path.parent / file_part).resolve()
         if not linked.exists():
-            problems.append(f"{path.name}: Verweis auf {file_part} – Datei fehlt")
+            problems.append(f"{path.relative_to(ROOT)}: Verweis auf {file_part} – Datei fehlt")
         elif anchor and linked.suffix == ".md" and anchor not in _anchors(linked.read_text(encoding="utf-8")):
-            problems.append(f"{path.name}: Verweis auf {file_part}#{anchor} – Überschrift fehlt")
+            problems.append(f"{path.relative_to(ROOT)}: Verweis auf {file_part}#{anchor} – Überschrift fehlt")
     return problems
+
+
+def _compare_outlines(german, english):
+    """Erste Stelle, an der die Gliederung von Original und Übersetzung auseinanderläuft."""
+    if not english.exists():
+        return [f"{german.name}: die englische Fassung {english.name} fehlt"]
+    pairs = zip_longest(_outline(german.read_text(encoding="utf-8")), _outline(english.read_text(encoding="utf-8")))
+    for i, (a, b) in enumerate(pairs, start=1):
+        if a is None or b is None or a[:3] != b[:3]:
+            return [f"{german.name} / {english.name}: Gliederung DE/EN weicht ab bei Abschnitt {i}: "
+                    f"„{a[3] if a else '–'}“ / “{b[3] if b else '–'}” "
+                    "(Ebene, Codeblöcke oder Tabellenzeilen unterscheiden sich)"]
+    return []
 
 
 def _block_table(text, heading):
@@ -225,15 +244,8 @@ def check():
         if label_en not in tables["en"]:
             problems.append(f"HANDBOOK.en.md: block “{label_en}” ({key}) is missing from “Blocks”")
 
-    shape_de, shape_en = _outline(de), _outline(en)
-    for i, (a, b) in enumerate(zip(shape_de + [None] * 999, shape_en + [None] * 999)):
-        if a is None and b is None:
-            break
-        if a is None or b is None or a[:3] != b[:3]:
-            problems.append(
-                f"Gliederung DE/EN weicht ab bei Abschnitt {i + 1}: „{a[3] if a else '–'}“ / “{b[3] if b else '–'}” "
-                "(Ebene, Codeblöcke oder Tabellenzeilen unterscheiden sich)")
-            break
+    for german, english in TRANSLATED:
+        problems += _compare_outlines(german, english)
 
     for path in DOCS:
         if path.exists():
