@@ -7,12 +7,14 @@ import sys
 import threading
 import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 from baukasten_maschinendaten import quellen
 from baukasten_maschinendaten.konfig import Abschnitt, KonfigFehler, QuellenKonfig
+from baukasten_maschinendaten.puffer import Puffer
 from baukasten_maschinendaten.quellen import aus_json, klasse, lies_zahl, lies_zeit
 
 from .hilfen import BERLIN, OrdnerTest, signal, t
@@ -118,6 +120,45 @@ class CsvTests(OrdnerTest):
         q.lesen()
         gelesen = [z for _s, z, _w in werte(q)]
         self.assertEqual([round((z - gelesen[0]) / 60) for z in gelesen], [0, 20, 60, 80, 120, 140])
+
+
+class CsvMengenTests(OrdnerTest):
+    """Zwei gleiche Buchungen in derselben Minute sind zwei. Jede Zeile zählt trotzdem genau einmal, auch nach
+    Neustart, über Blockgrenzen hinweg und wenn die Datei noch einmal gelesen wird."""
+
+    KOPF, ZEILE = "zeit;gut\n", "2026-12-01 06:10;5\n"
+
+    def lies(self, position=None):
+        q = baue("csv", [signal(art="menge", spalte="gut", wo_wert="")], self.ordner, position=position, datei="*.csv", start="2026-12-01T00:00:00")
+        q.laufen()
+        return q
+
+    def summe(self, *laeufe):
+        puffer = Puffer(":memory:", {"L1|gutteile": signal(art="menge")}, BERLIN)
+        self.addCleanup(puffer.schliessen)
+        for q in laeufe:
+            puffer.aufnehmen(q.pakete, jetzt=t("2026-12-01 07:00"))
+        puffer.rechnen()
+        return sum(z.inhalt["gutteile"] for z in puffer.offene())
+
+    def test_gleiche_zeilen_zaehlen_jede(self):
+        self.schreibe("a.csv", self.KOPF + self.ZEILE * 3)
+        self.assertEqual(self.summe(self.lies()), 15)
+        self.assertEqual(self.summe(self.lies(), self.lies()), 15)  # ohne Leseposition noch einmal von vorn
+
+    def test_neustart_und_blockgrenze(self):
+        self.schreibe("a.csv", self.KOPF + self.ZEILE * 3)
+        erster = self.lies()
+        with open(self.ordner / "a.csv", "a", encoding="utf-8") as f:
+            f.write(self.ZEILE * 2)
+        self.assertEqual(self.summe(erster, self.lies(erster.pakete[-1].position)), 25)
+        with mock.patch("baukasten_maschinendaten.quellen.zeilen.BLOCK", 2):
+            self.assertEqual(self.summe(erster, self.lies()), 25)
+
+    def test_zweite_datei_mit_derselben_zeile_ist_derselbe_export(self):
+        self.schreibe("a.csv", self.KOPF + self.ZEILE * 2)
+        self.schreibe("b.csv", self.KOPF + self.ZEILE * 2)
+        self.assertEqual(self.summe(self.lies()), 10)
 
 
 class SqlTests(OrdnerTest):
@@ -226,6 +267,51 @@ class MqttTests(unittest.TestCase):
     def test_platzhalter_im_thema(self):
         with self.assertRaisesRegex(KonfigFehler, "Platzhalter"):
             baue("mqtt", [signal(topic="l1/#", feld="", zeit_feld="")], host="b")
+
+
+class MengenTests(unittest.TestCase):
+    """Mengen aus MQTT und OPC UA: Was der Broker oder Server wiederholt, darf nicht noch einmal zählen. Die
+    Zusatzpakete sind hier Attrappen, damit die Tests überall laufen."""
+
+    def mqtt(self, **wo):
+        paho = mock.MagicMock()
+        module = {"paho": paho, "paho.mqtt": paho.mqtt, "paho.mqtt.client": paho.mqtt.client}
+        with mock.patch.dict(sys.modules, module):
+            return baue("mqtt", [signal(art="menge", topic="l1/b", feld="gut", **wo)], host="b", tls=False)
+
+    def test_mqtt_menge_braucht_zeit(self):
+        with self.assertRaisesRegex(KonfigFehler, "zeit_feld"):
+            self.mqtt(zeit_feld="")
+
+    def test_mqtt_wiederholte_buchung_zaehlt_einmal(self):
+        q = self.mqtt(zeit_feld="ts")
+        for inhalt, retain in (({"gut": 5, "ts": "2026-12-01T06:10:00", "nr": 1}, False), ({"gut": 5, "ts": "2026-12-01T06:10:00", "nr": 1}, False),
+                               ({"gut": 5, "ts": "2026-12-01T06:10:00", "nr": 2}, False), ({"gut": 9, "ts": "2026-12-01T06:20:00", "nr": 3}, True)):
+            q._nachricht(None, None, SimpleNamespace(topic="l1/b", payload=json.dumps(inhalt).encode(), retain=retain))
+        puffer = Puffer(":memory:", {"L1|gutteile": signal(art="menge")}, BERLIN)
+        self.addCleanup(puffer.schliessen)
+        puffer.aufnehmen(q.pakete, jetzt=t("2026-12-01 07:00"))
+        puffer.rechnen()
+        self.assertEqual([z.inhalt["gutteile"] for z in puffer.offene()], [10])
+
+    def test_opcua_erster_wert_ohne_zeit_zaehlt_nicht(self):
+        ua = mock.MagicMock()
+        ua.ua.UaError = type("UaError", (Exception,), {})
+        with mock.patch.dict(sys.modules, {"asyncua": ua}):
+            q = baue("opcua", [signal(art="menge", node="i=1")], url="opc.tcp://x")
+
+        def melde(wert, zeit=None):
+            angabe = SimpleNamespace(SourceTimestamp=zeit, StatusCode=None)
+            q.datachange_notification(SimpleNamespace(nodeid=1), wert, SimpleNamespace(monitored_item=SimpleNamespace(Value=angabe)))
+
+        for _verbindung in range(3):
+            q.knoten, q.gesehen = {1: q.signale[0]}, set()
+            melde(5)
+        self.assertEqual(werte(q), [])
+        melde(7)
+        q.gesehen = set()
+        melde(8, datetime(2026, 12, 1, 5, 0))
+        self.assertEqual([w for *_x, w in werte(q)], [7, 8])
 
 
 @unittest.skipUnless(importlib.util.find_spec("asyncua"), "asyncua fehlt")

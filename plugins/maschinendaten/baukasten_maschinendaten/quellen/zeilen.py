@@ -17,6 +17,8 @@ from ..verdichten import MENGE
 from . import Quelle, lies_zeit, paket_fehlt
 
 BLOCK = 2000
+GLEICHE_ZEILEN = 20_000   # so viele verschiedene Zeilen je Datei merken, um gleiche zu nummerieren
+GLEICHE_DATEIEN = 4       # für so viele Dateien im Speicher; andere werden bei Bedarf neu durchgezählt
 
 
 class Zeilenquelle(Quelle):
@@ -103,6 +105,8 @@ class CsvQuelle(Zeilenquelle):
         except LookupError:
             raise a.fehler(f"zeichensatz „{self.zeichensatz}“ gibt es nicht.") from None
         self.dateien = dict((self.position or {}).get("dateien", {}))
+        self.gleiche = {}  # Datei -> {Kennung der Zeile: wie oft bisher}
+        self.nummeriert = any(s.art == MENGE for s in self.signale)
 
     def lesen(self):
         dateien = sorted(self.datei.parent.glob(self.datei.name))
@@ -110,6 +114,29 @@ class CsvQuelle(Zeilenquelle):
             self.log.warning("Keine Datei gefunden: %s", self.datei)
         for datei in dateien:
             self._datei(datei)
+
+    def _kennung(self, datei, zeile):
+        """Kennung aus Inhalt und laufender Nummer unter gleichen Zeilen der Datei: Zwei gleiche Buchungen in
+        derselben Minute zählen beide, und wird die Datei erneut gelesen, zählt keine doppelt. Die Nummer hängt
+        nur an den Zeilen davor; so ergibt sie sich nach einem Neustart genauso."""
+        inhalt = hashlib.sha256(zeile.strip()).hexdigest()[:16]
+        if not self.nummeriert:
+            return inhalt
+        gezaehlt = self.gleiche[datei.name]
+        nummer = gezaehlt[inhalt] = gezaehlt.pop(inhalt, 0) + 1
+        if len(gezaehlt) > GLEICHE_ZEILEN:
+            del gezaehlt[next(iter(gezaehlt))]  # die am längsten nicht mehr gesehene
+        return inhalt if nummer == 1 else f"{inhalt}-{nummer}"
+
+    def _zaehle_bis(self, datei, anfang, stand):
+        """Nach einem Neustart: die schon gelesenen Zeilen durchzählen, ohne sie zu liefern."""
+        self.gleiche[datei.name] = {}
+        with open(datei, "rb") as f:
+            f.seek(anfang)
+            while f.tell() < stand and (zeile := f.readline()):
+                self._kennung(datei, zeile)
+        while len(self.gleiche) > GLEICHE_DATEIEN:
+            del self.gleiche[next(iter(self.gleiche))]
 
     def _datei(self, datei):
         stand = self.dateien.get(datei.name, 0)
@@ -120,6 +147,8 @@ class CsvQuelle(Zeilenquelle):
             if datei.stat().st_size < stand:
                 self.log.info("%s ist kürzer als zuvor und wird neu gelesen.", datei.name)
                 stand = 0
+                self.gleiche.pop(datei.name, None)
+            anfang = f.tell()
             spalten = [s.strip() for s in next(csv.reader([kopf.decode(self.zeichensatz)], delimiter=self.trennzeichen), [])]
             stand = max(stand, f.tell())
             f.seek(stand)
@@ -129,12 +158,13 @@ class CsvQuelle(Zeilenquelle):
                     roh.append(zeile)
                 if not roh:
                     return
+                if self.nummeriert and datei.name not in self.gleiche:
+                    self._zaehle_bis(datei, anfang, stand)
                 werte = []
                 for zeile in roh:
+                    kennung = self._kennung(datei, zeile)
                     felder = next(csv.reader([zeile.decode(self.zeichensatz, errors="replace")], delimiter=self.trennzeichen), [])
                     if any(felder):
-                        # Kennung aus dem Inhalt: Wird die Datei erneut gelesen, zählt keine Menge doppelt.
-                        kennung = hashlib.sha256(zeile.strip()).hexdigest()[:16]
                         werte += self.werte_der_zeile(dict(zip(spalten, felder)), kennung)
                 stand += sum(map(len, roh))
                 self.dateien[datei.name] = stand

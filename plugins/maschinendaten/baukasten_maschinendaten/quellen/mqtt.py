@@ -1,7 +1,8 @@
 """MQTT: abonniert Themen eines Brokers. Sendet nie etwas. Braucht paho-mqtt (Extra „mqtt“)."""
+import hashlib
 import ssl
 
-from ..verdichten import ZUSTAND
+from ..verdichten import MENGE, ZUSTAND
 from . import Quelle, aus_json, jetzt, lies_zeit, paket_fehlt
 
 LEBENSZEICHEN = 10
@@ -36,6 +37,9 @@ class MqttQuelle(Quelle):
             thema = signal.wo["topic"]
             if "+" in thema or "#" in thema:
                 raise a.fehler(f"topic „{thema}“: Platzhalter (+, #) gehen nicht, jedes Signal braucht sein eigenes Thema.")
+            if signal.art == MENGE and not signal.wo["zeit_feld"]:
+                raise a.fehler(f"{signal.name}: Mengen brauchen zeit_feld (Zeitstempel der Buchung im JSON). Der Broker "
+                               "stellt Nachrichten auch doppelt zu; mit der Ankunftszeit zählte jede als neue Buchung.")
             self.themen.setdefault(thema, []).append(signal)
 
     def laufen(self):
@@ -75,13 +79,17 @@ class MqttQuelle(Quelle):
     def _nachricht(self, _client, _daten, nachricht):
         """Eine kaputte Nachricht darf den Empfang nicht beenden: Fehler nur melden."""
         werte = []
+        # Zwei Buchungen mit derselben Zeit sind zwei, dieselbe Nachricht noch einmal zugestellt ist eine.
+        kennung = hashlib.sha256(bytes(nachricht.payload)).hexdigest()[:16]
         for signal in self.themen.get(nachricht.topic, ()):
+            if signal.art == MENGE and nachricht.retain:
+                continue  # „Retained“ kommt bei jedem Verbinden wieder: eine alte Buchung, kein neuer Zustand
             try:
                 zeit = jetzt()
                 # „Retained“ ist der aktuelle Zustand: Er gilt ab jetzt, auch wenn er älter ist.
                 if signal.wo["zeit_feld"] and not (nachricht.retain and signal.art == ZUSTAND):
                     zeit = lies_zeit(aus_json(nachricht.payload, signal.wo["zeit_feld"]), self.zone)
-                werte.append(self.messwert(signal, zeit, aus_json(nachricht.payload, signal.wo["feld"])))
+                werte.append(self.messwert(signal, zeit, aus_json(nachricht.payload, signal.wo["feld"]), kennung))
             except ValueError as exc:
                 self.log.warning("Thema %s: %s", nachricht.topic, exc)
         if any(werte):

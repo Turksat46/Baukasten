@@ -49,7 +49,7 @@ pausen = ["09:00-09:15", "12:00-12:30"]
 # groesse = "gutteile"
 # topic = "halle3/l3/zaehler"
 # feld = "gut"                 # Pfad im JSON, z. B. "werte.gut"; ohne: die ganze Nachricht ist der Wert
-# zeit_feld = "ts"             # Zeitstempel im JSON (ISO oder Sekunden/Millisekunden); ohne: Ankunft
+# zeit_feld = "ts"             # Zeitstempel im JSON (ISO oder Sekunden/Millisekunden); ohne: Ankunft. Pflicht bei art = "menge"
 # ueberlauf = 65535            # höchster Zählerwert, wenn der Zähler überläuft (16 Bit)
 #
 # [[quelle.signal]]

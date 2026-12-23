@@ -137,8 +137,15 @@ Zeilen nicht kleiner gemacht; die Teile zwischen Verlust und Neustart fehlen.
 - Ein Zählertausch mit höherem Startwert sieht wie Produktion aus. Beim Umstellen das Gateway beenden und
   die Pufferdatei umbenennen.
 - OPC UA liefert den letzten Wert je `abtastung_ms`; kürzere Störungen können fehlen.
-- MQTT ohne `zeit_feld` nimmt die Ankunftszeit. Mengen besser als fortlaufenden Zähler senden.
-- CSV: Zeilen dürfen keine Zeilenumbrüche in Feldern haben. Wird eine Datei durch eine gleich lange oder
+- **Mengen** (`art = "menge"`, jede Nachricht ist eine Buchung) sind heikler als ein fortlaufender Zähler: Was
+  während einer Unterbrechung verloren geht, holt ein Zähler von selbst nach, eine Menge nicht.
+  - MQTT: `zeit_feld` ist Pflicht. Aufbewahrte Nachrichten („retained“) zählen nicht, und zwei Nachrichten mit
+    genau demselben Inhalt samt Zeit gelten als eine, die doppelt zugestellt wurde.
+  - OPC UA: Der Server meldet nur Änderungen, zwei gleiche Mengen hintereinander kommen also einmal an. Liefert er
+    keine Quellzeit (SourceTimestamp), zählt der erste Wert nach jedem Verbinden nicht: Er kann die letzte Buchung sein.
+- MQTT ohne `zeit_feld` nimmt für Zähler und Zustände die Ankunftszeit.
+- CSV: Genau gleiche Zeilen in einer Datei sind mehrere Buchungen (erkannt über 20 000 verschiedene Zeilen), dieselbe
+  Zeile in einer zweiten Datei gilt als derselbe Export. Zeilen dürfen keine Zeilenumbrüche in Feldern haben. Wird eine Datei durch eine gleich lange oder
   längere mit demselben Namen ersetzt, fällt das nicht auf; besser je Tag eine neue Datei.
 
 ## Eigene Quelle

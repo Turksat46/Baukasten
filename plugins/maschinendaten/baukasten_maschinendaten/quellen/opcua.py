@@ -5,7 +5,7 @@ Test prüft das). Zusätzlich gehört auf der Gegenseite ein Benutzer ohne Schre
 import asyncio
 
 from ..puffer import Messwert
-from ..verdichten import ZUSTAND
+from ..verdichten import MENGE, ZUSTAND
 from . import Quelle, als_utc, jetzt, paket_fehlt
 
 LEBENSZEICHEN = 10
@@ -81,9 +81,12 @@ class OpcUaQuelle(Quelle):
             return
         angabe = daten.monitored_item.Value
         zeit = als_utc(angabe.SourceTimestamp) if angabe.SourceTimestamp else jetzt()
-        if signal.art == ZUSTAND and signal.name not in self.gesehen:
-            zeit = jetzt()  # der erste Wert ist der aktuelle Zustand: gilt ab jetzt, auch wenn er älter ist
+        erster = signal.name not in self.gesehen
         self.gesehen.add(signal.name)
+        if erster and signal.art == ZUSTAND:
+            zeit = jetzt()  # der erste Wert ist der aktuelle Zustand: gilt ab jetzt, auch wenn er älter ist
+        if erster and signal.art == MENGE and not angabe.SourceTimestamp:
+            return  # nach jedem Verbinden kommt die letzte Buchung noch einmal; ohne Zeit zählte sie doppelt
         if angabe.StatusCode is not None and not angabe.StatusCode.is_good():
             if signal.art != ZUSTAND:
                 return  # schlechte Qualität: kein Zählerstand
