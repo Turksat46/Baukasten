@@ -63,6 +63,11 @@ class RegelTests(SimpleTestCase):
         neu = checkliste.bereinige({"P2": {"ergebnis": "nio", "bemerkung": "Kratzer"}}, ["egal"], alt)
         self.assertEqual([p["ergebnis"] for p in neu], ["io", "nio"])
 
+    def test_text_roundtrip_in_english(self):
+        """Export und Import dürfen in der englischen Oberfläche laufen (OK, not OK, n/a, open)."""
+        self.assertEqual([checkliste.schluessel(t) for t in ("OK", "not OK", "n/a", "open")],
+                         ["io", "nio", "entfaellt", "offen"])
+
     def test_text_roundtrip(self):
         wert = [{"punkt": "Maß: 5 – 6 mm", "ergebnis": "nio", "bemerkung": "zu – klein"},
                 {"punkt": "Maß", "ergebnis": "io", "bemerkung": ""}, {"punkt": "Öl", "ergebnis": None, "bemerkung": ""}]

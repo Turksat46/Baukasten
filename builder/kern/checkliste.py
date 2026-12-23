@@ -31,8 +31,8 @@ MAX_TEXT = 500
 FILTER_TYPES = (Field.TEXT, Field.CHOICE, Field.REFERENCE, Field.NUMBER, Field.PERSON)
 
 _SCHREIBWEISEN = {
-    IO: {"io", "ok", "inordnung"}, NIO: {"nio", "nok", "nichtinordnung"},
-    ENTFAELLT: {"entfaellt", "entfällt", "na", "notapplicable"}, OFFEN: {"offen", "open"},
+    IO: {"io", "ok", "inordnung"}, NIO: {"nio", "nok", "notok", "nichtinordnung"},
+    ENTFAELLT: {"entfaellt", "entfällt", "na", "n/a", "notapplicable"}, OFFEN: {"offen", "open"},
 }
 
 

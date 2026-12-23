@@ -184,6 +184,10 @@ class BausteinTests(FreigabeBase):
         self.assertIn("nur Qualität", html)
         self.assertNotIn('data-step="Freigegeben"', html)
         self.assertIn('data-step="In Prüfung"', html)
+        self.assertContains(self.client.get(reverse("page", args=["pruefung"]) + f"?id={self.record.pk}"),  # so sucht widgets.js
+                            'data-widget="stepper" data-csrf="', count=1)
+        url = reverse("block_action", args=["pruefung", "start", self.stepper["id"]])
+        self.assertContains(self.client.get(reverse("page", args=["pruefung"]) + f"?id={self.record.pk}"), f'data-action-url="{url}"')
         TableOps(self.app, user=self.pruefer, enforce_flags=True).update("berichte", self.record.pk, {"status": "Freigegeben"})
         html = render_baustein(self.app, "stepper", user=self.werker, params=params, entity="berichte", field="status")
         self.assertNotIn("data-step", html)
@@ -281,6 +285,13 @@ class SchluesselTests(FreigabeBase):
         self.assertEqual(self.entity.records.count(), 2)
         self.assertEqual(self.json(f"{url}{self.record.pk}/", {"titel": "Y"}, "patch", **self.auth).status_code, 200)
         self.assertEqual(self.client.delete(f"{url}{self.record.pk}/", **self.auth).status_code, 204)
+
+    def test_inbox(self):
+        Field.objects.create(entity=self.entity, label="Inhalt", key="inhalt", type=Field.HTML, order=3)
+        bericht = {"title": "Bericht", "text": "Hallo", "status": "Freigegeben"}
+        url = "/api/v1/pruefung/berichte/eingang/"
+        self.assertEqual(self.json(url, bericht, **self.auth).status_code, 400)
+        self.assertEqual(self.json(url, {**bericht, "status": "Offen"}, **self.auth).status_code, 201)
 
     def test_api_with_login_of_an_approver_still_refuses(self):
         """Auch wenn neben dem Schlüssel eine Sitzung mitkommt, gibt nur die Oberfläche frei."""
