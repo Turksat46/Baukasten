@@ -137,7 +137,7 @@ baukasten/
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
 ├── extensions/             eigene Python-Erweiterungen (beispiel.py)
-├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md)
+├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md); maschinendaten/: Edge-Gateway
 ├── beispiele/werk/         23 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
 ├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
@@ -968,6 +968,25 @@ Im Einzelnen:
 | `builder/anbindung/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
 | `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
 | `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
+
+### Maschinendaten (`plugins/maschinendaten/`)
+
+Der Baukasten spricht nicht selbst mit Maschinen. Das Edge-Gateway läuft als eigenes Programm nahe an der
+Linie, liest MQTT, OPC UA, SQL oder CSV und schreibt Stundenwerte über die REST-API:
+
+```
+Maschine / MES ──nur lesen──► Gateway: Punkte → Stundenwerte → Puffer (SQLite) ──HTTPS──► /api/v1/<app>/maschinenstunden/
+```
+
+- **Verdichtet, keine Rohsignale:** Im Baukasten steht je Anlage und Stunde eine Zeile. Punkte bleiben
+  nur lokal und nur für den Nachlauf (24 Stunden), damit verspätete Werte ihre Stunde noch ändern.
+- **Idempotent:** Gespeichert werden Punkte statt Summen; Stunden werden daraus neu gerechnet. Die API hat
+  kein Upsert, deshalb sucht das Gateway nach `schluessel` (`ANLAGE|JJJJ-MM-TT|HH`, zweite 02-Uhr-Stunde im
+  Herbst `02B`) und ändert oder legt an. Voraussetzung: je Anlage ein Gateway.
+- **Netz:** nur ausgehende Verbindungen; der Baukasten braucht keinen Weg ins Maschinennetz.
+
+Rechenregeln und Grenzen: `plugins/maschinendaten/README.md`; Einrichten:
+[anleitungen/maschinendaten.md](anleitungen/maschinendaten.md).
 
 ## 15. Entwicklung und Tests
 

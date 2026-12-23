@@ -1,0 +1,109 @@
+# Beispiel für das Edge-Gateway. Kopieren nach gateway.toml und anpassen.
+# Prüfen, ohne etwas zu schreiben:  python -m baukasten_maschinendaten --config gateway.toml --pruefen
+#
+# Hier stehen NIE Passwörter oder Schlüssel, nur der Name der Umgebungsvariable (…_env) oder der Pfad
+# einer Datei (…_datei). Relative Pfade gelten ab dem Ordner dieser Datei. Windows-Pfade in einfache
+# Anführungszeichen: 'C:\gateway\puffer.sqlite3'
+
+[gateway]
+zeitzone = "Europe/Berlin"
+puffer = "puffer.sqlite3"      # lokaler Puffer; auf einer Platte, die einen Neustart übersteht
+senden_alle_s = 60             # so oft wird die laufende Stunde aktualisiert
+nachlauf_h = 24                # so lange ändern verspätete Werte noch ihre Stunde
+protokoll = "INFO"             # DEBUG, INFO, WARNING, ERROR
+
+[baukasten]
+url = "https://baukasten.example.com"
+app = "gmd-stammdaten"         # Kurzname der App
+tabelle = "maschinenstunden"
+schluessel_env = "BAUKASTEN_API_KEY"        # oder: schluessel_datei = "/run/secrets/baukasten-api-key"
+# ca_datei = "/etc/ssl/firmen-ca.pem"       # eigene Zertifizierungsstelle; geprüft wird immer
+
+# ------------------------------------------------------------------ Simulator (zum Ausprobieren)
+[[quelle]]
+name = "vorfuehrung"
+art = "simulator"
+anlagen = ["L1", "L2"]
+seed = 1                       # gleicher Seed, gleiche Werte
+takt_s = 20
+ausschuss_prozent = 2
+stoerung_alle_min = 90
+stoerung_dauer_min = 6
+pausen = ["09:00-09:15", "12:00-12:30"]
+# start = "2026-12-01T06:00:00"   # ohne: gestern 0 Uhr
+# ende = "2026-12-01T22:00:00"    # ohne: läuft in Echtzeit weiter
+# tempo = 0                       # 0 = Vergangenheit so schnell es geht, 60 = eine Minute je Sekunde
+
+# ------------------------------------------------------------------ MQTT
+# Größen: gutteile, schlechtteile, zaehler (Gesamt), stoercode, betrieb (1 = läuft, 0 = steht).
+# [[quelle]]
+# name = "halle3-mqtt"
+# art = "mqtt"
+# host = "broker.ot.example.com"
+# tls = true                   # false nur im abgeschotteten Maschinennetz
+# benutzer = "gateway"
+# passwort_env = "MQTT_PASSWORT"
+#
+# [[quelle.signal]]
+# anlage = "L3"
+# groesse = "gutteile"
+# topic = "halle3/l3/zaehler"
+# feld = "gut"                 # Pfad im JSON, z. B. "werte.gut"; ohne: die ganze Nachricht ist der Wert
+# zeit_feld = "ts"             # Zeitstempel im JSON (ISO oder Sekunden/Millisekunden); ohne: Ankunft
+# ueberlauf = 65535            # höchster Zählerwert, wenn der Zähler überläuft (16 Bit)
+#
+# [[quelle.signal]]
+# anlage = "L3"
+# groesse = "stoercode"
+# topic = "halle3/l3/stoerung"
+# kein_fehler = ["", "0", "OK"]
+# gueltig_min = 30             # ohne neue Nachricht gilt der Zustand höchstens so lange
+
+# ------------------------------------------------------------------ OPC UA (nur lesend)
+# [[quelle]]
+# name = "sps-l4"
+# art = "opcua"
+# url = "opc.tcp://192.0.2.10:4840"
+# benutzer = "leser"
+# passwort_env = "OPCUA_PASSWORT"
+# sicherheit = "Basic256Sha256,SignAndEncrypt,gateway.der,gateway.pem"
+#
+# [[quelle.signal]]
+# anlage = "L4"
+# groesse = "zaehler"
+# node = "ns=2;s=Linie4.Zaehler.Gesamt"
+#
+# [[quelle.signal]]
+# anlage = "L4"
+# groesse = "schlechtteile"    # Gutteile = Gesamt minus Schlecht rechnet das Gateway selbst
+# node = "ns=2;s=Linie4.Zaehler.Ausschuss"
+
+# ------------------------------------------------------------------ MES-Datenbank
+# [[quelle]]
+# name = "mes"
+# art = "sql"
+# url_env = "MES_URL"          # postgresql://leser:…@mes.example.com/mes, mssql://… oder sqlite:///mes.sqlite3
+# abfrage = "SELECT id, zeit, linie, gut, schlecht FROM meldungen WHERE id > :seit ORDER BY id"
+# spalte_id = "id"
+# spalte_zeit = "zeit"
+# spalte_anlage = "linie"
+# zeitzone = "UTC"             # Zone der Zeiten in der Datenbank, falls sie keine angeben
+#
+# [[quelle.signal]]
+# anlage = "L5"
+# groesse = "gutteile"
+# art = "menge"                # jede Zeile ist eine Buchung (kein fortlaufender Zähler)
+# spalte = "gut"
+
+# ------------------------------------------------------------------ CSV-Datei
+# [[quelle]]
+# name = "mes-export"
+# art = "csv"
+# datei = "/daten/mes/export_*.csv"
+# trennzeichen = ";"
+# spalte_zeit = "zeit"
+#
+# [[quelle.signal]]
+# anlage = "L6"
+# groesse = "gutteile"
+# spalte = "gut"
