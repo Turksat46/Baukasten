@@ -393,7 +393,7 @@ This applies to the interface and to the API.
 already entered stay stored. If a table is deleted, its entries are gone for
 good.
 
-**Default value:** under **"Vorbelegung (optional)"** (default value) you enter what a new form
+**Default value:** under **"Default value (optional)"** you enter what a new form
 already shows in the field. It is only a suggestion the person can change; the API, scripts and CSV
 import do not set it. Use a fixed value (for a choice one of its values, for a reference the name of
 the entry, for yes/no `ja` or `nein`) or one of these words (German, like the other keywords):
@@ -487,7 +487,7 @@ The model is the same for all apps and every day. Gaps are allowed (then no shif
 overlaps are not. The **shift day** is the day the shift starts: what the night shift records at
 2 am belongs to the day before.
 
-**"Arbeitsplatz" (workplace) block.** It shows "This workplace: Line … · Station …" and lets you
+**"Workplace" (Arbeitsplatz) block.** It shows "This workplace: Line … · Station …" and lets you
 choose both, once when setting up the line PC. The choices come from a field of your app (choice
 or reference, e.g. "Line" in the table "Reports"). The workplace is remembered **in the browser**,
 not with the person: it applies to every shift at this device and in all apps. Paired devices
