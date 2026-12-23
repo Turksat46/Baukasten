@@ -502,6 +502,32 @@ class VerweisTests(StammdatenBase):
         self.assertEqual(self.client.get(url).status_code, 403)
 
 
+class ChecklisteFremdTests(StammdatenBase):
+    """Ein Checklisten-Feld auf eine fremde Tabelle gibt es nicht. Entsteht es doch (/admin/, Datei aus einer
+    früheren Fassung), zeigt es niemandem etwas: Prüfpunkte fragen nicht nach Freigabe und Leserechten."""
+
+    def setUp(self):
+        super().setUp()
+        Field.objects.create(entity=self.meldungen, label="Liste", key="liste", type=Field.CHECKLIST, reference=self.linien)
+
+    def assertKeineNamen(self, user):
+        html = self.html(make_block("form", entity="meldungen"), user)
+        self.assertIn('-text"', html)
+        self.assertNotIn("Montage", html.replace("Montage Eins</option>", "").replace("Montage Zwei</option>", ""))
+
+    def test_no_names_without_right(self):
+        self.linien.read_groups.add(self.g_leitung)
+        self.assertKeineNamen(self.nutzer)
+
+    def test_no_names_for_guests_and_after_withdrawal(self):
+        self.meldungen.allow_create = True
+        self.meldungen.save()
+        self.seite(make_block("form", entity="meldungen"), public=True)
+        self.assertKeineNamen(AnonymousUser())
+        self.entziehen()
+        self.assertKeineNamen(self.nutzer)
+
+
 class DesignerTests(StammdatenBase):
     def post(self, *apps):
         return self.client.post(reverse("designer_entity", args=["werk", self.linien.pk]),
@@ -615,6 +641,16 @@ class FormatTests(StammdatenBase):
         field = self.meldungen.fields.get(key="linie")
         self.assertEqual(freigaben.ziel_adresse(field), REF)
         self.assertNotIn("Montage", self.html(make_block("table", entity="meldungen")))
+
+    def test_file_with_checklist_on_foreign_table_is_refused(self):
+        data = versions.snapshot(self.tafel)
+        meldungen = next(e for e in data["entities"] if e["slug"] == "meldungen")
+        meldungen["fields"].append({"key": "liste", "label": "Liste", "type": Field.CHECKLIST, "reference": REF})
+        with self.assertRaisesMessage(versions.InvalidSnapshot, "Tabelle dieser App"):
+            versions.import_app(data, self.designer, name_override="Kopie")
+        with self.assertRaisesMessage(versions.InvalidSnapshot, "Tabelle dieser App"):
+            versions.restore_from_file(self.tafel, data, self.designer)
+        self.assertFalse(Field.objects.filter(key="liste").exists())
 
     def test_ai_may_use_but_not_grant(self):
         definition = ai_designer.export(self.frisch())

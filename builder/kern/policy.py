@@ -256,12 +256,14 @@ def _geraet_liest(user, app):
 
 def _geraet_liest_fremde(user, app):
     """Nummern der Tabellen anderer Apps, die das Gerät in app sieht: Bausteine der freigegebenen Seiten zeigen
-    sie selbst oder zeigen eine Tabelle, die auf sie verweist (dort stehen die Namen der Einträge)."""
+    sie selbst oder zeigen eine Tabelle, eigene oder fremde, die auf sie verweist (dort stehen die Namen der
+    Einträge). Freigabe und Lesegruppen prüft darf_lesen_in für jede dieser Tabellen."""
     cache = user.__dict__.setdefault("_fremde", {})
     if app.pk not in cache:
         gezeigt = _geraet_liest(user, app)
         direkt = {ref: e.pk for ref, e in freigaben.fremde(app).items() if ref in gezeigt}
-        verwiesen = (Field.objects.filter(entity__app=app, entity__slug__in=gezeigt, type=Field.REFERENCE)
+        verwiesen = (Field.objects.filter(Q(entity__app=app, entity__slug__in=gezeigt) | Q(entity__in=direkt.values()),
+                                          type=Field.REFERENCE)
                      .exclude(reference=None).exclude(reference__app=app).values_list("reference", flat=True))
         cache[app.pk] = set(direkt.values()) | set(verwiesen)
     return cache[app.pk]

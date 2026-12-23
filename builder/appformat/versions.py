@@ -241,6 +241,9 @@ def _apply_snapshot(app, data):
                 field.type = item["type"]
                 field.required = bool(item.get("required"))
                 field.choices = _text(item.get("choices"), 5000)
+                if field.type == Field.CHECKLIST and freigaben.ist_fremd(item.get("reference")):
+                    raise InvalidSnapshot(_("Feld „%(field)s“: Prüfpunkte kommen aus einer Tabelle dieser App.")
+                                          % {"field": field.label})
                 _set_reference(app, field, item.get("reference"), wanted, by_slug)
                 field.show_in_list = bool(item.get("show_in_list", True))
                 field.show_in_form = bool(item.get("show_in_form", True))

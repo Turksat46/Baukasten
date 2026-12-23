@@ -575,3 +575,41 @@ class FremdeTabellenTests(GeraeteBase):
         self.assertNotIn("Lenkgetriebe-Nord", self.html())
         self.linien.shared_apps.add(self.app)
         self.assertIn("Lenkgetriebe-Nord", self.html())
+
+    def kette(self):
+        """stationen (fremd) verweist auf linien (fremd); beide freigegeben, die Seite zeigt nur stationen."""
+        self.linien.shared_apps.add(self.app)
+        stationen = Entity.objects.create(app=self.quelle, name="Stationen", slug="stationen")
+        Field.objects.create(entity=stationen, label="Station", key="station", order=1)
+        Field.objects.create(entity=stationen, label="Linie", key="linie", type=Field.REFERENCE, reference=self.linien, order=2)
+        zweite = Record.objects.create(entity=self.linien, data={"name": "Achse-Sued"})
+        for name, linie in (("S-10", self.eintrag), ("S-20", zweite), ("S-30", zweite)):
+            Record.objects.create(entity=stationen, data={"station": name, "linie": linie.pk})
+        stationen.shared_apps.add(self.app)
+        self.linie.layout = [make_block("table", entity="werk:stationen")]
+        self.linie.save()
+
+    def test_verweis_einer_fremden_auf_eine_zweite_fremde_tabelle(self):
+        self.kette()
+        self.assertIn("Lenkgetriebe-Nord", self.html())
+        self.linien.read_groups.add(self.gruppe)
+        self.assertNotIn("Lenkgetriebe-Nord", self.html())
+        self.linien.read_groups.clear()
+        self.linien.shared_apps.clear()
+        html = self.html()
+        self.assertIn("S-10", html)
+        self.assertNotIn("Lenkgetriebe-Nord", html)
+
+    def test_eigene_linie_filtert_ueber_den_verweis(self):
+        self.kette()
+        self.device.linie = "Lenkgetriebe-Nord"
+        self.device.save()
+        for vergleich, da, weg in (("=", ["S-10"], ["S-20", "S-30"]), ("!=", ["S-20", "S-30"], ["S-10"])):
+            with self.subTest(vergleich=vergleich):
+                self.linie.layout = [make_block("table", entity="werk:stationen", where=f"Linie {vergleich} meine-linie")]
+                self.linie.save()
+                html = self.html()
+                for name in da:
+                    self.assertIn(name, html)
+                for name in weg:
+                    self.assertNotIn(name, html)

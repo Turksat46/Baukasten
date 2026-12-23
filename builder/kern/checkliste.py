@@ -168,9 +168,15 @@ def _wert(field, wert, als_nummer):
     return _glatt(wert.pk if isinstance(wert, Record) else wert).casefold()
 
 
+def _fremd(field):
+    """Zeigt das Feld auf eine Tabelle einer anderen App? Das gibt es nicht (ADR 0018): Die Punkte erschienen
+    sonst ohne Prüfung der Freigabe und der Leserechte, auch Gästen auf öffentlichen Seiten."""
+    return bool(field.reference_id) and field.reference.app_id != field.entity.app_id
+
+
 def filterfelder(field):
     """Felder mit gleichem Kurznamen in Prüfpunkt- und Formular-Tabelle: [(Punktfeld, Formularfeld)]."""
-    if not field.reference_id:
+    if not field.reference_id or _fremd(field):
         return []
     eigene = {f.key: f for f in field.entity.fields.all() if f.type in FILTER_TYPES}
     return [(f, eigene[f.key]) for f in list(field.reference.fields.all())[1:]
@@ -181,6 +187,8 @@ def punkte(field, werte):
     """Texte der Prüfpunkte, die für diese Angaben gelten. werte: Werte des Eintrags je Kurzname."""
     if not field.reference_id:
         texte = field.choice_list()
+    elif _fremd(field):
+        return []
     else:
         erstes = next(iter(field.reference.fields.all()), None)
         if erstes is None:
