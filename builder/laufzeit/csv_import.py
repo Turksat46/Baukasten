@@ -8,7 +8,7 @@ from django.core.validators import validate_email, URLValidator
 from django.db import transaction
 from django.utils.translation import gettext
 
-from ..kern import audit
+from ..kern import audit, freigaben
 from ..models import Field, Record, apply_formulas
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
@@ -62,11 +62,11 @@ def guess_mapping(headers, fields):
     return [by_name.get(h.casefold(), "") for h in headers]
 
 
-def _build_ref_lookup(fields):
+def _build_ref_lookup(fields, person=None):
     """Erstellt für Verweisfelder ein Nachschlage-Dict (id / Anzeigetext -> Record.pk)."""
     lookups = {}
     for f in fields:
-        if f.type == Field.REFERENCE and f.reference_id:
+        if f.type == Field.REFERENCE and freigaben.verweis_sichtbar(f, person):
             by_pk, by_label = {}, {}
             for r in f.reference.records.prefetch_related("entity__fields").order_by("id")[:5000]:
                 by_pk[str(r.pk)] = r.pk
@@ -194,7 +194,7 @@ def run_import(app, entity, rows, mapping, user, skip_errors=False):
     if missing_required:
         raise CsvImportError(gettext("Pflichtfelder nicht zugeordnet: %(fields)s") % {"fields": ", ".join(missing_required)})
 
-    ref_lookups = _build_ref_lookup([f for _, f in mapped])
+    ref_lookups = _build_ref_lookup([f for _, f in mapped], user)
     prepared, errors = [], []
 
     for line_no, row in enumerate(rows, start=2):

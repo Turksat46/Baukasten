@@ -1302,7 +1302,7 @@ def entity_data(request, app):
             match |= Q(pk=int(query.lstrip("#")))
         records = records.annotate(_text=Cast("data", TextField())).filter(match)
     page = Paginator(records, 50).get_page(request.GET.get("seite"))
-    refs = reference_labels(fields, page.object_list)
+    refs = reference_labels(fields, page.object_list, request.user)
     rows = [{"record": r, "cells": [display_value(f, r.data.get(f.key), refs) for f in fields]}
             for r in page.object_list]
     params = request.GET.copy()

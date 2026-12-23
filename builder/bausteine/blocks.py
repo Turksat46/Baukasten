@@ -5,6 +5,7 @@ eine prepare-Funktion, die die Daten für die Anzeige holt. Eine Seite ist eine
 Liste von Bausteinen: {"id", "type", "width", "props"}.
 """
 import contextvars
+from contextlib import contextmanager
 import json
 import logging
 import re
@@ -15,6 +16,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, F, FloatField, Max, Min, Q, Sum, TextField
@@ -28,7 +30,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n, policy
+from ..kern import app_i18n, freigaben, policy
 from . import conditions
 from .. import hooks
 from ..kern.forms import RecordForm
@@ -150,7 +152,26 @@ BUILTIN_PLACEHOLDERS = ["nutzer", "app", "datum"]
 _READ_ONLY = contextvars.ContextVar("baukasten_read_only_tables", default=frozenset())
 
 
+# Person, für die gerade angezeigt oder gehandelt wird: Namen aus Tabellen anderer Apps gibt es nur mit
+# deren Leserecht. Ohne Person (nicht gesetzt) erscheinen sie als „#id“.
+_PERSON = contextvars.ContextVar("baukasten_person", default=None)
+
+
+@contextmanager
+def person(user):
+    token = _PERSON.set(user)
+    try:
+        yield
+    finally:
+        _PERSON.reset(token)
+
+
 def _entity(app, slug):
+    """Tabelle zu einer Einstellung vom Typ „entity“: eine eigene oder eine freigegebene „app:tabelle“
+    (nur lesbar, kern/freigaben.py). Zum Schreiben immer entity.adresse an TableOps geben, nie entity.slug:
+    Der Kurzname allein träfe eine gleichnamige eigene Tabelle."""
+    if freigaben.ist_fremd(slug):
+        return freigaben.tabelle(app, slug)
     entity = app.entities.filter(slug=slug).first() if slug else None
     if entity is not None and entity.slug in _READ_ONLY.get():
         # Nur für diese Anzeige: keine Links und Aktionen zum Anlegen, Bearbeiten, Löschen
@@ -158,17 +179,29 @@ def _entity(app, slug):
     return entity
 
 
-def reference_labels(fields, records):
+def nur_eigene(entity):
+    """Meldung für Bausteine, die nur schreiben oder ausgeben (Formular, Import, Export), sonst None."""
+    if entity.fremd_in is None:
+        return None
+    return gettext("„%(name)s“ gehört zur App „%(app)s“ und lässt sich hier nur lesen.") % {
+        "name": entity.name, "app": entity.app.name}
+
+
+def reference_labels(fields, records, user=None):
     """Anzeigenamen der Einträge, auf die Verweisfelder zeigen: {id: Name}.
 
     Gesucht wird nur in der Zieltabelle des jeweiligen Felds. Ein Verweis auf einen Eintrag einer
-    anderen Tabelle (oder App) bekommt so keinen fremden Namen, sondern bleibt „#id“."""
+    anderen Tabelle (oder App) bekommt so keinen fremden Namen, sondern bleibt „#id“. Zielt das Feld auf
+    eine Tabelle einer anderen App, muss sie freigegeben sein und user (sonst die Person aus render_block)
+    sie lesen dürfen."""
+    user = user if user is not None else _PERSON.get()
     wanted = {}  # Zieltabelle -> IDs
     for f in fields:
         if f.type != Field.REFERENCE or not f.reference_id:
             continue
-        ids = {r.data.get(f.key) for r in records}
-        wanted.setdefault(f.reference_id, set()).update(i for i in ids if isinstance(i, int))
+        ids = {i for i in (r.data.get(f.key) for r in records) if isinstance(i, int)}
+        if ids and freigaben.verweis_sichtbar(f, user):
+            wanted.setdefault(f.reference_id, set()).update(ids)
     query = Q()
     for entity_id, ids in wanted.items():
         if ids:
@@ -240,8 +273,9 @@ def rich_value(f, value, refs=None):
 # ---------- Filter aus der Adresse (Baustein „Filterleiste“) ----------
 
 def filter_param(entity, f, suffix=""):
-    """Name des Adress-Parameters, z. B. geraete.kategorie oder ausleihen.von.bis."""
-    return f"{entity.slug}.{f.key}{suffix}"
+    """Name des Adress-Parameters, z. B. geraete.kategorie oder ausleihen.von.bis; bei einer Tabelle
+    einer anderen App werk:geraete.kategorie, damit gleichnamige Tabellen getrennt bleiben."""
+    return f"{entity.adresse}.{f.key}{suffix}"
 
 
 def filter_value(f, raw):
@@ -327,11 +361,13 @@ def prep_form(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für dieses Formular ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     if not entity.allow_create:
         return {"error": gettext("In dieser Tabelle ist das Anlegen nicht erlaubt.")}
     return {
         "entity": entity,
-        "form": RecordForm(entity, prefix=block["id"]),
+        "form": RecordForm(entity, prefix=block["id"], leser=request.user),
         "action_url": reverse("record_create", args=[app.slug, entity.slug]),
         "next": page_url(request),
     }
@@ -417,7 +453,9 @@ def _group_label(f, raw):
     if f.type == Field.BOOL:
         return gettext("Ja") if str(raw).lower() in ("1", "true") else gettext("Nein")
     if f.type == Field.REFERENCE and str(raw).isdigit():
-        return str(Record.objects.filter(pk=int(raw), entity_id=f.reference_id).first() or f"#{raw}")
+        sichtbar = freigaben.verweis_sichtbar(f, _PERSON.get())
+        found = Record.objects.filter(pk=int(raw), entity_id=f.reference_id).first() if sichtbar else None
+        return str(found or f"#{raw}")
     if f.type in (Field.NUMBER, Field.DECIMAL) and isinstance(raw, str):
         # PostgreSQL liefert den JSON-Wert hier als Text („1234.5“), SQLite als Zahl.
         try:
@@ -888,6 +926,8 @@ def prep_export(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für diesen Export ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     href = reverse("entity_export", args=[app.slug, entity.slug])
     query = request.GET.urlencode() if hasattr(request, "GET") else ""
     return {"entity": entity, "href": f"{href}?{query}" if query else href}
@@ -1056,13 +1096,15 @@ def apply_overrides(block_type, props, ctx, values, request=None, app=None, bloc
     if block_type == "output" and ("value" in values or "rows" in values) and "text" not in values:
         props["text"] = ""  # der Platzhaltertext gilt nur, solange nichts gesetzt ist
     if block_type == "form" and isinstance(values.get("values"), dict) and ctx.get("entity"):
-        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], initial=values["values"])
+        ctx["form"] = RecordForm(ctx["entity"], prefix=block["id"], initial=values["values"],
+                                 leser=getattr(request, "user", None) or AnonymousUser())
     return True
 
 
 # ---------- Registrierung der Standard-Bausteine ----------
 
 ENTITY = {"key": "entity", "label": _("Tabelle"), "type": "entity"}
+OWN_ENTITY = {**ENTITY, "own": True}  # nur Tabellen der eigenen App: der Baustein schreibt oder exportiert
 AGGREGATE = {"key": "aggregate", "label": _("Berechnung"), "type": "select", "default": "count",
              "options": [["count", _("Anzahl")], ["sum", _("Summe")], ["avg", _("Durchschnitt")]]}
 NUMBER_FIELD = {"key": "field", "label": _("Feld (für Summe/Durchschnitt)"), "type": "field"}
@@ -1110,11 +1152,11 @@ register("cards", _("Karten"), "🗂️", [
     {"key": "page_size", "label": _("Karten pro Seite"), "type": "number", "default": 6},
 ], prep_cards, "Daten", _("Einträge als Karten statt als Zeilen"))
 register("form", _("Formular"), "✏️", [
-    ENTITY,
+    OWN_ENTITY,
     {"key": "submit_label", "label": _("Beschriftung Button"), "type": "text", "default": _("Speichern")},
 ], prep_form, "Daten", _("Neuen Eintrag direkt erfassen"))
 register("export", _("CSV-Export"), "⬇️", [
-    ENTITY,
+    OWN_ENTITY,
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("Als CSV herunterladen")},
 ], prep_export, "Daten", _("Alle Einträge für Excel herunterladen"))
 
@@ -1277,6 +1319,14 @@ def table_rights(request, app, block, block_type):
     if not slugs:
         return None, frozenset()
     user = getattr(request, "user", None)
+    for ref in filter(freigaben.ist_fremd, slugs):
+        if not policy.sieht_fremde(user, app):
+            return gettext("Diese Daten sehen nur angemeldete Personen, die die App benutzen dürfen."), None
+        entity = freigaben.tabelle(app, ref)
+        if entity is None:
+            return freigaben.fehlt(ref), None
+        if not policy.darf_lesen_in(user, app, entity):
+            return gettext("Für die Tabelle „%(name)s“ fehlt dir die Berechtigung.") % {"name": entity.name}, None
     read_only = set()
     for entity in app.entities.filter(slug__in=slugs).prefetch_related("read_groups", "write_groups"):
         if block.get("type") == "form":
@@ -1298,6 +1348,7 @@ def render_block(request, app, block, types=None, overrides=None):
         return None
     denied, read_only = table_rights(request, app, block, block_type)
     token = _READ_ONLY.set(read_only or frozenset())
+    person_token = _PERSON.set(getattr(request, "user", None))
     try:
         if denied:
             ctx = {"locked": denied}  # kein Fehler: ruhiger Hinweis statt rotem Kasten
@@ -1311,6 +1362,7 @@ def render_block(request, app, block, types=None, overrides=None):
         ctx = {"error": gettext("Dieser Baustein konnte nicht geladen werden.")}
     finally:
         _READ_ONLY.reset(token)
+        _PERSON.reset(person_token)
     props = app_i18n.translate_props(dict(block["props"]), block_type)
     values = (overrides or {}).get(block.get("name") or "", {})
     if values and not apply_overrides(block["type"], props, ctx, values, request, app, block):
@@ -1493,6 +1545,27 @@ def _ki_models(app):
     return result
 
 
+def fremde_bezuege(app, layout):
+    """Tabellen anderer Apps in einem Layout, die app gerade nicht nutzen darf (Adressen, sortiert)."""
+    types, missing = all_types(), set()
+    for block in layout or []:
+        block_type = types.get(block.get("type")) if isinstance(block, dict) else None
+        for spec in block_type.fields if block_type else []:
+            ref = (block.get("props") or {}).get(spec["key"]) if spec.get("type") == "entity" else None
+            if freigaben.ist_fremd(ref) and freigaben.tabelle(app, ref) is None:
+                missing.add(ref)
+    return sorted(missing)
+
+
+def _entity_config(app, entity):
+    """Tabelle für die Auswahllisten im Designer; „shared“: gehört einer anderen App, nur lesbar."""
+    return {"slug": freigaben.adresse(app, entity), "name": freigaben.anzeigename(app, entity),
+            "shared": entity.app_id != app.pk,
+            "fields": [{"key": f.key, "label": f.label, "type": f.type,
+                        "reference": freigaben.adresse(app, f.reference) if f.reference_id else None}
+                       for f in entity.fields.all()]}
+
+
 def designer_config(app, page):
     return {
         "blocks": [
@@ -1501,12 +1574,8 @@ def designer_config(app, page):
             for t in all_types().values()
         ],
         "categories": [{"key": key, "label": label} for key, label in CATEGORIES],
-        "entities": [
-            {"slug": e.slug, "name": e.name,
-             "fields": [{"key": f.key, "label": f.label, "type": f.type,
-                         "reference": f.reference.slug if f.reference_id else None} for f in e.fields.all()]}
-            for e in app.entities.prefetch_related("fields__reference")
-        ],
+        "entities": [_entity_config(app, e) for e in (
+            *app.entities.prefetch_related("fields__reference__app"), *freigaben.fremde(app).values())],
         "pages": [{"slug": p.slug, "title": p.title} for p in app.pages.all()],
         "actions": [{"name": n, "label": a["label"]} for n, a in hooks.ACTIONS.items()],
         "scripts": [{"slug": sc.slug, "name": f"{sc.name} ({sc.get_language_display()})"}

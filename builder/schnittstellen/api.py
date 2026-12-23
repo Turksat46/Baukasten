@@ -29,7 +29,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .. import hooks
 from . import openapi
-from ..kern import security
+from ..kern import freigaben, security
 from ..models import ApiKey, Field, Record, Script
 from ..scripting.ops import OpsError, coerce, save_record, serialize
 
@@ -171,7 +171,8 @@ def describe(request, app, key, payload):
             "fields": [
                 {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
                  **({"choices": f.choice_list()} if f.type == Field.CHOICE else {}),
-                 **({"references": f.reference.slug} if f.type == Field.REFERENCE and f.reference else {})}
+                 **({"references": freigaben.adresse(app, f.reference)}
+                    if f.type == Field.REFERENCE and freigaben.verweis_erlaubt(f) else {})}
                 for f in entity.fields.all()
             ],
         })

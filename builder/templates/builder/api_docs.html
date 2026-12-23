@@ -69,7 +69,7 @@
               <tr>
                 <td>{{ field.label }}</td>
                 <td><code>{{ field.key }}</code></td>
-                <td>{{ field.get_type_display }}{% if field.type == "choice" %}: <span class="muted">{{ field.choice_list|join:", " }}</span>{% endif %}{% if field.reference %} → {{ field.reference.name }}{% endif %}</td>
+                <td>{{ field.get_type_display }}{% if field.type == "choice" %}: <span class="muted">{{ field.choice_list|join:", " }}</span>{% endif %}{% if field.reference and field.reference_freigegeben %} → {{ field.reference.name }}{% endif %}</td>
                 <td>{% if field.required %}{% translate "Ja" %}{% else %}–{% endif %}</td>
               </tr>
             {% endfor %}

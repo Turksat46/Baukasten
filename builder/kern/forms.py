@@ -2,9 +2,11 @@
 from datetime import date
 
 from django import forms
+from django.db.models import Case, IntegerField, Q, When
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from . import app_i18n
+from . import app_i18n, freigaben
 from .. import hooks
 from ..models import ApiKey, App, CustomBlock, DataQuery, Entity, Field, Page, Record, Script
 from .sanitize import sanitize_html
@@ -145,6 +147,29 @@ class PhotoFormField(forms.Field):
         raise forms.ValidationError(_("Ein Foto lässt sich hochladen oder als data:image/…;base64 übergeben."))
 
 
+class LockedReferenceField(forms.CharField):
+    """Verweis, dessen Zieltabelle es nicht gibt, nicht (mehr) freigegeben ist oder die Person nicht lesen
+    darf. Der gespeicherte Wert bleibt und erscheint als „#id“; neu wählen lässt sich nichts. Nie Pflicht:
+    Sonst ließe sich nach dem Entzug einer Freigabe in der eigenen Tabelle nichts mehr speichern."""
+
+    def __init__(self, reason, **kwargs):
+        self.reason = reason
+        super().__init__(required=False, disabled=True, help_text=f"{reason} " + _("Der gespeicherte Wert bleibt."),
+                         **kwargs)
+
+    def prepare_value(self, value):
+        return "" if value in (None, "") else f"#{value}"
+
+    def to_python(self, value):  # unverändert: kommt immer aus dem gespeicherten Eintrag
+        return value
+
+    def validate(self, value):
+        pass
+
+    def run_validators(self, value):
+        pass
+
+
 def _form_field(field):
     # Beschriftungen in der Sprache der Person; die Werte (z. B. Auswahlwerte) bleiben in der Quellsprache.
     kw = {"label": app_i18n.t(field.label), "required": field.required}
@@ -178,14 +203,19 @@ def _form_field(field):
         return forms.EmailField(**kw)
     if t == Field.URL:
         return forms.URLField(assume_scheme="https", **kw)
-    if t == Field.REFERENCE and field.reference_id:
+    if t == Field.REFERENCE and not freigaben.verweis_erlaubt(field, frisch=True):
+        return LockedReferenceField(freigaben.fehlt(freigaben.ziel_adresse(field)) if freigaben.ziel_adresse(field) else
+                                    _("Die Tabelle, auf die dieses Feld verweist, gibt es nicht mehr."), label=kw["label"])
+    if t == Field.REFERENCE:
         queryset = Record.objects.filter(entity_id=field.reference_id).prefetch_related("entity__fields")
         return forms.ModelChoiceField(queryset=queryset, empty_label=_("– bitte wählen –"), **kw)
     return forms.CharField(max_length=500, **kw)
 
 
 class RecordForm(forms.Form):
-    def __init__(self, entity, *args, record=None, **kwargs):
+    def __init__(self, entity, *args, record=None, leser=None, **kwargs):
+        """leser: Person, deren Leserecht für Verweise auf Tabellen anderer Apps gilt (Gäste: AnonymousUser).
+        None nur ohne Bezug zu einer Person: Skripte und API-Schlüssel, dort zählt allein die Freigabe."""
         self.entity = entity
         self.record = record
         # Felder, die ein Skript füllt (show_in_form aus), erscheinen nicht im Formular,
@@ -196,12 +226,23 @@ class RecordForm(forms.Form):
         super().__init__(*args, **kwargs)
         for f in self.entity_fields:
             self.fields[f.key] = _form_field(f)
+            if (leser is not None and isinstance(self.fields[f.key], forms.ModelChoiceField)
+                    and not freigaben.verweis_sichtbar(f, leser)):
+                self.fields[f.key] = LockedReferenceField(
+                    _("Für die Tabelle „%(name)s“ fehlt dir die Berechtigung.") % {"name": f.reference.name},
+                    label=self.fields[f.key].label)
             if f.type == Field.PHOTO:
                 self.fields[f.key].widget.current = (record.data or {}).get(f.key) if record is not None else None
 
     def clean(self):
         cleaned = super().clean()
         for f in self.entity_fields:
+            if isinstance(self.fields[f.key], LockedReferenceField):
+                sent = self.data.get(self.add_prefix(f.key)) if self.data else None
+                stored = self.initial.get(f.key) if self.record is not None else None
+                if sent not in (None, "") and str(sent) not in (str(stored), f"#{stored}"):
+                    self.add_error(f.key, forms.ValidationError(self.fields[f.key].reason, code="locked_reference"))
+                continue
             if f.type != Field.PHOTO or not self.fields[f.key].photo_required or f.key in self.errors:
                 continue
             value = cleaned.get(f.key)
@@ -314,8 +355,17 @@ class FieldForm(forms.ModelForm):
     def __init__(self, *args, app, entity=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.entity = entity or (self.instance.entity if self.instance.entity_id else None)
-        self.fields["reference"].queryset = app.entities.all()
-        self.fields["reference"].empty_label = "–"
+        # Eigene Tabellen, freigegebene anderer Apps und das bisherige Ziel (auch nach Entzug der Freigabe)
+        reference = self.fields["reference"]
+        ids = {e.pk for e in freigaben.fremde(app).values()} | {self.instance.reference_id}
+        reference.queryset = (Entity.objects.filter(Q(app=app) | Q(pk__in=ids - {None})).select_related("app")
+                              .annotate(_fremd=Case(When(app=app, then=0), default=1, output_field=IntegerField()))
+                              .order_by("_fremd", "app__name", "name"))
+        reference.label_from_instance = lambda e: freigaben.anzeigename(app, e) + (
+            "" if freigaben.freigegeben(app, e) else " – " + gettext("nicht mehr freigegeben"))
+        reference.empty_label = "–"
+        if self.instance.reference_offen:
+            reference.help_text = freigaben.fehlt(self.instance.reference_offen)
 
     def clean(self):
         from ..models import formula_problem
@@ -333,7 +383,8 @@ class FieldForm(forms.ModelForm):
                     self.add_error("formula", problem)
         if cleaned.get("type") == Field.CHOICE and not cleaned.get("choices", "").strip():
             self.add_error("choices", _("Bitte mindestens einen Auswahlwert eintragen."))
-        if cleaned.get("type") == Field.REFERENCE and not cleaned.get("reference"):
+        if (cleaned.get("type") == Field.REFERENCE and not cleaned.get("reference")
+                and not self.instance.reference_offen):
             self.add_error("reference", _("Bitte die Tabelle wählen, auf die verwiesen wird."))
         return cleaned
 

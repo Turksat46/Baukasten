@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -25,8 +25,9 @@ from ..anbindung import datasources
 from .. import hooks
 from ..schnittstellen import openapi
 from ..kern import audit, platform
-from ..kern import app_i18n
-from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
+from ..kern import app_i18n, freigaben
+from ..bausteine.blocks import (all_types, display_value, person, reference_labels, render_block, render_layout,
+                                table_rights)
 from ..kern.forms import RecordForm
 from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
@@ -408,8 +409,13 @@ def block_action(request, app, page, block):
     block_type = all_types().get(found.get("type"))
     if not block_type or not block_type.action:
         return JsonResponse({"error": _("Dieser Baustein hat keine Aktionen.")}, status=400)
+    # Wer den Baustein nur als „gesperrt“ sieht, löst auch keine Aktion aus (Meldungen nennen Namen).
+    denied, _read_only = table_rights(request, app, found, block_type)
+    if denied:
+        return JsonResponse({"error": denied}, status=403)
     try:
-        return JsonResponse(block_type.action(app, found, payload, request.user))
+        with person(request.user):
+            return JsonResponse(block_type.action(app, found, payload, request.user))
     except planning.Refused as exc:
         return JsonResponse(exc.payload(), status=409)
     except OpsError as exc:
@@ -502,6 +508,7 @@ def _record_form(request, app, entity, record=None, guest=False):
             if fields[key].type == Field.DATE and value.strip().lower() == "heute":
                 initial[key] = timezone.localdate().isoformat()  # z. B. vom Baustein „Scannen“
     form = RecordForm(entity, request.POST or None, request.FILES or None, record=record, prefix=prefix,
+                      leser=request.user,
                       **({"initial": initial} if initial else {}))
     if request.method == "POST" and form.is_valid():
         form.save(request.user)
@@ -565,7 +572,7 @@ def record_edit(request, app, entity, pk):
 SCAN_JUNK = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _scan_value(field, code):
+def _scan_value(field, code, person):
     """Gescannter Code als gespeicherter Wert des Feldes; None, wenn er nicht passt.
     Bei einem Verweis: Nummer des Eintrags der Zieltabelle, dessen Name (erstes Feld) der Code ist."""
     from django.db.models.fields.json import KeyTextTransform
@@ -579,7 +586,7 @@ def _scan_value(field, code):
         except ValueError:
             return None
     if field.type == Field.REFERENCE:
-        target = field.reference
+        target = freigaben.verweisziel(field, person)
         first = target.fields.first() if target else None
         if first is None:
             return None
@@ -601,19 +608,22 @@ def scan(request, app, entity):
     from django.db.models.fields.json import KeyTextTransform
     from django.db.models.functions import Lower
 
-    from ..bausteine.blocks import filter_param, filter_value
+    from ..bausteine.blocks import filter_param, filter_value, nur_eigene
     from ..bausteine.scan import CODE_TYPES, NEW
 
     app = get_app(request, app)
-    entity = get_object_or_404(app.entities, slug=entity)
+    entity = freigaben.tabelle(app, entity)  # auch „app:tabelle“: öffnen ja, anlegen nie
+    if entity is None:
+        raise Http404
     pruefe(request.user, LESEN, entity)
+    fremd = entity.fremd_in is not None
     back = safe_next(request, reverse("page", args=[app.slug]))
     code = SCAN_JUNK.sub("", request.GET.get("code") or "").strip()[:200]
     field = entity.fields.filter(key=request.GET.get("feld") or "", type__in=CODE_TYPES).first()
     if not code or field is None:
         messages.error(request, _("Kein Code gescannt."))
         return redirect(back)
-    value = _scan_value(field, code)
+    value = _scan_value(field, code, request.user)
     if value is None:
         messages.error(request, _("„%(code)s“ passt nicht zum Feld „%(field)s“.") % {"code": code, "field": app_i18n.t(field.label)})
         return redirect(back)
@@ -622,8 +632,11 @@ def scan(request, app, entity):
         key, _sep, raw = part.partition("=")
         if key.strip() and raw.strip():
             prefill[key.strip()[:40]] = raw.strip()[:200]
-    create_url = (reverse("record_create", args=[app.slug, entity.slug]) + "?"
+    create_url = "" if fremd else (reverse("record_create", args=[app.slug, entity.slug]) + "?"
                   + urlencode({**prefill, field.key: value, "next": back}))
+    if request.GET.get("modus") == NEW and fremd:
+        messages.error(request, nur_eigene(entity))
+        return redirect(back)
     if request.GET.get("modus") == NEW:
         return redirect(create_url)
     if isinstance(value, str):
@@ -718,7 +731,7 @@ def entity_export(request, app, entity):
         yield from write(batch)
 
     def write(batch):
-        refs = reference_labels(fields, batch)
+        refs = reference_labels(fields, batch, request.user)
         for record in batch:
             yield writer.writerow([_csv_cell(display_value(f, record.data.get(f.key), refs)) for f in fields])
 

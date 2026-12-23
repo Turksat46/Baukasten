@@ -14,6 +14,7 @@ import secrets
 from django.conf import settings
 from django.conf import settings as settings_module
 from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -239,6 +240,14 @@ class Entity(models.Model):
     write_groups = models.ManyToManyField(
         Group, blank=True, related_name="writable_entities", verbose_name=_("Ändern dürfen"),
         help_text=_("Anlegen, Bearbeiten, Löschen. Leer lassen: alle, die die App benutzen dürfen."))
+    # Gemeinsame Stammdaten (ADR 0018): Apps, die diese Tabelle als „app:tabelle“ nur lesen dürfen.
+    # Eingestellt nur im Designer der Quell-App (kern/freigaben.py); steht nie in Export oder Version.
+    shared_apps = models.ManyToManyField(
+        App, blank=True, related_name="geteilte_tabellen", verbose_name=_("Für andere Apps freigeben (nur lesen)"),
+        help_text=_("Diese Apps dürfen die Einträge auf ihren Seiten, in Verweisen und Skripten lesen, nie ändern."))
+
+    # Nur im Speicher: die App, in der diese Tabelle als fremde Tabelle gezeigt wird (freigaben.tabelle).
+    fremd_in = None
 
     class Meta:
         verbose_name = _("Tabelle")
@@ -248,6 +257,11 @@ class Entity(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def adresse(self):
+        """Kurzname, wie ihn die gerade nutzende App schreibt: „tabelle“ oder, fremd, „app:tabelle“."""
+        return f"{self.app.slug}:{self.slug}" if self.fremd_in is not None else self.slug
 
     def label_key(self):
         """Schlüssel des Feldes, das einen Eintrag benennt (das erste Feld), oder None.
@@ -261,6 +275,8 @@ class Entity(models.Model):
         return self._label_key
 
     def save(self, *args, **kwargs):
+        if self.fremd_in is not None:  # Schalter sind hier nur für die Anzeige auf „aus“ gestellt
+            raise PermissionDenied("Eine Tabelle einer anderen App ist nur lesbar.")
         if not self.slug:
             self.slug = unique_slug(self.app.entities, slugify(self.name) or "tabelle")
         self.__dict__.pop("_label_key", None)
@@ -325,6 +341,9 @@ class Field(models.Model):
         verbose_name=_("Verweist auf"),
         help_text=_("Nur für Typ „Verweis auf Tabelle“."),
     )
+    # Ziel „app:tabelle“ eines Verweises, das es (noch) nicht gibt oder das nicht freigegeben ist, z. B. nach
+    # einem Import. Mit der Freigabe wird daraus wieder ein echter Verweis (freigaben.setze).
+    reference_offen = models.CharField(max_length=110, blank=True, default="", db_default="", editable=False)
     show_in_list = models.BooleanField(_("In Listen anzeigen"), default=True)
     show_in_form = models.BooleanField(
         _("Im Formular anzeigen"), default=True,
@@ -352,6 +371,8 @@ class Field(models.Model):
         if not self.pk and not self.order:
             last = self.entity.fields.order_by("-order").first()
             self.order = (last.order + 1) if last else 1
+        if self.reference_id or self.type != self.REFERENCE:
+            self.reference_offen = ""
         super().save(*args, **kwargs)
         self.entity.__dict__.pop("_label_key", None)
 
@@ -383,6 +404,8 @@ class Record(models.Model):
         return str(value) if value not in (None, "") else f"#{self.pk}"
 
     def save(self, *args, **kwargs):
+        if self.entity_id and self.entity.fremd_in is not None:
+            raise PermissionDenied("Einträge einer Tabelle einer anderen App sind nur lesbar.")
         if isinstance(self.data, dict) and self.entity_id:
             apply_formulas(self.entity, self.data)
         super().save(*args, **kwargs)
