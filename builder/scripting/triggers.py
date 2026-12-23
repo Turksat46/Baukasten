@@ -4,10 +4,11 @@ import logging
 import time
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from ..models import App, Script, ScriptRun
+from ..models import App, Record, Script, ScriptRun
 from . import python
 from .ops import serialize
 
@@ -111,10 +112,14 @@ def on_save(record, created, user):
             changed = {k: v for k, v in result.record.items() if k in keys and before.get(k) != v}
         if changed:
             # Direkt speichern: kein erneutes Auslösen der Skripte, Werte so wie vom Skript gesetzt.
-            record.data = {**record.data, **changed}
             from ..kern import audit
 
-            with audit.context(via="script", actor=f"Skript {script.name}"):  # die Änderung stammt vom Skript
+            with transaction.atomic(), audit.context(via="script", actor=f"Skript {script.name}"):
+                # Auf den jetzigen Stand anwenden: Während das Skript lief, kann jemand freigegeben haben.
+                stand = Record.objects.select_for_update(of=("self",)).filter(pk=record.pk).first()
+                if stand is None:
+                    return
+                record.data = {**stand.data, **changed}
                 record.save(update_fields=["data", "updated_at"])
 
 
