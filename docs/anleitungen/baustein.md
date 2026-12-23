@@ -55,6 +55,9 @@ Ein Ordner `builder/bausteine/<name>/` mit drei Dateien. Der Baukasten findet ih
    ```
    Daten immer über `filtered(...)` holen, nie über `entity.records.all()`: Nur so wirken
    Filterleiste und feste Bedingung. Leserechte prüft die Seite vorher.
+   Die Tabelle kann einer anderen App gehören (nur lesbar, ADR 0018): Links zum Anlegen und Bearbeiten
+   nur bei `entity.allow_create`/`allow_edit`, zum Schreiben `entity.adresse` an `TableOps` geben, nie
+   `entity.slug`. Schreibt der Baustein nur, bekommt die Einstellung `"own": True`.
 
 4. **Template schreiben** (`baustein.html`). Vorhandene CSS-Klassen nutzen (`card`, `stat-value`,
    `muted`, `danger`), keine eigenen Farben: So passt der Baustein auch im dunklen Modus.

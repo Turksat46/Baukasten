@@ -10,7 +10,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from builder.bausteine.blocks import _entity, register
-from builder.kern import app_i18n, kontext, policy
+from builder.kern import app_i18n, freigaben, kontext, policy
 from builder.kern.page_path import page_url
 from builder.models import Field
 
@@ -29,7 +29,7 @@ def _werte(user, field):
     if field.type == Field.CHOICE:
         return [(c, app_i18n.t(c)) for c in field.choice_list()]
     ziel = field.reference
-    if ziel is None or not policy.darf(user, policy.LESEN, ziel):
+    if ziel is None or not policy.darf_lesen_in(user, freigaben.nutzende_app(field.entity), ziel):
         return []
     key = ziel.label_key()
     namen = {str(data.get(key) or "").strip() for data in ziel.records.values_list("data", flat=True)[:MAX_WERTE]} if key else set()
@@ -39,7 +39,7 @@ def _werte(user, field):
 def auswahl(user, app, props):
     """(Linien, Stationen) des Bausteins für diese Person, je [(Wert, Anzeige)]; None ohne passendes Feld."""
     entity = _entity(app, props.get("entity"))
-    if entity is None or not policy.darf(user, policy.LESEN, entity):
+    if entity is None or not policy.darf_lesen_in(user, app, entity):
         return None, None
     linie, station = _feld(entity, props.get("line_field")), _feld(entity, props.get("station_field"))
     return (_werte(user, linie) if linie else None), (_werte(user, station) if station else None)

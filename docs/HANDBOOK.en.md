@@ -553,6 +553,34 @@ app may always do everything.
   protected table therefore belongs on a page only the right groups can see.
 - References to an entry of a protected table still show its name.
 
+### Master data for several apps
+
+Maintain lines, machines or stations once and use them in other apps, including
+for a figure on a board.
+
+1. **Share:** in the app that owns the table, Designer → table → "Share with other
+   apps (read only)", tick the apps. You can choose apps you may edit yourself.
+2. **Use:** in the other app, blocks and the field type "Reference to table" offer
+   the table as "App › Table". In scripts it is `app.table("plant:lines")` (short
+   names of app and table).
+
+What applies:
+
+- The other app **only reads**. Creating, changing, deleting, importing and CSV
+  export work only in the app that owns the table. The other app's API and MCP do
+  not return it.
+- Whoever may use the other app sees the entries there, even without access to the
+  first app. The table's "May read" still applies. Guests of public pages never
+  see them.
+- If the table itself refers to another table, that name appears only if that
+  table is shared too, otherwise "#12".
+- **Sharing withdrawn or app deleted:** blocks show a notice, references keep their
+  value and show "#12" instead of the name. "Used by" tells you beforehand which
+  apps are affected.
+- Sharing is not part of versions and files. A duplicated or imported app needs
+  its own sharing; until then a warning lists what stays empty. After that the
+  references work again by themselves.
+
 ### Public pages
 
 At the top of the page designer, the tick **"Reachable without sign-in"** makes
@@ -1878,6 +1906,7 @@ as an object.
 | `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form |
 | `.update(id, field=value)` | `.update(id, {field: value})` | change individual fields |
 | `.delete(id)` | same | delete |
+| `app.table("app:table")` | same | [shared table of another app](#master-data-for-several-apps), read only |
 | `db.saved("query")` | `await db.saved("query")` | result of a saved query (list of rows) |
 | `db.query("source", sql, {"x": 1})` | – | free reading query with parameters `:x` |
 | `http.get_json(url)` / `http.post_json(url, data)` | – | call another system (allowed hosts only) |

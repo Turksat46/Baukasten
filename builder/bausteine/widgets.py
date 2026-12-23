@@ -15,8 +15,9 @@ from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from ..kern import app_i18n
-from .blocks import _entity, _format_number, display_value, filter_param, filtered, reference_labels, register, rich_value
+from ..kern import app_i18n, freigaben
+from .blocks import (_PERSON, _entity, _format_number, display_value, filter_param, filtered, nur_eigene,
+                     reference_labels, register, rich_value)
 from ..models import Field
 from ..kern.page_path import page_url
 
@@ -79,7 +80,8 @@ def prep_filter(request, app, block):
         elif f.type == Field.BOOL:
             options = [("1", gettext("Ja")), ("0", gettext("Nein"))]
         elif f.type == Field.REFERENCE and f.reference_id:
-            options = [(str(r.pk), str(r)) for r in f.reference.records.order_by("id")[:MAX_ITEMS]]
+            ziel = freigaben.verweisziel(f, _PERSON.get())
+            options = [(str(r.pk), str(r)) for r in ziel.records.order_by("id")[:MAX_ITEMS]] if ziel else []
         else:
             controls.append({"kind": "number" if f.type in (Field.NUMBER, Field.DECIMAL) else "text",
                              "label": label, "name": name, "value": current})
@@ -209,7 +211,7 @@ def handle_checklist(app, block, payload, user):
     if not entity or not done_field or not isinstance(payload, dict) or payload.get("op") != "toggle":
         raise OpsError(gettext("Unbekannte Aktion."))
     record = _record(entity, payload.get("record"))
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {done_field.key: payload.get("value") is True})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {done_field.key: payload.get("value") is True})
     return {"ok": True}
 
 
@@ -282,7 +284,7 @@ def handle_sliders(app, block, payload, user):
         raise OpsError(gettext("Erlaubt sind Werte von %(min)s bis %(max)s.") % {"min": low, "max": high})
     value = low + round((value - low) / step) * step  # auf das Raster ziehen
     value = int(value) if value_field.type == Field.NUMBER else float(value)
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {value_field.key: value})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {value_field.key: value})
     return {"ok": True, "value": value}
 
 
@@ -656,7 +658,7 @@ def handle_stepper(app, block, payload, user):
     value = payload.get("value")
     if value not in field.choice_list():
         raise OpsError(gettext("Ungültiger Status."))
-    TableOps(app, user=user, enforce_flags=True).update(entity.slug, record.pk, {field.key: value})
+    TableOps(app, user=user, enforce_flags=True).update(entity.adresse, record.pk, {field.key: value})
     return {"ok": True, "value": value}
 
 
@@ -664,6 +666,8 @@ def prep_csv_import(request, app, block):
     entity = _entity(app, block["props"].get("entity"))
     if not entity:
         return {"error": gettext("Für diesen CSV-Import ist keine Tabelle ausgewählt.")}
+    if nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     if not entity.allow_create or not getattr(request.user, "is_authenticated", False):
         return {"entity": entity, "href": ""}
     return {"entity": entity, "href": reverse("entity_import", args=[app.slug, entity.slug]), "next": _next(request)}
@@ -763,7 +767,7 @@ register("stepper", _("Status-Leiste"), "🚦", [
 ], prep_stepper, "Planung", _("Fortschritts- und Freigabeschritte eines Datensatzes (?id=…)"), action=handle_stepper)
 
 register("csv_import", _("CSV-Import"), "⬆️", [
-    {"key": "entity", "label": _("Tabelle"), "type": "entity"},
+    {"key": "entity", "label": _("Tabelle"), "type": "entity", "own": True},
     {"key": "label", "label": _("Beschriftung"), "type": "text", "default": _("CSV-Datei importieren")},
 ], prep_csv_import, "Daten", _("Einträge aus einer CSV-Datei in diese Tabelle laden"))
 

@@ -13,7 +13,7 @@ from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
 from django.utils.translation import gettext as _
 
-from ..kern import policy
+from ..kern import freigaben, policy
 from ..models import Field, Record
 
 MAX_ROWS = 10000
@@ -53,7 +53,7 @@ def coerce(field, raw):
     return raw
 
 
-def check_record(entity, payload, record=None, partial=False):
+def check_record(entity, payload, record=None, partial=False, leser=None):
     """Prüft wie das Formular, ohne zu speichern. Gibt das gültige Formular zurück, sonst OpsError
     mit den Fehlern je Feld (z. B. für Vorschläge des KI-Chats, die die Person erst bestätigt)."""
     from ..kern.forms import RecordForm
@@ -65,15 +65,16 @@ def check_record(entity, payload, record=None, partial=False):
             for key, value in payload.items()}
     if record and partial:
         data = {**record.data, **data}
-    form = RecordForm(entity, data, record=record)
+    form = RecordForm(entity, data, record=record, leser=leser)
     if not form.is_valid():
         raise OpsError(_("Die Daten sind ungültig."), fields=form.errors.get_json_data())
     return form
 
 
-def save_record(entity, payload, user=None, record=None, partial=False):
-    """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld."""
-    return check_record(entity, payload, record, partial).save(user)
+def save_record(entity, payload, user=None, record=None, partial=False, leser=None):
+    """Prüft wie das Formular und speichert. Wirft OpsError mit den Fehlern je Feld.
+    leser: siehe RecordForm; ohne ihn zählt bei Verweisen auf andere Apps nur die Freigabe."""
+    return check_record(entity, payload, record, partial, leser).save(user)
 
 
 class TableOps:
@@ -82,7 +83,27 @@ class TableOps:
         self.user = user
         self.enforce_flags = enforce_flags
 
+    @property
+    def _leser(self):
+        return self.user if self.enforce_flags else None
+
+    def _fremde(self, ref, write):
+        """„app:tabelle“: Tabelle einer anderen App, nur lesend, für Skripte wie für Personen (ADR 0018)."""
+        entity = freigaben.tabelle(self.app, ref, frisch=True)
+        # Gäste öffentlicher Seiten sehen fremde Tabellen auch nicht über ein Python-Skript.
+        gast = self.user is not None and not self.app.is_automation and not policy.sieht_fremde(self.user, self.app)
+        if entity is None or gast:
+            raise OpsError(freigaben.fehlt(ref))
+        if self.enforce_flags and not policy.darf_lesen_in(self.user, self.app, entity):
+            raise OpsError(_("Für die Tabelle „%(name)s“ fehlt dir die Berechtigung.") % {"name": entity.name})
+        if write:
+            raise OpsError(_("„%(name)s“ gehört zur App „%(app)s“ und lässt sich hier nur lesen.") % {
+                "name": entity.name, "app": entity.app.name})
+        return entity
+
     def entity(self, slug, write=False):
+        if freigaben.ist_fremd(str(slug)):
+            return self._fremde(str(slug), write)
         entity = self.app.entities.filter(slug=str(slug)).first()
         if entity is None:
             raise OpsError(_("Die Tabelle „%(name)s“ gibt es in dieser App nicht.") % {"name": slug})
@@ -138,7 +159,7 @@ class TableOps:
         entity = self.entity(table, write="create")
         if self.enforce_flags and not entity.allow_create:
             raise OpsError(_("In dieser Tabelle ist das Anlegen nicht erlaubt."))
-        record = save_record(entity, data, self.user)
+        record = save_record(entity, data, self.user, leser=self._leser)
         return serialize(record, list(entity.fields.all()))
 
     def update(self, table, id, data):
@@ -148,7 +169,7 @@ class TableOps:
         record = Record.objects.filter(pk=id, entity=entity).first()
         if record is None:
             raise OpsError(_("Diesen Eintrag gibt es nicht."))
-        record = save_record(entity, data, self.user, record, partial=True)
+        record = save_record(entity, data, self.user, record, partial=True, leser=self._leser)
         return serialize(record, list(entity.fields.all()))
 
     def delete(self, table, id):

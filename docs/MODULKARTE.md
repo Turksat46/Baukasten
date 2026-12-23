@@ -66,6 +66,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | Modul | Zweck |
 | --- | --- |
 | `builder/kern/policy.py` | wer darf was, alle Rechte-Entscheidungen (ADR 0012) |
+| `builder/kern/freigaben.py` | gemeinsame Stammdaten: „app:tabelle“ auflösen, Freigaben setzen, „genutzt von“ (ADR 0018) |
 | `builder/kern/security.py` | Anmelde-Drosselung, Content-Security-Policy, API-Begrenzung |
 | `builder/kern/sanitize.py` | HTML-Bereinigung eigener Bausteine |
 | `builder/kern/audit.py` | Änderungsprotokoll (ADR 0010) |

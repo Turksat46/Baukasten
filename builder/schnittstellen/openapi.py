@@ -9,6 +9,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 from .. import hooks
+from ..kern import freigaben
 from ..models import Field
 
 TYPE_SCHEMAS = {
@@ -70,7 +71,7 @@ def _field_schema(field):
     description = field.label
     if field.type == Field.CHOICE and field.choice_list():
         schema["enum"] = field.choice_list()  # eine leere Liste ist in OpenAPI ungültig
-    if field.type == Field.REFERENCE and field.reference:
+    if field.type == Field.REFERENCE and freigaben.verweis_erlaubt(field):
         description += " – " + _("Nummer (id) eines Eintrags aus „%(table)s“") % {"table": field.reference.name}
     schema["description"] = description
     schema["nullable"] = True

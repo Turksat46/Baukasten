@@ -192,7 +192,7 @@ class AppAdmin(admin.ModelAdmin):
         for entity in app.entities.prefetch_related("fields"):
             fields = list(entity.fields.all())
             page = Paginator(entity.records.order_by("-id"), 50).get_page(request.GET.get(f"s_{entity.pk}"))
-            refs = reference_labels(fields, page.object_list)
+            refs = reference_labels(fields, page.object_list, request.user)
             rows = [{"record": r, "cells": [display_value(f, r.data.get(f.key), refs) for f in fields]}
                     for r in page.object_list]
             tables.append({"entity": entity, "fields": fields, "rows": rows, "page": page,
@@ -274,6 +274,7 @@ class EntityAdmin(admin.ModelAdmin):
     list_select_related = ["app"]
     search_fields = ["name", "slug"]
     readonly_fields = ["slug"]
+    exclude = ["shared_apps"]  # Freigaben nur im Designer: dort geprüft und protokolliert
 
     @admin.display(description=_("Einträge"))
     def n_records(self, obj):

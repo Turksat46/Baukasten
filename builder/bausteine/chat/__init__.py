@@ -29,9 +29,9 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from builder.anbindung import ki
-from builder.bausteine.blocks import register
+from builder.bausteine.blocks import _PERSON, register
 from builder.bausteine.widgets import _urls
-from builder.kern import app_i18n, audit, policy
+from builder.kern import app_i18n, audit, freigaben, policy
 from builder.models import Field, Record
 from builder.scripting.ops import OpsError, TableOps, check_record, coerce, serialize
 
@@ -112,7 +112,7 @@ def _wert_schema(field, app):
         schema["enum"] = field.choice_list()
     elif field.type == Field.DATE:
         schema["description"] += " (Format JJJJ-MM-TT)"
-    elif field.type == Field.REFERENCE and field.reference:
+    elif field.type == Field.REFERENCE and freigaben.verweis_erlaubt(field):
         schema["description"] += f" – Nummer (id) eines Eintrags aus „{app_i18n.t(field.reference.name, app)}“"
     elif field.type == Field.PERSON:
         schema["description"] += " – Benutzername einer Person"
@@ -217,7 +217,9 @@ def _anzeige(field, value, app):
     if field.type == Field.CHOICE:
         return app_i18n.t(str(value), app)
     if field.type == Field.REFERENCE and field.reference_id:
-        ziel = Record.objects.filter(pk=value, entity_id=field.reference_id).select_related("entity").first()
+        sichtbar = freigaben.verweis_sichtbar(field, _PERSON.get())
+        ziel = (Record.objects.filter(pk=value, entity_id=field.reference_id).select_related("entity").first()
+                if sichtbar else None)
         return f"{ziel} (Nr. {value})" if ziel else f"Nr. {value}"
     text = str(value)
     return text if len(text) <= 300 else text[:297] + "…"
@@ -241,7 +243,7 @@ def _vorschlagen(app, user, entity, record, args, vorschlaege):
     if not args:
         raise ToolError("Keine Werte angegeben.")
     try:
-        form = check_record(entity, args, record, partial=record is not None)
+        form = check_record(entity, args, record, partial=record is not None, leser=user)
     except OpsError as exc:
         return {"error": "Die Werte sind ungültig. Korrigiere sie oder frage die Person.", "fields": _feldfehler(exc)}
     neu = form.json_data()

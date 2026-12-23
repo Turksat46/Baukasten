@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from builder.bausteine.blocks import _entity, register
+from builder.bausteine.blocks import _entity, nur_eigene, register
 from builder.kern import app_i18n
 from builder.kern.page_path import page_url
 from builder.models import Field
@@ -28,9 +28,11 @@ def prep_scan(request, app, block):
     if not field:
         return {"error": gettext("„Scannen“ braucht ein Feld für den Code (Text, Zahl, Auswahl oder Verweis).")}
     mode = NEW if props.get("mode") == NEW else OPEN
+    if mode == NEW and nur_eigene(entity):
+        return {"error": nur_eigene(entity)}
     return {
         "entity": entity,
-        "action_url": reverse("scan", args=[app.slug, entity.slug]),
+        "action_url": reverse("scan", args=[app.slug, entity.adresse]),
         "field": field,
         "field_label": app_i18n.t(field.label),
         "mode": mode,

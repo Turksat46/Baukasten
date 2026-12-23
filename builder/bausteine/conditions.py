@@ -34,12 +34,13 @@ import re
 from contextlib import contextmanager
 from datetime import date, timedelta
 
+from django.contrib.auth.models import AnonymousUser
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from ..kern import kontext, schicht
+from ..kern import freigaben, kontext, schicht
 from ..models import Field
 
 _ATTR = "baukasten_condition"
@@ -90,9 +91,10 @@ def _find_field(fields, name):
     return None
 
 
-def _reference(field, op, value, by_id=False):
-    """Werte für ein Verweisfeld: Nummern der Einträge, deren Name passt."""
-    target = field.reference if field.reference_id else None
+def _reference(field, op, value, request, by_id=False):
+    """Werte für ein Verweisfeld: Nummern der Einträge, deren Name passt. Darf die Person die Namen nicht sehen
+    (Tabelle einer anderen App), passt keiner; sonst ließen sich Namen durch Probieren erraten."""
+    target = freigaben.verweisziel(field, getattr(request, "user", None) or AnonymousUser())
     if by_id and value.isdecimal() and op != "contains":
         return [int(value)]
     records = kontext.eintraege_mit_namen(target, value, enthaelt=op == "contains")
@@ -132,16 +134,16 @@ def _values(field, op, value, request):
             # ?id=… und Filter (?tabelle.feld=…) nennen die Nummer des Eintrags, alles andere (?code=…) seinen
             # Namen. Bewusst kein Ausweichen: Ein unbekannter Code „12“ darf nicht Eintrag 12 zeigen.
             by_id = value == "{" + names[0] + "}" and (names[0] == "id" or "." in names[0])
-            return _reference(field, op, inserted, by_id=by_id)
+            return _reference(field, op, inserted, request, by_id=by_id)
         return _fixed(field, inserted)
     word = _CONTEXT_WORDS.get(value.lower()) if field.type in _CONTEXT_TYPES else None
     if word:
         found = kontext.wort(word, request)
         if not found:
             raise _Missing(word)
-        return _reference(field, op, found) if field.type == Field.REFERENCE else [_Fixed(found)]
+        return _reference(field, op, found, request) if field.type == Field.REFERENCE else [_Fixed(found)]
     if field.type == Field.REFERENCE and value and (op == "contains" or _number(value) is None):
-        return _reference(field, op, value)  # Name statt Nummer
+        return _reference(field, op, value, request)  # Name statt Nummer
     if field.type == Field.DATE and value.lower().startswith(("schichtbeginn", "shiftstart")):
         day = _date_word(value, None)
         return [_Fixed(day)] if day else [value]

@@ -12,6 +12,7 @@ import re
 from datetime import date
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.core import signing
 from django.db.models import Q, TextField
 from django.db.models.fields.json import KeyTextTransform
@@ -19,7 +20,7 @@ from django.db.models.functions import Cast, Lower
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import schicht
+from . import freigaben, schicht
 from ..models import Field
 
 COOKIE = "baukasten_platz"
@@ -85,9 +86,10 @@ def eintraege_mit_namen(entity, name, enthaelt=False):
     return records.annotate(_klein=Lower("_name")).filter(Q(_name=name) | Q(_klein=name.lower()))
 
 
-def verweis_nach_name(field, name):
-    """Nummer des einen Eintrags der Zieltabelle mit diesem Namen, sonst None (keiner oder mehrere)."""
-    records = eintraege_mit_namen(field.reference, name) if field.reference_id else None
+def verweis_nach_name(field, name, person):
+    """Nummer des einen Eintrags der Zieltabelle mit diesem Namen, sonst None (keiner oder mehrere).
+    Auch None, wenn person die Namen der Zieltabelle hier nicht sehen darf (Tabelle einer anderen App)."""
+    records = eintraege_mit_namen(freigaben.verweisziel(field, person), name)
     found = list(records.values_list("pk", flat=True)[:2]) if records is not None else []
     return found[0] if len(found) == 1 else None
 
@@ -140,11 +142,13 @@ def _wert(field, raw, request, adresse=False):
     if field.type == Field.CHOICE:
         return next((c for c in field.choice_list() if c.lower() == text.lower()), None)
     if field.type == Field.REFERENCE:
-        if adresse and not als_wort and text.isdecimal() and len(text) < 19 and field.reference_id:
+        person = getattr(request, "user", None) or AnonymousUser()
+        ziel = freigaben.verweisziel(field, person)
+        if adresse and not als_wort and text.isdecimal() and len(text) < 19 and ziel is not None:
             pk = int(text)
-            if field.reference.records.filter(pk=pk).exists():
+            if ziel.records.filter(pk=pk).exists():
                 return pk
-        return verweis_nach_name(field, text)
+        return verweis_nach_name(field, text, person)
     if field.type == Field.BOOL:
         return text.lower() in ("1", "true", "ja", "yes", "wahr", "on", "x")
     if field.type in (Field.NUMBER, Field.DECIMAL):

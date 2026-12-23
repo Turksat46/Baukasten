@@ -20,6 +20,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
 from ..models import App, Entity, GroupInfo, Page, Script, can_automate, can_design
+from . import freigaben
 
 # ---------- Aktionen ----------
 
@@ -46,6 +47,8 @@ AENDERN = "aendern"                # bestehenden Eintrag bearbeiten
 LOESCHEN = "loeschen"
 EXPORTIEREN = "exportieren"        # CSV-Export
 IMPORTIEREN = "importieren"        # CSV-Import
+
+TABELLEN_AKTIONEN = (LESEN, SCHREIBEN, ANLEGEN, AENDERN, LOESCHEN, EXPORTIEREN, IMPORTIEREN)
 
 # Skript (Button)
 AUSFUEHREN = "ausfuehren"
@@ -108,7 +111,31 @@ def _seite(user, action, page):
     return mitglied(user, page.app) and page.user_can_view(user)
 
 
+def darf_lesen_in(user, app, entity):
+    """Einträge von entity in app sehen. Die eine Prüfung für fremde Tabellen (kern/freigaben.py, ADR 0018):
+
+    - eigene Tabelle: wie darf(user, LESEN, entity)
+    - fremde: Sie ist für app freigegeben, user benutzt app regulär (kein Gast; Zugang zur Quell-App ist
+      nicht nötig), und die Lesegruppen der Quelltabelle lassen user zu.
+    Schreiben, Import und Export fremder Tabellen gibt es nicht, für niemanden."""
+    if entity.app_id == app.pk:
+        return darf(user, LESEN, entity)
+    if not freigaben.freigegeben(app, entity):
+        return False
+    return sieht_fremde(user, app) and entity.user_can_read(user)
+
+
+def sieht_fremde(user, app):
+    """Darf user in app überhaupt Tabellen anderer Apps sehen? Nur Mitglieder, nie Gäste öffentlicher
+    Seiten. Je Anfrage einmal ausgerechnet, eine Tafel fragt für jeden Baustein."""
+    return _gemerkt(app, ("mitglied", getattr(user, "pk", None)), lambda: mitglied(user, app))
+
+
 def _tabelle(user, action, entity):
+    if entity.fremd_in is not None:  # für eine andere App aufgelöst: nur lesen, alles andere nie
+        if action not in TABELLEN_AKTIONEN:
+            raise ValueError(f"Unbekannte Aktion {action!r} für eine Tabelle")
+        return action == LESEN and darf_lesen_in(user, entity.fremd_in, entity)
     app = entity.app
     member = mitglied(user, app)
     lesen = entity.user_can_read(user)

@@ -23,3 +23,4 @@ nächste Nummer anlegen; überholte nicht löschen, sondern mit „Status: erset
 | 0015 | [builder/ nach Bereichen in Schichten, alte Importpfade bleiben gültig](0015-bereiche-statt-flacher-module.md) | angenommen |
 | 0016 | [Der KI-Chat schreibt nur nach Bestätigung durch die Person](0016-ki-chat-schreibt-nur-nach-bestaetigung.md) | angenommen |
 | 0017 | [Teams sind Django-Gruppen mit Herkunft, die Anmeldung lässt sie stehen](0017-teams-als-gruppen-mit-herkunft.md) | angenommen |
+| 0018 | [Gemeinsame Stammdaten: Tabellen anderer Apps nur lesen](0018-gemeinsame-stammdaten.md) | angenommen |

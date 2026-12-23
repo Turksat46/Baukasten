@@ -22,6 +22,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .. import hooks
 from .api import authenticate, find_records, start_automation, unauthorized
+from ..kern import freigaben
 from ..models import Field, Record, Script, ScriptRun
 from .openapi import TYPE_SCHEMAS
 from ..scripting.ops import OpsError, save_record, serialize
@@ -49,7 +50,7 @@ def _field_schema(field, for_filter=False):
     description = field.label
     if field.type == Field.CHOICE:
         schema["enum"] = field.choice_list()
-    if field.type == Field.REFERENCE and field.reference:
+    if field.type == Field.REFERENCE and freigaben.verweis_erlaubt(field):
         description += f" (Nummer eines Eintrags aus „{field.reference.name}“)"
     if field.type == Field.DATE:
         description += " (Format JJJJ-MM-TT)"

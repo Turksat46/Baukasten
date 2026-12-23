@@ -11,7 +11,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
+from django.db.models import TextField
+from django.db.models.functions import Cast
+from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -25,12 +27,14 @@ from ..anbindung import datasources
 from .. import hooks
 from ..schnittstellen import openapi
 from ..kern import audit, platform
-from ..kern import app_i18n, kontext
-from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
+from ..kern import app_i18n, freigaben, kontext
+from ..bausteine.blocks import (all_types, display_value, person, reference_labels, render_block, render_layout,
+                                table_rights)
 from ..kern.forms import RecordForm
 from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
-from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf, pruefe, sichtbare_seiten)
+from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf,
+                           darf_lesen_in, pruefe, sichtbare_seiten)
 from ..scripting import python as python_scripts
 from ..scripting.ops import OpsError, TableOps
 from ..scripting.triggers import execute, page_scripts, run_page
@@ -408,8 +412,13 @@ def block_action(request, app, page, block):
     block_type = all_types().get(found.get("type"))
     if not block_type or not block_type.action:
         return JsonResponse({"error": _("Dieser Baustein hat keine Aktionen.")}, status=400)
+    # Wer den Baustein nur als „gesperrt“ sieht, löst auch keine Aktion aus (Meldungen nennen Namen).
+    denied, _read_only = table_rights(request, app, found, block_type)
+    if denied:
+        return JsonResponse({"error": denied}, status=403)
     try:
-        return JsonResponse(block_type.action(app, found, payload, request.user))
+        with person(request.user):
+            return JsonResponse(block_type.action(app, found, payload, request.user))
     except planning.Refused as exc:
         return JsonResponse(exc.payload(), status=409)
     except OpsError as exc:
@@ -498,6 +507,7 @@ def _record_form(request, app, entity, record=None, guest=False):
         # Vorbelegung aus den Feldern und der Adresse, z. B. …/neu/?datum=2026-11-19 aus dem Kalender
         initial = kontext.vorbelegung(request, entity) or None
     form = RecordForm(entity, request.POST or None, request.FILES or None, record=record, prefix=prefix,
+                      leser=request.user,
                       **({"initial": initial} if initial else {}))
     if request.method == "POST" and form.is_valid():
         form.save(request.user)
@@ -561,7 +571,7 @@ def record_edit(request, app, entity, pk):
 SCAN_JUNK = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _scan_value(field, code):
+def _scan_value(field, code, person):
     """Gescannter Code als gespeicherter Wert des Feldes; None, wenn er nicht passt.
     Bei einem Verweis: Nummer des Eintrags der Zieltabelle, dessen Name (erstes Feld) der Code ist."""
     if field.type == Field.NUMBER:
@@ -570,7 +580,7 @@ def _scan_value(field, code):
         except ValueError:
             return None
     if field.type == Field.REFERENCE:
-        return kontext.verweis_nach_name(field, code)
+        return kontext.verweis_nach_name(field, code, person)
     return code
 
 
@@ -586,12 +596,15 @@ def scan(request, app, entity):
     from django.db.models.fields.json import KeyTextTransform
     from django.db.models.functions import Lower
 
-    from ..bausteine.blocks import filter_param, filter_value
+    from ..bausteine.blocks import filter_param, filter_value, nur_eigene
     from ..bausteine.scan import CODE_TYPES, NEW
 
     app = get_app(request, app)
-    entity = get_object_or_404(app.entities, slug=entity)
+    entity = freigaben.tabelle(app, entity)  # auch „app:tabelle“: öffnen ja, anlegen nie
+    if entity is None:
+        raise Http404
     pruefe(request.user, LESEN, entity)
+    fremd = entity.fremd_in is not None
     back = safe_next(request, reverse("page", args=[app.slug]))
     code = SCAN_JUNK.sub("", request.GET.get("code") or "").strip()[:200]
     field = entity.fields.filter(key=request.GET.get("feld") or "", type__in=CODE_TYPES).first()
@@ -605,7 +618,7 @@ def scan(request, app, entity):
 
     # Zielseite auch ohne Treffer, dann nur mit code= (Einstellung des Bausteins, nur „Eintrag öffnen“)
     open_unknown = target is not None and request.GET.get("leer") == "1" and request.GET.get("modus") != NEW
-    value = _scan_value(field, code)
+    value = _scan_value(field, code, request.user)
     if value is None and open_unknown:
         return redirect(target_url())
     if value is None:
@@ -616,8 +629,11 @@ def scan(request, app, entity):
         key, _sep, raw = part.partition("=")
         if key.strip() and raw.strip():
             prefill[key.strip()[:40]] = raw.strip()[:200]
-    create_url = (reverse("record_create", args=[app.slug, entity.slug]) + "?"
+    create_url = "" if fremd else (reverse("record_create", args=[app.slug, entity.slug]) + "?"
                   + urlencode({**prefill, field.key: value, "next": back}))
+    if request.GET.get("modus") == NEW and fremd:
+        messages.error(request, nur_eigene(entity))
+        return redirect(back)
     if request.GET.get("modus") == NEW:
         return redirect(create_url)
     if isinstance(value, str):
@@ -713,7 +729,7 @@ def entity_export(request, app, entity):
         yield from write(batch)
 
     def write(batch):
-        refs = reference_labels(fields, batch)
+        refs = reference_labels(fields, batch, request.user)
         for record in batch:
             yield writer.writerow([_csv_cell(display_value(f, record.data.get(f.key), refs)) for f in fields])
 
@@ -855,7 +871,10 @@ def api_docs(request, app):
                                "tag": operation["tags"][0]})
     return render(request, "builder/api_docs.html", {
         "app": app, "operations": operations,
-        "tables": [e for e in app.entities.filter(api_enabled=True).prefetch_related("fields")
+        "tables": [{"name": e.name, "slug": e.slug, "fields": [
+                        {"field": f, "target": f.reference.name if freigaben.verweis_sichtbar(f, request.user) else ""}
+                        for f in e.fields.all()]}
+                   for e in app.entities.filter(api_enabled=True).prefetch_related("fields__reference")
                    if darf(request.user, LESEN, e)],
         "base": request.build_absolute_uri(reverse("api_describe", args=[app.slug])),
         "spec_url": reverse("api_docs_spec", args=[app.slug]),
@@ -899,16 +918,30 @@ def api_docs_ui(request, app):
     return render(request, "builder/api_swagger.html", {"app": app, "spec_url": reverse("api_docs_spec", args=[app.slug])})
 
 
+def _shared_image(user, source, sha):
+    """Bild aus einer Tabelle, die source für eine andere App freigibt, in der user sie lesen darf: Ohne
+    Zugang zur Quell-App zeigten Bausteine dort sonst kaputte Bilder. Nur Bilder dieser Einträge."""
+    if not user.is_authenticated or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return False
+    for entity in source.entities.filter(shared_apps__isnull=False).distinct().prefetch_related("shared_apps"):
+        if (any(darf_lesen_in(user, app, entity) for app in entity.shared_apps.all())
+                and entity.records.annotate(_text=Cast("data", TextField())).filter(_text__contains=sha).exists()):
+            return True
+    return False
+
+
 def attachment(request, app, name):
     """Bild aus formatiertem Text. Sehen darf es, wer die App benutzen darf; bei Apps mit
     öffentlichen Seiten auch Gäste (ohne Anfragebegrenzung, die Bilder ändern sich nie)."""
     from ..models import Attachment
 
     target = get_object_or_404(App, slug=app, kind=App.APP)
+    sha = name.split(".", 1)[0][:64]
     allowed = darf(request.user, BENUTZEN, target)
-    if not allowed and not (target.published and target.pages.filter(public=True).exists()):
+    if not allowed and not (target.published and target.pages.filter(public=True).exists()) \
+            and not _shared_image(request.user, target, sha):
         return deny(request)
-    found = get_object_or_404(Attachment, app=target, sha256=name.split(".", 1)[0][:64])
+    found = get_object_or_404(Attachment, app=target, sha256=sha)
     response = HttpResponse(bytes(found.data), content_type=found.content_type)
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     response["X-Content-Type-Options"] = "nosniff"
