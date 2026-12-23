@@ -159,7 +159,7 @@ class SchichtstartTests(Welle2Base):
     def test_line_comes_from_station_not_from_the_pc(self):
         record = self.neu(linie=EPS)
         self.assertEqual(record.data["linie"], self.nummer("linien", LG))
-        self.assertEqual(record.created_by, self.werker)
+        self.assertEqual((record.created_by, str(record)), (self.werker, self.STATION))
 
     def test_points_of_another_station_are_refused(self):
         response = self.absenden(**{"pruefung-0-punkt": "Erstteil: Presskraft 18,0 ±1,5 kN"})

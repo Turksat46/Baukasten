@@ -486,7 +486,8 @@
      "props": {
       "title": "Alle Abweichungen",
       "entity": "abweichungen",
-      "target_page": "abweichung"
+      "target_page": "abweichung",
+      "columns": "nummer, titel, linie, bewertung, bis, status"
      }
     }
    ]

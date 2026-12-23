@@ -41,6 +41,13 @@
    "slug": "freigaben",
    "fields": [
     {
+     "label": "Arbeitsplatz",
+     "key": "arbeitsplatz",
+     "type": "text",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
      "label": "Station",
      "key": "station",
      "type": "reference",
@@ -458,7 +465,8 @@
       "title": "Alle Schichtstarts",
       "entity": "freigaben",
       "target_page": "freigabe",
-      "sort": "datum"
+      "sort": "datum",
+      "columns": "station, datum, schicht, pruefung, messwert, status"
      }
     }
    ]
@@ -505,7 +513,7 @@
    "name": "Linie zur Station",
    "language": "python",
    "trigger": "save",
-   "code": "# Die Station gehört zu genau einer Linie. Ein PC, der auf eine andere Linie eingestellt ist, darf das nicht verfälschen.\nstation = app.table(\"gmd-stammdaten:stationen\").get(int(record[\"station\"])) if record.get(\"station\") else None\nif station and station[\"linie\"]:\n    record[\"linie\"] = station[\"linie\"]\n",
+   "code": "# Die Station gehört zu genau einer Linie. Ein PC, der auf eine andere Linie eingestellt ist, darf das nicht verfälschen.\nstation = app.table(\"gmd-stammdaten:stationen\").get(int(record[\"station\"])) if record.get(\"station\") else None\nif station:\n    record[\"arbeitsplatz\"] = station[\"name\"]\n    if station[\"linie\"]:\n        record[\"linie\"] = station[\"linie\"]\n",
    "entity": "freigaben"
   }
  ],
@@ -706,6 +714,7 @@
   ],
   "freigaben": [
    {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
     "station": "=ZS-1 St. 10 Drehen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-3",
@@ -745,6 +754,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
     "station": "=ZS-1 St. 20 Räumen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-3",
@@ -784,6 +794,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
     "station": "=ZS-1 St. 30 Messen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-3",
@@ -823,6 +834,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
     "station": "=LG-2 St. 10 Vormontage",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-3",
@@ -862,6 +874,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
     "station": "=LG-2 St. 20 Einpressen",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-3",
@@ -901,6 +914,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
     "station": "=LG-2 St. 30 Verschrauben",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-3",
@@ -940,6 +954,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 40 Fetten",
     "station": "=LG-2 St. 40 Fetten",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-3",
@@ -979,6 +994,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
     "station": "=EPS-3 St. 10 Motor fügen",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-3",
@@ -1018,6 +1034,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
     "station": "=EPS-3 St. 20 Verschrauben",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-3",
@@ -1057,6 +1074,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
     "station": "=PR-4 St. 10 Funktionsprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-3",
@@ -1096,6 +1114,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
     "station": "=PR-4 St. 20 Akustikprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-3",
@@ -1135,6 +1154,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
     "station": "=PR-4 St. 30 Verpacken",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-3",
@@ -1174,6 +1194,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
     "station": "=HT-5 St. 10 Beladen",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-3",
@@ -1213,6 +1234,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
     "station": "=HT-5 St. 20 Härten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-3",
@@ -1252,6 +1274,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
     "station": "=HT-5 St. 30 Richten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-3",
@@ -1291,6 +1314,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
     "station": "=VM-6 St. 10 Hülse montieren",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-3",
@@ -1330,6 +1354,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
     "station": "=VM-6 St. 20 Dichtheit prüfen",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-3",
@@ -1369,6 +1394,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
     "station": "=ZS-1 St. 10 Drehen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-2",
@@ -1408,6 +1434,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
     "station": "=ZS-1 St. 20 Räumen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-2",
@@ -1447,6 +1474,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
     "station": "=ZS-1 St. 30 Messen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-2",
@@ -1486,6 +1514,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
     "station": "=LG-2 St. 10 Vormontage",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-2",
@@ -1525,6 +1554,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
     "station": "=LG-2 St. 20 Einpressen",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-2",
@@ -1564,6 +1594,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
     "station": "=LG-2 St. 30 Verschrauben",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-2",
@@ -1603,6 +1634,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
     "station": "=EPS-3 St. 10 Motor fügen",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-2",
@@ -1642,6 +1674,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
     "station": "=EPS-3 St. 20 Verschrauben",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-2",
@@ -1681,6 +1714,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 30 Stecker und Kabel",
     "station": "=EPS-3 St. 30 Stecker und Kabel",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-2",
@@ -1720,6 +1754,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
     "station": "=PR-4 St. 10 Funktionsprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-2",
@@ -1759,6 +1794,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
     "station": "=PR-4 St. 20 Akustikprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-2",
@@ -1798,6 +1834,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
     "station": "=PR-4 St. 30 Verpacken",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-2",
@@ -1837,6 +1874,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
     "station": "=HT-5 St. 10 Beladen",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-2",
@@ -1876,6 +1914,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
     "station": "=HT-5 St. 20 Härten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-2",
@@ -1915,6 +1954,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
     "station": "=HT-5 St. 30 Richten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-2",
@@ -1954,6 +1994,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
     "station": "=VM-6 St. 10 Hülse montieren",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-2",
@@ -1993,6 +2034,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
     "station": "=VM-6 St. 20 Dichtheit prüfen",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-2",
@@ -2032,6 +2074,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
     "station": "=ZS-1 St. 10 Drehen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-1",
@@ -2071,6 +2114,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
     "station": "=ZS-1 St. 20 Räumen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-1",
@@ -2110,6 +2154,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
     "station": "=ZS-1 St. 30 Messen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:-1",
@@ -2149,6 +2194,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
     "station": "=LG-2 St. 10 Vormontage",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-1",
@@ -2188,6 +2234,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
     "station": "=LG-2 St. 20 Einpressen",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-1",
@@ -2227,6 +2274,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
     "station": "=LG-2 St. 30 Verschrauben",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-1",
@@ -2266,6 +2314,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 40 Fetten",
     "station": "=LG-2 St. 40 Fetten",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:-1",
@@ -2305,6 +2354,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
     "station": "=EPS-3 St. 10 Motor fügen",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-1",
@@ -2344,6 +2394,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
     "station": "=EPS-3 St. 20 Verschrauben",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-1",
@@ -2383,6 +2434,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 30 Stecker und Kabel",
     "station": "=EPS-3 St. 30 Stecker und Kabel",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:-1",
@@ -2422,6 +2474,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
     "station": "=PR-4 St. 10 Funktionsprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-1",
@@ -2461,6 +2514,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
     "station": "=PR-4 St. 20 Akustikprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-1",
@@ -2500,6 +2554,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
     "station": "=PR-4 St. 30 Verpacken",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:-1",
@@ -2539,6 +2594,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 10 Beladen",
     "station": "=HT-5 St. 10 Beladen",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-1",
@@ -2578,6 +2634,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
     "station": "=HT-5 St. 20 Härten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-1",
@@ -2617,6 +2674,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
     "station": "=HT-5 St. 30 Richten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:-1",
@@ -2656,6 +2714,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
     "station": "=VM-6 St. 10 Hülse montieren",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-1",
@@ -2695,6 +2754,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
     "station": "=VM-6 St. 20 Dichtheit prüfen",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:-1",
@@ -2734,6 +2794,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 10 Drehen",
     "station": "=ZS-1 St. 10 Drehen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:0",
@@ -2773,6 +2834,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 20 Räumen",
     "station": "=ZS-1 St. 20 Räumen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:0",
@@ -2812,6 +2874,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "ZS-1 St. 30 Messen",
     "station": "=ZS-1 St. 30 Messen",
     "linie": "=ZS-1 Zahnstange",
     "datum": "schichttag:0",
@@ -2851,6 +2914,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 10 Vormontage",
     "station": "=LG-2 St. 10 Vormontage",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:0",
@@ -2890,6 +2954,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "LG-2 St. 20 Einpressen",
     "station": "=LG-2 St. 20 Einpressen",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:0",
@@ -2928,6 +2993,7 @@
     "messwert": 18.684
    },
    {
+    "arbeitsplatz": "LG-2 St. 30 Verschrauben",
     "station": "=LG-2 St. 30 Verschrauben",
     "linie": "=LG-2 Lenkgetriebe",
     "datum": "schichttag:0",
@@ -2967,6 +3033,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 10 Motor fügen",
     "station": "=EPS-3 St. 10 Motor fügen",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:0",
@@ -3006,6 +3073,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "EPS-3 St. 20 Verschrauben",
     "station": "=EPS-3 St. 20 Verschrauben",
     "linie": "=EPS-3 Servoeinheit",
     "datum": "schichttag:0",
@@ -3045,6 +3113,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 10 Funktionsprüfung",
     "station": "=PR-4 St. 10 Funktionsprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:0",
@@ -3084,6 +3153,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 20 Akustikprüfung",
     "station": "=PR-4 St. 20 Akustikprüfung",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:0",
@@ -3123,6 +3193,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "PR-4 St. 30 Verpacken",
     "station": "=PR-4 St. 30 Verpacken",
     "linie": "=PR-4 Endprüfung",
     "datum": "schichttag:0",
@@ -3162,6 +3233,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "HT-5 St. 20 Härten",
     "station": "=HT-5 St. 20 Härten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:0",
@@ -3200,6 +3272,7 @@
     "messwert": 58.194
    },
    {
+    "arbeitsplatz": "HT-5 St. 30 Richten",
     "station": "=HT-5 St. 30 Richten",
     "linie": "=HT-5 Härterei",
     "datum": "schichttag:0",
@@ -3236,6 +3309,7 @@
     "_fertig": true
    },
    {
+    "arbeitsplatz": "VM-6 St. 10 Hülse montieren",
     "station": "=VM-6 St. 10 Hülse montieren",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:0",
@@ -3275,6 +3349,7 @@
     "_frei_von": 2
    },
    {
+    "arbeitsplatz": "VM-6 St. 20 Dichtheit prüfen",
     "station": "=VM-6 St. 20 Dichtheit prüfen",
     "linie": "=VM-6 Ventilmontage",
     "datum": "schichttag:0",

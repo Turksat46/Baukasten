@@ -72,7 +72,7 @@ def _freigabe(name, zurueck, status):
     antworten = [(f"Poka-Yoke: {poka}", "nio" if nio else "io", "Muster lief durch, Instandhaltung gerufen" if nio else ""),
                  (f"Erstteil: {erst}", None if status == "Offen" else "io", "")]
     antworten += [(p, "io", "") for p, _art in ALLGEMEIN]
-    zeile = {"station": f"={name}", "linie": f"={linie_zu(name)}", "datum": f"schichttag:{zurueck}", "schicht": f"schicht:{zurueck}",
+    zeile = {"arbeitsplatz": name, "station": f"={name}", "linie": f"={linie_zu(name)}", "datum": f"schichttag:{zurueck}", "schicht": f"schicht:{zurueck}",
              "pruefung": [{"punkt": p, "ergebnis": e, "bemerkung": n} for p, e, n in antworten],
              "status": status, "_von": 1, "_fertig": True}
     if status != "Offen":
@@ -134,6 +134,8 @@ app("gmd-schichtstart", "Schichtstart & Arbeitsplatzfreigabe", "🚦", "Werker �
        f("Station (leer: alle)", "station", "reference", ref="gmd-stammdaten:stationen"),
        f("Art", "art", "choice", ["Poka-Yoke", "Erstteil", "Werkzeug", "Prüfmittel", "Sicherheit"])),
      t("Freigaben", "freigaben",
+       # Name des Eintrags (erstes Feld): Aus einem Verweis würde in Überschriften nur die Nummer.
+       f("Arbeitsplatz", "arbeitsplatz", liste=False, formular=False),
        f("Station", "station", "reference", ref="gmd-stammdaten:stationen", required=True, vor="meine-station"),
        f("Linie", "linie", "reference", ref="gmd-stammdaten:linien", vor="meine-linie"),
        f("Datum", "datum", "date", required=True, vor="schichttag"),
@@ -182,7 +184,8 @@ app("gmd-schichtstart", "Schichtstart & Arbeitsplatzfreigabe", "🚦", "Werker �
           b("chart", width=6, label="Schichtstarts mit n. i. O. je Station (30 Tage)", entity="freigaben", field="station",
             where="Prüfung = n. i. O.\nDatum >= heute-30"),
           b("donut", width=6, label="Nach Status", entity="freigaben", field="status"),
-          b("table", title="Alle Schichtstarts", entity="freigaben", target_page="freigabe", sort="datum")),
+          b("table", title="Alle Schichtstarts", entity="freigaben", target_page="freigabe", sort="datum",
+            columns="station, datum, schicht, pruefung, messwert, status")),
      page("Prüfpunkte", "pruefpunkte",
           b("text", text="Prüfpunkte ohne Station gelten überall. Eine Änderung gilt ab dem nächsten Schichtstart; "
                          "ausgefüllte Listen bleiben, wie sie waren."),
@@ -193,8 +196,10 @@ app("gmd-schichtstart", "Schichtstart & Arbeitsplatzfreigabe", "🚦", "Werker �
      script("Linie zur Station", """
 # Die Station gehört zu genau einer Linie. Ein PC, der auf eine andere Linie eingestellt ist, darf das nicht verfälschen.
 station = app.table("gmd-stammdaten:stationen").get(int(record["station"])) if record.get("station") else None
-if station and station["linie"]:
-    record["linie"] = station["linie"]
+if station:
+    record["arbeitsplatz"] = station["name"]
+    if station["linie"]:
+        record["linie"] = station["linie"]
 """, trigger="save", entity="freigaben")],
     [gap("fehlende_eintraege", "Stationen ohne Eintrag zeigt kein Baustein: Listen und Kennzahlen kennen nur, was erfasst ist. "
                               "Ein Seitenskript vergleicht die Stammdaten mit den Freigaben und färbt Hinweis-Bausteine.")])
@@ -318,7 +323,8 @@ app("gmd-abweichung", "Prozessabweichungen & Sonderfreigaben", "📝", "Prozessi
           b("pivot", width=6, title="Risiko × Status", entity="abweichungen", row_field="bewertung", col_field="status"),
           b("timeline", width=6, label="Beginn je Monat", entity="abweichungen", field="von", months=6),
           b("checklist", title="Maßnahmen", entity="massnahmen", field="erledigt", label_field="text", detail="faellig"),
-          b("table", title="Alle Abweichungen", entity="abweichungen", target_page="abweichung"))],
+          b("table", title="Alle Abweichungen", entity="abweichungen", target_page="abweichung",
+            columns="nummer, titel, linie, bewertung, bis, status"))],
     {"abweichungen": abweichungen,
      "massnahmen": [{"abweichung": f"#{n}", "text": text, "faellig": f"@{tage:+d}", "erledigt": fertig} for n, text, tage, fertig in [
          (1, "Schrauber 3 reparieren und kalibrieren", 6, False), (2, "Ersatzkamera bestellen", -3, True),

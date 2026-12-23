@@ -4527,19 +4527,19 @@
     "audit": "#25",
     "text": "Arbeitsanweisung nicht aktuell",
     "massnahme": "Neue Version aushängen",
-    "erledigt": true
+    "erledigt": false
    },
    {
     "audit": "#30",
     "text": "Werker kennt Reaktionsplan nicht",
     "massnahme": "Unterweisung",
-    "erledigt": true
+    "erledigt": false
    },
    {
     "audit": "#9",
     "text": "Prüfmittel ohne Plakette",
     "massnahme": "Sperren und kalibrieren",
-    "erledigt": true
+    "erledigt": false
    },
    {
     "audit": "#8",
