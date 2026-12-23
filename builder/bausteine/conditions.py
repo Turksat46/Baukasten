@@ -27,6 +27,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from ..kern import checkliste
 from ..models import Field
 
 _ATTR = "baukasten_condition"
@@ -131,6 +132,8 @@ def _normalize(field, value, today):
         if isinstance(value, bool):
             return value
         return str(value).strip().lower() in ("1", "true", "ja", "yes", "wahr", "x")
+    if field.type == Field.CHECKLIST:
+        return checkliste.vergleichswert(value)  # Status: „i. O.“, „n. i. O.“ oder „offen“
     return str(value).strip().lower()
 
 

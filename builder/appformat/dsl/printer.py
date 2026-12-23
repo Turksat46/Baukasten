@@ -2,7 +2,7 @@
 weggelassen. Gleicher Stand ergibt immer denselben Text, damit Diffs nur echte Änderungen zeigen."""
 import json
 
-from .parser import FORMAT
+from .parser import APPROVAL_FLAGS, FORMAT
 from .syntax import (ATTRIBUTE_RE, FIELD_TYPE_NAMES, KIND_NAMES, SLUG_RE, TRIGGER_NAMES, format_attribute,
                      format_list, format_word, quote)
 
@@ -51,6 +51,14 @@ def _field(f, position):
     return "  " + " ".join(parts)
 
 
+def _approval(rule):
+    parts = ["    freigabe", _name(rule.get("value"))]
+    if rule.get("groups"):
+        parts.append(f"gruppen={format_list(rule['groups'])}")
+    parts += [flag for flag, key in APPROVAL_FLAGS.items() if rule.get(key)]
+    return " ".join(parts)
+
+
 def _entity(e, out):
     out.append(f"tabelle {_slug(e.get('slug'))} {_name(e.get('name'))}")
     for flag, key in (("allow_create", "anlegen"), ("allow_edit", "bearbeiten"), ("allow_delete", "löschen")):
@@ -63,6 +71,7 @@ def _entity(e, out):
             out += format_attribute(key, list(e[relation]), 2)
     for position, f in enumerate(e.get("fields") or [], start=1):
         out.append(_field(f, position))
+        out += [_approval(rule) for rule in f.get("approvals") or []]
 
 
 def _block(block, out, ids):

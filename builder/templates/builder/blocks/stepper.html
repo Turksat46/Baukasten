@@ -10,9 +10,9 @@
       {% for s in steps %}
         <li class="stepper-step is-{{ s.state }}">
           {% if editable %}
-            <button type="button" class="stepper-btn" data-step="{{ s.value }}"{% if s.state == "current" %} aria-current="step"{% endif %}>
+            <button type="button" class="stepper-btn"{% if s.grund %} disabled{% else %} data-step="{{ s.value }}"{% endif %}{% if s.state == "current" %} aria-current="step"{% endif %}>
               <span class="stepper-num">{{ s.num }}</span>
-              <span class="stepper-label">{{ s.label }}</span>
+              <span class="stepper-label">{{ s.label }}{% if s.grund %}<span class="stepper-grund"><span aria-hidden="true">🔒</span> {{ s.grund }}</span>{% endif %}</span>
             </button>
           {% else %}
             <div class="stepper-btn"{% if s.state == "current" %} aria-current="step"{% endif %}>
@@ -23,5 +23,6 @@
         </li>
       {% endfor %}
     </ol>
+    {% include "builder/_nachweise.html" %}
   {% endif %}
 </section>

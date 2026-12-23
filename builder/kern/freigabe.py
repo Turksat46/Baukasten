@@ -88,6 +88,25 @@ def grund(user, regel, record=None, gruppen=None):
     return _("nicht durch die Person, die den Eintrag angelegt hat")
 
 
+def verbotene_werte(user, field, record=...):
+    """{Wert: Grund} der Auswahlwerte, die die Person nicht setzen darf. Ohne record: bei keinem Eintrag
+    (Vier-Augen hängt am Eintrag und zählt dann nicht)."""
+    result = {}
+    if not field.approvals:
+        return result
+    gruppen = policy.gruppen_von(user)
+    for value in field.choice_list():
+        for regel in policy.regeln(field, value):
+            if record is ...:
+                groups = regel.get("groups") or []
+                erlaubt = getattr(user, "is_authenticated", False) and (not groups or bool(gruppen & set(groups)))
+            else:
+                erlaubt = policy.darf(user, policy.FREIGEBEN, policy.Statuswechsel(field, value, record))
+            if not erlaubt:
+                result[value] = grund(user, regel, None if record is ... else record, gruppen)
+    return result
+
+
 def sperrtext(user, record, fields=None):
     """Hinweis, warum die Person den Eintrag gerade nicht ändern darf; „“, wenn sie es darf."""
     sperre = policy.sperre(user, record, fields)

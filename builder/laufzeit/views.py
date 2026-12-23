@@ -24,7 +24,7 @@ from django.views.decorators.http import require_POST
 from ..anbindung import datasources
 from .. import hooks
 from ..schnittstellen import openapi
-from ..kern import audit, platform
+from ..kern import audit, checkliste, freigabe, platform
 from ..kern import app_i18n
 from ..bausteine.blocks import all_types, display_value, reference_labels, render_block, render_layout
 from ..kern.forms import RecordForm
@@ -32,7 +32,7 @@ from ..models import App, Field, HomeWidget, Page, Record, Script, can_design
 from ..kern.page_path import set_page_path
 from ..kern.policy import (AENDERN, ANLEGEN, AUSFUEHREN, BEARBEITEN, BENUTZEN, EXPORTIEREN, IMPORTIEREN, LESEN, LOESCHEN, SEHEN, darf, pruefe, sichtbare_seiten)
 from ..scripting import python as python_scripts
-from ..scripting.ops import OpsError, TableOps
+from ..scripting.ops import OpsError, TableOps, delete_records
 from ..scripting.triggers import execute, page_scripts, run_page
 
 def get_app(request, slug):
@@ -502,11 +502,15 @@ def _record_form(request, app, entity, record=None, guest=False):
             if fields[key].type == Field.DATE and value.strip().lower() == "heute":
                 initial[key] = timezone.localdate().isoformat()  # z. B. vom Baustein „Scannen“
     form = RecordForm(entity, request.POST or None, request.FILES or None, record=record, prefix=prefix,
-                      **({"initial": initial} if initial else {}))
+                      user=request.user, **({"initial": initial} if initial else {}))
     if request.method == "POST" and form.is_valid():
-        form.save(request.user)
-        messages.success(request, _("Gespeichert."))
-        return redirect(safe_next(request, home_url))
+        try:
+            form.save(request.user)
+        except freigabe.Verweigert as exc:  # seit der Prüfung freigegeben oder geändert
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, _("Gespeichert."))
+            return redirect(safe_next(request, home_url))
     history = []
     if record and darf(request.user, BEARBEITEN, app):
         from ..entwurf.designer import _audit_labels
@@ -658,8 +662,12 @@ def record_delete(request, app, entity, pk):
     app = get_app(request, app)
     entity = get_object_or_404(app.entities, slug=entity)
     pruefe(request.user, LOESCHEN, entity)
-    get_object_or_404(Record, pk=pk, entity=entity).delete()
-    messages.success(request, _("Gelöscht."))
+    record = get_object_or_404(Record, pk=pk, entity=entity)
+    try:
+        delete_records(entity, Record.objects.filter(pk=record.pk), request.user)
+        messages.success(request, _("Gelöscht."))
+    except OpsError as exc:  # durch eine Freigabe gesperrt
+        messages.error(request, str(exc))
     return redirect(safe_next(request, reverse("page", args=[app.slug])))
 
 
@@ -720,7 +728,9 @@ def entity_export(request, app, entity):
     def write(batch):
         refs = reference_labels(fields, batch)
         for record in batch:
-            yield writer.writerow([_csv_cell(display_value(f, record.data.get(f.key), refs)) for f in fields])
+            yield writer.writerow([_csv_cell(
+                checkliste.als_text(record.data.get(f.key)) if f.type == Field.CHECKLIST
+                else display_value(f, record.data.get(f.key), refs)) for f in fields])
 
     response = StreamingHttpResponse(rows(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{entity.slug}.csv"'

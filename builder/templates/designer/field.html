@@ -9,6 +9,7 @@
   <form method="post" class="form">
     {% csrf_token %}
     {{ form.as_div }}
+    {% if freigaben %}{% include "designer/_freigaben.html" %}{% endif %}
     <div class="actions">
       <button class="btn">{% translate "Speichern" %}</button>
       <a class="btn btn-secondary" href="{% url 'designer_entity' app.slug field.entity.pk %}">{% translate "Abbrechen" %}</a>

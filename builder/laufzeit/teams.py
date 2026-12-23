@@ -19,7 +19,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
-from ..kern import audit, personen, policy
+from ..kern import audit, freigabe, personen, policy
 from ..models import AuditEntry, GroupInfo
 
 MAX_NAME = 150  # wie Group.name
@@ -50,6 +50,8 @@ def verwendung(group, limit=10):
             continue
         for obj in getattr(group, rel.get_accessor_name()).all()[:limit]:
             found.append(f"{model._meta.verbose_name}: {obj} ({rel.field.verbose_name})")
+    found += [f"{f.entity.app.name}: {f.entity.name} – {f.label} ({_('Freigabe-Regeln')})"
+              for f in freigabe.felder_mit_gruppe(group.name)[:limit]]
     return found[:limit]
 
 
@@ -69,6 +71,23 @@ def _name_belegt(name, exclude_pk=None):
     return Group.objects.filter(name__iexact=name).exclude(pk=exclude_pk).exists()
 
 
+def _name_in_freigaben(name):
+    """Nennt eine Freigabe-Regel eine Gruppe dieses Namens, die es nicht gibt (z. B. nach einem Import)?
+    Dann darf kein Team so heißen: Seine Mitglieder könnten sonst ungewollt freigeben."""
+    return not Group.objects.filter(name__iexact=name).exists() and bool(freigabe.felder_mit_gruppe(name))
+
+
+def _name_abgelehnt(name, exclude_pk=None):
+    """Fehlertext, wenn ein Team nicht so heißen darf, sonst „“."""
+    if _name_belegt(name, exclude_pk):
+        # Auch Gruppen aus der Anmeldung: Ein Team darf nie eine IdP-Gruppe übernehmen.
+        return _("Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen.") % {"name": name}
+    if _name_in_freigaben(name):
+        return _("Der Name „%(name)s“ steht in Freigabe-Regeln einer App. Bitte einen anderen Namen wählen und das "
+                 "Team dort eintragen.") % {"name": name}
+    return ""
+
+
 def _search_allowed(user):
     return policy.darf(user, policy.TEAM_ANLEGEN) or policy.pflegbare_teams(user).exists()
 
@@ -83,10 +102,8 @@ def team_list(request):
         name = " ".join(request.POST.get("name", "").split())[:MAX_NAME]
         if not name:
             messages.error(request, _("Bitte einen Namen eingeben."))
-        elif _name_belegt(name):
-            # Auch Gruppen aus der Anmeldung: Ein Team darf nie eine IdP-Gruppe übernehmen.
-            messages.error(request, _("Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen.")
-                           % {"name": name})
+        elif _name_abgelehnt(name):
+            messages.error(request, _name_abgelehnt(name))
         else:
             with transaction.atomic():
                 group = Group.objects.create(name=name)
@@ -167,9 +184,9 @@ def _settings(request, info):
     changes = {}
     name = " ".join(request.POST.get("name", "").split())[:MAX_NAME]
     if name and name != group.name:
-        if _name_belegt(name, exclude_pk=group.pk):
-            messages.error(request, _("Eine Gruppe „%(name)s“ gibt es schon. Bitte einen anderen Namen wählen.")
-                           % {"name": name})
+        abgelehnt = _name_abgelehnt(name, exclude_pk=group.pk)
+        if abgelehnt:
+            messages.error(request, abgelehnt)
             return None
         changes["name"] = [group.name, name]
         group.name = name
@@ -197,6 +214,8 @@ def _settings(request, info):
         return None
     with transaction.atomic():
         group.save()
+        if "name" in changes:
+            freigabe.gruppe_umbenannt(*changes["name"])
         info.save()
         _log(info, "Team geändert", changes)
     messages.success(request, _("Gespeichert."))

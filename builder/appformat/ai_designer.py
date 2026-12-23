@@ -22,7 +22,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.text import slugify
 
-from ..kern import audit
+from ..kern import audit, freigabe
 from . import versions
 from ..bausteine.blocks import WIDTHS, all_types
 from ..models import App, Field, Script, can_automate
@@ -51,11 +51,11 @@ def export(app):
     meta.pop("translations", None)
     for entity in data["entities"]:
         for f in entity["fields"]:
-            if f["type"] == Field.CHOICE:
+            if f["type"] in (Field.CHOICE, Field.CHECKLIST):
                 f["choices"] = [c.strip() for c in (f["choices"] or "").splitlines() if c.strip()]
             else:
                 f.pop("choices", None)
-            if f["type"] != Field.REFERENCE:
+            if f["type"] not in (Field.REFERENCE, Field.CHECKLIST):
                 f.pop("reference", None)
             if not f.get("formula"):
                 f.pop("formula", None)
@@ -181,14 +181,28 @@ def _entities(raw, errors, warnings):
             choices = str(choices)
             if ftype == Field.CHOICE and not choices.strip():
                 errors.append(f"{fpath}.choices: Ein Auswahlfeld braucht Auswahlwerte (Liste von Texten).")
-            reference = f.get("reference") if ftype == Field.REFERENCE else None
+            reference = f.get("reference") if ftype in (Field.REFERENCE, Field.CHECKLIST) else None
             if ftype == Field.REFERENCE and not reference:
                 errors.append(f"{fpath}.reference: Ein Verweis braucht den Kurznamen (slug) der Zieltabelle.")
+            if ftype == Field.CHECKLIST and bool(choices.strip()) == bool(reference):
+                errors.append(f"{fpath}: Eine Checkliste braucht entweder choices (Prüfpunkte) oder reference (Tabelle "
+                              "mit den Prüfpunkten), nicht beides.")
             fields.append({"key": key, "label": label[:80] or key, "type": ftype, "required": bool(f.get("required")),
                            "choices": choices[:5000], "reference": str(reference)[:50] if reference else None,
                            "show_in_list": _bool(f.get("show_in_list"), True),
                            "show_in_form": _bool(f.get("show_in_form"), True),
                            "formula": str(f.get("formula") or "").strip()[:200], "order": j + 1})
+            if f.get("approvals"):
+                try:
+                    rules = freigabe.saubere_regeln(f["approvals"])
+                except ValueError as exc:
+                    errors.append(f"{fpath}.approvals: {exc}")
+                    continue
+                values = [c.strip() for c in choices.splitlines()]
+                if ftype != Field.CHOICE or any(r["value"] not in values for r in rules):
+                    errors.append(f"{fpath}.approvals: Freigabe-Regeln gibt es nur für Auswahlwerte (choices) eines "
+                                  "Auswahlfelds.")
+                fields[-1]["approvals"] = rules
         result.append({"slug": slug, "name": name[:80] or slug,
                        "allow_create": _bool(item.get("allow_create"), True),
                        "allow_edit": _bool(item.get("allow_edit"), True),
@@ -201,7 +215,7 @@ def _check_references(entities, errors):
     slugs = {e["slug"] for e in entities}
     for i, e in enumerate(entities):
         for j, f in enumerate(e["fields"]):
-            if f["type"] == Field.REFERENCE and f["reference"] and f["reference"] not in slugs:
+            if f["type"] in (Field.REFERENCE, Field.CHECKLIST) and f["reference"] and f["reference"] not in slugs:
                 errors.append(f"entities[{i}].fields[{j}].reference: Eine Tabelle „{f['reference']}“ gibt es nicht. "
                               f"Vorhanden: {', '.join(sorted(slugs)) or 'keine'}.")
 
@@ -333,12 +347,35 @@ def _scripts(raw, kind, pages, entity_fields, errors, warnings):
     return result
 
 
+def _protect_approvals(snapshot, app):
+    new = {(e["slug"], f["key"]): f for e in snapshot["entities"] for f in e["fields"]}
+    kept_entities, errors = {e["slug"] for e in snapshot["entities"]}, []
+    for field in Field.objects.filter(entity__app=app).exclude(approvals=[]).select_related("entity"):
+        slug = field.entity.slug
+        item = new.get((slug, field.key))
+        if item is None:
+            if slug in kept_entities:  # fehlende Tabellen bleiben beim Einspielen samt Feldern bestehen
+                errors.append(f"entities.{slug}.fields.{field.key}: Das Feld hat Freigabe-Regeln und darf nur im "
+                              "Designer entfernt werden.")
+            continue
+        values = [c.strip() for c in item["choices"].splitlines()]
+        lost = [r["value"] for r in field.approvals if r["value"] not in values]
+        if item["type"] != field.type or lost:
+            errors.append(f"entities.{slug}.fields.{field.key}: Typ und geschützte Werte ({', '.join(lost) or 'alle'}) "
+                          "müssen bleiben, solange im Designer Freigabe-Regeln dafür stehen.")
+        item["approvals"] = copy.deepcopy(field.approvals)
+    if errors:
+        raise Invalid(errors)
+
+
 def protect(snapshot, app):
     """Was nur Menschen freigeben: öffentliche Seiten, Seitenrechte („Sichtbar für“: Gruppen und
     „Nur Eigentümer“), API-Freigaben und geprüfte Skripte bleiben, wie sie im Designer eingestellt
-    sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar."""
+    sind; alles Neue ist aus bzw. für alle mit Zugriff auf die App sichtbar. Vorhandene Freigabe-Regeln
+    bleiben ebenso; würde die Änderung sie aushebeln (Feld, Typ oder Wert weg), wird sie abgelehnt."""
     if app is None:
         return snapshot
+    _protect_approvals(snapshot, app)
     existing = {p.slug: p for p in app.pages.prefetch_related("groups")}
     for page in snapshot["pages"]:
         old = existing.get(page["slug"])

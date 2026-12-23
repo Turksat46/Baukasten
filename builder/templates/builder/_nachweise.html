@@ -1,0 +1,2 @@
+{% load i18n %}{% if gesperrt %}<p class="freigabe-sperre" role="note"><span aria-hidden="true">🔒</span> {{ gesperrt }}</p>{% endif %}
+{% for n in nachweise %}<p class="freigabe-nachweis small"><span aria-hidden="true">✓</span> {% blocktranslate with value=n.value name=n.name date=n.created_at|date:"SHORT_DATETIME_FORMAT" %}„{{ value }}“ gesetzt durch {{ name }} am {{ date }}{% endblocktranslate %}</p>{% endfor %}

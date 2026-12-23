@@ -73,7 +73,7 @@
                   {% if entity.allow_edit %}
                     <a href="{% url 'record_edit' app.slug entity.slug row.record.pk %}?next={{ next|urlencode }}">{% translate "Bearbeiten" %}</a>
                   {% endif %}
-                  {% if entity.allow_delete %}
+                  {% if entity.allow_delete and not row.gesperrt %}
                     <form method="post" action="{% url 'record_delete' app.slug entity.slug row.record.pk %}" data-confirm="{% translate 'Eintrag wirklich löschen?' %}">
                       {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
                       <button class="link danger">{% translate "Löschen" %}</button>

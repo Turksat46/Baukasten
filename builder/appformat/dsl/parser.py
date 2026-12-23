@@ -224,6 +224,7 @@ TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
 FIELD_KEYS = ("formel", "reihenfolge")
 FIELD_FLAGS = {"pflicht": ("required", True), "nicht-in-liste": ("show_in_list", False),
                "nicht-im-formular": ("show_in_form", False)}
+APPROVAL_FLAGS = {"vier-augen": "four_eyes", "sperre": "lock"}
 PAGE_KEYS = ("navigation", "öffentlich", "darstellung", "gruppen", "nur-eigentümer", "reihenfolge")
 BLOCK_KEYS = ("name", "aktualisieren", "id")
 SCRIPT_KEYS = ("sprache", "auslöser", "seite", "tabelle", "intervall", "aktiv", "uhrzeit", "werktags", "zeitlimit",
@@ -333,9 +334,6 @@ class _Parser:
         })
 
     def field(self, line, position, keys):
-        if line.children:
-            raise Problem("Unter einem Feld darf nichts eingerückt stehen; Formel als formel=\"…\" in die Zeile.",
-                          line.children[0].indent + 1)
         attrs = _Attributes(line, "einem Feld", FIELD_KEYS, self.errors)
         positional = _split(tokens(line.text, offset=line.indent), attrs, line)
         key = _slug(positional[0], "des Felds")
@@ -380,7 +378,37 @@ class _Parser:
             raise Problem("Nach „->“ fehlt der Kurzname der Zieltabelle.", arrows[0][2])
         item["formula"] = attrs.get("formel", "text", "")
         item["order"] = attrs.get("reihenfolge", "int", position)
+        rules = []
+        for child in line.children:
+            try:
+                rules.append(self.approval(child, rules))
+            except Problem as exc:
+                self.errors.append((child.number, exc.col, exc.message))
+        if rules:
+            item["approvals"] = rules
         return item
+
+    def approval(self, line, rules):
+        """freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre"""
+        parts = tokens(line.text, offset=line.indent)
+        if parts[0][0] != "word" or parts[0][3] != "freigabe":
+            raise Problem("Unter einem Feld stehen nur Freigabe-Regeln: freigabe \"Wert\" gruppen=[…] vier-augen "
+                          "sperre. Eine Formel gehört als formel=\"…\" in die Zeile des Felds.", line.indent + 1)
+        if line.children:
+            raise Problem("Unter einer Freigabe-Regel darf nichts eingerückt stehen.", line.indent + 1)
+        attrs = _Attributes(line, "einer Freigabe-Regel", ("gruppen",), self.errors)
+        positional = _split(parts[1:], attrs, line)
+        if not positional:
+            raise Problem("Nach „freigabe“ steht der geschützte Auswahlwert in Anführungszeichen.", line.indent + 1)
+        rule = {"value": _name(positional[0]), "groups": sorted(set(attrs.get("gruppen", "list", []))),
+                "four_eyes": False, "lock": False}
+        if any(r["value"] == rule["value"] for r in rules):
+            raise Problem(f"Für „{rule['value']}“ gibt es schon eine Freigabe-Regel.", positional[0][2])
+        for kind, _value, col, raw in positional[1:]:
+            if kind != "word" or raw not in APPROVAL_FLAGS:
+                raise Problem(f"Das verstehe ich hier nicht. Möglich: gruppen=[…], {', '.join(APPROVAL_FLAGS)}.", col)
+            rule[APPROVAL_FLAGS[raw]] = True
+        return rule
 
     # --- seite ---
     def page(self, line, keyword):

@@ -29,9 +29,9 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .. import hooks
 from . import openapi
-from ..kern import security
+from ..kern import checkliste, security
 from ..models import ApiKey, Field, Record, Script
-from ..scripting.ops import OpsError, coerce, save_record, serialize
+from ..scripting.ops import OpsError, coerce, delete_records, save_record, serialize
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +68,10 @@ def find_records(entity, fields, params):
         records = records.annotate(_text=Cast("data", TextField())).filter(_text__icontains=query)
     for f in fields:
         if params.get(f.key) is not None:
+            if f.type == Field.CHECKLIST:  # Filter nach dem Status: io, nio, offen
+                found = checkliste.filtere(records, f.key, params[f.key])
+                records = records.none() if found is None else found
+                continue
             records = records.filter(**{f"data__{f.key}": coerce(f, params[f.key])})
     try:
         size = min(max(int(params.get("page_size", 50)), 1), 200)
@@ -154,7 +158,8 @@ def get_entity(app, slug):
 
 def save(entity, payload, user, record=None, partial=False):
     try:
-        return save_record(entity, payload, user, record, partial), None
+        # api=True: Ein Schlüssel ist keine Person und gibt nichts frei (ADR 0018)
+        return save_record(entity, payload, user, record, partial, api=True), None
     except OpsError as exc:
         return None, error(400, str(exc), fields=exc.fields)
 
@@ -170,8 +175,9 @@ def describe(request, app, key, payload):
             "url": request.build_absolute_uri(reverse("api_collection", args=[app.slug, entity.slug])),
             "fields": [
                 {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
-                 **({"choices": f.choice_list()} if f.type == Field.CHOICE else {}),
-                 **({"references": f.reference.slug} if f.type == Field.REFERENCE and f.reference else {})}
+                 **({"choices": f.choice_list()} if f.type == Field.CHOICE or (f.type == Field.CHECKLIST and f.choices) else {}),
+                 **({"references": f.reference.slug} if f.type in (Field.REFERENCE, Field.CHECKLIST) and f.reference else {}),
+                 **({"approvals": f.approvals} if f.approvals else {})}
                 for f in entity.fields.all()
             ],
         })
@@ -224,7 +230,10 @@ def item(request, app, key, payload, entity, pk):
     if request.method == "DELETE":
         if not entity.allow_delete:
             return error(403, _("In dieser Tabelle ist das Löschen nicht erlaubt."))
-        record.delete()
+        try:
+            delete_records(entity, Record.objects.filter(pk=record.pk))
+        except OpsError as exc:
+            return error(403, str(exc))
         return HttpResponse(status=204)
     return error(405, _("Methode nicht erlaubt."))
 

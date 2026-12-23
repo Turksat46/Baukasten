@@ -1407,6 +1407,46 @@ button.stepper-btn:hover { border-color: var(--accent); }
 .stepper-step.is-current .stepper-btn { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .stepper-step.is-current .stepper-num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .stepper-block.is-busy .stepper { opacity: .6; pointer-events: none; }
+button.stepper-btn:disabled { cursor: not-allowed; border-style: dashed; color: var(--muted); }
+button.stepper-btn:disabled:hover { border-color: var(--line); }
+.stepper-grund { display: block; font-size: .78rem; font-weight: 400; }
+
+/* ---------- Freigabe: Nachweis, Sperre, Regeln im Designer ---------- */
+.freigabe-nachweis { margin: .6rem 0 0; color: var(--ok); }
+.freigabe-sperre { margin: .8rem 0; padding: .6rem .8rem; border: 1px solid var(--line); border-left: 4px solid var(--c2); border-radius: var(--radius); background: var(--warn-soft); }
+.form-gesperrt { border: 0; margin: 0; padding: 0; min-width: 0; }
+.form-gesperrt > div { margin-bottom: .9rem; }
+.kanban-grund { margin: 0; }
+.freigabe-regeln, .freigabe-zeile { min-width: 0; margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.freigabe-regeln > legend, .freigabe-zeile > legend { padding: 0 .4rem; font-weight: 600; }
+.freigabe-zeile { background: var(--surface-2); }
+.freigabe-zeile label { display: flex; align-items: center; margin: .25rem 0; font-weight: 400; }
+.freigabe-gruppen { display: flex; flex-wrap: wrap; gap: 0 1.2rem; max-height: 12rem; overflow-y: auto; margin-bottom: .4rem; }
+.freigabe-gruppen-titel { margin: .5rem 0 .1rem; }
+.freigabe-zeile:has(input[name$="-an"]:not(:checked)) .freigabe-details { display: none; }
+
+/* ---------- Feldtyp „Checkliste“: Prüfpunkte im Formular und als Tabelle ---------- */
+.pruefliste { display: grid; gap: .7rem; }
+.pruefpunkt { min-width: 0; margin: 0; padding: .6rem .8rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.pruefpunkt > legend { padding: 0 .3rem; font-weight: 600; overflow-wrap: anywhere; }
+.pruefliste .pruefpunkt .pruef-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .5rem; }
+.pruefliste .pruefpunkt .pruef-knopf { position: relative; display: block; margin: 0; cursor: pointer; }
+.pruefliste .pruef-knopf input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pruef-knopf > span { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .3rem .5rem; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600; text-align: center; }
+.pruef-knopf:hover > span { border-color: var(--accent); }
+.pruef-knopf input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pruef-knopf input:checked + span { border-width: 3px; }
+.pruef-io input:checked + span { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.pruef-nio input:checked + span { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.pruef-entfaellt input:checked + span { background: var(--accent-soft); border-color: var(--accent); }
+.pruef-bemerkung { width: 100%; }
+.form-gesperrt .pruef-knopf, .form-gesperrt .pruef-knopf input { cursor: not-allowed; }
+.pruef-summe { margin: 0 0 .4rem; font-weight: 600; }
+.pruef-tabelle { font-weight: 400; }
+.pruef-tabelle .pruef-ergebnis { white-space: nowrap; font-weight: 600; }
+tr.pruef-io .pruef-ergebnis { color: var(--ok); }
+tr.pruef-nio .pruef-ergebnis { color: var(--danger); }
+.detail-row:has(.pruef-tabelle) { grid-column: 1 / -1; }
 
 /* ---------- Histogramm & Drift ---------- */
 .histogram-legend { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-bottom: .65rem; font-size: .82rem; }
@@ -1508,6 +1548,10 @@ main.shopfloor .scan-form .btn { min-height: 64px; min-width: 8rem; font-size: 1
 main.shopfloor .record-card { padding: 1.1rem 1.2rem; }
 main.shopfloor .record-card-photo { width: calc(100% + 2.4rem); margin: -1.1rem -1.2rem .8rem; }
 main.shopfloor .notice { font-size: 1.1rem; }
+main.shopfloor .stepper-btn { min-height: 56px; }
+main.shopfloor .stepper-label { font-size: 1.1rem; }
+main.shopfloor .stepper-grund { font-size: .95rem; }
+main.shopfloor .pruef-knopf > span { min-height: 64px; font-size: 1.2rem; }
 
 /* Baustein-Galerie (/designer/bausteine/galerie/): jeder Baustein als eigene Karte mit Kopf,
    Vorschaufläche und aufklappbaren Einstellungen; das Raster füllt die Breite je nach Bildschirm. */
