@@ -592,7 +592,7 @@ def sync(query):
         query.sync_entity = entity
         query.save(update_fields=["sync_entity"])
     if any(f.approvals for f in entity.fields.all()):
-        # Der Abgleich überschreibt und löscht Einträge; er würde Freigaben setzen und umgehen (ADR 0018).
+        # Der Abgleich überschreibt und löscht Einträge; er würde Freigaben setzen und umgehen (ADR 0020).
         raise QueryError(_("In die Tabelle „%(name)s“ lässt sich nicht spiegeln: Sie hat Freigabe-Regeln.")
                          % {"name": entity.name})
     keys, used = {}, set()

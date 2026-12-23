@@ -59,7 +59,7 @@ def check_record(entity, payload, record=None, partial=False, user=None, als_app
     mit den Fehlern je Feld (z. B. für Vorschläge des KI-Chats, die die Person erst bestätigt).
 
     user: Person, deren Freigaben gelten; ohne sie sind geschützte Statuswechsel verboten (API-Schlüssel).
-    als_app: Python-Skript der App, ohne diese Prüfung (ADR 0018)."""
+    als_app: Python-Skript der App, ohne diese Prüfung (ADR 0020)."""
     from ..kern.forms import RecordForm
 
     if not isinstance(payload, dict):

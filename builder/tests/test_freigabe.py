@@ -1,4 +1,4 @@
-"""Freigabe mit Rolle (Field.approvals, ADR 0018): Jeder Weg, auf dem Einträge geschrieben oder gelöscht
+"""Freigabe mit Rolle (Field.approvals, ADR 0020): Jeder Weg, auf dem Einträge geschrieben oder gelöscht
 werden, muss die Regeln durchsetzen. Je Weg gibt es deshalb einen Negativtest."""
 import json
 from unittest import mock

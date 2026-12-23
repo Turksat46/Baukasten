@@ -1,4 +1,4 @@
-"""Freigabe mit Rolle: geschützte Werte eines Auswahlfelds, Sperre und Nachweis (ADR 0018).
+"""Freigabe mit Rolle: geschützte Werte eines Auswahlfelds, Sperre und Nachweis (ADR 0020).
 
 Regeln stehen in Field.approvals: [{"value", "groups", "four_eyes", "lock"}, …].
 

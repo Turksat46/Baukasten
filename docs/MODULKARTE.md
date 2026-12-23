@@ -73,7 +73,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/kern/platform.py` | fachliche Einstellungen: Datenbank vor Umgebung |
 | `builder/kern/personen.py` | Feldtyp „Person“: Konto finden, Anzeigename, Suche |
 | `builder/kern/checkliste.py` | Feldtyp „Checkliste“: geltende Prüfpunkte, Prüfen, Status, Anzeige |
-| `builder/kern/freigabe.py` | Freigabe mit Rolle: Regeln durchsetzen, Sperre, Nachweis (ADR 0018) |
+| `builder/kern/freigabe.py` | Freigabe mit Rolle: Regeln durchsetzen, Sperre, Nachweis (ADR 0020) |
 | `builder/kern/auth.py` | Anmeldung über OpenID Connect |
 | `builder/kern/accounts.py` | Standardgruppen |
 | `builder/kern/forms.py` | Formulare, auch dynamisch aus den Feldern einer Tabelle |

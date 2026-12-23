@@ -158,7 +158,7 @@ def get_entity(app, slug):
 
 def save(entity, payload, user, record=None, partial=False):
     try:
-        # api=True: Ein Schlüssel ist keine Person und gibt nichts frei (ADR 0018)
+        # api=True: Ein Schlüssel ist keine Person und gibt nichts frei (ADR 0020)
         return save_record(entity, payload, user, record, partial, api=True), None
     except OpsError as exc:
         return None, error(400, str(exc), fields=exc.fields)

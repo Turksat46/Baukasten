@@ -50,7 +50,7 @@ EXPORTIEREN = "exportieren"        # CSV-Export
 IMPORTIEREN = "importieren"        # CSV-Import
 
 # Eintrag (Record): AENDERN und LOESCHEN wie bei der Tabelle, zusätzlich darf keine Freigabe ihn sperren
-# Statuswechsel (Auswahlfeld mit Freigabe-Regeln, ADR 0018)
+# Statuswechsel (Auswahlfeld mit Freigabe-Regeln, ADR 0020)
 FREIGEBEN = "freigeben"            # einen geschützten Wert setzen; auch App-Bearbeiter und Superuser nur mit Gruppe
 
 # Skript (Button)

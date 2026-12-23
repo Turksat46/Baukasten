@@ -47,7 +47,7 @@ ERWARTET = {
     (policy.TEAM_VERWALTEN, "team"): {"leitung"},
     (policy.MITGLIEDER_PFLEGEN, "gruppe_idp"): set(),
     (policy.TEAM_VERWALTEN, "gruppe_idp"): set(),
-    # Freigaben (ADR 0018): nur die Gruppe der Regel, auch nicht der Designer der App. „freigabe_offen“ ist
+    # Freigaben (ADR 0020): nur die Gruppe der Regel, auch nicht der Designer der App. „freigabe_offen“ ist
     # ein offener Prüfbericht, „bericht_gesperrt“ ein freigegebener mit Sperre.
     (policy.FREIGEBEN, "freigabe_offen"): {"controller"},
     (policy.AENDERN, "bericht_gesperrt"): {"controller"},

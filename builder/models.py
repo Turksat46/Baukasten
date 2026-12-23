@@ -336,7 +336,7 @@ class Field(models.Model):
         help_text=_("Berechnet den Wert beim Speichern automatisch aus anderen Zahlenfeldern, z. B. preis * menge oder ausschuss - prognose."),
     )
     order = models.PositiveIntegerField(default=0)
-    # Freigabe mit Rolle (ADR 0018), nur für Auswahlfelder: wer einen Wert setzen darf. Liste von
+    # Freigabe mit Rolle (ADR 0020), nur für Auswahlfelder: wer einen Wert setzen darf. Liste von
     # {"value", "groups", "four_eyes", "lock"}, siehe kern/freigabe.py. db_default: alte Pods legen
     # beim Rolling Update weiter Felder ohne diese Spalte an.
     approvals = models.JSONField(_("Freigabe-Regeln"), default=list, db_default=models.Value([], models.JSONField()),
@@ -406,7 +406,7 @@ class RecordApprovalQuerySet(models.QuerySet):
 
 
 class RecordApproval(models.Model):
-    """Nachweis einer Freigabe: wer einen Eintrag wann in einen geschützten Wert gesetzt hat (ADR 0018).
+    """Nachweis einer Freigabe: wer einen Eintrag wann in einen geschützten Wert gesetzt hat (ADR 0020).
 
     Entsteht automatisch (kern/freigabe.py) und wird nie geändert; gelöscht wird er nur mit dem Eintrag.
     Der Name wird mitgespeichert, damit der Nachweis das Konto überlebt."""

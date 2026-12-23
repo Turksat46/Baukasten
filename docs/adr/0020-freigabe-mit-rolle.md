@@ -1,4 +1,4 @@
-# 0018: Freigaben sind Regeln am Auswahlfeld, durchgesetzt beim Schreiben des Eintrags
+# 0020: Freigaben sind Regeln am Auswahlfeld, durchgesetzt beim Schreiben des Eintrags
 
 Status: angenommen · Datum: 2026-12-23
 

@@ -359,7 +359,7 @@ lesen die Einträge der Tabelle.
 einem Eintrag), `kern/freigabe.py` setzt durch: `RecordForm.save()` sperrt die Zeile und prüft
 gegen ihren jetzigen Stand; CSV-Import, Löschwege und `/admin/` rufen dieselben Funktionen auf.
 `RecordForm(…, user=…)` braucht die Person: Ohne sie ist jeder geschützte Wechsel verboten.
-Einzelheiten und Grenzen: ADR 0018.
+Einzelheiten und Grenzen: ADR 0020.
 
 ---
 
