@@ -8,6 +8,7 @@ from django.core.management import call_command
 import django.test
 from django.core.cache import cache
 from django.test import override_settings
+from django.utils import translation
 
 from ..models import App
 
@@ -16,14 +17,16 @@ _DEMO_DIR = tempfile.mkdtemp(prefix="baukasten-test-")
 
 
 class TestCase(django.test.TestCase):
-    """TestCase, der vor jedem Test den Cache leert.
+    """TestCase, der vor jedem Test den Cache leert und die Sprache zurücksetzt.
 
     Die Datenbank rollt Django nach jedem Test zurück, den Cache nicht. Sonst sieht ein Test, was
     ein anderer zwischengespeichert hat (z. B. Abonnements einer App, die es nicht mehr gibt), und
-    das Ergebnis hängt davon ab, welche Tests vorher im selben Prozess liefen (--parallel)."""
+    das Ergebnis hängt davon ab, welche Tests vorher im selben Prozess liefen (--parallel). Ebenso bleibt nach einer Anfrage auf
+    Englisch die Sprache im Prozess aktiv."""
 
     def __call__(self, result=None):
         cache.clear()
+        translation.deactivate()
         return super().__call__(result)
 
 

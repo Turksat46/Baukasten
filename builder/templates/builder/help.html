@@ -20,8 +20,13 @@
 <div class="help-main">
   <div class="page-head">
     <div>
+      {% if boards %}
+      <h1>{% translate "Tafeln: Bildschirme in der Halle" %}</h1>
+      <p class="subtitle"><a href="{% url 'help' %}">{% translate "Zum Handbuch" %}</a></p>
+      {% else %}
       <h1>{% translate "Handbuch" %}</h1>
       <p class="subtitle">{% translate "Alles zum Benutzen, Bauen, Entwickeln und Betreiben. Das Inhaltsverzeichnis führt zu jedem Abschnitt; mit Strg+F durchsuchst du die ganze Seite." %}</p>
+      {% endif %}
     </div>
   </div>
   {% if handbook %}

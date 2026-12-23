@@ -12,7 +12,7 @@ nächste Nummer anlegen; überholte nicht löschen, sondern mit „Status: erset
 | 0004 | [Automatisierungen: echtes Python, nur im Worker, nur für Automatisierer](0004-automatisierungen-mit-echtem-python.md) | angenommen |
 | 0005 | [Ein Worker-Pod mit Sperre in der Datenbank statt einer Warteschlange](0005-ein-worker-mit-datenbank-sperre.md) | angenommen |
 | 0006 | [Datenquellen nur über Umgebungsvariablen und nur lesend](0006-datenquellen-nur-ueber-umgebung.md) | angenommen |
-| 0007 | [KI über MCP statt eingebautem Assistenten](0007-ki-ueber-mcp-statt-eingebaut.md) | angenommen, ergänzt durch KI-Chat (#84) und 0016 |
+| 0007 | [KI über MCP statt eingebautem Assistenten](0007-ki-ueber-mcp-statt-eingebaut.md) | angenommen, ergänzt durch KI-Chat (#84), 0016 und 0021 |
 | 0008 | [Oberfläche ohne Frontend-Framework und ohne Build-Schritt](0008-oberflaeche-ohne-framework.md) | angenommen |
 | 0009 | [Versionen halten den Aufbau fest, nicht die Daten](0009-versionen-ohne-daten.md) | angenommen |
 | 0010 | [Änderungsprotokoll über Signale mit Kontext je Eingang](0010-aenderungsprotokoll-ueber-signale.md) | angenommen |
@@ -26,3 +26,4 @@ nächste Nummer anlegen; überholte nicht löschen, sondern mit „Status: erset
 | 0018 | [Gemeinsame Stammdaten: Tabellen anderer Apps nur lesen](0018-gemeinsame-stammdaten.md) | angenommen |
 | 0019 | [Tafeln in der Halle melden sich als Gerät an, nicht als Person](0019-geraete-zugang-fuer-tafeln.md) | angenommen |
 | 0020 | [Freigaben sind Regeln am Auswahlfeld, durchgesetzt beim Schreiben des Eintrags](0020-freigabe-mit-rolle.md) | angenommen |
+| 0021 | [KI-Modelle über eine OpenAI-kompatible Schnittstelle, je App mit verschlüsseltem Schlüssel](0021-ki-modelle-je-app.md) | angenommen |

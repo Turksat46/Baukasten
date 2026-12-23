@@ -118,7 +118,7 @@ class RoundtripTests(TestCase):
         snapshot = {
             "format": versions.FORMAT, "baukasten_version": "1.4.0",
             "app": {"name": 'Sonder"zeichen', "description": "  führende Leerzeichen", "icon": "📦",
-                    "translations": {"en": {"name": "Special"}}, "kind": "automation"},
+                    "translations": {"en": {"name": "Special"}}, "kind": "automation", "groups": ["Werk, Nord"]},
             "entities": [{
                 "slug": "t", "name": "T", "allow_create": False, "allow_edit": True, "allow_delete": False,
                 "api_enabled": True, "read_groups": ["Lesen, mit Komma"], "write_groups": ["Schreiben"],

@@ -30,14 +30,14 @@
 
 ## 1. Überblick
 
-Der Baukasten ist eine **Low-Code-Plattform auf Basis von Django 5.2**. Fachabteilungen
+Der Baukasten ist eine **Low-Code-Plattform auf Basis von Django**. Fachabteilungen
 bauen im Browser interne Apps aus Tabellen, Seiten und Bausteinen; Entwickler/innen
 ergänzen Logik in Python oder JavaScript. Eine zweite App-Art, die **Automatisierung**,
 hat keine Seiten und führt nur Python-Skripte im Hintergrund aus.
 
 | Eigenschaft | Umsetzung |
 |---|---|
-| Sprache / Framework | Python ≥ 3.11, Django 6 |
+| Sprache / Framework | Python ≥ 3.11 (Image: 3.13), Django ≥ 5.2 (Lockdatei: 6.1) |
 | Datenbank | SQLite (lokal), PostgreSQL 16 (produktiv) über `DATABASE_URL` |
 | Cache | Redis, Datenbank-Tabelle oder Arbeitsspeicher (`CACHE_BACKEND`) |
 | Anwendungsserver | gunicorn (`gunicorn.conf.py`), statische Dateien über WhiteNoise |
@@ -83,7 +83,7 @@ flowchart LR
 
     subgraph Extern["Außerhalb"]
         direction TB
-        KC["Keycloak"] ~~~ DS[("Datenquellen<br/>SQL, Databricks")] ~~~ NET["HTTP-Dienste"]
+        KC["Keycloak"] ~~~ DS[("Datenquellen<br/>SQL, Databricks")] ~~~ NET["HTTP-Dienste<br/>KI-Modelle"]
     end
 
     Zugriff --> ING --> Web
@@ -125,13 +125,13 @@ baukasten/
 │   ├── urls.py, apps.py, admin.py, middleware.py   Django-Verdrahtung
 │   ├── metrics.py, release_notes.py, doku.py       Betrieb
 │   ├── alte_pfade.py       alte Importpfade (vor 12/2026) zeigen auf die neuen Module
-│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, startseite, personen, meldungen, csv_import, pwa, profile …)
-│   ├── entwurf/            Designer (designer, galerie, personen, tutorial, tours)
+│   ├── laufzeit/           was Nutzer einer fertigen App sehen (views, startseite, tafel, teams, personen, meldungen, csv_import, pwa, profile …)
+│   ├── entwurf/            Designer (designer, einstufung, freigaberegeln, geraete, ki_zugang, galerie, personen, tutorial, tours)
 │   ├── schnittstellen/     REST-API, OpenAPI, MCP je App, MCP für den Designer
 │   ├── appformat/          Versionen, Export/Import, KI-Definitionen, Textform (versions, ai_designer, dsl/)
 │   ├── bausteine/          Register und alle Bausteine; neue je in einem Ordner (<name>/)
 │   ├── scripting/          Python-Sandbox, Auslöser, Automatisierungen, Hintergrunddienst
-│   ├── anbindung/          Datenquellen, Verbindungen, HTTP, Ereignisse, Alarme, Plugins
+│   ├── anbindung/          Datenquellen, Verbindungen, HTTP, KI-Modelle, Ereignisse, Alarme, Plugins
 │   ├── kern/               Rechte, Schutz, Protokoll, Einstellungen, Nur lesen, Cache, Anmeldung, Formulare
 │   ├── management/commands/  demo, beispiel_*, hintergrund, lokal_einrichten, plugin_neu, textform, doku …
 │   ├── templates/, static/   Oberfläche (Vanilla JS und CSS)
@@ -140,6 +140,7 @@ baukasten/
 ├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md); maschinendaten/: Edge-Gateway
 ├── beispiele/werk/         31 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
+├── tools/                  Prüfungen für die CI (Architektur, CHANGELOG, Lockdatei, Manifeste, Dev Container)
 ├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
 └── docs/                   Dokumentation
 ```
@@ -226,6 +227,7 @@ erDiagram
     APP ||--o{ PAGE : "Seiten"
     ENTITY ||--o{ FIELD : "Felder"
     ENTITY ||--o{ RECORD : "Einträge"
+    RECORD ||--o{ RECORDAPPROVAL : "Freigaben"
     FIELD }o--o| ENTITY : "Verweis (reference)"
     ENTITY }o--o{ APP : "freigegeben für (shared_apps, nur lesen)"
 
@@ -235,6 +237,9 @@ erDiagram
         string kind "app oder automation"
         bool published
         json translations
+        string schutzklasse "SC1, SC2, SC3"
+        bool eingestuft
+        int data_owner FK "User"
     }
     ENTITY {
         string name
@@ -243,6 +248,8 @@ erDiagram
         bool allow_edit
         bool allow_delete
         bool api_enabled
+        m2m read_groups "leer = alle mit App-Zugriff"
+        m2m write_groups
     }
     FIELD {
         string label
@@ -252,10 +259,15 @@ erDiagram
         text choices
         string formula "optionaler AST-Formelausdruck"
         string default "Vorbelegung im neuen Formular"
+        bool show_in_list
+        bool show_in_form
+        json approvals "Freigabe-Regeln je Auswahlwert"
+        string reference_offen "Adresse, solange die Freigabe fehlt"
         int order
     }
     RECORD {
         json data "Werte nach Feld-key"
+        int created_by FK "User"
         datetime created_at
         datetime updated_at
     }
@@ -263,9 +275,17 @@ erDiagram
         string title
         slug slug "eindeutig je App"
         bool public
+        bool owner_only "Nur Eigentümer"
+        m2m groups "leer = alle mit App-Zugriff"
         string display "standard oder shopfloor"
         int version "Optimistic Locking (409)"
         json layout "Liste von Bausteinen"
+    }
+    RECORDAPPROVAL {
+        string field_key
+        string value
+        string username "bleibt, wenn das Konto gelöscht wird"
+        datetime created_at
     }
 ```
 
@@ -277,12 +297,14 @@ erDiagram
     APP ||--o{ DATAQUERY : "Abfragen"
     APP ||--o{ APIKEY : "API-Schlüssel"
     APP ||--o{ APPVERSION : "Versionen"
+    APP ||--o{ APPKIZUGANG : "KI-Modelle"
     SCRIPT ||--o{ SCRIPTRUN : "Läufe"
     USER ||--o{ APP : "Eigentümer/in"
     USER }o--o{ APP : "Mitbearbeiter"
     GROUP }o--o{ APP : "Nutzung, Mitbearbeiter-Gruppen"
     USER ||--o{ DESIGNERTOKEN : "KI-Zugänge"
     USER ||--o| TUTORIAL : "Einführung"
+    GROUP ||--o| GROUPINFO : "Herkunft, Team"
 
     SCRIPT {
         string language "python oder javascript"
@@ -305,6 +327,7 @@ erDiagram
         text sql
         int cache_seconds
         int sync_interval
+        string key_column
     }
     APIKEY {
         string prefix "bk_…"
@@ -320,15 +343,27 @@ erDiagram
         json snapshot "Aufbau ohne Daten"
         bool automatic
     }
+    APPKIZUGANG {
+        string anbieter "eindeutig je App"
+        string base_url "nur wenn abweichend vom Betrieb"
+        text api_key "verschlüsselt (Fernet)"
+        string api_key_ende "letzte 4 Zeichen"
+        json modelle
+    }
+    GROUPINFO {
+        string origin "idp oder team"
+        int owner FK "Verantwortliche/r"
+        int deputy FK "Vertretung"
+    }
 ```
 
 Außerdem gibt es `CustomBlock` (eigene HTML-Bausteine und Vorlagen, für alle Apps),
-`Attachment` (Dateien und Fotos zu Einträgen), `AuditEntry` (Änderungsprotokoll),
+`Attachment` (Fotos und Bilder aus formatiertem Text, Inhalt in der Datenbank), `AuditEntry` (Änderungsprotokoll),
 `PlatformSettings` (Einstellungen unter `/admin/`, darunter „Nur lesen“ und das Schichtmodell), `ReleaseNote` und
 `Announcement` (Release Notes und Systemmeldungen), `Device` und `DevicePage` (Tafeln und
 ihre freigegebenen Seiten, Token und Kopplungscode nur als Hash), `HomeWidget`, `AppUsage` (Favoriten,
-„Zuletzt geöffnet“ und Badge „Neu“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`,
-`Subscription`, `Event` und `Delivery` für Verbindungen und Webhooks sowie die
+„Zuletzt geöffnet“ und Badge „Neu“ je Person) und `TourSeen` für die Startseite und die Führung, `Connection`
+(Datenquellen und KI-Modelle des Betriebs, mit Schutzklasse), `Subscription`, `Event` und `Delivery` für Webhooks sowie die
 Django-Standardmodelle `User`, `Group` und `Session`. Skripte können an eine Seite
 oder Tabelle gebunden sein, Abfragen an eine Tabelle, in die sie spiegeln; diese
 Verweise fehlen im Diagramm der Übersicht halber.
@@ -342,6 +377,7 @@ Verweise fehlen im Diagramm der Übersicht halber.
 | Kurznamen automatisch, eindeutig je App bzw. Tabelle | stabile, lesbare Adressen und Namen für Skripte |
 | `Page.layout` als JSON-Liste | der Seiten-Designer speichert Bausteine und Einstellungen direkt |
 | Schlüssel nur als SHA-256-Hash | der Klartext erscheint nur einmal beim Erzeugen |
+| Ausnahme: KI-Schlüssel (`AppKiZugang.api_key`) verschlüsselt statt gehasht | der Server braucht den Klartext für den Aufruf beim Anbieter (ADR 0021) |
 | Sperre über `Script.running_since` | ein Skript läuft nie doppelt, auch nicht über Pods hinweg |
 
 ### Feldtypen
@@ -372,7 +408,7 @@ Einzelheiten und Grenzen: ADR 0020.
 
 | # | Middleware | Aufgabe |
 |---|---|---|
-| 1 | `HealthCheckMiddleware` | beantwortet `/healthz` vor der Host-Prüfung, damit Kubernetes-Probes immer durchkommen |
+| 1 | `HealthCheckMiddleware` | beantwortet `/healthz`, `/readyz` (503 ohne Datenbank) und `/metrics` vor der Host-Prüfung, damit Kubernetes-Probes immer durchkommen |
 | 2 | `SecurityMiddleware` | HTTPS-Weiterleitung, Sicherheits-Header |
 | 3 | `WhiteNoiseMiddleware` | statische Dateien |
 | 4 | `SessionMiddleware` | Sitzungen (in der Datenbank) |
@@ -394,18 +430,31 @@ sobald klar ist, um welche App es geht.
 
 | Präfix | Modul | Zweck |
 |---|---|---|
-| `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Export, Skripte, nachladende Bausteine |
+| `/`, `/a/<app>/…` | `laufzeit/views.py` | Laufzeit: Seiten, Einträge, Scannen, Import und Export, Bilder, Skripte (`skript-bruecke/` für JavaScript), nachladende Bausteine |
 | `/`, `/start/…` | `laufzeit/startseite.py` | Startseite: Suche, Favoriten, Zuletzt geöffnet, Badge „Neu“ (`neue_apps`), „Für mich zu tun“, „Weiterbearbeiten“ (letzte Designer-Änderung laut Änderungsprotokoll) |
 | `/a/<app>/personen.json` | `laufzeit/personen.py` | Personensuche für Felder vom Typ „Person“ |
-| `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht, Skripte, Abfragen, Versionen |
+| `/a/<app>/platz/<baustein>/` | `laufzeit/arbeitsplatz.py` | Linie und Station dieses Geräts merken |
+| `/teams/…` | `laufzeit/teams.py` | Teams anlegen, Mitglieder pflegen |
+| `/designer/…` | `entwurf/designer.py` | Apps, Tabellen, Felder, Seiten, Entwurfs-Vorschau, Daten-Ansicht (auch Löschen und Leeren), Skripte, Abfragen, Versionen, Webhooks (`ereignisse/`), Änderungsprotokoll |
+| `/designer/<app>/einstufung/`, `/designer/<app>/ki/modelle.json` | `entwurf/einstufung.py`, `entwurf/ki_zugang.py` | Schutzklasse und Data Owner; „Modelle laden“ beim KI-Anbieter |
 | `/geraete/…` | `entwurf/geraete.py` | Tafeln anlegen, Seiten freigeben, koppeln, Zugang entziehen |
 | `/tafel/…` | `laufzeit/tafel.py` | Tafel: koppeln, nächste Seite, einzelner Baustein, Bild, Puls; nur mit Geräte-Cookie |
-| `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`) |
+| `/api/v1/<app>/…` | `schnittstellen/api.py` | REST-API, OpenAPI, eigene Endpunkte, Webhooks (`ausloesen/`), Berichte (`eingang/`) |
 | `/a/<app>/api-doku/…` | `laufzeit/views.py`, `schnittstellen/openapi.py` | Dokumentation und Swagger je App, Import-Link für Bruno/Postman (24 h) |
 | `/mcp/<app>/` | `schnittstellen/mcp.py` | MCP-Server je App |
 | `/mcp/designer/` | `schnittstellen/mcp_designer.py` | MCP-Server für den Designer |
-| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch |
-| `/admin/` | Django Admin | Verwaltung, Daten je App |
+| `/profil/`, `/hilfe/` | `laufzeit/profile.py`, `laufzeit/help.py` | Profil, Schlüssel, KI-Zugänge, Handbuch mit Bildern (`/hilfe/bilder/`), Tafel-Anleitung (`/hilfe/tafeln/`) |
+| `/admin/` | Django Admin | Verwaltung, Daten je App (`/verwaltung/` leitet hierher) |
+| `/ueber/`, `/verwaltung/plugins/` | `laufzeit/about.py` | Version und Release Notes, installierte Plugins |
+| `/manifest.webmanifest`, `/sw.js`, `/offline/` | `laufzeit/pwa.py` | als App installieren, Offline-Seite |
+| `/login/`, `/logout/`, `/oidc/…`, `/passwort/`, `/i18n/` | `config/urls.py` | Anmeldung, Passwort, Sprache |
+
+### Systemmeldungen und „Nur lesen“
+
+`laufzeit/meldungen.py` zeigt laufende `Announcement` als Band unter der Kopfzeile, in der Reihenfolge Wartung,
+Warnung, Information. Der Cache hält 60 Sekunden, ein Speichern leert ihn sofort. In `/admin/`, API und MCP erscheint
+nichts. „Nur lesen“ (`kern/nur_lesen.py`) beantwortet ändernde Anfragen mit 503 und `Retry-After: 300`, bei API und
+MCP als JSON; der Worker startet nichts Neues, laufende Skripte enden normal.
 
 ### Seitenaufruf
 
@@ -502,6 +551,17 @@ nie Gäste). Je Anfrage sind die freigegebenen Tabellen am App-Objekt gemerkt; `
 Freigabe bei jedem Aufruf neu ab. Namen aus fremden Tabellen gibt es nur mit einer Person:
 `blocks.person(user)` bzw. `RecordForm(leser=…)`, ohne sie steht „#id“.
 
+**Schutzklasse** (`App.schutzklasse`, `App.data_owner`): Einstufen darf, wer die App verwaltet (`EINSTUFEN`), SC3 nur
+ein Superuser (`SC3_EINSTUFEN`); Senken braucht eine Begründung. `App.wirksame_schutzklasse` ist das Maximum aus der
+eigenen Stufe und den Datenquellen in Abfragen und Skripten. Die Stufe sperrt noch nichts; geplante Regeln stehen in
+[RECHTE_UND_SCHUTZKLASSEN.md](RECHTE_UND_SCHUTZKLASSEN.md).
+
+**Seiten „Nur Eigentümer der App“** (`Page.owner_only`) sehen und ändern nur Personen, die die App verwalten, auch nicht
+Mitbearbeiter. Solche Seiten sind nie öffentlich und nie auf einer Tafel.
+
+**Exportprotokoll:** CSV-Exporte von Tabellen, Abfragen und des Protokolls selbst stehen als `action="export"` im Änderungsprotokoll,
+mit den gesetzten Filtern (`audit.filter_note()`), ohne Zeilenzahl. Lesen über API und MCP wird nicht protokolliert.
+
 **Tafeln** (`Device`, ADR 0019, Überblick in [TAFELN.md](TAFELN.md)): In den Ansichten unter `/tafel/` ist `request.user` ein
 `GeraeteNutzer` (nicht angemeldet, mit `.geraet`) und `request.geraet` das Gerät; sonst wird das
 Cookie nirgends gelesen. Lesbar sind Tabellen, die ein Baustein einer freigegebenen Seite zeigt
@@ -554,7 +614,8 @@ sequenceDiagram
 
 **Anfragen, die der Handler beantwortet:** `table.filter|get|count|aggregate|create|update|delete`,
 `http.get_json`, `http.post_json` (nur `HTTP_ALLOWED_HOSTS`), `db.query`, `db.saved`,
-bei Automatisierungen zusätzlich `secret`.
+`plugin.call` (`plugin("name", …)`, Funktionen aus Plugins),
+bei Automatisierungen zusätzlich `secret`. Mit `nur_lesen=True` bleiben nur die lesenden übrig.
 
 **Schutz:**
 
@@ -566,7 +627,7 @@ bei Automatisierungen zusätzlich `secret`.
 Automatisierungen nutzen denselben Kindprozess im Modus „full“: echtes `exec`,
 Ausgaben gehen laufend als Protokollzeilen an den Elternprozess, Stoppen per SIGTERM.
 
-Beide bekommen beim Start `schicht` und `vorige_schicht` mit (`kern/schicht.py`, als Text; der
+Beide bekommen beim Start `schicht`, `vorige_schicht` und `letzte_schichten` (bis zu 6 beendete) mit (`kern/schicht.py`, als Text; der
 Kindprozess rechnet nicht selbst). Ein Dauerläufer sieht die Schicht seines Starts. Skripte in Seiten
 bekommen zusätzlich `platz` (`kontext.arbeitsplatz(request)`), auch auf Tafeln.
 
@@ -634,6 +695,14 @@ flowchart TB
 
 `claim()` ist ein bedingtes `UPDATE … WHERE running_since IS NULL`. Nur wer die Zeile
 ändert, darf das Skript starten; so läuft es nie doppelt, auch nicht über Pods hinweg.
+
+`background_once()` läuft in einem eigenen Thread und erledigt nacheinander:
+
+- altes Änderungsprotokoll löschen (höchstens stündlich, `AUDIT_RETENTION_DAYS`),
+- fällige Skripte normaler Apps starten,
+- wartende Webhooks und Plugin-Ereignisse zustellen, alte aufräumen,
+- Verbindungen prüfen (alle `CONNECTION_CHECK_MINUTES`; ein Ausfall löst einen Alarm aus),
+- fällige Abgleiche mit Datenquellen (Fehler lösen einen Alarm aus).
 
 ### Zustände eines Skripts
 
@@ -742,6 +811,7 @@ App-Tabelle, per Knopf oder alle `sync_interval` Minuten durch den Worker
 | GET, PATCH, PUT, DELETE | `/api/v1/<app>/<tabelle>/<id>/` | einzelner Eintrag |
 | beliebig | `/api/v1/<app>/x/<name>/` | eigene Endpunkte aus `extensions/` |
 | POST | `/api/v1/<app>/ausloesen/<skript>/` | Webhook für Automatisierungen |
+| POST | `/api/v1/<app>/<tabelle>/eingang/` | Bericht ablegen (HTML, Markdown, Teams-Formate, bis 10 MB) |
 
 Angemeldet wird mit einem API-Schlüssel der App (`bk_…`). Schlüssel ohne `can_write`
 dürfen nur lesen; erreichbar sind nur Tabellen mit `api_enabled`. Der Tabellenzugriff
@@ -776,6 +846,41 @@ flowchart LR
 Der Designer-Server handelt mit den Rechten der Person, der der Schlüssel gehört. Er
 legt Apps nur als Entwurf an und kann nicht veröffentlichen, nichts öffentlich machen,
 keine Tabelle für die API freigeben und keine Skripte einschalten.
+
+### KI-Chat und KI-Modelle
+
+Beim MCP kommt die KI von außen. Beim Baustein „KI-Chat“ ruft der Baukasten selbst ein Modell auf, über eine
+OpenAI-kompatible Schnittstelle (ADR 0016 und 0021).
+
+```mermaid
+flowchart LR
+    B["Browser<br/>Verlauf nur in sessionStorage"] -- "Nachrichten, CSRF" --> C["bausteine/chat"]
+    C --> K["anbindung/ki.py<br/>Modell, Schutzklasse, Tageslimit"]
+    K -- "Verlauf, Tabellenzeilen" --> M["KI-Modell<br/>nur HTTP_ALLOWED_HOSTS"]
+    M -- "Antwort oder Tool-Aufruf" --> K
+    K <-- "Rechte der Person" --> T[("Tabellen der App")]
+    K -- "Antwort, signierte Vorschläge" --> B
+
+    classDef web fill:#e3f4f6,stroke:#0b7285,color:#0b3d47
+    classDef data fill:#e7f0ff,stroke:#364fc7,color:#1b2a6b
+    classDef ext fill:#f1f3f5,stroke:#868e96,color:#212529
+    class B,C,K web
+    class T data
+    class M ext
+```
+
+- **Woher die Modelle kommen:** je App aus der Karte „KI-Modelle“ im Designer (`AppKiZugang`; Anbieter und Adressen
+  gibt der Betrieb mit `KI_LITELLM_*` und `KI_MODELFARM_*` vor) oder für mehrere Apps aus einer Verbindung der Art
+  „KI-Modell“ unter `/admin/`. Modelle der App haben Vorrang.
+- **Schlüssel:** `anbindung/geheim.py` verschlüsselt sie mit Fernet; der Schlüssel dafür entsteht aus
+  `KI_SCHLUESSEL_KEY`, sonst aus `SECRET_KEY`. Ändert er sich, müssen die KI-Schlüssel neu eingetragen werden. Der Browser
+  sieht nur die letzten 4 Zeichen, das Protokoll nur `***`. Versionen, Export und Kopien enthalten sie nicht.
+- **Schutzklasse:** Der Baustein nennt die Schutzklasse seiner Daten; Modelle mit niedrigerer Grenze lehnt er
+  ab. Die Einstufung der App zählt dabei nicht mit.
+- **Tools:** `list_…` und `get_…` lesen eigene Tabellen mit den Rechten der Person. Anlegen und Ändern gibt es nur mit
+  eingeschaltetem Schreiben und nur als signierter Vorschlag, den die Person bestätigt (1 Stunde gültig, einmal).
+- **Grenzen:** 5 Runden mit Tools, 20 Nachrichten zu je 4.000 Zeichen, `KI_ANFRAGEN_PRO_TAG` je Person. Der Server speichert
+  keine Gespräche, nur Summen je App (`/metrics`: `baukasten_ki_anfragen`, `baukasten_ki_tokens`).
 
 ### Python-Client
 
@@ -814,6 +919,13 @@ einem neueren Format werden abgelehnt. Bei einer inkompatiblen Änderung: `FORMA
 erhöhen, eine Funktion in `UPGRADES` ergänzen, eine alte Beispieldatei in die Tests
 (`FormatUpgradeTests`). Tabellen werden beim Wiederherstellen nie gelöscht;
 ihre Einträge bleiben erhalten.
+
+**Nicht im Stand** sind Einträge, KI-Zugänge samt Schlüssel, API-Schlüssel und Data Owner. Die
+Schutzklasse steht darin: Der Import übernimmt sie und bittet um Einstufung, das Wiederherstellen ändert sie nicht.
+Ebenso die Nutzergruppen der App (`app.groups`, nur wenn beschränkt): Import und Kopie übernehmen sie, Wiederherstellen nicht.
+
+**Fehlende Gruppen** (App, Seiten, Tabellen) legt das Einspielen leer an (`_gruppen`), statt sie wegzulassen: Ohne Gruppe
+hieße „für alle offen“. Hinweis und Änderungsprotokoll nennen sie, höchstens `MAX_NEUE_GRUPPEN` (50) je Datei.
 
 **Tabellen anderer Apps** stehen als `app:tabelle` im Stand, die Freigabe selbst nie. Fehlt sie beim
 Einspielen, bleibt `Field.reference` leer und `reference_offen` hält die Adresse (auch für den
@@ -926,8 +1038,12 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `DB_CONN_MAX_AGE` | `60` | Datenbankverbindungen offen halten (s) |
 | `REDIS_URL`, `CACHE_BACKEND` | –, automatisch | `redis`, `database` oder `memory` |
 | `DEFAULT_USER_GROUPS` | `Viewer` | Standardgruppen |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | – | Keycloak |
-| `OIDC_ONLY`, `OIDC_GROUPS_CLAIM`, `OIDC_DESIGNER_ROLE` | `0`, `groups`, `baukasten-designer` | Keycloak im Detail |
+| `OIDC_PROVIDER`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | `keycloak`, –, –, – | Anmeldung über Keycloak, Entra ID oder OIDC allgemein |
+| `OIDC_ONLY`, `OIDC_GROUPS_CLAIM`, `OIDC_DESIGNER_ROLE` | `0`, `groups`, `baukasten-designer` | Anmeldung im Detail |
+| `OIDC_GROUP_MAP`, `OIDC_GROUP_PREFIX`, `OIDC_SCOPES`, `OIDC_VERIFY_SSL` | –, –, `openid email profile`, `1` | Gruppen umbenennen und filtern, Scopes, Zertifikat prüfen |
+| `LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES` | `10`, `15` | Anmeldung nach Fehlversuchen sperren |
+| `SESSION_HOURS`, `SESSION_SLIDING` | `336`, `0` | Dauer der Sitzung (h); mit `SESSION_SLIDING` zählt sie ab der letzten Aktivität |
+| `PROXY_HOPS` | `0` | Proxys vor der App, für die Adresse der Person |
 | `SCRIPT_TIMEOUT`, `SCRIPT_MEMORY_MB`, `SCRIPT_MAX_CALLS` | `10`, `512`, `1000` | Grenzen der Python-Sandbox |
 | `AUTOMATION_PARALLEL`, `AUTOMATION_MEMORY_MB` | `4`, `2048` | Worker |
 | `AUTOMATION_MAX_TIMEOUT_MINUTES`, `AUTOMATION_MAX_CALLS` | `240`, `0` | Worker |
@@ -936,19 +1052,30 @@ Datenbankverbindungen ≈ `Pods × GUNICORN_WORKERS × GUNICORN_THREADS` plus Wo
 | `METRICS_TOKEN` | – | Schlüssel für `/metrics`; leer = abgeschaltet |
 | `AI_WRITES` | `30` | Änderungen je KI-Zugang in 10 Minuten |
 | `PUBLIC_RATE` | `120` | Anfragen von Gästen je Adresse und Minute |
+| `API_RATE` | `600` | Anfragen je API-Schlüssel und Minute (0 = keine Grenze) |
 | `DATASOURCE_<NAME>` | – | externe Datenquelle |
+| `CONNECTION_SECRET_<NAME>` | – | Geheimnis für `{secret:NAME}` in Verbindungen |
+| `CONNECTION_CHECK_MINUTES` | `10` | Verbindungen im Hintergrund prüfen |
+| `KI_LITELLM_*`, `KI_MODELFARM_*` | – | KI-Anbieter für die Karte „KI-Modelle“: `_NAME`, `_URL`, `_SCHUTZKLASSE`, `_WERKZEUGE` |
+| `KI_SCHLUESSEL_KEY` | `SECRET_KEY` | verschlüsselt die KI-Schlüssel der Apps |
+| `KI_ANFRAGEN_PRO_TAG`, `KI_TIMEOUT` | `200`, `45` | KI-Chat je Person und Tag; Zeitlimit (s), kleiner als `GUNICORN_TIMEOUT` |
 | `QUERY_TIMEOUT`, `SYNC_TIMEOUT` | `25`, `300` | Zeitlimits für Abfragen (s) |
 | `QUERY_PARALLEL`, `QUERY_PARALLEL_<NAME>`, `QUERY_WAIT` | `4`, –, `2` | Lastbegrenzung |
 | `LAZY_QUERIES` | `true` | Abfrage-Bausteine nachladen |
 | `HTTP_ALLOWED_HOSTS`, `HTTP_TIMEOUT` | –, `10` | ausgehende HTTP-Aufrufe |
+| `EMBED_HOSTS` | – | erlaubte Adressen für den Baustein „Einbettung“ |
 | `TABLEAU_HOSTS`, `TABLEAU_CONNECTED_APP_*`, `TABLEAU_USER_ATTRIBUTE` | – | Tableau |
 | `ALERT_CHANNEL`, `ALERT_TARGET`, `ALERT_AUTH_HEADER` | `off`, –, – | Fehler-Alarmierung (`teams`, `email`, `api`) |
 | `ALERT_REPEAT_MINUTES` | `60` | derselbe Fehler höchstens einmal je Zeitraum (0 = jedes Mal) |
 | `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT` | `3`, `4`, `60` | Webserver |
+| `GUNICORN_GRACEFUL_TIMEOUT`, `GUNICORN_MAX_REQUESTS`, `GUNICORN_FORWARDED_ALLOW_IPS` | wie `GUNICORN_TIMEOUT` (mind. 30), `2000`, `127.0.0.1` | Webserver im Detail |
+| `EMAIL_*`, `DEFAULT_FROM_EMAIL` | – | Mailserver für Alarme per E-Mail |
 | `REDIS_PASSWORD` | – | Passwort für Redis aus `k8s/redis.yaml` |
 | `READ_ONLY`, `READ_ONLY_TEXT` | `0`, – | Modus „Nur lesen“ für Wartungen und Text des Wartungs-Bands (auch unter `/admin/` → Einstellungen) |
 | `SHIFTS` | Früh, Spät, Nacht zu je 8 h ab 06:00 | Schichtmodell (auch unter `/admin/` → Einstellungen), siehe `kern/schicht.py` |
 | `PROBLEM_MELDEN_URL` | – | Ziel für „Problem melden“ (GitHub-Issue-Adresse oder `mailto:`); leer = kein Link |
+| `CSP` | `on` | Content-Security-Policy: `on`, `report-only` oder `off` |
+| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_*` | `0` | HTTPS erzwingen |
 | `COOKIE_SECURE`, `LOG_LEVEL` | `true`, `INFO` | Sonstiges |
 
 ---
@@ -959,8 +1086,8 @@ Die Schutzmaßnahmen wirken auf mehreren Ebenen nebeneinander:
 
 | Ebene | Maßnahmen |
 |---|---|
-| Netz | Ingress mit TLS, `ALLOWED_HOSTS`, CSRF-Schutz, sichere Cookies, kein Einbetten in fremde Seiten |
-| Identität | lokale Konten oder Keycloak; API-Schlüssel und KI-Zugänge nur als SHA-256-Hash |
+| Netz | Ingress mit TLS, `ALLOWED_HOSTS`, CSRF-Schutz, sichere Cookies, Content-Security-Policy, kein Einbetten in fremde Seiten |
+| Identität | lokale Konten oder Keycloak; API-Schlüssel und KI-Zugänge nur als SHA-256-Hash; Drosselung nach Fehlversuchen |
 | Rechte | Designer-Recht je App (Eigentümer/in, Mitbearbeiter), Tabellenrechte, Schreibrecht des Schlüssels, `public_reach` für Gäste, `automate_apps` für Automatisierungen |
 | Ausführung | Kindprozesse mit fast leerer Umgebung; RestrictedPython und rlimits für normale Skripte; Sandbox im Browser für JavaScript |
 | Ausgang | HTTP nur an `HTTP_ALLOWED_HOSTS` (normale Skripte, Bausteine), Abfragen nur lesend |
@@ -974,6 +1101,8 @@ Im Einzelnen:
   als root, laufen Skripte als `nobody`.
 - **Geheimnisse** für Automatisierungen liegen in einem eigenen Secret, das nur der
   Worker-Pod bekommt.
+- **Schlüssel für KI-Modelle** liegen verschlüsselt in der Datenbank. Wer Datenbank und `KI_SCHLUESSEL_KEY` (bzw.
+  `SECRET_KEY`) hat, kann sie lesen.
 - **Nicht abgeschottet** ist das Netz der Automatisierungen: Sie erreichen alles, was
   der Worker-Pod erreicht. Deshalb dürfen nur Automatisierer sie bauen, Redis verlangt
   ein Passwort, und NetworkPolicies können den Worker weiter einschränken.

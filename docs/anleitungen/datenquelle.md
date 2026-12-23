@@ -20,7 +20,8 @@ nur auf die nötigen Tabellen. Das ist die eigentliche Sicherung; der Baukasten 
 1. **Verbindung anlegen**, eine von zwei Möglichkeiten:
    - **Ohne Neustart:** `/admin/` → **Verbindungen** → Hinzufügen. Kurzname (klein, z. B. `lager`),
      Typ (z. B. `postgresql`), Einstellungen. Passwörter nie im Klartext: `{secret:LAGER}` schreiben,
-     der Wert kommt aus der Umgebungsvariablen `CONNECTION_SECRET_LAGER`.
+     der Wert kommt aus der Umgebungsvariablen `CONNECTION_SECRET_LAGER`. Dazu die **Schutzklasse** der Daten: Jede
+     App, die die Quelle nutzt, gilt mindestens als so eingestuft.
    - **Über die Umgebung:** `DATASOURCE_LAGER=postgresql://leser:PASSWORT@db.example.com:5432/lager`
      im Kubernetes-Secret (`k8s/secret.example.yaml` als Vorlage). Neustart nötig.
 2. **Verbindung prüfen:** In der Liste unter **Verbindungen** auswählen → Aktion **„Jetzt prüfen“**.

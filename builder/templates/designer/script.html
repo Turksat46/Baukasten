@@ -77,7 +77,7 @@ await app.table("kurzname").sum("feld")
 await app.table("kurzname").create({feld: wert})
 await app.table("kurzname").update(id, {feld: wert})
 await app.table("kurzname").delete(id)
-await db.saved("abfrage")   // gespeicherte Abfrage
+await db.saved("abfrage")   // {% translate "gespeicherte Abfrage" %}
 
 ui.set("name", {value: 42, label: "…"})
 ui.set("name", {text: "…", tone: "warning"})
@@ -110,11 +110,11 @@ ui.set("formular", values={"feld": wert})
 ui.hide("name")
 message("Erledigt")
 print(…)
-record["feld"] = …   # nach dem Speichern
+record["feld"] = …   # {% translate "nach dem Speichern" %}
 user, event, params
-schicht, vorige_schicht   # {"name", "datum", "beginn", "ende"} oder None
-letzte_schichten          # Liste der letzten 6, neueste zuerst
-platz   # {"linie", "station"} dieses Geräts, leere Texte ohne Platz
+schicht, vorige_schicht   # {"name", "datum", "beginn", "ende"} {% translate "oder None" %}
+letzte_schichten          # {% translate "Liste der letzten 6, neueste zuerst" %}
+platz   # {"linie", "station"} {% translate "dieses Geräts, leere Texte ohne Platz" %}
 import math, datetime, statistics, json, re</pre>
       {% endif %}
       <p class="muted small">{% translate "Mehr im Handbuch, Abschnitt „Skripte“." %}</p>

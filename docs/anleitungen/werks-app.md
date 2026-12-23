@@ -21,7 +21,7 @@ Im Beispiel: **Werkzeugausgabe**. Wer hat welches Werkzeug, was ist überfällig
 
 ## Weg A: im Designer
 
-1. **Designer → Neue App** (Name, Symbol). Die Einführung „Deine erste App“ zeigt jeden Schritt.
+1. **Designer → Neu anlegen** (Name, Symbol, Schutzklasse). Die Einführung „Deine erste App“ zeigt jeden Schritt.
 2. **Tabellen und Felder** anlegen: `Werkzeuge` (Nummer, Bezeichnung) und `Ausleihen`
    (Werkzeug = *Verweis auf Tabelle* Werkzeuge, Name, Ausgeliehen am = *Datum*, Zurück bis = *Datum*,
    Zurück = *Ja/Nein*). Das **erste Feld** ist der Name eines Eintrags, darum bei Werkzeugen die Nummer zuerst.
@@ -45,14 +45,15 @@ Im Beispiel: **Werkzeugausgabe**. Wer hat welches Werkzeug, was ist überfällig
 
 ## Weg B: als Beispiel-App im Repository
 
-Alle Werks-Apps entstehen aus **einer** Python-Datei: `beispiele/werk/erzeugen.py`. Sie schreibt
-je App eine JSON-Datei und die `README.md` daneben. **Die JSON-Dateien und die README nie von
+Alle Werks-Apps entstehen aus Python-Code, gestartet mit `beispiele/werk/erzeugen.py`. Das schreibt
+je App eine JSON-Datei und die `README.md` daneben. Neuere Apps stehen in `stammdaten.py`, `welle2.py` und
+`welle3.py`, die Hilfsfunktionen in `helfer.py`. **Die JSON-Dateien und die README nie von
 Hand ändern**, sie werden überschrieben.
 
 1. In `beispiele/werk/erzeugen.py` vor der Zeile `BAUSTEIN_NAMEN = {` einen Block ergänzen. Die
    Hilfsfunktionen: `t()` Tabelle, `f()` Feld, `page()` Seite, `b()` Baustein, `app()` alles zusammen.
    ```python
-   # ---------------------------------------------------------------- 24 Werkzeugausgabe
+   # ---------------------------------------------------------------- Werkzeugausgabe
    app("gmd-werkzeug", "Werkzeugausgabe", "🔧", "Werker / Werkzeugausgabe", "einfach",
        "Wer hat welches Werkzeug ausgeliehen, was ist überfällig",
        [t("Werkzeuge", "werkzeuge", f("Nummer", "nummer", required=True), f("Bezeichnung", "bezeichnung")),
@@ -92,7 +93,8 @@ Hand ändern**, sie werden überschrieben.
 3. **Ansehen:** http://127.0.0.1:8000/a/gmd-werkzeug/
 4. **Testen:** `python manage.py test builder.tests.test_werk` lädt **alle** Werks-Apps und ruft
    jede Seite auf; ein roter Fehlerkasten auf einer Seite lässt den Test scheitern.
-5. **Zahl der Apps nachziehen:** „23 Werks-Apps“ steht in `README.md` und `docs/EINARBEITUNG.md`.
+5. **Zahl der Apps nachziehen:** „31 Werks-Apps“ steht in `README.md`, `docs/EINARBEITUNG.md`,
+   `docs/TECHNISCHE_DOKUMENTATION.md`, `docs/HANDBUCH.md` und `docs/HANDBOOK.en.md`.
 6. CHANGELOG, Pull Request.
 
 ## Prüfen, ob es geklappt hat
@@ -107,6 +109,6 @@ Hand ändern**, sie werden überschrieben.
 |---|---|---|
 | Verweis zeigt `#4` statt eines Namens | Eintrag `#4` gibt es in der Zieltabelle nicht | Zählung beginnt bei 1, Zieltabelle hat weniger Einträge |
 | Roter Kasten „Unbekanntes Feld“ in Kennzahl/Liste | Bedingung nutzt einen Namen, den es nicht gibt | Bedingungen nennen die **Bezeichnung** („Zurück bis“) oder den Kurznamen (`bis`) |
-| Änderung in `gmd-*.json` ist nach dem Erzeugen weg | JSON von Hand geändert | immer in `erzeugen.py` ändern |
+| Änderung in `gmd-*.json` ist nach dem Erzeugen weg | JSON von Hand geändert | immer im Python-Code ändern (Weg B) |
 | `beispiel_werk` meldet „gibt es schon“ | App schon geladen | `--neu` anhängen |
 | Andere Werks-Apps haben plötzlich andere Beispieldaten | Zufallszahlen: neuer Block **vor** älteren Apps eingefügt | neue Apps ans Ende (vor `BAUSTEIN_NAMEN`) setzen |

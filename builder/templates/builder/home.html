@@ -17,7 +17,7 @@
         <svg class="home-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="search" id="app-search" placeholder="{% translate 'Apps und Seiten suchen' %}" aria-label="{% translate 'Apps und Seiten suchen' %}"
                autocomplete="off" role="combobox" aria-expanded="false" aria-controls="home-search-results" aria-autocomplete="list">
-        <kbd class="home-search-kbd" aria-hidden="true">Strg K</kbd>
+        <kbd class="home-search-kbd" aria-hidden="true">{% translate "Strg K" %}</kbd>
         <ul class="home-search-results" id="home-search-results" role="listbox" aria-label="{% translate 'Treffer' %}" hidden></ul>
       </div>
       {{ search_index|json_script:"home-search-index" }}

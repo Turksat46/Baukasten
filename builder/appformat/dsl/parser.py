@@ -6,6 +6,8 @@ vorhandene Code danach wie bei einer JSON-Datei: versions.apply() bzw. ai_design
 """
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext as _, pgettext
+
 from .syntax import (ADDRESS_RE, ATTRIBUTE_RE, FIELD_TYPES, KINDS, SLUG_RE, TRIGGERS, Problem, ascii_alias, literal,
                      read_value, tokens, unblock)
 
@@ -23,8 +25,8 @@ class DslError(ValueError):
         super().__init__("; ".join(self.messages()))
 
     def messages(self):
-        return [f"Zeile {line}, Spalte {col}: {msg}" if col else f"Zeile {line}: {msg}"
-                for line, col, msg in self.errors]
+        return [(_("Zeile %(line)s, Spalte %(col)s: %(error)s") if col else _("Zeile %(line)s: %(error)s"))
+                % {"line": line, "col": col, "error": msg} for line, col, msg in self.errors]
 
 
 @dataclass
@@ -41,7 +43,7 @@ class Line:
 def _lines(source, errors):
     raw = source.split("\n")
     if len(raw) > MAX_LINES:
-        raise DslError([(MAX_LINES, 0, f"Der Text hat mehr als {MAX_LINES} Zeilen.")])
+        raise DslError([(MAX_LINES, 0, _("Der Text hat mehr als %(n)s Zeilen.") % {"n": MAX_LINES})])
     roots, stack, i = [], [], 0
     while i < len(raw):
         number, text = i + 1, raw[i].rstrip("\r")
@@ -51,7 +53,7 @@ def _lines(source, errors):
             continue
         indent = len(text) - len(stripped)
         if stripped[0] == "\t" or "\t" in text[:indent]:
-            errors.append((number, 1, "Bitte mit Leerzeichen einrücken, nicht mit Tabulator."))
+            errors.append((number, 1, _("Bitte mit Leerzeichen einrücken, nicht mit Tabulator.")))
             continue
         line = Line(number, indent, stripped.rstrip())
         match = ATTRIBUTE_RE.match(line.text)
@@ -63,12 +65,12 @@ def _lines(source, errors):
         if stack:
             parent = stack[-1]
             if parent.children and parent.children[0].indent != indent:
-                errors.append((number, indent + 1, "Die Einrückung passt nicht zu den Zeilen darüber."))
+                errors.append((number, indent + 1, _("Die Einrückung passt nicht zu den Zeilen darüber.")))
                 continue
             parent.children.append(line)
         else:
             if indent:
-                errors.append((number, indent + 1, "Diese Zeile ist eingerückt, gehört aber zu nichts darüber."))
+                errors.append((number, indent + 1, _("Diese Zeile ist eingerückt, gehört aber zu nichts darüber.")))
                 continue
             roots.append(line)
         stack.append(line)
@@ -87,7 +89,7 @@ def _block(raw, i, indent, errors):
             if width is None:
                 width = own
             if own < width:
-                errors.append((i + 1, own + 1, "Diese Zeile ist weniger eingerückt als die erste Zeile des Blocks."))
+                errors.append((i + 1, own + 1, _("Diese Zeile ist weniger eingerückt als die erste Zeile des Blocks.")))
                 i += 1
                 continue
             content.append(text[width:])
@@ -121,10 +123,10 @@ class _Attributes:
     def add(self, key, value, raw, number, col):
         key = ascii_alias(key)
         if key not in self.allowed:
-            self.errors.append((number, col, f"„{key}“ gibt es bei {self.kind} nicht. Möglich: "
-                                f"{', '.join(self.allowed)}."))
+            self.errors.append((number, col, _("„%(key)s“ gibt es bei %(kind)s nicht. Möglich: %(allowed)s.") % {
+                "key": key, "kind": self.kind, "allowed": ", ".join(self.allowed)}))
         elif key in self.values:
-            self.errors.append((number, col, f"„{key}“ steht doppelt."))
+            self.errors.append((number, col, _("„%(key)s“ steht doppelt.") % {"key": key}))
         else:
             self.values[key] = (value, raw, number, col)
 
@@ -154,11 +156,13 @@ class _Attributes:
             name = raw if raw is not None else value
             if isinstance(name, str) and ascii_alias(name) in kind:
                 return kind[ascii_alias(name)]
-            self.errors.append((number, col, f"„{key}: {name}“ gibt es nicht. Möglich: {', '.join(kind)}."))
+            self.errors.append((number, col, _("„%(key)s: %(name)s“ gibt es nicht. Möglich: %(allowed)s.") % {
+                "key": key, "name": name, "allowed": ", ".join(kind)}))
             return default
-        hint = {"text": "ein Text", "bool": "ja oder nein", "int": "eine ganze Zahl", "list": "eine Liste [a, b]",
-                "slug": "ein Kurzname (Buchstaben, Ziffern, - und _)", "time": "eine Uhrzeit HH:MM"}[kind]
-        self.errors.append((number, col, f"„{key}“ erwartet {hint}."))
+        hint = {"text": _("ein Text"), "bool": _("ja oder nein"), "int": _("eine ganze Zahl"),
+                "list": _("eine Liste [a, b]"), "slug": _("ein Kurzname (Buchstaben, Ziffern, - und _)"),
+                "time": _("eine Uhrzeit HH:MM")}[kind]
+        self.errors.append((number, col, _("„%(key)s“ erwartet %(hint)s.") % {"key": key, "hint": hint}))
         return default
 
 
@@ -184,19 +188,19 @@ def _name(token):
         return value
     if kind == "word":
         return raw
-    raise Problem("Hier wird ein Name erwartet (in Anführungszeichen, wenn er Leerzeichen enthält).", col)
+    raise Problem(_("Hier wird ein Name erwartet (in Anführungszeichen, wenn er Leerzeichen enthält)."), col)
 
 
 def _slug(token, what):
     kind, value, col, raw = token
     if kind != "word" or not SLUG_RE.match(raw):
-        raise Problem(f"Hier steht der Kurzname {what} (nur Buchstaben a–z, Ziffern, - und _).", col)
+        raise Problem(_("Hier steht der Kurzname %(what)s (nur Buchstaben a–z, Ziffern, - und _).") % {"what": what}, col)
     return raw
 
 
 def _too_many(rest):
     if rest:
-        raise Problem("Damit kann ich an dieser Stelle nichts anfangen.", rest[0][2])
+        raise Problem(_("Damit kann ich an dieser Stelle nichts anfangen."), rest[0][2])
 
 
 def _children(line, attrs, errors, other=None):
@@ -206,19 +210,19 @@ def _children(line, attrs, errors, other=None):
             attribute = _attribute(child)
             if attribute and child.children:
                 nested = child.children[0]
-                errors.append((nested.number, nested.indent + 1, "Unter „schlüssel: wert“ darf nichts eingerückt "
-                               "stehen (mehrzeilig: „schlüssel: |“)."))
+                errors.append((nested.number, nested.indent + 1, _(
+                    "Unter „schlüssel: wert“ darf nichts eingerückt stehen (mehrzeilig: „schlüssel: |“).")))
             if attribute:
                 attrs.add(*attribute, child.number, child.indent + 1)
             elif other:
                 other(child)
             else:
-                raise Problem("Hier wird „schlüssel: wert“ erwartet.", child.indent + 1)
+                raise Problem(_("Hier wird „schlüssel: wert“ erwartet."), child.indent + 1)
         except Problem as exc:
             errors.append((child.number, exc.col, exc.message))
 
 
-APP_KEYS = ("symbol", "beschreibung", "art", "schutzklasse", "übersetzungen")
+APP_KEYS = ("symbol", "beschreibung", "art", "schutzklasse", "gruppen", "übersetzungen")
 SCHUTZKLASSEN = {"SC1": "SC1", "SC2": "SC2", "SC3": "SC3", "sc1": "SC1", "sc2": "SC2", "sc3": "SC3"}
 TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
 FIELD_KEYS = ("formel", "vorbelegung", "reihenfolge")
@@ -247,32 +251,33 @@ class _Parser:
         self.errors.append((line.number, exc.col, exc.message))
 
     def run(self, roots):
-        top = _Attributes(None, "der Datei", TOP_KEYS, self.errors)
+        top = _Attributes(None, pgettext("Textform", "der Datei"), TOP_KEYS, self.errors)
         for line in roots:
             try:
                 attribute = _attribute(line)
                 if attribute:
                     top.add(*attribute, line.number, 1)
                     if line.children:
-                        raise Problem("Unter „schlüssel: wert“ darf nichts eingerückt stehen.", 0)
+                        raise Problem(_("Unter „schlüssel: wert“ darf nichts eingerückt stehen."), 0)
                     continue
                 keyword = ascii_alias(line.text.split(None, 1)[0])
                 handler = {"app": self.app_line, "tabelle": self.table, "seite": self.page, "skript": self.script,
                            "abfrage": self.query}.get(keyword)
                 if not handler:
-                    raise Problem(f"Unbekanntes Schlüsselwort „{keyword}“. Möglich: app, tabelle, seite, skript, "
-                                  "abfrage, format:, baukasten-version:.", 1)
+                    raise Problem(_("Unbekanntes Schlüsselwort „%(keyword)s“. Möglich: app, tabelle, seite, skript, "
+                                    "abfrage, format:, baukasten-version:.") % {"keyword": keyword}, 1)
                 handler(line, line.text.split(None, 1)[0])
             except Problem as exc:
                 self.problem(line, exc)
         fmt = top.get("format", "text", FORMAT)
         if fmt != FORMAT:
             number, col = top.values["format"][2:]
-            self.errors.append((number, col, f"Die Textform gibt es für das Format {FORMAT}, nicht für „{fmt}“."))
+            self.errors.append((number, col, _("Die Textform gibt es für das Format %(format)s, nicht für „%(other)s“.") % {
+                "format": FORMAT, "other": fmt}))
         if "baukasten-version" in top.values:
             self.result["baukasten_version"] = top.get("baukasten-version", "text", "")
         if self.app is None:
-            self.errors.append((1, 0, "Es fehlt die Zeile „app \"Name\"“."))
+            self.errors.append((1, 0, _("Es fehlt die Zeile „app \"Name\"“.")))
         self.result.update({"app": self.app or {}, "entities": self.entities, "pages": self.pages,
                             "scripts": self.scripts, "queries": self.queries})
         self.check_references()
@@ -285,44 +290,47 @@ class _Parser:
                 continue  # Tabelle einer anderen App: Ob sie freigegeben ist, prüft das Einspielen
             known = tables if kind == "tabelle" else pages
             if target not in known:
-                what = "Tabelle" if kind == "tabelle" else "Seite"
-                self.errors.append((number, col, f"Eine {what} „{target}“ gibt es im Text nicht. "
-                                    f"Vorhanden: {', '.join(known) or 'keine'}."))
+                text = (_("Eine Tabelle „%(name)s“ gibt es im Text nicht. Vorhanden: %(known)s.") if kind == "tabelle"
+                        else _("Eine Seite „%(name)s“ gibt es im Text nicht. Vorhanden: %(known)s."))
+                self.errors.append((number, col, text % {"name": target, "known": ", ".join(known) or _("keine")}))
 
     def unique(self, kind, slug, line, col):
         if slug in self.seen[kind]:
-            raise Problem(f"Den Kurznamen „{slug}“ gibt es schon ({kind} in Zeile {self.seen[kind][slug]}).", col)
+            raise Problem(_("Den Kurznamen „%(slug)s“ gibt es schon (%(kind)s in Zeile %(line)s).") % {
+                "slug": slug, "kind": kind, "line": self.seen[kind][slug]}, col)
         self.seen[kind][slug] = line.number
 
     # --- app ---
     def app_line(self, line, keyword):
         if self.app is not None:
-            raise Problem("Die Zeile „app“ darf es nur einmal geben.", 1)
+            raise Problem(_("Die Zeile „app“ darf es nur einmal geben."), 1)
         attrs = _Attributes(line, "app", APP_KEYS, self.errors)
         positional = _split(_header(line, keyword, self.errors), attrs, line)
         if not positional:
-            raise Problem("Nach „app“ steht der Name der App, z. B. app \"Urlaubsanträge\".", len(keyword) + 1)
+            raise Problem(_("Nach „app“ steht der Name der App, z. B. app \"Urlaubsanträge\"."), len(keyword) + 1)
         name = _name(positional[0])
         _too_many(positional[1:])
         _children(line, attrs, self.errors)
         translations = attrs.get("übersetzungen", "json", {})
         if not isinstance(translations, dict):
-            self.errors.append((line.number, 0, "„übersetzungen“ erwartet json {...}."))
+            self.errors.append((line.number, 0, _("„übersetzungen“ erwartet json {...}.")))
             translations = {}
         self.app = {"name": name, "description": attrs.get("beschreibung", "text", ""),
                     "icon": attrs.get("symbol", "text", ""), "translations": translations,
                     "kind": attrs.get("art", KINDS, "app")}
         if "schutzklasse" in attrs.values:  # fehlt in älteren Texten; dann gilt beim Import SC1
             self.app["schutzklasse"] = attrs.get("schutzklasse", SCHUTZKLASSEN, "SC1")
+        if "gruppen" in attrs.values:
+            self.app["groups"] = attrs.get("gruppen", "list", [])
 
     # --- tabelle ---
     def table(self, line, keyword):
         attrs = _Attributes(line, "tabelle", TABLE_KEYS, self.errors)
         positional = _split(_header(line, keyword, self.errors), attrs, line)
         if not positional:
-            raise Problem("Nach „tabelle“ stehen Kurzname und Name, z. B. tabelle antraege \"Anträge\".",
+            raise Problem(_("Nach „tabelle“ stehen Kurzname und Name, z. B. tabelle antraege \"Anträge\"."),
                           len(keyword) + 1)
-        slug = _slug(positional[0], "der Tabelle")
+        slug = _slug(positional[0], pgettext("Textform", "der Tabelle"))
         name = _name(positional[1]) if len(positional) > 1 else slug
         _too_many(positional[2:])
         self.unique("tabelle", slug, line, positional[0][2])
@@ -336,19 +344,20 @@ class _Parser:
         })
 
     def field(self, line, position, keys):
-        attrs = _Attributes(line, "einem Feld", FIELD_KEYS, self.errors)
+        attrs = _Attributes(line, pgettext("Textform", "einem Feld"), FIELD_KEYS, self.errors)
         positional = _split(tokens(line.text, offset=line.indent), attrs, line)
-        key = _slug(positional[0], "des Felds")
+        key = _slug(positional[0], pgettext("Textform", "des Felds"))
         if key in keys:
-            raise Problem(f"Das Feld „{key}“ gibt es in dieser Tabelle schon (Zeile {keys[key]}).", line.indent + 1)
+            raise Problem(_("Das Feld „%(key)s“ gibt es in dieser Tabelle schon (Zeile %(line)s).") % {
+                "key": key, "line": keys[key]}, line.indent + 1)
         keys[key] = line.number
         if len(positional) < 2 or positional[1][0] != "word":
-            raise Problem(f"Nach dem Feld „{key}“ steht der Typ: {', '.join(FIELD_TYPES)}.",
+            raise Problem(_("Nach dem Feld „%(key)s“ steht der Typ: %(types)s.") % {"key": key, "types": ", ".join(FIELD_TYPES)},
                           positional[1][2] if len(positional) > 1 else 0)
         type_name = positional[1][3]
         if type_name not in FIELD_TYPES and type_name not in FIELD_TYPES.values():
-            raise Problem(f"Den Feldtyp „{type_name}“ gibt es nicht. Möglich: {', '.join(FIELD_TYPES)}.",
-                          positional[1][2])
+            raise Problem(_("Den Feldtyp „%(type)s“ gibt es nicht. Möglich: %(types)s.") % {
+                "type": type_name, "types": ", ".join(FIELD_TYPES)}, positional[1][2])
         item = {"key": key, "label": key, "type": FIELD_TYPES.get(type_name, type_name), "required": False,
                 "choices": "", "reference": None, "show_in_list": True, "show_in_form": True, "formula": "",
                 "default": "", "order": position}
@@ -368,17 +377,17 @@ class _Parser:
                 item[flag] = setting
             elif kind == "word" and after_arrow:
                 if not ADDRESS_RE.match(raw):
-                    raise Problem("Nach „->“ steht der Kurzname der Zieltabelle (bei einer anderen App "
-                                  "app:tabelle).", col)
+                    raise Problem(_("Nach „->“ steht der Kurzname der Zieltabelle (bei einer anderen App "
+                                    "app:tabelle)."), col)
                 item["reference"] = raw
                 self.checks.append((line.number, col, "tabelle", raw))
             else:
-                raise Problem(f"„{raw if raw is not None else value}“ verstehe ich hier nicht. Möglich: Bezeichnung, "
-                              f"-> zieltabelle, [Auswahl, …], {', '.join(FIELD_FLAGS)}, formel=…, vorbelegung=…, reihenfolge=….",
-                              col)
+                raise Problem(_("„%(text)s“ verstehe ich hier nicht. Möglich: Bezeichnung, -> zieltabelle, [Auswahl, …], "
+                                "%(flags)s, formel=…, vorbelegung=…, reihenfolge=….") % {
+                    "text": raw if raw is not None else value, "flags": ", ".join(FIELD_FLAGS)}, col)
         arrows = [t for t in rest if t[0] == "arrow"]
         if arrows and not item["reference"]:
-            raise Problem("Nach „->“ fehlt der Kurzname der Zieltabelle.", arrows[0][2])
+            raise Problem(_("Nach „->“ fehlt der Kurzname der Zieltabelle."), arrows[0][2])
         item["formula"] = attrs.get("formel", "text", "")
         item["default"] = attrs.get("vorbelegung", "text", "")
         item["order"] = attrs.get("reihenfolge", "int", position)
@@ -396,21 +405,24 @@ class _Parser:
         """freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre"""
         parts = tokens(line.text, offset=line.indent)
         if parts[0][0] != "word" or parts[0][3] != "freigabe":
-            raise Problem("Unter einem Feld stehen nur Freigabe-Regeln: freigabe \"Wert\" gruppen=[…] vier-augen "
-                          "sperre. Eine Formel gehört als formel=\"…\" in die Zeile des Felds.", line.indent + 1)
+            raise Problem(_("Unter einem Feld stehen nur Freigabe-Regeln: freigabe \"Wert\" gruppen=[…] vier-augen "
+                            "sperre. Eine Formel gehört als formel=\"…\" in die Zeile des Felds."), line.indent + 1)
         if line.children:
-            raise Problem("Unter einer Freigabe-Regel darf nichts eingerückt stehen.", line.indent + 1)
-        attrs = _Attributes(line, "einer Freigabe-Regel", ("gruppen",), self.errors)
+            raise Problem(_("Unter einer Freigabe-Regel darf nichts eingerückt stehen."), line.indent + 1)
+        attrs = _Attributes(line, pgettext("Textform", "einer Freigabe-Regel"), ("gruppen",), self.errors)
         positional = _split(parts[1:], attrs, line)
         if not positional:
-            raise Problem("Nach „freigabe“ steht der geschützte Auswahlwert in Anführungszeichen.", line.indent + 1)
+            raise Problem(_("Nach „freigabe“ steht der geschützte Auswahlwert in Anführungszeichen."),
+                          line.indent + 1)
         rule = {"value": _name(positional[0]), "groups": sorted(set(attrs.get("gruppen", "list", []))),
                 "four_eyes": False, "lock": False}
         if any(r["value"] == rule["value"] for r in rules):
-            raise Problem(f"Für „{rule['value']}“ gibt es schon eine Freigabe-Regel.", positional[0][2])
+            raise Problem(_("Für „%(value)s“ gibt es schon eine Freigabe-Regel.") % {"value": rule["value"]},
+                          positional[0][2])
         for kind, _value, col, raw in positional[1:]:
             if kind != "word" or raw not in APPROVAL_FLAGS:
-                raise Problem(f"Das verstehe ich hier nicht. Möglich: gruppen=[…], {', '.join(APPROVAL_FLAGS)}.", col)
+                raise Problem(_("Das verstehe ich hier nicht. Möglich: gruppen=[…], %(flags)s.") % {
+                    "flags": ", ".join(APPROVAL_FLAGS)}, col)
             rule[APPROVAL_FLAGS[raw]] = True
         return rule
 
@@ -419,8 +431,8 @@ class _Parser:
         attrs = _Attributes(line, "seite", PAGE_KEYS, self.errors)
         positional = _split(_header(line, keyword, self.errors), attrs, line)
         if not positional:
-            raise Problem("Nach „seite“ stehen Kurzname und Titel, z. B. seite start \"Start\".", len(keyword) + 1)
-        slug = _slug(positional[0], "der Seite")
+            raise Problem(_("Nach „seite“ stehen Kurzname und Titel, z. B. seite start \"Start\"."), len(keyword) + 1)
+        slug = _slug(positional[0], pgettext("Textform", "der Seite"))
         title = _name(positional[1]) if len(positional) > 1 else slug
         _too_many(positional[2:])
         self.unique("seite", slug, line, positional[0][2])
@@ -437,15 +449,15 @@ class _Parser:
         parts = tokens(line.text, offset=line.indent)
         kind, value, col, raw = parts[0]
         if kind != "word":
-            raise Problem("Hier steht der Typ eines Bausteins, z. B. heading, table, form, stat.", col)
+            raise Problem(_("Hier steht der Typ eines Bausteins, z. B. heading, table, form, stat."), col)
         block = {"type": raw}
-        attrs = _Attributes(line, "einem Baustein (in der Kopfzeile)", BLOCK_KEYS, self.errors)
+        attrs = _Attributes(line, pgettext("Textform", "einem Baustein (in der Kopfzeile)"), BLOCK_KEYS, self.errors)
         positional = _split(parts[1:], attrs, line)
         if positional:
             kind, value, col, raw = positional[0]
             value = literal(raw) if kind == "word" else value
             if kind != "word" or not isinstance(value, int) or isinstance(value, bool):
-                raise Problem("Nach dem Baustein steht höchstens die Breite (3, 4, 6, 8 oder 12).", col)
+                raise Problem(_("Nach dem Baustein steht höchstens die Breite (3, 4, 6, 8 oder 12)."), col)
             block["width"] = value
             _too_many(positional[1:])
         if "id" in attrs.values:
@@ -461,18 +473,18 @@ class _Parser:
                 if not attribute and child.text.startswith("json "):
                     extra = read_value(child.text, offset=child.indent)[0]
                     if not isinstance(extra, dict):
-                        raise Problem("Nach „json“ steht hier ein Objekt {…} mit weiteren Einstellungen.",
+                        raise Problem(_("Nach „json“ steht hier ein Objekt {…} mit weiteren Einstellungen."),
                                       child.indent + 1)
                     props.update(extra)
                     continue
                 if not attribute:
-                    raise Problem("Unter einem Baustein stehen seine Einstellungen als „schlüssel: wert“.",
+                    raise Problem(_("Unter einem Baustein stehen seine Einstellungen als „schlüssel: wert“."),
                                   child.indent + 1)
                 key, value, _raw = attribute
                 if key in props:
-                    raise Problem(f"„{key}“ steht doppelt.", child.indent + 1)
+                    raise Problem(_("„%(key)s“ steht doppelt.") % {"key": key}, child.indent + 1)
                 if child.children:
-                    raise Problem("Unter einer Einstellung darf nichts eingerückt stehen (mehrzeilig: „schlüssel: |“).",
+                    raise Problem(_("Unter einer Einstellung darf nichts eingerückt stehen (mehrzeilig: „schlüssel: |“)."),
                                   child.children[0].indent + 1)
                 props[key] = value
             except Problem as exc:
@@ -485,9 +497,9 @@ class _Parser:
         attrs = _Attributes(line, "skript", SCRIPT_KEYS, self.errors)
         positional = _split(_header(line, keyword, self.errors), attrs, line)
         if not positional:
-            raise Problem("Nach „skript“ stehen Kurzname und Name, z. B. skript erinnerung \"Erinnerung\".",
+            raise Problem(_("Nach „skript“ stehen Kurzname und Name, z. B. skript erinnerung \"Erinnerung\"."),
                           len(keyword) + 1)
-        slug = _slug(positional[0], "des Skripts")
+        slug = _slug(positional[0], pgettext("Textform", "des Skripts"))
         name = _name(positional[1]) if len(positional) > 1 else slug
         _too_many(positional[2:])
         self.unique("skript", slug, line, positional[0][2])
@@ -510,9 +522,9 @@ class _Parser:
         attrs = _Attributes(line, "abfrage", QUERY_KEYS, self.errors)
         positional = _split(_header(line, keyword, self.errors), attrs, line)
         if not positional:
-            raise Problem("Nach „abfrage“ stehen Kurzname und Name, z. B. abfrage lager \"Lagerbestand\".",
+            raise Problem(_("Nach „abfrage“ stehen Kurzname und Name, z. B. abfrage lager \"Lagerbestand\"."),
                           len(keyword) + 1)
-        slug = _slug(positional[0], "der Abfrage")
+        slug = _slug(positional[0], pgettext("Textform", "der Abfrage"))
         name = _name(positional[1]) if len(positional) > 1 else slug
         _too_many(positional[2:])
         self.unique("abfrage", slug, line, positional[0][2])
@@ -532,9 +544,9 @@ def parse(source):
 
     Wirft DslError mit allen gefundenen Fehlern (Zeile, Spalte, Meldung)."""
     if not isinstance(source, str):
-        raise DslError([(1, 0, "Erwartet wird Text.")])
+        raise DslError([(1, 0, _("Erwartet wird Text."))])
     if len(source) > MAX_CHARS:
-        raise DslError([(1, 0, f"Der Text ist zu lang (höchstens {MAX_CHARS // (1024 * 1024)} MB).")])
+        raise DslError([(1, 0, _("Der Text ist zu lang (höchstens %(mb)s MB).") % {"mb": MAX_CHARS // (1024 * 1024)})])
     source = source.lstrip("﻿")
     errors = []
     try:
@@ -543,7 +555,7 @@ def parse(source):
         parser.errors = errors
         result = parser.run(roots)
     except RecursionError:
-        raise DslError([(1, 0, "Der Text ist zu tief verschachtelt.")]) from None
+        raise DslError([(1, 0, _("Der Text ist zu tief verschachtelt."))]) from None
     if errors:
         errors.sort(key=lambda e: (e[0], e[1]))
         raise DslError(errors[:MAX_ERRORS])

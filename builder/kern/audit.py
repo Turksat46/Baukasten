@@ -27,7 +27,7 @@ from decimal import Decimal
 
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 
 # Wege, auf denen etwas geändert wurde
 VIA_LABELS = {
@@ -361,7 +361,7 @@ def describe(entry):
             parts.append(f"{key}: {_short(old)} → {_short(new)}")
     more = len(entry.changes or {}) - 6
     if more > 0:
-        parts.append(f"… und {more} weitere")
+        parts.append(gettext("… und %(n)s weitere") % {"n": more})
     return "; ".join(parts)
 
 

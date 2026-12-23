@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.shortcuts import render
+from django.utils.translation import gettext as _
 
 from ..kern.sanitize import sanitize_html
 
@@ -50,7 +51,7 @@ def about(request):
         "facts": [
             ("Django", django.get_version()),
             ("Python", python_platform.python_version()),
-            ("Format der App-Dateien", FORMAT_VERSION),
+            (_("Format der App-Dateien"), FORMAT_VERSION),
         ],
         "latest": latest_release(),
     })

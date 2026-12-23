@@ -96,3 +96,83 @@ class SeitenrechteTests(TestCase):
         versions.apply(self.app, snapshot)
         restored = self.app.pages.get(slug="kosten")
         self.assertEqual(list(restored.groups.values_list("name", flat=True)), ["Controlling"])
+
+
+class FehlendeGruppenTests(TestCase):
+    """Eine Datei nennt Gruppen, die es in dieser Umgebung nicht gibt: Nichts darf dadurch für alle offen stehen."""
+
+    def setUp(self):
+        self.designer = User.objects.create_user("designer", password="x", is_staff=True, is_superuser=True)
+        self.werker = User.objects.create_user("werker", password="x")
+        werk = Group.objects.create(name="Nur Werk")
+        geheim = Group.objects.create(name="Controlling")
+        app = App.objects.create(name="Kosten", slug="kosten", created_by=self.designer)
+        app.groups.add(werk)
+        entity = Entity.objects.create(app=app, name="Kosten", slug="kosten")
+        Field.objects.create(entity=entity, label="Betrag", key="betrag", type=Field.NUMBER)
+        entity.read_groups.add(geheim)
+        entity.write_groups.add(geheim)
+        Page.objects.create(app=app, title="Start", slug="start", order=1)
+        Page.objects.create(app=app, title="Zahlen", slug="zahlen", order=2).groups.add(geheim)
+        self.original = app
+        self.stand = json.loads(json.dumps(versions.snapshot(app)))
+
+    def _pruefe_geschlossen(self, app):
+        app.published = True
+        app.save()
+        self.assertFalse(app.user_can_use(self.werker))
+        entity = app.entities.get()
+        self.assertFalse(entity.user_can_read(self.werker))
+        self.assertFalse(entity.user_can_write(self.werker))
+        self.assertFalse(app.pages.get(slug="zahlen").user_can_view(self.werker))
+        self.assertTrue(app.pages.get(slug="start").user_can_view(self.werker))
+
+    def test_import_legt_fehlende_gruppen_leer_an_und_sagt_es(self):
+        Group.objects.all().delete()
+        app = versions.import_app(self.stand, self.designer)
+        self._pruefe_geschlossen(app)
+        self.assertEqual(Group.objects.get(name="Controlling").user_set.count(), 0)
+        hinweis = " ".join(app.import_notes)
+        self.assertIn("Controlling, Nur Werk", hinweis)
+        self.assertIn("Controlling", AuditEntry.objects.get(action="import").note)
+
+    def test_import_ueber_textform_im_designer(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from ..appformat import dsl
+
+        text = dsl.dump(self.stand)
+        Group.objects.all().delete()
+        self.client.force_login(self.designer)
+        response = self.client.post(reverse("designer_app_import"), {
+            "file": SimpleUploadedFile("kosten.baukasten", text.encode())}, follow=True)
+        self.assertContains(response, "Controlling, Nur Werk")
+        self._pruefe_geschlossen(App.objects.exclude(pk=self.original.pk).get())
+
+    def test_vorhandene_gruppen_ohne_hinweis(self):
+        app = versions.import_app(self.stand, self.designer)
+        self.assertEqual(app.import_notes, [])
+        self.assertEqual(list(app.groups.values_list("name", flat=True)), ["Nur Werk"])
+
+    def test_kopie_behaelt_die_nutzergruppen_der_app(self):
+        self.client.force_login(self.designer)
+        self.client.post(reverse("designer_app_clone", args=["kosten"]))
+        self._pruefe_geschlossen(App.objects.exclude(pk=self.original.pk).get())
+
+    def test_wiederherstellen_oeffnet_nichts_und_aendert_die_nutzergruppen_nicht(self):
+        version = versions.create_version(self.original, self.designer)
+        self.original.groups.clear()
+        Group.objects.all().delete()
+        self.client.force_login(self.designer)
+        response = self.client.post(reverse("designer_version_restore", args=["kosten", version.pk]), follow=True)
+        self.assertContains(response, "Controlling")
+        self.assertFalse(self.original.pages.get(slug="zahlen").user_can_view(self.werker))
+        self.assertFalse(Entity.objects.get(app=self.original).user_can_read(self.werker))
+        self.assertEqual(self.original.groups.count(), 0)
+        self.assertFalse(Group.objects.filter(name="Nur Werk").exists())
+
+    def test_zu_viele_unbekannte_gruppen_werden_abgelehnt(self):
+        self.stand["pages"][1]["groups"] = [f"Gruppe {n}" for n in range(versions.MAX_NEUE_GRUPPEN + 1)]
+        with self.assertRaises(versions.InvalidSnapshot):
+            versions.import_app(self.stand, self.designer)
+        self.assertFalse(Group.objects.filter(name="Gruppe 1").exists())

@@ -1,5 +1,7 @@
 # Tafeln: Bildschirme in der Halle
 
+[English version](TAFELN.en.md)
+
 <img src="../builder/static/builder/logo.svg" alt="Baukasten-Logo" width="56">
 
 Diese Seite erklärt das Prinzip der Tafeln von Anfang bis Ende: was eine Tafel ist, wie ein Bildschirm zu seinen
@@ -117,8 +119,8 @@ Auch nach einem Update des Baukastens lädt sich die Tafel selbst neu.
 | Tabellen anderer Apps, wenn sie für die App [freigegeben](HANDBUCH.md#stammdaten-für-mehrere-apps) sind | Seiten „Nur Eigentümer der App“ |
 | Python-Skripte der Seite nur lesend ausführen | etwas anlegen, ändern oder löschen; JavaScript-Skripte |
 
-Buttons, Formulare, Filter, Suche, Scannen und KI-Chat fehlen auf der Tafel. Ein Formular auf der Seite öffnet dem Gerät auch
-nicht die Tabelle dahinter.
+Was nur zum Bedienen da ist, fehlt auf der Tafel: Buttons, Eingabefelder, Formulare, Filter, Suche, Scannen, CSV-Export und
+-Import, Seitenkacheln und KI-Chat. Ein Formular auf der Seite öffnet dem Gerät auch nicht die Tabelle dahinter.
 
 **Leistung einzelner Personen gehört nie auf eine Tafel**, auch nicht über Namen in einer Liste. In der Halle lesen alle mit, auch
 Besucher und Fremdfirmen. Der Baukasten kann das nicht automatisch erkennen: Verantwortlich ist, wer die Seite freigibt.

@@ -12,6 +12,9 @@ import re
 from dataclasses import dataclass, field
 from importlib import metadata
 
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy
+
 from ..sdk import SDK_VERSION, Plugin
 
 log = logging.getLogger(__name__)
@@ -64,10 +67,11 @@ def sdk_compatible(spec, version=SDK_VERSION):
 
 
 def _register(plugin, source):
-    entry = Loaded(name=plugin.name, version=str(plugin.version), sdk=plugin.sdk, source=source,
+    entry = Loaded(name=plugin.name, version=plugin.version, sdk=plugin.sdk, source=source,
                    description=plugin.description, hosts=list(plugin.hosts), worker_only=plugin.worker_only)
     if not sdk_compatible(plugin.sdk):
-        entry.error = f"verlangt SDK {plugin.sdk}, vorhanden ist {SDK_VERSION}"
+        entry.error = format_lazy(gettext_lazy("verlangt SDK {verlangt}, vorhanden ist {vorhanden}"),
+                                  verlangt=plugin.sdk, vorhanden=SDK_VERSION)
         LOADED.append(entry)
         return entry
     for channel in plugin.channels:
@@ -119,14 +123,15 @@ def load(extra=()):
     SCRIPT_FUNCTIONS.clear()
     from ..sdk import builtin
 
-    _register(builtin.plugin, "eingebaut")
+    _register(builtin.plugin, gettext_lazy("eingebaut"))
     for ep in _entry_points():
         try:
             before = _hook_keys()
             plugin = ep.load()
             if not isinstance(plugin, Plugin):
                 raise TypeError(f"{ep.value} ist kein builder.sdk.Plugin")
-            entry = _register(plugin, f"Paket {ep.dist.name if ep.dist else ep.value}")
+            entry = _register(plugin, format_lazy(gettext_lazy("Paket {name}"),
+                                                   name=ep.dist.name if ep.dist else ep.value))
             after = _hook_keys()
             for kind in ("blocks", "actions", "api"):  # über die Dekoratoren aus builder.sdk angemeldet
                 added = sorted(after[kind] - before[kind])
@@ -152,7 +157,7 @@ def _update_block_options():
         return
     for spec in block.fields:
         if spec["key"] == "provider":
-            spec["options"] = [[key, str(e.label or key)] for key, e in EMBEDS.items()]
+            spec["options"] = [[key, e.label or key] for key, e in EMBEDS.items()]
 
 
 def channel_choices():

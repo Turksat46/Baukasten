@@ -4,7 +4,7 @@
     {% if edit_url or delete_url %}
       <div class="detail-actions">
         {% if edit_url %}<a class="btn btn-secondary btn-small" href="{{ edit_url }}?next={{ next_url|urlencode }}">{% translate "Bearbeiten" %}</a>{% endif %}
-        {% if delete_url %}<a class="btn btn-secondary btn-small" href="{{ delete_url }}?next={{ next_url|urlencode }}">{% translate "Löschen" %}</a>{% endif %}
+        {% if delete_url %}<form method="post" action="{{ delete_url }}" data-confirm="{% translate 'Eintrag wirklich löschen?' %}">{% csrf_token %}<button class="btn btn-secondary btn-small">{% translate "Löschen" %}</button></form>{% endif %}
       </div>
     {% endif %}
   </div>

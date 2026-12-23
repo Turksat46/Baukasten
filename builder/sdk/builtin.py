@@ -54,7 +54,8 @@ class EmailChannel(NotificationChannel):
         recipients = [addr.strip() for addr in target.replace(";", ",").split(",") if addr.strip()]
         if not recipients:
             raise ValueError("keine Empfänger")
-        body = f"{alert.full_title}\nQuelle: {alert.source}\nZeitpunkt: {alert.timestamp}\n\n{alert.details[:10000]}"
+        body = (f"{alert.full_title}\n{_('Quelle')}: {alert.source}\n{_('Zeitpunkt')}: {alert.timestamp}\n\n"
+                f"{alert.details[:10000]}")
         from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "baukasten@localhost")
         send_mail(f"[Baukasten] {alert.full_title}", body, from_email, recipients, fail_silently=False)
 
@@ -99,8 +100,8 @@ def _drivers():
 
 
 plugin = Plugin(
-    name="baukasten", version="eingebaut", sdk=">=1.0,<2",
-    description="Eingebaute Fähigkeiten des Baukastens",
+    name="baukasten", version=gettext_lazy("eingebaut"), sdk=">=1.0,<2",
+    description=gettext_lazy("Eingebaute Fähigkeiten des Baukastens"),
     channels=[TeamsChannel(), EmailChannel(), ApiChannel()],
     drivers=_drivers(),
     embeds=[IframeEmbed()],

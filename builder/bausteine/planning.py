@@ -527,7 +527,9 @@ def _check(plan, target, source, day, moving, force):
 
 def _where(info):
     group = info["group"]["label"] if info.get("group") and info["group"].get("key") not in (None, "") else ""
-    return f"„{info['label']}“ ({group})" if group else f"„{info['label']}“"
+    if group:
+        return gettext("„%(name)s“ (%(group)s)") % {"name": info["label"], "group": group}
+    return gettext("„%(name)s“") % {"name": info["label"]}
 
 
 def _kanban_move(app, props, payload, ops, force):
