@@ -4794,7 +4794,8 @@
  ],
  "freigaben": {
   "stundenwerte": [
-   "gmd-linien-tv"
+   "gmd-linien-tv",
+   "gmd-schichtbericht"
   ]
  }
 }

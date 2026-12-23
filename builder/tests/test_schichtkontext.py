@@ -385,6 +385,18 @@ class ScriptShiftTests(KontextBase):
         self.assertTrue(result.ok, result.error)
         self.assertEqual(result.log, ["Nacht 2026-12-22 2026-12-22T22:00:00+01:00", "Spät"])
 
+    def test_letzte_schichten(self):
+        """Beendete Schichten, neueste zuerst; die erste ist die vorige."""
+        with um(2026, 12, 23, 2):
+            result = python_scripts.run(
+                "print([(s['name'], s['datum'][-2:]) for s in letzte_schichten])\n"
+                "print(letzte_schichten[0] == vorige_schicht)", self.app)
+        self.assertTrue(result.ok, result.error)
+        self.assertEqual(result.log, ["[('Spät', '22'), ('Früh', '22'), ('Nacht', '21'), ('Spät', '21'), ('Früh', '21')]",
+                                      "True"])
+        with um(2026, 12, 23, 14):  # Punkt 14 Uhr ist Früh beendet
+            self.assertEqual([s.name for s in schicht.letzte(anzahl=2)], ["Früh", "Nacht"])
+
     @override_settings(BAUKASTEN_SHIFTS="Früh=06:00-14:00")
     def test_gap_is_none(self):
         with um(2026, 12, 23, 20):

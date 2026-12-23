@@ -6336,6 +6336,15 @@
    "gmd-schichtstart",
    "gmd-abweichung",
    "gmd-linien-tv"
+  ],
+  "anlagen": [
+   "gmd-werkzeuge",
+   "gmd-stoerwissen"
+  ],
+  "maschinenstunden": [
+   "gmd-werkzeuge",
+   "gmd-stoerwissen",
+   "gmd-schichtbericht"
   ]
  }
 }

@@ -1,0 +1,1151 @@
+{
+ "slug": "gmd-werkzeuge",
+ "name": "Werkzeug-Standzeiten",
+ "icon": "🛠️",
+ "description": "Werkzeugwechsel nach Stückzahl: fällige Werkzeuge, Wechsel per Scan buchen, Standmenge Ist gegen Soll",
+ "rolle": "Einrichter · Werkzeugausgabe",
+ "komplexitaet": "mittel",
+ "entities": [
+  {
+   "name": "Werkzeuge",
+   "slug": "werkzeuge",
+   "fields": [
+    {
+     "label": "Nummer",
+     "key": "nummer",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Bezeichnung",
+     "key": "bezeichnung",
+     "type": "text",
+     "required": true
+    },
+    {
+     "label": "Ampel",
+     "key": "ampel",
+     "type": "choice",
+     "choices": [
+      "🔴 Fällig",
+      "🟡 Bald fällig",
+      "🟢 Im Soll",
+      "⚪ Kein Zähler"
+     ],
+     "show_in_form": false
+    },
+    {
+     "label": "Auslastung (%)",
+     "key": "auslastung",
+     "type": "decimal",
+     "formula": "round((stueck_vor + zaehler_aktuell - zaehler_einbau) / standmenge * 100, 1)",
+     "show_in_form": false
+    },
+    {
+     "label": "Reststandmenge",
+     "key": "rest",
+     "type": "number",
+     "formula": "standmenge - (stueck_vor + zaehler_aktuell - zaehler_einbau)",
+     "show_in_form": false
+    },
+    {
+     "label": "Anlage",
+     "key": "anlage",
+     "type": "reference",
+     "reference": "gmd-stammdaten:anlagen",
+     "required": true
+    },
+    {
+     "label": "Typ",
+     "key": "typ",
+     "type": "choice",
+     "choices": [
+      "Räumnadel",
+      "Wendeplatte",
+      "Schraubernuss",
+      "Einpressstempel",
+      "Prüfadapter",
+      "Induktor",
+      "Montagedorn"
+     ],
+     "required": true
+    },
+    {
+     "label": "Standmenge (Stück)",
+     "key": "standmenge",
+     "type": "number",
+     "required": true
+    },
+    {
+     "label": "Lagerort Ersatz",
+     "key": "lagerort",
+     "type": "text"
+    },
+    {
+     "label": "Stück seit Einbau",
+     "key": "stueck",
+     "type": "number",
+     "formula": "stueck_vor + zaehler_aktuell - zaehler_einbau",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Zähler beim Einbau",
+     "key": "zaehler_einbau",
+     "type": "number",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Zähler jetzt",
+     "key": "zaehler_aktuell",
+     "type": "number",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Stück vor Zählerwechsel",
+     "key": "stueck_vor",
+     "type": "number",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Stand vom",
+     "key": "stand_datum",
+     "type": "date",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Stand Stunde",
+     "key": "stand_stunde",
+     "type": "text",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Gezählt an",
+     "key": "anlage_gezaehlt",
+     "type": "text",
+     "show_in_list": false,
+     "show_in_form": false
+    }
+   ]
+  },
+  {
+   "name": "Wechsel",
+   "slug": "wechsel",
+   "fields": [
+    {
+     "label": "Werkzeug",
+     "key": "werkzeug",
+     "type": "reference",
+     "reference": "werkzeuge",
+     "required": true
+    },
+    {
+     "label": "Datum",
+     "key": "datum",
+     "type": "date",
+     "required": true,
+     "default": "heute"
+    },
+    {
+     "label": "Schicht",
+     "key": "schicht",
+     "type": "choice",
+     "choices": [
+      "Früh",
+      "Spät",
+      "Nacht"
+     ],
+     "default": "aktuelle-schicht"
+    },
+    {
+     "label": "Grund",
+     "key": "grund",
+     "type": "choice",
+     "choices": [
+      "Standmenge erreicht",
+      "Verschleiß",
+      "Bruch",
+      "Umrüsten"
+     ],
+     "required": true
+    },
+    {
+     "label": "Gefertigt (Stück)",
+     "key": "stueck",
+     "type": "number",
+     "show_in_form": false
+    },
+    {
+     "label": "Standmenge (Soll)",
+     "key": "soll",
+     "type": "number",
+     "show_in_form": false
+    },
+    {
+     "label": "Erreicht (%)",
+     "key": "erreicht",
+     "type": "decimal",
+     "formula": "round(stueck / soll * 100, 1)",
+     "show_in_form": false
+    },
+    {
+     "label": "Bemerkung",
+     "key": "bemerkung",
+     "type": "text",
+     "show_in_list": false
+    },
+    {
+     "label": "Storniert (falsch gebucht)",
+     "key": "storniert",
+     "type": "bool"
+    },
+    {
+     "label": "Typ",
+     "key": "typ",
+     "type": "choice",
+     "choices": [
+      "Räumnadel",
+      "Wendeplatte",
+      "Schraubernuss",
+      "Einpressstempel",
+      "Prüfadapter",
+      "Induktor",
+      "Montagedorn"
+     ],
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Gebucht für",
+     "key": "gebucht_fuer",
+     "type": "number",
+     "show_in_list": false,
+     "show_in_form": false
+    },
+    {
+     "label": "Storno gebucht",
+     "key": "storno_gebucht",
+     "type": "bool",
+     "show_in_list": false,
+     "show_in_form": false
+    }
+   ],
+   "allow_delete": false
+  }
+ ],
+ "pages": [
+  {
+   "title": "Fällige Wechsel",
+   "slug": "faellig",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Fällige Wechsel",
+      "subtitle": "Nach gefertigter Stückzahl, nicht nach Kalender",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 6,
+     "props": {
+      "title": "Gewechselt? Werkzeug scannen",
+      "entity": "wechsel",
+      "field": "werkzeug",
+      "mode": "new",
+      "prefill": "datum=heute; schicht=aktuelle-schicht",
+      "placeholder": "z. B. WZ-101"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 3,
+     "props": {
+      "label": "Fällig (ab 100 %)",
+      "entity": "werkzeuge",
+      "where": "Auslastung (%) >= 100",
+      "alarm_at": "1"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 3,
+     "props": {
+      "label": "Bald fällig (ab 80 %)",
+      "entity": "werkzeuge",
+      "where": "Auslastung (%) >= 80\nAuslastung (%) < 100",
+      "warn_at": "1"
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Wechseln und vorbereiten",
+      "entity": "werkzeuge",
+      "where": "Auslastung (%) >= 80",
+      "sort": "auslastung",
+      "searchable": false,
+      "columns": "nummer, bezeichnung, ampel, auslastung, rest, anlage, lagerort",
+      "target_page": "werkzeug"
+     }
+    },
+    {
+     "type": "button",
+     "width": 12,
+     "props": {
+      "label": "Zählerstände jetzt übernehmen",
+      "target": "script",
+      "script": "zahlerstande-jetzt-ubernehmen",
+      "style": "secondary"
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Wechsel buchen",
+   "slug": "wechsel",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Wechsel buchen",
+      "subtitle": "Setzt den Zähler des Werkzeugs auf 0",
+      "level": "1"
+     }
+    },
+    {
+     "type": "scan",
+     "width": 12,
+     "props": {
+      "title": "Werkzeug scannen",
+      "entity": "wechsel",
+      "field": "werkzeug",
+      "mode": "new",
+      "prefill": "datum=heute; schicht=aktuelle-schicht",
+      "placeholder": "z. B. WZ-101"
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "wechsel",
+      "submit_label": "Wechsel buchen"
+     }
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "Falsch gebucht?",
+      "tone": "info",
+      "text": "In der Liste „Bearbeiten“ und „Storniert“ ankreuzen. Das Werkzeug zählt dann weiter, als wäre nicht gewechselt worden. Andere Änderungen an einem Wechsel lassen den Zähler in Ruhe."
+     }
+    },
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Letzte Wechsel",
+      "entity": "wechsel",
+      "sort": "datum",
+      "page_size": 10
+     }
+    }
+   ],
+   "display": "shopfloor"
+  },
+  {
+   "title": "Auswertung",
+   "slug": "auswertung",
+   "layout": [
+    {
+     "type": "heading",
+     "width": 12,
+     "props": {
+      "text": "Standzeit je Werkzeugtyp",
+      "subtitle": "Wo hält das Werkzeug nicht, was die Standmenge verspricht?",
+      "level": "2"
+     }
+    },
+    {
+     "type": "output",
+     "width": 12,
+     "props": {
+      "label": "Ist gegen Soll, schlechteste zuerst"
+     },
+     "name": "typen"
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Ø erreichte Standmenge je Typ (%)",
+      "entity": "wechsel",
+      "field": "typ",
+      "agg": "avg",
+      "value_field": "erreicht",
+      "where": "Storniert = nein"
+     }
+    },
+    {
+     "type": "chart",
+     "width": 6,
+     "props": {
+      "label": "Gründe für den Wechsel",
+      "entity": "wechsel",
+      "field": "grund",
+      "where": "Storniert = nein"
+     }
+    },
+    {
+     "type": "pivot",
+     "width": 6,
+     "props": {
+      "title": "Typ × Grund",
+      "entity": "wechsel",
+      "row_field": "typ",
+      "col_field": "grund",
+      "where": "Storniert = nein"
+     }
+    },
+    {
+     "type": "table",
+     "width": 6,
+     "props": {
+      "title": "Zu früh gewechselt (unter 80 %)",
+      "entity": "wechsel",
+      "where": "Erreicht (%) < 80\nStorniert = nein",
+      "columns": "werkzeug, datum, grund, stueck, erreicht",
+      "sort": "erreicht",
+      "sort_dir": "asc",
+      "page_size": 8,
+      "searchable": false
+     }
+    }
+   ]
+  },
+  {
+   "title": "Werkzeuge",
+   "slug": "werkzeuge",
+   "layout": [
+    {
+     "type": "table",
+     "width": 12,
+     "props": {
+      "title": "Alle Werkzeuge",
+      "entity": "werkzeuge",
+      "sort": "auslastung",
+      "target_page": "werkzeug"
+     }
+    },
+    {
+     "type": "form",
+     "width": 6,
+     "props": {
+      "entity": "werkzeuge",
+      "submit_label": "Werkzeug anlegen"
+     }
+    },
+    {
+     "type": "notice",
+     "width": 6,
+     "props": {
+      "title": "So wird gezählt",
+      "tone": "info",
+      "text": "Ein Skript übernimmt alle 15 Minuten den Zählerstand der Anlage aus „Stammdaten Shopfloor“ (Maschinenstunden). Ein neues Werkzeug beginnt beim jetzigen Stand. Wird der Zähler der Anlage genullt, zählt das Werkzeug weiter. „⚪ Kein Zähler“: Die Anlage liefert keinen Zählerstand."
+     }
+    }
+   ]
+  },
+  {
+   "title": "Werkzeug",
+   "slug": "werkzeug",
+   "layout": [
+    {
+     "type": "detail",
+     "width": 12,
+     "props": {
+      "entity": "werkzeuge",
+      "title": "Werkzeug"
+     }
+    },
+    {
+     "type": "related_list",
+     "width": 12,
+     "props": {
+      "entity": "wechsel",
+      "ref_field": "werkzeug",
+      "title": "Bisherige Wechsel",
+      "show_add": false
+     }
+    }
+   ],
+   "display": "shopfloor",
+   "show_in_nav": false
+  }
+ ],
+ "scripts": [
+  {
+   "name": "Zählerstände übernehmen",
+   "language": "python",
+   "trigger": "schedule",
+   "code": "import datetime\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\nAMPEL = [\"🔴 Fällig\", \"🟡 Bald fällig\", \"🟢 Im Soll\", \"⚪ Kein Zähler\"]\n\n\ndef ampel(standmenge, stueck):\n    if stueck is None or not standmenge:\n        return AMPEL[3]\n    return AMPEL[0] if stueck >= standmenge else (AMPEL[1] if stueck >= 0.8 * standmenge else AMPEL[2])\n\n\ndef stunden_seit(tag):\n    \"\"\"Maschinenstunden ab diesem Tag (höchstens 31 Tage zurück) je Anlage, älteste zuerst.\"\"\"\n    heute = datetime.date.today()\n    ab = max(datetime.date.fromisoformat(tag) if tag else heute - datetime.timedelta(days=7), heute - datetime.timedelta(days=31))\n    je_anlage = {}\n    while ab <= heute + datetime.timedelta(days=1):  # einen Tag Luft: Die Uhr des Skripts kann in UTC gehen\n        for z in app.table(MASCHINENSTUNDEN).filter(limit=10000, datum=ab.isoformat()):\n            if z[\"zaehler\"] is not None and z[\"stunde\"]:\n                je_anlage.setdefault(z[\"anlage\"], []).append(z)\n        ab += datetime.timedelta(days=1)\n    for zeilen in je_anlage.values():\n        zeilen.sort(key=lambda z: (z[\"datum\"], z[\"stunde\"], z[\"id\"]))\n    return je_anlage\n\n\ndef fortschreiben(w, zeilen):\n    \"\"\"Zählerstand eines Werkzeugs nachziehen. Springt der Zähler zurück (Steuerung getauscht, genullt), bleibt das\n    bisher Gezählte in „stueck_vor“ erhalten, und es zählt neu, was die Anlage in dieser Stunde gefertigt hat.\"\"\"\n    vor, einbau, aktuell = w[\"stueck_vor\"] or 0, w[\"zaehler_einbau\"], w[\"zaehler_aktuell\"]\n    stand = (w[\"stand_datum\"] or \"\", w[\"stand_stunde\"] or \"\")\n    for z in zeilen:\n        zeit = (z[\"datum\"], z[\"stunde\"])\n        if zeit < stand:\n            continue\n        if einbau is None:\n            einbau = z[\"zaehler\"]\n        elif aktuell is not None and z[\"zaehler\"] < aktuell:\n            gefertigt = (z[\"gutteile\"] or 0) + (z[\"schlechtteile\"] or 0)\n            neu = min(z[\"zaehler\"], gefertigt) if zeit == stand and gefertigt else (gefertigt or z[\"zaehler\"])\n            vor, einbau = vor + max(aktuell - einbau, 0), z[\"zaehler\"] - neu\n        aktuell, stand = z[\"zaehler\"], zeit\n    return {\"stueck_vor\": vor, \"zaehler_einbau\": einbau, \"zaehler_aktuell\": aktuell, \"stand_datum\": stand[0] or None, \"stand_stunde\": stand[1] or None}\n\n\ndef stueck(w):\n    if w[\"zaehler_aktuell\"] is None or w[\"zaehler_einbau\"] is None:\n        return None\n    return (w[\"stueck_vor\"] or 0) + w[\"zaehler_aktuell\"] - w[\"zaehler_einbau\"]\n\n\ntabelle = app.table(\"werkzeuge\")\nalle = [w for w in tabelle.all(limit=10000) if w[\"anlage\"]]\nnamen = {a[\"id\"]: a[\"kurzname\"] for a in app.table(\"gmd-stammdaten:anlagen\").all(limit=10000)}\nstaende = [w[\"stand_datum\"] or \"\" for w in alle]\nstunden = stunden_seit(\"\" if \"\" in staende else min(staende)) if alle else {}\ngeaendert = 0\nfor w in alle:\n    neu = fortschreiben(w, stunden.get(namen.get(w[\"anlage\"]), []))\n    neu[\"ampel\"] = ampel(w[\"standmenge\"], stueck({**w, **neu}))\n    if all(w[k] == v for k, v in neu.items()):\n        continue\n    jetzt = tabelle.get(w[\"id\"])\n    if jetzt and (jetzt[\"zaehler_einbau\"], jetzt[\"stueck_vor\"], jetzt[\"anlage\"]) == (w[\"zaehler_einbau\"], w[\"stueck_vor\"], w[\"anlage\"]):\n        tabelle.update(w[\"id\"], neu)  # sonst wurde gerade gewechselt; der nächste Lauf zählt von dort weiter\n        geaendert += 1\nmessage(f\"Zählerstände übernommen: {geaendert} von {len(alle)} Werkzeugen geändert.\")\n",
+   "interval_minutes": 15
+  },
+  {
+   "name": "Zählerstände jetzt übernehmen",
+   "language": "python",
+   "trigger": "button",
+   "code": "import datetime\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\nAMPEL = [\"🔴 Fällig\", \"🟡 Bald fällig\", \"🟢 Im Soll\", \"⚪ Kein Zähler\"]\n\n\ndef ampel(standmenge, stueck):\n    if stueck is None or not standmenge:\n        return AMPEL[3]\n    return AMPEL[0] if stueck >= standmenge else (AMPEL[1] if stueck >= 0.8 * standmenge else AMPEL[2])\n\n\ndef stunden_seit(tag):\n    \"\"\"Maschinenstunden ab diesem Tag (höchstens 31 Tage zurück) je Anlage, älteste zuerst.\"\"\"\n    heute = datetime.date.today()\n    ab = max(datetime.date.fromisoformat(tag) if tag else heute - datetime.timedelta(days=7), heute - datetime.timedelta(days=31))\n    je_anlage = {}\n    while ab <= heute + datetime.timedelta(days=1):  # einen Tag Luft: Die Uhr des Skripts kann in UTC gehen\n        for z in app.table(MASCHINENSTUNDEN).filter(limit=10000, datum=ab.isoformat()):\n            if z[\"zaehler\"] is not None and z[\"stunde\"]:\n                je_anlage.setdefault(z[\"anlage\"], []).append(z)\n        ab += datetime.timedelta(days=1)\n    for zeilen in je_anlage.values():\n        zeilen.sort(key=lambda z: (z[\"datum\"], z[\"stunde\"], z[\"id\"]))\n    return je_anlage\n\n\ndef fortschreiben(w, zeilen):\n    \"\"\"Zählerstand eines Werkzeugs nachziehen. Springt der Zähler zurück (Steuerung getauscht, genullt), bleibt das\n    bisher Gezählte in „stueck_vor“ erhalten, und es zählt neu, was die Anlage in dieser Stunde gefertigt hat.\"\"\"\n    vor, einbau, aktuell = w[\"stueck_vor\"] or 0, w[\"zaehler_einbau\"], w[\"zaehler_aktuell\"]\n    stand = (w[\"stand_datum\"] or \"\", w[\"stand_stunde\"] or \"\")\n    for z in zeilen:\n        zeit = (z[\"datum\"], z[\"stunde\"])\n        if zeit < stand:\n            continue\n        if einbau is None:\n            einbau = z[\"zaehler\"]\n        elif aktuell is not None and z[\"zaehler\"] < aktuell:\n            gefertigt = (z[\"gutteile\"] or 0) + (z[\"schlechtteile\"] or 0)\n            neu = min(z[\"zaehler\"], gefertigt) if zeit == stand and gefertigt else (gefertigt or z[\"zaehler\"])\n            vor, einbau = vor + max(aktuell - einbau, 0), z[\"zaehler\"] - neu\n        aktuell, stand = z[\"zaehler\"], zeit\n    return {\"stueck_vor\": vor, \"zaehler_einbau\": einbau, \"zaehler_aktuell\": aktuell, \"stand_datum\": stand[0] or None, \"stand_stunde\": stand[1] or None}\n\n\ndef stueck(w):\n    if w[\"zaehler_aktuell\"] is None or w[\"zaehler_einbau\"] is None:\n        return None\n    return (w[\"stueck_vor\"] or 0) + w[\"zaehler_aktuell\"] - w[\"zaehler_einbau\"]\n\n\ntabelle = app.table(\"werkzeuge\")\nalle = [w for w in tabelle.all(limit=10000) if w[\"anlage\"]]\nnamen = {a[\"id\"]: a[\"kurzname\"] for a in app.table(\"gmd-stammdaten:anlagen\").all(limit=10000)}\nstaende = [w[\"stand_datum\"] or \"\" for w in alle]\nstunden = stunden_seit(\"\" if \"\" in staende else min(staende)) if alle else {}\ngeaendert = 0\nfor w in alle:\n    neu = fortschreiben(w, stunden.get(namen.get(w[\"anlage\"]), []))\n    neu[\"ampel\"] = ampel(w[\"standmenge\"], stueck({**w, **neu}))\n    if all(w[k] == v for k, v in neu.items()):\n        continue\n    jetzt = tabelle.get(w[\"id\"])\n    if jetzt and (jetzt[\"zaehler_einbau\"], jetzt[\"stueck_vor\"], jetzt[\"anlage\"]) == (w[\"zaehler_einbau\"], w[\"stueck_vor\"], w[\"anlage\"]):\n        tabelle.update(w[\"id\"], neu)  # sonst wurde gerade gewechselt; der nächste Lauf zählt von dort weiter\n        geaendert += 1\nmessage(f\"Zählerstände übernommen: {geaendert} von {len(alle)} Werkzeugen geändert.\")\n"
+  },
+  {
+   "name": "Werkzeug: Zähler zuordnen",
+   "language": "python",
+   "trigger": "save",
+   "code": "import datetime\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\nAMPEL = [\"🔴 Fällig\", \"🟡 Bald fällig\", \"🟢 Im Soll\", \"⚪ Kein Zähler\"]\n\n\ndef ampel(standmenge, stueck):\n    if stueck is None or not standmenge:\n        return AMPEL[3]\n    return AMPEL[0] if stueck >= standmenge else (AMPEL[1] if stueck >= 0.8 * standmenge else AMPEL[2])\n\n\ndef stunden_seit(tag):\n    \"\"\"Maschinenstunden ab diesem Tag (höchstens 31 Tage zurück) je Anlage, älteste zuerst.\"\"\"\n    heute = datetime.date.today()\n    ab = max(datetime.date.fromisoformat(tag) if tag else heute - datetime.timedelta(days=7), heute - datetime.timedelta(days=31))\n    je_anlage = {}\n    while ab <= heute + datetime.timedelta(days=1):  # einen Tag Luft: Die Uhr des Skripts kann in UTC gehen\n        for z in app.table(MASCHINENSTUNDEN).filter(limit=10000, datum=ab.isoformat()):\n            if z[\"zaehler\"] is not None and z[\"stunde\"]:\n                je_anlage.setdefault(z[\"anlage\"], []).append(z)\n        ab += datetime.timedelta(days=1)\n    for zeilen in je_anlage.values():\n        zeilen.sort(key=lambda z: (z[\"datum\"], z[\"stunde\"], z[\"id\"]))\n    return je_anlage\n\n\ndef fortschreiben(w, zeilen):\n    \"\"\"Zählerstand eines Werkzeugs nachziehen. Springt der Zähler zurück (Steuerung getauscht, genullt), bleibt das\n    bisher Gezählte in „stueck_vor“ erhalten, und es zählt neu, was die Anlage in dieser Stunde gefertigt hat.\"\"\"\n    vor, einbau, aktuell = w[\"stueck_vor\"] or 0, w[\"zaehler_einbau\"], w[\"zaehler_aktuell\"]\n    stand = (w[\"stand_datum\"] or \"\", w[\"stand_stunde\"] or \"\")\n    for z in zeilen:\n        zeit = (z[\"datum\"], z[\"stunde\"])\n        if zeit < stand:\n            continue\n        if einbau is None:\n            einbau = z[\"zaehler\"]\n        elif aktuell is not None and z[\"zaehler\"] < aktuell:\n            gefertigt = (z[\"gutteile\"] or 0) + (z[\"schlechtteile\"] or 0)\n            neu = min(z[\"zaehler\"], gefertigt) if zeit == stand and gefertigt else (gefertigt or z[\"zaehler\"])\n            vor, einbau = vor + max(aktuell - einbau, 0), z[\"zaehler\"] - neu\n        aktuell, stand = z[\"zaehler\"], zeit\n    return {\"stueck_vor\": vor, \"zaehler_einbau\": einbau, \"zaehler_aktuell\": aktuell, \"stand_datum\": stand[0] or None, \"stand_stunde\": stand[1] or None}\n\n\ndef stueck(w):\n    if w[\"zaehler_aktuell\"] is None or w[\"zaehler_einbau\"] is None:\n        return None\n    return (w[\"stueck_vor\"] or 0) + w[\"zaehler_aktuell\"] - w[\"zaehler_einbau\"]\n\n\n# Neues Werkzeug oder andere Anlage: ab dem jetzigen Zählerstand dieser Anlage zählen.\nanlage = app.table(\"gmd-stammdaten:anlagen\").get(int(record[\"anlage\"])) if record.get(\"anlage\") else None\nkurz = anlage[\"kurzname\"] if anlage else None\nif kurz != record.get(\"anlage_gezaehlt\"):\n    bisher = stueck(record) or 0\n    record.update({\"stueck_vor\": bisher, \"zaehler_einbau\": None, \"zaehler_aktuell\": None, \"stand_datum\": None, \"stand_stunde\": None})\n    zeilen = stunden_seit(\"\").get(kurz, []) if kurz else []\n    if zeilen:\n        record.update(fortschreiben(record, zeilen[-1:]))\n    record[\"anlage_gezaehlt\"] = kurz\nrecord[\"ampel\"] = ampel(record.get(\"standmenge\"), stueck(record))\n",
+   "entity": "werkzeuge"
+  },
+  {
+   "name": "Wechsel buchen",
+   "language": "python",
+   "trigger": "save",
+   "code": "import datetime\nMASCHINENSTUNDEN = \"gmd-stammdaten:maschinenstunden\"\nAMPEL = [\"🔴 Fällig\", \"🟡 Bald fällig\", \"🟢 Im Soll\", \"⚪ Kein Zähler\"]\n\n\ndef ampel(standmenge, stueck):\n    if stueck is None or not standmenge:\n        return AMPEL[3]\n    return AMPEL[0] if stueck >= standmenge else (AMPEL[1] if stueck >= 0.8 * standmenge else AMPEL[2])\n\n\ndef stunden_seit(tag):\n    \"\"\"Maschinenstunden ab diesem Tag (höchstens 31 Tage zurück) je Anlage, älteste zuerst.\"\"\"\n    heute = datetime.date.today()\n    ab = max(datetime.date.fromisoformat(tag) if tag else heute - datetime.timedelta(days=7), heute - datetime.timedelta(days=31))\n    je_anlage = {}\n    while ab <= heute + datetime.timedelta(days=1):  # einen Tag Luft: Die Uhr des Skripts kann in UTC gehen\n        for z in app.table(MASCHINENSTUNDEN).filter(limit=10000, datum=ab.isoformat()):\n            if z[\"zaehler\"] is not None and z[\"stunde\"]:\n                je_anlage.setdefault(z[\"anlage\"], []).append(z)\n        ab += datetime.timedelta(days=1)\n    for zeilen in je_anlage.values():\n        zeilen.sort(key=lambda z: (z[\"datum\"], z[\"stunde\"], z[\"id\"]))\n    return je_anlage\n\n\ndef fortschreiben(w, zeilen):\n    \"\"\"Zählerstand eines Werkzeugs nachziehen. Springt der Zähler zurück (Steuerung getauscht, genullt), bleibt das\n    bisher Gezählte in „stueck_vor“ erhalten, und es zählt neu, was die Anlage in dieser Stunde gefertigt hat.\"\"\"\n    vor, einbau, aktuell = w[\"stueck_vor\"] or 0, w[\"zaehler_einbau\"], w[\"zaehler_aktuell\"]\n    stand = (w[\"stand_datum\"] or \"\", w[\"stand_stunde\"] or \"\")\n    for z in zeilen:\n        zeit = (z[\"datum\"], z[\"stunde\"])\n        if zeit < stand:\n            continue\n        if einbau is None:\n            einbau = z[\"zaehler\"]\n        elif aktuell is not None and z[\"zaehler\"] < aktuell:\n            gefertigt = (z[\"gutteile\"] or 0) + (z[\"schlechtteile\"] or 0)\n            neu = min(z[\"zaehler\"], gefertigt) if zeit == stand and gefertigt else (gefertigt or z[\"zaehler\"])\n            vor, einbau = vor + max(aktuell - einbau, 0), z[\"zaehler\"] - neu\n        aktuell, stand = z[\"zaehler\"], zeit\n    return {\"stueck_vor\": vor, \"zaehler_einbau\": einbau, \"zaehler_aktuell\": aktuell, \"stand_datum\": stand[0] or None, \"stand_stunde\": stand[1] or None}\n\n\ndef stueck(w):\n    if w[\"zaehler_aktuell\"] is None or w[\"zaehler_einbau\"] is None:\n        return None\n    return (w[\"stueck_vor\"] or 0) + w[\"zaehler_aktuell\"] - w[\"zaehler_einbau\"]\n\n\ntabelle = app.table(\"werkzeuge\")\nif event[\"created\"] and record.get(\"stueck\") is None and record.get(\"werkzeug\"):\n    w = tabelle.get(int(record[\"werkzeug\"]))\n    kurz = w[\"anlage_gezaehlt\"]\n    try:\n        w.update(fortschreiben(w, stunden_seit(w[\"stand_datum\"]).get(kurz, [])))\n    except ScriptError as fehler:\n        print(fehler)  # ohne Maschinenstunden gilt der zuletzt übernommene Stand\n    gezaehlt = stueck(w)\n    record.update({\"typ\": w[\"typ\"], \"soll\": w[\"standmenge\"], \"stueck\": gezaehlt or 0, \"gebucht_fuer\": w[\"id\"]})\n    tabelle.update(w[\"id\"], stueck_vor=0, zaehler_einbau=w[\"zaehler_aktuell\"], zaehler_aktuell=w[\"zaehler_aktuell\"],\n                   stand_datum=w[\"stand_datum\"], stand_stunde=w[\"stand_stunde\"], ampel=ampel(w[\"standmenge\"], None if gezaehlt is None else 0))\n    message(f\"{w['nummer']} gewechselt nach {gezaehlt or 0:,} von {w['standmenge'] or 0:,} Stück. Der Zähler beginnt bei 0.\".replace(\",\", \".\"))\nelif not event[\"created\"] and record.get(\"gebucht_fuer\"):\n    # Bearbeiten bucht nie noch einmal. Rückgängig geht nur über „Storniert“, und nur beim letzten Wechsel des Werkzeugs.\n    if record[\"werkzeug\"] != record[\"gebucht_fuer\"]:\n        record[\"werkzeug\"] = record[\"gebucht_fuer\"]\n        message(\"Das Werkzeug eines gebuchten Wechsels bleibt. Falsches Werkzeug? „Storniert“ ankreuzen und neu buchen.\")\n    if record.get(\"storniert\") and not record.get(\"storno_gebucht\"):\n        spaeter = [r for r in app.table(\"wechsel\").filter(limit=10000, werkzeug=record[\"gebucht_fuer\"])\n                   if r[\"id\"] > record[\"id\"] and r[\"gebucht_fuer\"] and not r[\"storniert\"]]\n        if spaeter:\n            record[\"storniert\"] = False\n            message(\"Nicht storniert: Das Werkzeug wurde danach schon wieder gewechselt.\")\n        else:\n            w = tabelle.get(record[\"gebucht_fuer\"])\n            seit = max((stueck(w) or 0), 0)\n            tabelle.update(w[\"id\"], stueck_vor=record[\"stueck\"] + seit, zaehler_einbau=w[\"zaehler_aktuell\"],\n                           ampel=ampel(w[\"standmenge\"], record[\"stueck\"] + seit))\n            record[\"storno_gebucht\"] = True\n            message(f\"Storniert. {w['nummer']} zählt weiter, als wäre nicht gewechselt worden.\")\n    elif record.get(\"storno_gebucht\"):\n        record[\"storniert\"] = True  # ein Storno lässt sich nicht zurücknehmen; dann neu buchen\n",
+   "entity": "wechsel"
+  },
+  {
+   "name": "Standzeit je Typ",
+   "language": "python",
+   "trigger": "page",
+   "code": "gruppen = {}\nfor r in app.table(\"wechsel\").all(limit=10000):\n    if r[\"soll\"] and r[\"stueck\"] is not None and not r[\"storniert\"]:\n        gruppen.setdefault(r[\"typ\"] or \"ohne Typ\", []).append(r)\nzeilen = []\nfor typ, liste in gruppen.items():\n    ist = sum(r[\"stueck\"] for r in liste) / len(liste)\n    soll = sum(r[\"soll\"] for r in liste) / len(liste)\n    gruende = {}\n    for r in liste:\n        gruende[r[\"grund\"]] = gruende.get(r[\"grund\"], 0) + 1\n    haupt = max(gruende.items(), key=lambda g: g[1])\n    zeilen.append((ist / soll, {\"Werkzeugtyp\": typ, \"Wechsel\": len(liste), \"Ø Ist-Standmenge\": f\"{ist:,.0f}\".replace(\",\", \".\"),\n                                \"Soll\": f\"{soll:,.0f}\".replace(\",\", \".\"), \"Erreicht\": f\"{100 * ist / soll:.0f} %\",\n                                \"Häufigster Grund\": f\"{haupt[0]} ({haupt[1]}×)\"}))\nzeilen.sort(key=lambda z: z[0])\nif zeilen:\n    ui.set(\"typen\", rows=[z[1] for z in zeilen])\nelse:\n    ui.set(\"typen\", text=\"Noch keine Wechsel gebucht.\")\n",
+   "page": "auswertung"
+  }
+ ],
+ "beispieldaten": {
+  "werkzeuge": [
+   {
+    "nummer": "WZ-101",
+    "bezeichnung": "Räumnadel Platz 1",
+    "typ": "Räumnadel",
+    "anlage": "=ZS-RAEUM-1",
+    "standmenge": 12000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 856992,
+    "zaehler_aktuell": 870072,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "ZS-RAEUM-1",
+    "lagerort": "Schrank A3"
+   },
+   {
+    "nummer": "WZ-102",
+    "bezeichnung": "Räumnadel Platz 2",
+    "typ": "Räumnadel",
+    "anlage": "=ZS-RAEUM-1",
+    "standmenge": 12000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 858912,
+    "zaehler_aktuell": 870072,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "ZS-RAEUM-1",
+    "lagerort": "Schrank A6"
+   },
+   {
+    "nummer": "WZ-103",
+    "bezeichnung": "Wendeplatte Platz 1",
+    "typ": "Wendeplatte",
+    "anlage": "=ZS-DREH-1",
+    "standmenge": 1500,
+    "stueck_vor": 0,
+    "zaehler_einbau": 215721,
+    "zaehler_aktuell": 216636,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "ZS-DREH-1",
+    "lagerort": "Schrank B6"
+   },
+   {
+    "nummer": "WZ-104",
+    "bezeichnung": "Wendeplatte Platz 2",
+    "typ": "Wendeplatte",
+    "anlage": "=ZS-DREH-1",
+    "standmenge": 1500,
+    "stueck_vor": 0,
+    "zaehler_einbau": 215181,
+    "zaehler_aktuell": 216636,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "ZS-DREH-1",
+    "lagerort": "Schrank A8"
+   },
+   {
+    "nummer": "WZ-105",
+    "bezeichnung": "Schraubernuss Platz 1",
+    "typ": "Schraubernuss",
+    "anlage": "=LG-SCHRAUB-1",
+    "standmenge": 60000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 551924,
+    "zaehler_aktuell": 572324,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "LG-SCHRAUB-1",
+    "lagerort": "Schrank A8"
+   },
+   {
+    "nummer": "WZ-106",
+    "bezeichnung": "Schraubernuss Platz 1",
+    "typ": "Schraubernuss",
+    "anlage": "=EPS-SCHRAUB-1",
+    "standmenge": 60000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 575889,
+    "zaehler_aktuell": 637089,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "EPS-SCHRAUB-1",
+    "lagerort": "Schrank C1"
+   },
+   {
+    "nummer": "WZ-107",
+    "bezeichnung": "Einpressstempel Platz 1",
+    "typ": "Einpressstempel",
+    "anlage": "=LG-PRESS-1",
+    "standmenge": 80000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 521903,
+    "zaehler_aktuell": 565903,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "LG-PRESS-1",
+    "lagerort": "Schrank C7"
+   },
+   {
+    "nummer": "WZ-108",
+    "bezeichnung": "Einpressstempel Platz 1",
+    "typ": "Einpressstempel",
+    "anlage": "=EPS-FUEGE-1",
+    "standmenge": 80000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 450981,
+    "zaehler_aktuell": 518181,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "EPS-FUEGE-1",
+    "lagerort": "Schrank A9"
+   },
+   {
+    "nummer": "WZ-109",
+    "bezeichnung": "Prüfadapter Platz 1",
+    "typ": "Prüfadapter",
+    "anlage": "=PR-PRUEF-1",
+    "standmenge": 40000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 555979,
+    "zaehler_aktuell": 560779,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "PR-PRUEF-1",
+    "lagerort": "Schrank C8"
+   },
+   {
+    "nummer": "WZ-110",
+    "bezeichnung": "Prüfadapter Platz 1",
+    "typ": "Prüfadapter",
+    "anlage": "=PR-PRUEF-2",
+    "standmenge": 40000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 345247,
+    "zaehler_aktuell": 373647,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "PR-PRUEF-2",
+    "lagerort": "Schrank C8"
+   },
+   {
+    "nummer": "WZ-111",
+    "bezeichnung": "Induktor Platz 1",
+    "typ": "Induktor",
+    "anlage": "=HT-OFEN-1",
+    "standmenge": 25000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 529614,
+    "zaehler_aktuell": 551614,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "HT-OFEN-1",
+    "lagerort": "Schrank B4"
+   },
+   {
+    "nummer": "WZ-112",
+    "bezeichnung": "Induktor Platz 2",
+    "typ": "Induktor",
+    "anlage": "=HT-OFEN-1",
+    "standmenge": 25000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 544864,
+    "zaehler_aktuell": 551614,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "HT-OFEN-1",
+    "lagerort": "Schrank B6"
+   },
+   {
+    "nummer": "WZ-113",
+    "bezeichnung": "Montagedorn Platz 1",
+    "typ": "Montagedorn",
+    "anlage": "=VM-MONT-1",
+    "standmenge": 30000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 708514,
+    "zaehler_aktuell": 722014,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "VM-MONT-1",
+    "lagerort": "Schrank A1"
+   },
+   {
+    "nummer": "WZ-114",
+    "bezeichnung": "Montagedorn Platz 2",
+    "typ": "Montagedorn",
+    "anlage": "=VM-MONT-1",
+    "standmenge": 30000,
+    "stueck_vor": 0,
+    "zaehler_einbau": 702214,
+    "zaehler_aktuell": 722014,
+    "stand_datum": "stundentag:-1",
+    "stand_stunde": "stunde:-1",
+    "anlage_gezaehlt": "VM-MONT-1",
+    "lagerort": "Schrank B7"
+   }
+  ],
+  "wechsel": [
+   {
+    "werkzeug": "#1",
+    "datum": "@-30",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12657
+   },
+   {
+    "werkzeug": "#1",
+    "datum": "@-66",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 11694
+   },
+   {
+    "werkzeug": "#1",
+    "datum": "@-55",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12341
+   },
+   {
+    "werkzeug": "#1",
+    "datum": "@-12",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 10738
+   },
+   {
+    "werkzeug": "#1",
+    "datum": "@-7",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 11657
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-50",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 9667
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-11",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12404
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-35",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 12230
+   },
+   {
+    "werkzeug": "#2",
+    "datum": "@-2",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Räumnadel",
+    "soll": 12000,
+    "stueck": 8519
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-53",
+    "schicht": "Früh",
+    "grund": "Bruch",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 393
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-44",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1529
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-67",
+    "schicht": "Nacht",
+    "grund": "Bruch",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 870
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1605
+   },
+   {
+    "werkzeug": "#3",
+    "datum": "@-63",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 918
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-41",
+    "schicht": "Spät",
+    "grund": "Bruch",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 370
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-14",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1497
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-25",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1113
+   },
+   {
+    "werkzeug": "#4",
+    "datum": "@-41",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Wendeplatte",
+    "soll": 1500,
+    "stueck": 1355
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-69",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 60351
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-52",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 65437
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-67",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 53891
+   },
+   {
+    "werkzeug": "#5",
+    "datum": "@-54",
+    "schicht": "Nacht",
+    "grund": "Bruch",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 31914
+   },
+   {
+    "werkzeug": "#6",
+    "datum": "@-44",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 67129
+   },
+   {
+    "werkzeug": "#6",
+    "datum": "@-51",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Schraubernuss",
+    "soll": 60000,
+    "stueck": 60217
+   },
+   {
+    "werkzeug": "#7",
+    "datum": "@-17",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 77828
+   },
+   {
+    "werkzeug": "#7",
+    "datum": "@-31",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 81355
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-19",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 88472
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-6",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 63681
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-11",
+    "schicht": "Früh",
+    "grund": "Umrüsten",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 30084
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-39",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 66995
+   },
+   {
+    "werkzeug": "#8",
+    "datum": "@-28",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Einpressstempel",
+    "soll": 80000,
+    "stueck": 63006
+   },
+   {
+    "werkzeug": "#9",
+    "datum": "@-34",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 24624
+   },
+   {
+    "werkzeug": "#9",
+    "datum": "@-62",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 39388
+   },
+   {
+    "werkzeug": "#10",
+    "datum": "@-33",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 26572
+   },
+   {
+    "werkzeug": "#10",
+    "datum": "@-70",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Prüfadapter",
+    "soll": 40000,
+    "stueck": 26545
+   },
+   {
+    "werkzeug": "#11",
+    "datum": "@-15",
+    "schicht": "Spät",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 21363
+   },
+   {
+    "werkzeug": "#11",
+    "datum": "@-65",
+    "schicht": "Früh",
+    "grund": "Bruch",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 4542
+   },
+   {
+    "werkzeug": "#12",
+    "datum": "@-11",
+    "schicht": "Nacht",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 20428
+   },
+   {
+    "werkzeug": "#12",
+    "datum": "@-29",
+    "schicht": "Früh",
+    "grund": "Verschleiß",
+    "typ": "Induktor",
+    "soll": 25000,
+    "stueck": 21730
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-23",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 32224
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-53",
+    "schicht": "Spät",
+    "grund": "Bruch",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 20071
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-22",
+    "schicht": "Früh",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 29607
+   },
+   {
+    "werkzeug": "#13",
+    "datum": "@-54",
+    "schicht": "Nacht",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 29620
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-67",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 32852
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-51",
+    "schicht": "Spät",
+    "grund": "Standmenge erreicht",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 32856
+   },
+   {
+    "werkzeug": "#14",
+    "datum": "@-65",
+    "schicht": "Nacht",
+    "grund": "Umrüsten",
+    "typ": "Montagedorn",
+    "soll": 30000,
+    "stueck": 26256
+   }
+  ]
+ },
+ "nachbauten": []
+}

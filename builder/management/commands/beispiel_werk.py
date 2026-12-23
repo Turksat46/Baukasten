@@ -13,6 +13,9 @@ KI-Designers (ai_designer.normalize) plus Beispieldaten:
 - „bild:datei.jpg“ in einem Foto-Feld ist ein Bild aus beispiele/werk/bilder/.
 Tabellen, die eine Werks-App für andere freigibt („freigaben“), werden geteilt, bevor die nutzende App geladen
 wird; Gruppen aus Freigabe-Regeln entstehen als Teams. Nach dem Anlegen eines Eintrags laufen die Skripte „Nach dem Speichern“ wie beim Speichern im Formular.
+Sind alle Apps geladen, laufen ihre zeitgesteuerten Skripte einmal, sonst fehlte bis zum ersten Lauf des
+Hintergrunddienstes, was sie schreiben (z. B. Schichtberichte). „zeitstempel“ {Tabelle: Feld} datiert solche
+Einträge auf den Zeitpunkt in diesem Feld zurück, damit die Berichte der letzten Schichten nicht alle „heute“ heißen.
 
 --tafel "EPS-3 Servoeinheit" legt für die Vorführung einen Bildschirm mit den Seiten der App „Linien-TV“ an und
 gibt den Kopplungscode aus (mehrfach möglich, je Linie eine Tafel).
@@ -27,6 +30,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from builder.appformat import ai_designer, versions
 from builder.kern import audit, freigaben, geraete, schicht
@@ -99,13 +103,29 @@ class Command(BaseCommand):
             for tabelle, apps in (data.get("freigaben") or {}).items():
                 for slug in apps:
                     self.geteilt.setdefault(slug, []).append((data["slug"], tabelle))
+        geladen = []
         with audit.quiet():
             for data in sorted(alle, key=lambda d: self._tiefe(d["slug"])):
                 if nur and data["slug"] not in nur:
                     continue
-                self._load(data, options["neu"], owner)
+                app = self._load(data, options["neu"], owner)
+                if app:
+                    geladen.append((app, data.get("zeitstempel") or {}))
+            for app, zeitstempel in geladen:
+                self._zeitgesteuert(app, zeitstempel)
         for linie in options["tafel"]:
             self._tafel(linie, owner)
+
+    def _zeitgesteuert(self, app, zeitstempel):
+        for script in app.scripts.filter(enabled=True, trigger=Script.SCHEDULE, language=Script.PYTHON):
+            result = triggers.execute(script, Script.SCHEDULE)
+            if not result.ok:
+                self.stdout.write(self.style.WARNING(f"  {app.slug}: Skript „{script.name}“: {result.error_text()}"))
+        for tabelle, feld in zeitstempel.items():
+            for record in Record.objects.filter(entity__app=app, entity__slug=tabelle):
+                zeit = parse_datetime(str(record.data.get(feld) or ""))
+                if zeit:
+                    Record.objects.filter(pk=record.pk).update(created_at=zeit, updated_at=zeit)
 
     def _tafel(self, linie, owner):
         """Bildschirm „Linien-TV <Linie>“ mit allen Seiten der App, die im Menü der Tafel stehen sollen."""
@@ -167,7 +187,7 @@ class Command(BaseCommand):
         if existing.exists():
             if not replace:
                 self.stdout.write(f"{slug}: gibt es schon (mit --neu ersetzen).")
-                return
+                return None
             existing.delete()
         definition = {k: data[k] for k in ("name", "icon", "description", "entities", "pages", "scripts") if k in data}
         self._gruppen(data, owner)
@@ -191,6 +211,7 @@ class Command(BaseCommand):
             for w in warnings:
                 self.stdout.write(self.style.WARNING(f"  {slug}: {w}"))
             self.stdout.write(self.style.SUCCESS(f"{slug}: {app.name} – {count} Einträge (/a/{slug}/)"))
+        return app
 
     def _nummer(self, field, name):
         """Nummer des Eintrags mit diesem Namen in der Zieltabelle des Verweises."""

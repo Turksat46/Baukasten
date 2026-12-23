@@ -74,7 +74,11 @@ Hand ändern**, sie werden überschrieben.
    Zieltabelle, `"bild:datei.jpg"` = Foto aus `beispiele/werk/bilder/`, `"schichttag:0"` und
    `"schicht:-1"` = laufende und vorige Schicht, `"schichtstunde:0:2"` = dritte Stunde der laufenden
    Schicht (hat sie noch nicht begonnen, entfällt der Eintrag). `"_von": 1` und `"_frei_von": 2` nennen,
-   wer angelegt und wer freigegeben hat; `"_fertig": True` überspringt das Skript „Nach dem Speichern“. Welche Einstellungen ein
+   wer angelegt und wer freigegeben hat; `"_fertig": True` überspringt das Skript „Nach dem Speichern“.
+   Zeitgesteuerte Skripte (`script(…, trigger="schedule", interval=15)`) laufen beim Laden einmal, im Betrieb danach nur
+   mit `python manage.py hintergrund --dauerhaft`. `APPS[-1]["zeitstempel"] = {"berichte": "ende"}` datiert Einträge auf
+   den Zeitpunkt in diesem Feld zurück. Eine Liste mit `sort="feld"` sortiert, mit `target_page="seite"` öffnet
+   sie je Eintrag eine Seite mit `?id=…&code=…`. Welche Einstellungen ein
    Baustein hat: Galerie im Designer oder [TECHNISCHE_DOKUMENTATION.md, Anhang](../TECHNISCHE_DOKUMENTATION.md#anhang-baustein-referenz).
 2. **Erzeugen und laden:**
    ```powershell

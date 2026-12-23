@@ -55,6 +55,26 @@ class PythonScriptTests(Base):
         self.assertEqual(result.messages, ["fertig"])
         self.assertEqual(Record.objects.filter(entity=self.entity).count(), 6)
 
+    def test_script_writes_fields_hidden_in_the_form(self):
+        """Felder, die ein Skript füllt, stehen nicht im Formular; app.table(…) muss sie trotzdem schreiben können."""
+        from ..scripting.ops import TableOps
+
+        Field.objects.create(entity=self.entity, label="Zähler", key="zaehler", type=Field.NUMBER, show_in_form=False,
+                             required=True, order=90)
+        result = self.run_code(
+            't = app.table("gerate")\n'
+            'neu = t.create(bezeichnung="A", kategorie="IT", zaehler=3)\n'
+            't.update(neu["id"], zaehler=7)\n'
+            't.update(neu["id"], standort="Lager")\n'  # nicht genannt: bleibt, auch als Pflichtfeld
+            'print(neu["zaehler"], t.get(neu["id"])["zaehler"], t.create(bezeichnung="B", kategorie="IT")["zaehler"])\n')
+        self.assertTrue(result.ok, result.error_text())
+        self.assertEqual(result.log, ["3 7 None"])
+        self.assertIn("zaehler", self.run_code('app.table("gerate").create(bezeichnung="C", kategorie="IT", zaehler="x")').error)
+        # Skripte im Browser laufen mit den Rechten der Person und schreiben nur, was sie im Formular sieht
+        record = TableOps(self.app, user=self.designer, enforce_flags=True).create(
+            "gerate", {"bezeichnung": "D", "kategorie": "IT", "zaehler": 9})
+        self.assertIsNone(record["zaehler"])
+
     def test_builtins_stay_available_across_restrictedpython_versions(self):
         # RestrictedPython 9 hat bytes, sorted, tuple und zip aus safe_builtins genommen.
         result = self.run_code(

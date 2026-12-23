@@ -761,7 +761,7 @@ prüfen.
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
-| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
@@ -2058,7 +2058,7 @@ als Objekt übergeben.
 | `.first(feld=wert)` / `.get(id)` | dito | ein Eintrag oder `None`/`null` |
 | `.count(feld=wert)` | dito | Anzahl |
 | `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds |
-| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular |
+| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; Python-Skripte schreiben auch Felder, die nicht im Formular stehen |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
 | `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |
@@ -2077,6 +2077,7 @@ als Objekt übergeben.
 | `event`, `params` | `event`, `params` | Auslöser und Parameter der Adresse (`?linie=3` → `params["linie"]`); Button-Skripte bekommen die Parameter der Seite, auf der der Button steht, und ihre Eingabefelder |
 | `record` | – | der gespeicherte Eintrag (nur „nach dem Speichern“) |
 | `schicht`, `vorige_schicht` | – | laufende und vorige Schicht beim Start des Laufs, auch in Automatisierungen: `schicht["name"]`, `["datum"]` (Schichttag), `["beginn"]`, `["ende"]` als Text, z. B. `2026-12-22T22:00:00+01:00`. `schicht` ist in einer Lücke `None` |
+| `letzte_schichten` | – | die letzten bis zu 6 beendeten Schichten in derselben Form, neueste zuerst. Damit holt ein zeitgesteuertes Skript nach, was ausgefallen ist, während der Hintergrunddienst stand |
 | `platz` | – | Linie und Station des Geräts, das die Seite zeigt: `platz["linie"]`, `platz["station"]`; bei Tafeln die Angaben des Geräts, sonst aus dem Baustein „Arbeitsplatz“. Ohne Platz und in Skripten ohne Seite leere Texte; in Automatisierungen gibt es `platz` nicht |
 
 Einträge sind Dictionaries mit `id`, den Kurznamen der Felder, `created_at` und

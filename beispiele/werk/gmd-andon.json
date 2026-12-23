@@ -938,7 +938,9 @@
  ],
  "freigaben": {
   "stoerungen": [
-   "gmd-linien-tv"
+   "gmd-linien-tv",
+   "gmd-stoerwissen",
+   "gmd-schichtbericht"
   ]
  }
 }

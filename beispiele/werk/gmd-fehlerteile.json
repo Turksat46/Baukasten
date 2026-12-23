@@ -1415,10 +1415,18 @@
  "freigaben": {
   "fehlerteile": [
    "gmd-abweichung",
-   "gmd-linien-tv"
+   "gmd-linien-tv",
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
   ],
   "sperrungen": [
-   "gmd-linien-tv"
+   "gmd-linien-tv",
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
+  ],
+  "fehlerarten": [
+   "gmd-rueckverfolgung",
+   "gmd-schichtbericht"
   ]
  }
 }
