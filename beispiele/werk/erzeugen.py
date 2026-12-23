@@ -1087,10 +1087,10 @@ app("gmd-lpa", "Layered Process Audit", "🧅", "Meister · Abteilungsleiter · 
             period="week", count=9, threshold="90"),
           b("checklist", title="Abweichungen", entity="abweichungen", field="erledigt", label_field="text", detail="massnahme"))],
     {"audits": lpa,
-     "abweichungen": [{"audit": f"#{R.randint(1, 70)}", "text": t_, "massnahme": m, "erledigt": R.random() < 0.5} for t_, m in [
+     "abweichungen": [{"audit": f"#{R.randint(1, 70)}", "text": t_, "massnahme": m, "erledigt": R.random() < 0.5 and i > 2} for i, (t_, m) in enumerate([
          ("Arbeitsanweisung nicht aktuell", "Neue Version aushängen"), ("Werker kennt Reaktionsplan nicht", "Unterweisung"),
          ("Prüfmittel ohne Plakette", "Sperren und kalibrieren"), ("Ausschussbehälter nicht gekennzeichnet", "Rote Kiste beschaffen"),
-         ("Erstteilfreigabe fehlt", "Freigabe nachholen"), ("Drehmoment-Protokoll lückenhaft", "Schrauber-Datenexport prüfen")]]},
+         ("Erstteilfreigabe fehlt", "Freigabe nachholen"), ("Drehmoment-Protokoll lückenhaft", "Schrauber-Datenexport prüfen")])]},
     [script("Antworten zählen", """
 fragen = record.get("fragen") or []
 nio = [p for p in fragen if p.get("ergebnis") == "nio"]
