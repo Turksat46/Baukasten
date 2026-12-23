@@ -334,6 +334,11 @@ class Field(models.Model):
         _("Formel (optional)"), max_length=200, blank=True,
         help_text=_("Berechnet den Wert beim Speichern automatisch aus anderen Zahlenfeldern, z. B. preis * menge oder ausschuss - prognose."),
     )
+    default = models.CharField(
+        _("Vorbelegung (optional)"), max_length=200, blank=True, default="", db_default="",
+        help_text=_("Steht beim Öffnen eines neuen Formulars schon im Feld, lässt sich aber ändern: ein fester Wert oder "
+                    "heute, schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich."),
+    )
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -1050,6 +1055,11 @@ class PlatformSettings(models.Model):
     read_only_text = models.CharField(
         _("Text im Nur-lesen-Modus"), max_length=300, blank=True, default="", db_default="",
         help_text=_("Optional, z. B. „Großes Update bis ca. 19 Uhr.“"))
+    # Geprüft im Formular unter /admin/ (admin.py) mit builder/kern/schicht.py
+    shifts = models.TextField(
+        _("Schichtmodell"), blank=True, default="", db_default="",
+        help_text=_("Je Zeile Name=Beginn-Ende, z. B. „Früh=06:00-14:00“. Lücken sind erlaubt, Überlappungen nicht. "
+                    "Eine Nachtschicht gehört zu dem Tag, an dem sie beginnt."))
     updated_at = models.DateTimeField(_("Zuletzt geändert"), auto_now=True)
     updated_by = models.ForeignKey(settings_module.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name="+", editable=False,

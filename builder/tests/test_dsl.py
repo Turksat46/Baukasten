@@ -120,9 +120,9 @@ class RoundtripTests(TestCase):
                 "fields": [
                     {"key": "a", "label": "ja", "type": "choice", "required": False,
                      "choices": "x\n\n y \n[z]\n12\nja", "reference": None, "show_in_list": False,
-                     "show_in_form": True, "formula": "", "order": 7},
+                     "show_in_form": True, "formula": "", "default": "", "order": 7},
                     {"key": "b", "label": "B", "type": "text", "required": True, "choices": "Rest",
-                     "reference": None, "show_in_list": True, "show_in_form": True, "formula": "", "order": 2},
+                     "reference": None, "show_in_list": True, "show_in_form": True, "formula": "", "default": "", "order": 2},
                 ]}],
             "pages": [{"slug": "p", "title": "P", "show_in_nav": False, "public": True, "display": "standard", "order": 3, "groups": ["G"], "owner_only": False,
                        "layout": [

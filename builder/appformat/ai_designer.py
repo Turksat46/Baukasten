@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 
 from ..kern import audit
+from ..kern.kontext import vorbelegung_problem
 from . import versions
 from ..bausteine.blocks import WIDTHS, all_types
 from ..models import App, Field, Script, can_automate
@@ -59,6 +60,8 @@ def export(app):
                 f.pop("reference", None)
             if not f.get("formula"):
                 f.pop("formula", None)
+            if not f.get("default"):
+                f.pop("default", None)
     return {"slug": app.slug, **meta, "published": app.published, **data}
 
 
@@ -184,11 +187,17 @@ def _entities(raw, errors, warnings):
             reference = f.get("reference") if ftype == Field.REFERENCE else None
             if ftype == Field.REFERENCE and not reference:
                 errors.append(f"{fpath}.reference: Ein Verweis braucht den Kurznamen (slug) der Zieltabelle.")
+            default = f.get("default")
+            default = ("ja" if default else "nein") if isinstance(default, bool) else str(default if default is not None else "")
+            default = default.strip()[:200]
+            problem = vorbelegung_problem(ftype, default, choices)
+            if problem:
+                warnings.append(f"{fpath}.default: {problem}")
             fields.append({"key": key, "label": label[:80] or key, "type": ftype, "required": bool(f.get("required")),
                            "choices": choices[:5000], "reference": str(reference)[:50] if reference else None,
                            "show_in_list": _bool(f.get("show_in_list"), True),
                            "show_in_form": _bool(f.get("show_in_form"), True),
-                           "formula": str(f.get("formula") or "").strip()[:200], "order": j + 1})
+                           "formula": str(f.get("formula") or "").strip()[:200], "default": default, "order": j + 1})
         result.append({"slug": slug, "name": name[:80] or slug,
                        "allow_create": _bool(item.get("allow_create"), True),
                        "allow_edit": _bool(item.get("allow_edit"), True),

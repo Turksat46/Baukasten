@@ -22,7 +22,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils.translation import gettext as _
 
-from ..kern import app_i18n
+from ..kern import app_i18n, schicht
 from ..anbindung import datasources
 from ..anbindung.services import HttpNotAllowed, http_json, http_request
 from .ops import OpsError, TableOps
@@ -198,7 +198,7 @@ def run(code, app, user=None, event=None, record=None, params=None, timeout=None
         "code": code, "app": {"name": app.name, "slug": app.slug, "translations": app_i18n.mapping(app)},
         "user": user_info(user),
         "event": event or {}, "record": record, "params": params or {}, "session": session or {},
-        "max_calls": platform.value("script_max_calls"),
+        "max_calls": platform.value("script_max_calls"), **schicht.fuer_skripte(),
     }
     errors = tempfile.TemporaryFile()
     kwargs = {}

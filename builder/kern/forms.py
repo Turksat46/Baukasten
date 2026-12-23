@@ -308,7 +308,7 @@ class NewEntityForm(forms.ModelForm):
 class FieldForm(forms.ModelForm):
     class Meta:
         model = Field
-        fields = ["label", "type", "required", "show_in_list", "show_in_form", "formula", "choices", "reference"]
+        fields = ["label", "type", "required", "show_in_list", "show_in_form", "formula", "choices", "reference", "default"]
         widgets = {"choices": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, app, entity=None, **kwargs):
@@ -318,6 +318,7 @@ class FieldForm(forms.ModelForm):
         self.fields["reference"].empty_label = "–"
 
     def clean(self):
+        from .kontext import vorbelegung_problem
         from ..models import formula_problem
 
         cleaned = super().clean()
@@ -335,6 +336,9 @@ class FieldForm(forms.ModelForm):
             self.add_error("choices", _("Bitte mindestens einen Auswahlwert eintragen."))
         if cleaned.get("type") == Field.REFERENCE and not cleaned.get("reference"):
             self.add_error("reference", _("Bitte die Tabelle wählen, auf die verwiesen wird."))
+        problem = vorbelegung_problem(cleaned.get("type"), cleaned.get("default"), cleaned.get("choices"))
+        if problem:
+            self.add_error("default", problem)
         return cleaned
 
 

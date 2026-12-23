@@ -55,7 +55,8 @@ def guide():
             "entities": "Tabellen: [{name, slug?, allow_create?, allow_edit?, allow_delete?, fields: [...]}]",
             "fields": "Felder: [{label, key?, type, required?, choices? (Liste, nur choice), "
                       "reference? (slug der Zieltabelle, nur reference), formula? (Rechenausdruck, z. B. preis * menge; Datumsfelder zählen als Tage: letzte + intervall, add_months(datum, 12); Zieltyp number, decimal oder date), "
-                      "show_in_list?, show_in_form?}]",
+                      "show_in_list?, show_in_form?, default? (Vorbelegung im neuen Formular: fester Wert oder heute, "
+                      "schichttag, aktuelle-schicht, aktuelle-stunde, meine-linie, meine-station, ich)}]",
             "pages": "Seiten: [{title, slug?, show_in_nav?, display? (standard|shopfloor: groß für Touch und Linien-PCs), layout: [Bausteine]}]",
             "block": "Baustein: {type, width? (3, 4, 6, 8 oder 12 von 12 Spalten), name? (für Skripte), "
                      "props: {Einstellungen}}",

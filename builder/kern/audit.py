@@ -195,7 +195,7 @@ def _tracked():
               lambda o: o.name, lambda o: o, lambda o: ""),
         Entity: (["name", "allow_create", "allow_edit", "allow_delete", "api_enabled"], "entity",
                  lambda o: o.name, lambda o: o.app, lambda o: o.slug),
-        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form"], "field",
+        Field: (["label", "type", "required", "choices", "reference_id", "show_in_list", "show_in_form", "default"], "field",
                 lambda o: f"{o.entity.name}: {o.label}", lambda o: o.entity.app, lambda o: o.entity.slug),
         Page: (["title", "show_in_nav", "public", "display", "layout"], "page", lambda o: o.title, lambda o: o.app,
                lambda o: ""),
@@ -207,7 +207,7 @@ def _tracked():
         ApiKey: (["name", "can_write"], "key", lambda o: f"{o.name} ({o.prefix}…)", lambda o: o.app, lambda o: ""),
         DesignerToken: (["name"], "token", lambda o: f"{o.name} ({o.prefix}…)", lambda o: None, lambda o: ""),
         PlatformSettings: (["public_rate", "ai_writes", "audit_retention_days", "script_timeout",
-                            "script_max_calls", "automation_max_timeout_minutes"], "settings",
+                            "script_max_calls", "automation_max_timeout_minutes", "shifts"], "settings",
                            lambda o: "Einstellungen des Baukastens", lambda o: None, lambda o: ""),
     }
 

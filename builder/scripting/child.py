@@ -278,6 +278,9 @@ def _globals(context):
         "event": context.get("event") or {},
         "record": context.get("record"),
         "params": context.get("params") or {},
+        # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
+        "schicht": context.get("schicht"),
+        "vorige_schicht": context.get("vorige_schicht"),
         # Merkzettel je Besucher (Browser) und App, bleibt über Seitenaufrufe erhalten.
         "session": _state["session"],
         "ScriptError": ScriptError,
@@ -350,6 +353,9 @@ def _full_globals(context):
         "plugin": plugin,
         "event": context.get("event") or {},
         "params": context.get("params") or {},
+        # Schicht beim Start des Laufs: {"name", "datum", "beginn", "ende"} als Text, None in einer Lücke
+        "schicht": context.get("schicht"),
+        "vorige_schicht": context.get("vorige_schicht"),
         "ScriptError": ScriptError,
         "Stopped": Stopped,
     }

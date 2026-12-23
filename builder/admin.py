@@ -467,6 +467,10 @@ class PlatformSettingsAdmin(admin.ModelAdmin):
             form.base_fields["alert_channel"] = django_forms.ChoiceField(
                 label=channel.label, required=False, help_text=channel.help_text,
                 choices=[("", _("Standard aus der Umgebung")), ("off", _("Aus")), *plugins.channel_choices()])
+        if "shifts" in form.base_fields:
+            from .kern import schicht
+
+            form.base_fields["shifts"].validators.append(schicht.pruefen)
         for name in platform.FALLBACK:
             field = form.base_fields.get(name)
             if field is not None:

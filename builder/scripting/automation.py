@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.utils.translation import gettext as _
 
-from ..kern import app_i18n
+from ..kern import app_i18n, schicht
 from ..anbindung import datasources
 from ..models import Script, ScriptRun
 from ..anbindung.services import HttpNotAllowed
@@ -162,7 +162,7 @@ def run(script, event, control, on_log):
         "mode": "full", "code": script.code,
         "app": {"name": app.name, "slug": app.slug, "translations": app_i18n.mapping(app)},
         "event": event or {}, "params": (event or {}).get("daten") if isinstance((event or {}).get("daten"), dict) else {},
-        "max_calls": settings.BAUKASTEN_AUTOMATION_MAX_CALLS,
+        "max_calls": settings.BAUKASTEN_AUTOMATION_MAX_CALLS, **schicht.fuer_skripte(),
     }
     workdir = tempfile.mkdtemp(prefix=f"automation-{app.slug}-")
     errors = tempfile.TemporaryFile()

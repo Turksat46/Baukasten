@@ -46,6 +46,8 @@ def _field(f, position):
         parts.append("nicht-im-formular")
     if f.get("formula"):
         parts.append(f"formel={quote(f['formula'])}")
+    if f.get("default"):
+        parts.append(f"vorbelegung={quote(f['default'])}")
     if f.get("order") not in (None, position):
         parts.append(f"reihenfolge={format_word(f['order'])}")
     return "  " + " ".join(parts)

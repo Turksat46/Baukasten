@@ -48,7 +48,7 @@ def snapshot(app):
                     {"key": f.key, "label": f.label, "type": f.type, "required": f.required,
                      "choices": f.choices, "reference": f.reference.slug if f.reference else None,
                      "show_in_list": f.show_in_list, "show_in_form": f.show_in_form,
-                     "formula": f.formula, "order": f.order}
+                     "formula": f.formula, "default": f.default, "order": f.order}
                     for f in e.fields.select_related("reference")
                 ],
             }
@@ -224,6 +224,7 @@ def _apply_snapshot(app, data):
                 field.show_in_list = bool(item.get("show_in_list", True))
                 field.show_in_form = bool(item.get("show_in_form", True))
                 field.formula = _text(item.get("formula"), 200)
+                field.default = _text(item.get("default"), 200)
                 field.order = int(item.get("order") or position)
                 field.save()
                 keep.add(key)
@@ -380,9 +381,11 @@ def diff(current, target):
                 changes.append(noun_removed % {"name": name})
 
     def _entity_changed(c_ent, t_ent):
-        c_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""))
+        c_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""),
+                     f.get("default") or "")
                     for f in (c_ent.get("fields") or [])]
-        t_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""))
+        t_fields = [(f.get("key"), f.get("label"), f.get("type"), f.get("required"), f.get("formula", ""),
+                     f.get("default") or "")
                     for f in (t_ent.get("fields") or [])]
         c_rights = [sorted(c_ent.get(k) or []) for k in ("read_groups", "write_groups")]
         t_rights = [sorted(t_ent.get(k) or []) for k in ("read_groups", "write_groups")]

@@ -221,7 +221,7 @@ def _children(line, attrs, errors, other=None):
 APP_KEYS = ("symbol", "beschreibung", "art", "schutzklasse", "übersetzungen")
 SCHUTZKLASSEN = {"SC1": "SC1", "SC2": "SC2", "SC3": "SC3", "sc1": "SC1", "sc2": "SC2", "sc3": "SC3"}
 TABLE_KEYS = ("anlegen", "bearbeiten", "löschen", "api", "lesen", "schreiben")
-FIELD_KEYS = ("formel", "reihenfolge")
+FIELD_KEYS = ("formel", "vorbelegung", "reihenfolge")
 FIELD_FLAGS = {"pflicht": ("required", True), "nicht-in-liste": ("show_in_list", False),
                "nicht-im-formular": ("show_in_form", False)}
 PAGE_KEYS = ("navigation", "öffentlich", "darstellung", "gruppen", "nur-eigentümer", "reihenfolge")
@@ -351,7 +351,7 @@ class _Parser:
                           positional[1][2])
         item = {"key": key, "label": key, "type": FIELD_TYPES.get(type_name, type_name), "required": False,
                 "choices": "", "reference": None, "show_in_list": True, "show_in_form": True, "formula": "",
-                "order": position}
+                "default": "", "order": position}
         rest, label = positional[2:], None
         for index, (kind, value, col, raw) in enumerate(rest):
             if kind == "arrow":
@@ -373,12 +373,13 @@ class _Parser:
                 self.checks.append((line.number, col, "tabelle", raw))
             else:
                 raise Problem(f"„{raw if raw is not None else value}“ verstehe ich hier nicht. Möglich: Bezeichnung, "
-                              f"-> zieltabelle, [Auswahl, …], {', '.join(FIELD_FLAGS)}, formel=…, reihenfolge=….",
+                              f"-> zieltabelle, [Auswahl, …], {', '.join(FIELD_FLAGS)}, formel=…, vorbelegung=…, reihenfolge=….",
                               col)
         arrows = [t for t in rest if t[0] == "arrow"]
         if arrows and not item["reference"]:
             raise Problem("Nach „->“ fehlt der Kurzname der Zieltabelle.", arrows[0][2])
         item["formula"] = attrs.get("formel", "text", "")
+        item["default"] = attrs.get("vorbelegung", "text", "")
         item["order"] = attrs.get("reihenfolge", "int", position)
         return item
 
