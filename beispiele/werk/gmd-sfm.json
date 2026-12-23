@@ -2300,5 +2300,13 @@
    "ersatz": "Die klassische SQDCP-Buchstabentafel (S/Q/D/C/P als Monatsraster) fehlt.",
    "geloest": false
   }
- ]
+ ],
+ "freigaben": {
+  "themen": [
+   "gmd-linien-tv"
+  ],
+  "kennzahlen": [
+   "gmd-linien-tv"
+  ]
+ }
 }

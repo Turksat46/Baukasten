@@ -17,15 +17,20 @@
      "choices": [
       "ZS-1 Zahnstange",
       "LG-2 Lenkgetriebe",
-      "PR-4 Endprüfung"
+      "EPS-3 Servoeinheit",
+      "PR-4 Endprüfung",
+      "HT-5 Härterei",
+      "VM-6 Ventilmontage"
      ],
-     "required": true
+     "required": true,
+     "default": "meine-linie"
     },
     {
      "label": "Datum",
      "key": "datum",
      "type": "date",
-     "required": true
+     "required": true,
+     "default": "schichttag"
     },
     {
      "label": "Schicht",
@@ -36,7 +41,8 @@
       "Spät",
       "Nacht"
      ],
-     "required": true
+     "required": true,
+     "default": "aktuelle-schicht"
     },
     {
      "label": "Stunde",
@@ -68,7 +74,8 @@
       "04:00",
       "05:00"
      ],
-     "required": true
+     "required": true,
+     "default": "aktuelle-stunde"
     },
     {
      "label": "Soll (Stück)",
@@ -87,6 +94,14 @@
      "key": "differenz",
      "type": "number",
      "formula": "ist - soll",
+     "show_in_form": false
+    },
+    {
+     "label": "Fehlmenge",
+     "key": "fehlmenge",
+     "type": "number",
+     "formula": "soll - ist",
+     "show_in_list": false,
      "show_in_form": false
     },
     {
@@ -133,6 +148,41 @@
      }
     },
     {
+     "type": "arbeitsplatz",
+     "width": 4,
+     "props": {
+      "entity": "stundenwerte",
+      "line_field": "linie"
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Ist in dieser Schicht",
+      "entity": "stundenwerte",
+      "aggregate": "sum",
+      "field": "ist",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "Stk."
+     }
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "Erfüllung in dieser Schicht",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "unit": "%",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     }
+    },
+    {
      "type": "form",
      "width": 6,
      "props": {
@@ -141,40 +191,15 @@
      }
     },
     {
-     "type": "stat",
-     "width": 3,
-     "props": {
-      "label": "Ist heute",
-      "entity": "stundenwerte",
-      "aggregate": "sum",
-      "field": "ist",
-      "where": "Datum = heute",
-      "unit": "Stk."
-     }
-    },
-    {
-     "type": "stat",
-     "width": 3,
-     "props": {
-      "label": "Erfüllung heute",
-      "entity": "stundenwerte",
-      "aggregate": "avg",
-      "field": "erfuellung",
-      "where": "Datum = heute",
-      "unit": "%",
-      "direction": "lower_worse",
-      "warn_at": "95",
-      "alarm_at": "85"
-     }
-    },
-    {
      "type": "table",
      "width": 6,
      "props": {
-      "title": "Heute",
+      "title": "Diese Schicht",
       "entity": "stundenwerte",
-      "where": "Datum = heute",
-      "page_size": 10
+      "where": "Linie = meine-linie\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "page_size": 10,
+      "columns": "stunde, soll, ist, grund",
+      "searchable": false
      }
     }
    ],
@@ -189,7 +214,7 @@
      "width": 12,
      "props": {
       "text": "Stunden-Tafel",
-      "subtitle": "Heute je Linie · aktualisiert jede Minute",
+      "subtitle": "Laufende Schicht je Linie · aktualisiert jede Minute",
       "level": "1"
      }
     },
@@ -202,7 +227,7 @@
       "aggregate": "avg",
       "field": "erfuellung",
       "unit": "%",
-      "where": "Linie = ZS-1 Zahnstange\nDatum = heute",
+      "where": "Linie = ZS-1 Zahnstange\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
       "direction": "lower_worse",
       "warn_at": "95",
       "alarm_at": "85"
@@ -218,7 +243,23 @@
       "aggregate": "avg",
       "field": "erfuellung",
       "unit": "%",
-      "where": "Linie = LG-2 Lenkgetriebe\nDatum = heute",
+      "where": "Linie = LG-2 Lenkgetriebe\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "EPS-3 Servoeinheit",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = EPS-3 Servoeinheit\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
       "direction": "lower_worse",
       "warn_at": "95",
       "alarm_at": "85"
@@ -234,7 +275,39 @@
       "aggregate": "avg",
       "field": "erfuellung",
       "unit": "%",
-      "where": "Linie = PR-4 Endprüfung\nDatum = heute",
+      "where": "Linie = PR-4 Endprüfung\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "HT-5 Härterei",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = HT-5 Härterei\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
+      "direction": "lower_worse",
+      "warn_at": "95",
+      "alarm_at": "85"
+     },
+     "refresh": 60
+    },
+    {
+     "type": "stat",
+     "width": 4,
+     "props": {
+      "label": "VM-6 Ventilmontage",
+      "entity": "stundenwerte",
+      "aggregate": "avg",
+      "field": "erfuellung",
+      "unit": "%",
+      "where": "Linie = VM-6 Ventilmontage\nDatum >= schichtbeginn\nSchicht = aktuelle-schicht",
       "direction": "lower_worse",
       "warn_at": "95",
       "alarm_at": "85"
@@ -245,10 +318,12 @@
      "type": "table",
      "width": 8,
      "props": {
-      "title": "Stunden unter Soll (heute)",
+      "title": "Stunden deutlich unter Soll",
       "entity": "stundenwerte",
-      "where": "Datum = heute\nDifferenz < 0",
-      "page_size": 12
+      "where": "Datum >= schichtbeginn\nSchicht = aktuelle-schicht\nErfüllung (%) < 95",
+      "page_size": 8,
+      "columns": "linie, stunde, soll, ist, grund",
+      "searchable": false
      },
      "refresh": 60
     },
@@ -256,12 +331,12 @@
      "type": "chart",
      "width": 4,
      "props": {
-      "label": "Fehlmenge heute nach Grund (Stück)",
+      "label": "Fehlmenge nach Grund (Stück)",
       "entity": "stundenwerte",
       "field": "grund",
       "agg": "sum",
-      "value_field": "differenz",
-      "where": "Datum = heute\nGrund bei Abweichung ist nicht leer"
+      "value_field": "fehlmenge",
+      "where": "Datum >= schichtbeginn\nSchicht = aktuelle-schicht\nGrund bei Abweichung ist nicht leer"
      },
      "refresh": 60
     }
@@ -305,7 +380,7 @@
       "entity": "stundenwerte",
       "field": "grund",
       "agg": "sum",
-      "value_field": "differenz",
+      "value_field": "fehlmenge",
       "where": "Grund bei Abweichung ist nicht leer",
       "pareto": true
      }
@@ -339,2187 +414,4361 @@
   "stundenwerte": [
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
     "soll": 30,
     "ist": 24,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
     "soll": 60,
     "ist": 53,
     "grund": "Rüsten"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
     "soll": 60,
     "ist": 53,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
     "soll": 30,
     "ist": 30
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
     "soll": 60,
     "ist": 42,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
     "soll": 22,
     "ist": 8,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
     "soll": 45,
     "ist": 15,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
     "soll": 22,
     "ist": 22
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
     "soll": 45,
     "ist": 39,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
     "soll": 90,
     "ist": 74,
     "grund": "Material fehlt"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
     "soll": 90,
     "ist": 46,
     "grund": "Qualität"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
     "soll": 90,
     "ist": 64,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
     "soll": 90,
     "ist": 94
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
     "soll": 90,
     "ist": 25,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
     "soll": 90,
     "ist": 28,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
     "soll": 90,
     "ist": 60,
     "grund": "Qualität"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-5",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
     "soll": 60,
     "ist": 46,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
     "soll": 30,
     "ist": 31
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
     "soll": 60,
     "ist": 49,
     "grund": "Sonstiges"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
     "soll": 60,
     "ist": 45,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
     "soll": 30,
     "ist": 30
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
     "soll": 60,
     "ist": 17,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
     "soll": 22,
     "ist": 23
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
     "soll": 45,
     "ist": 20,
     "grund": "Rüsten"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
     "soll": 45,
     "ist": 16,
     "grund": "Sonstiges"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
     "soll": 22,
     "ist": 4,
     "grund": "Sonstiges"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
     "soll": 45,
     "ist": 29,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
     "soll": 45,
     "ist": 29,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
     "soll": 90,
     "ist": 38,
     "grund": "Qualität"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
     "soll": 90,
     "ist": 63,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
     "soll": 90,
     "ist": 77,
     "grund": "Rüsten"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-4",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
     "soll": 60,
     "ist": 23,
     "grund": "Rüsten"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
     "soll": 30,
     "ist": 29
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
     "soll": 60,
     "ist": 14,
     "grund": "Qualität"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
     "soll": 60,
     "ist": 21,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
     "soll": 60,
     "ist": 43,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
     "soll": 60,
     "ist": 43,
     "grund": "Rüsten"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
     "soll": 30,
     "ist": 24,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
     "soll": 60,
     "ist": 38,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
     "soll": 22,
     "ist": 8,
     "grund": "Qualität"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
     "soll": 45,
     "ist": 16,
     "grund": "Rüsten"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
     "soll": 45,
     "ist": 27,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
     "soll": 22,
     "ist": 16,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
     "soll": 45,
     "ist": 30,
     "grund": "Sonstiges"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
     "soll": 90,
     "ist": 69,
     "grund": "Rüsten"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
     "soll": 90,
     "ist": 67,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
     "soll": 90,
     "ist": 47,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
     "soll": 90,
     "ist": 81,
     "grund": "Sonstiges"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
     "soll": 90,
     "ist": 58,
     "grund": "Qualität"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-3",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
     "soll": 90,
     "ist": 41,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
     "soll": 30,
     "ist": 30
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
     "soll": 60,
     "ist": 32,
     "grund": "Rüsten"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
     "soll": 60,
     "ist": 37,
     "grund": "Störung"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
     "soll": 60,
     "ist": 22,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
     "soll": 30,
     "ist": 29
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
     "soll": 22,
     "ist": 23
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
     "soll": 45,
     "ist": 39,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
     "soll": 45,
     "ist": 33,
     "grund": "Qualität"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
     "soll": 22,
     "ist": 21
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
     "soll": 90,
     "ist": 75,
     "grund": "Material fehlt"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
     "soll": 90,
     "ist": 60,
     "grund": "Sonstiges"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
     "soll": 90,
     "ist": 88
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-2",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
     "soll": 30,
     "ist": 31
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
     "soll": 60,
     "ist": 38,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
     "soll": 60,
     "ist": 57
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
     "soll": 60,
     "ist": 53,
     "grund": "Qualität"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
     "soll": 30,
     "ist": 29
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
     "soll": 60,
     "ist": 61
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
     "soll": 60,
     "ist": 12,
     "grund": "Qualität"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
     "soll": 45,
     "ist": 12,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
     "soll": 22,
     "ist": 23
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
     "soll": 45,
     "ist": 12,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
     "soll": 45,
     "ist": 38,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
     "soll": 45,
     "ist": 18,
     "grund": "Störung"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
     "soll": 45,
     "ist": 35,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
     "soll": 22,
     "ist": 18,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
     "soll": 45,
     "ist": 33,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
     "soll": 90,
     "ist": 26,
     "grund": "Material fehlt"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
     "soll": 90,
     "ist": 69,
     "grund": "Personal"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
     "soll": 90,
     "ist": 90
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "14:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
     "soll": 90,
     "ist": 74,
     "grund": "Qualität"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "15:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
     "soll": 90,
     "ist": 91
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "16:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
     "soll": 90,
     "ist": 35,
     "grund": "Personal"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "17:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "18:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
     "soll": 90,
     "ist": 89
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "19:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "20:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@-1",
-    "schicht": "Spät",
-    "stunde": "21:00",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
     "soll": 90,
     "ist": 70,
     "grund": "Qualität"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
     "soll": 60,
     "ist": 37,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
     "soll": 60,
     "ist": 58
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
     "soll": 60,
     "ist": 62
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
     "soll": 30,
     "ist": 31
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
     "soll": 60,
     "ist": 59
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
     "soll": 60,
     "ist": 52,
     "grund": "Material fehlt"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
     "soll": 60,
     "ist": 48,
     "grund": "Qualität"
    },
    {
     "linie": "ZS-1 Zahnstange",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
     "soll": 60,
     "ist": 60
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
     "soll": 45,
     "ist": 27,
     "grund": "Material fehlt"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
     "soll": 45,
     "ist": 46
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
     "soll": 45,
     "ist": 47
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
     "soll": 22,
     "ist": 21
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
     "soll": 45,
     "ist": 44
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
     "soll": 45,
     "ist": 45
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
     "soll": 45,
     "ist": 30,
     "grund": "Qualität"
    },
    {
     "linie": "LG-2 Lenkgetriebe",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
     "soll": 45,
     "ist": 40,
     "grund": "Rüsten"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "06:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
     "soll": 90,
     "ist": 79,
     "grund": "Störung"
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "07:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
     "soll": 90,
     "ist": 93
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "08:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "09:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
     "soll": 45,
     "ist": 43
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "10:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
     "soll": 90,
     "ist": 86
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "11:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
     "soll": 90,
     "ist": 92
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "12:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
     "soll": 90,
     "ist": 87
    },
    {
     "linie": "PR-4 Endprüfung",
-    "datum": "@+0",
-    "schicht": "Früh",
-    "stunde": "13:00",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
     "soll": 90,
     "ist": 92
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
+    "soll": 25,
+    "ist": 25
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Störung"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Störung"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
+    "soll": 25,
+    "ist": 26
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
+    "soll": 25,
+    "ist": 20,
+    "grund": "Störung"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
+    "soll": 25,
+    "ist": 24
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Störung"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Personal"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
+    "soll": 25,
+    "ist": 26
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
+    "soll": 25,
+    "ist": 26
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
+    "soll": 50,
+    "ist": 41,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
+    "soll": 25,
+    "ist": 25
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
+    "soll": 25,
+    "ist": 20,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
+    "soll": 25,
+    "ist": 25
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
+    "soll": 25,
+    "ist": 24
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
+    "soll": 50,
+    "ist": 51
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
+    "soll": 25,
+    "ist": 25
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
+    "soll": 50,
+    "ist": 28,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
+    "soll": 50,
+    "ist": 50
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
+    "soll": 50,
+    "ist": 49
+   },
+   {
+    "linie": "EPS-3 Servoeinheit",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
+    "soll": 50,
+    "ist": 48
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
+    "soll": 20,
+    "ist": 16,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Personal"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
+    "soll": 20,
+    "ist": 11,
+    "grund": "Personal"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
+    "soll": 20,
+    "ist": 19
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Störung"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
+    "soll": 40,
+    "ist": 41
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
+    "soll": 40,
+    "ist": 33,
+    "grund": "Personal"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
+    "soll": 20,
+    "ist": 20
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
+    "soll": 40,
+    "ist": 38
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
+    "soll": 40,
+    "ist": 22,
+    "grund": "Personal"
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
+    "soll": 40,
+    "ist": 40
+   },
+   {
+    "linie": "HT-5 Härterei",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
+    "soll": 40,
+    "ist": 39
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:0",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:1",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:2",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:3",
+    "soll": 32,
+    "ist": 32
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:4",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:5",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:6",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-10",
+    "schicht": "schicht:-10",
+    "stunde": "schichtstunde:-10:7",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:0",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:1",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:2",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:3",
+    "soll": 32,
+    "ist": 33
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:4",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:5",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Personal"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-9",
+    "schicht": "schicht:-9",
+    "stunde": "schichtstunde:-9:7",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:0",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:1",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:2",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:3",
+    "soll": 32,
+    "ist": 31
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:4",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:5",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:6",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-8",
+    "schicht": "schicht:-8",
+    "stunde": "schichtstunde:-8:7",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:0",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:1",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Störung"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:2",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:3",
+    "soll": 32,
+    "ist": 18,
+    "grund": "Störung"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:4",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:5",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:6",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-7",
+    "schicht": "schicht:-7",
+    "stunde": "schichtstunde:-7:7",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:0",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:1",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:2",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:3",
+    "soll": 32,
+    "ist": 31
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:4",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:5",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:6",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-6",
+    "schicht": "schicht:-6",
+    "stunde": "schichtstunde:-6:7",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:0",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:1",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:2",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:3",
+    "soll": 32,
+    "ist": 26,
+    "grund": "Störung"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:4",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:5",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Personal"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-5",
+    "schicht": "schicht:-5",
+    "stunde": "schichtstunde:-5:7",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Qualität"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:0",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:1",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Personal"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:2",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:3",
+    "soll": 32,
+    "ist": 31
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:4",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:5",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-4",
+    "schicht": "schicht:-4",
+    "stunde": "schichtstunde:-4:7",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:0",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:1",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Personal"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:2",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:3",
+    "soll": 32,
+    "ist": 26,
+    "grund": "Rüsten"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:4",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:5",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-3",
+    "schicht": "schicht:-3",
+    "stunde": "schichtstunde:-3:7",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:0",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:1",
+    "soll": 65,
+    "ist": 66
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:2",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Störung"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:3",
+    "soll": 32,
+    "ist": 31
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:4",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Sonstiges"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:5",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-2",
+    "schicht": "schicht:-2",
+    "stunde": "schichtstunde:-2:7",
+    "soll": 65,
+    "ist": 53,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:0",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:1",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:2",
+    "soll": 65,
+    "ist": 62
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:3",
+    "soll": 32,
+    "ist": 33
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:4",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:5",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:-1",
+    "schicht": "schicht:-1",
+    "stunde": "schichtstunde:-1:7",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:0",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Material fehlt"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:1",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:2",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:3",
+    "soll": 32,
+    "ist": 33
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:4",
+    "soll": 65,
+    "ist": 36,
+    "grund": "Personal"
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:5",
+    "soll": 65,
+    "ist": 65
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:6",
+    "soll": 65,
+    "ist": 64
+   },
+   {
+    "linie": "VM-6 Ventilmontage",
+    "datum": "schichttag:0",
+    "schicht": "schicht:0",
+    "stunde": "schichtstunde:0:7",
+    "soll": 65,
+    "ist": 66
    }
   ]
  },
@@ -2532,13 +4781,20 @@
   },
   {
    "baustein": "schichtkontext",
-   "ersatz": "Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher Linie es steht, und Soll kommt nicht aus der Taktzeit (Plan: P6).",
-   "geloest": false
+   "ersatz": "Linie, Schicht und Stunde muss man jedes Mal wählen; das Gerät weiß nicht, an welcher Linie es steht.",
+   "geloest": true,
+   "jetzt": "Der Linien-PC merkt sich seinen Platz (Baustein „Arbeitsplatz“). Linie, Schichttag, Schicht und Stunde sind im Formular vorbelegt, Kennzahlen und Liste zeigen nur die eigene Linie. Das Soll bleibt eine Eingabe."
   },
   {
    "baustein": "tafel_modus",
-   "ersatz": "Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel (Plan: P2).",
-   "geloest": false
+   "ersatz": "Die Tafel braucht die Anmeldung einer Person und läuft nicht im Vollbild mit Seitenwechsel am Linien-Bildschirm.",
+   "geloest": true,
+   "jetzt": "Als „Gerät“ gekoppelter Bildschirm ohne Personen-Anmeldung (/tafel/). Die Seiten je Linie bringt die App „Linien-TV“ mit."
   }
- ]
+ ],
+ "freigaben": {
+  "stundenwerte": [
+   "gmd-linien-tv"
+  ]
+ }
 }

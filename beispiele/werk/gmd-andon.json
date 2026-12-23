@@ -935,5 +935,10 @@
    "geloest": true,
    "jetzt": "Balkendiagramm mit Summe der Minuten und Pareto-Anteil."
   }
- ]
+ ],
+ "freigaben": {
+  "stoerungen": [
+   "gmd-linien-tv"
+  ]
+ }
 }
