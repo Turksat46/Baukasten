@@ -1,4 +1,4 @@
-{% load i18n %}{% get_current_language as LANG %}<!doctype html>
+{% load i18n static %}{% get_current_language as LANG %}<!doctype html>
 <html lang="{{ LANG }}">
 <head>
   {% include "builder/_tafel_kopf.html" %}
@@ -7,6 +7,7 @@
 </head>
 <body class="tafel-koppeln">
   <main>
+    <p class="tafel-marke"><img src="{% static 'builder/logo.svg' %}" alt="">Baukasten</p>
     {% if pausiert %}
       <h1>{{ device.name }}</h1>
       <p>{% translate "Diese Tafel ist gerade pausiert. Sobald sie im Baukasten wieder aktiv ist, geht es hier von selbst weiter." %}</p>

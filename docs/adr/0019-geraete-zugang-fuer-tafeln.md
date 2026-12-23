@@ -2,6 +2,8 @@
 
 Status: angenommen · Datum: 2026-12-23
 
+Wie es im Alltag funktioniert: [TAFELN.md](../TAFELN.md)
+
 ## Kontext
 
 Ein Bildschirm an der Linie soll Seiten zeigen, ohne dass sich jemand anmeldet. Möglich waren

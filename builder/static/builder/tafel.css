@@ -19,7 +19,10 @@ body.tafel { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 html[data-dark="1"] .tafel-seite { --muted: #bcc6d1; }
 .tafel-seite .small { font-size: .95rem; }
 
-.tafel-fuss { flex: none; display: flex; align-items: baseline; gap: 1.5rem; padding: .7vh 1.6vh; font-size: max(2.2vh, 14px); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
+/* Baukasten-Zeichen: in der Fußzeile klein neben dem Titel, beim Koppeln groß über der Überschrift */
+.tafel-marke { display: inline-flex; align-items: center; gap: .5em; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
+.tafel-marke img { width: 1.35em; height: 1.35em; }
+.tafel-fuss { flex: none; display: flex; align-items: center; gap: 1.5rem; padding: .7vh 1.6vh; font-size: max(2.2vh, 14px); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
 .tafel-titel { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tafel-fuss time { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tafel-offline { flex: none; padding: 1.2vh 1.6vh; font-size: max(3.2vh, 18px); font-weight: 600; text-align: center; background: #b3261e; color: #fff; }
@@ -27,6 +30,8 @@ html[data-dark="1"] .tafel-seite { --muted: #bcc6d1; }
 /* Kopplung */
 body.tafel-koppeln { min-height: 100vh; display: grid; place-items: center; }
 .tafel-koppeln main { width: min(92vw, 46rem); padding: 2rem; text-align: center; font-size: 1.3rem; }
+.tafel-koppeln .tafel-marke { font-size: 2rem; margin: 0 0 1.6rem; }
+.tafel-koppeln .tafel-marke img { width: 1.8em; height: 1.8em; }
 .tafel-koppeln h1 { font-size: 2.6rem; margin: 0 0 1.2rem; }
 .tafel-koppeln .form label { font-size: 1.2rem; }
 .tafel-koppeln .form input[type=text] { width: 100%; font-size: 3rem; text-align: center; letter-spacing: .12em; text-transform: uppercase; padding: .5rem; margin-bottom: 1rem; }
