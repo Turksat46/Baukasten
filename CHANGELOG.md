@@ -29,6 +29,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   anderem CSV-Import, Tastatur im Seiten-Designer, Filtern per Klick, Obergrenzen bei vielen Einträgen und die Textform.
 - **Englische Oberfläche ohne deutsche Reste:** Fehlermeldungen beim App-Import, Hilfetexte in den Einstellungen, Alarm-Mails
   und Kurzreferenzen sind übersetzt; „Änderungsprotokoll“ heißt überall „Audit log“.
+- **App importieren, ohne etwas zu öffnen:** Fehlen Gruppen am Ziel, werden sie leer angelegt und in einem Hinweis
+  genannt. Bisher fielen sie still weg, und Seiten oder Tabellen standen nach dem Veröffentlichen allen offen. Wer die App
+  benutzen darf, kommt beim Import und beim Duplizieren jetzt mit.
+- **„Löschen“ in der Detailansicht** funktioniert wieder und führt danach zur Startseite der App.
 - **Badge „Neu“ auf der Startseite:** Apps, die für dich dazugekommen sind (angelegt, installiert, veröffentlicht oder
   freigegeben), tragen ein Badge, bis du sie öffnest, höchstens 14 Tage. Apps, die es vor dem Update schon gab, gelten als bekannt.
 - **Sieben neue Shopfloor-Apps** (`python manage.py beispiel_werk`, jetzt 31 Werks-Apps):
@@ -446,6 +450,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Baustein „Detailansicht“:** „Löschen“ war ein Link (GET), `record_delete` nimmt nur POST (405). Jetzt ein Formular mit Rückfrage.
+- **Redis-Ausfall legte Alarme und Live-Abfragen lahm:** `cache.add` meldete dann immer „schon vergeben“. Damit gingen keine
+  Alarme hinaus, Live-Abfragen galten als ausgelastet, Verbindungsprüfung und KI-Vorschläge blieben liegen. Während des
+  Ausfalls führt jeder Prozess diese Merker selbst (`_LokaleMerker` in `builder/kern/cache.py`), Störfall 6.13 angepasst.
 - **Hilfe:** Bilder im Handbuch und Verweise auf andere Dokumente liefen in der Oberfläche ins Leere (404).
 - **Baustein „Einbettung“:** Die Anbieter-Auswahl blieb in der englischen Oberfläche deutsch.
 - **Kamera beim Scannen und bei Fotos:** Der Header `Permissions-Policy: camera=()` sperrte die
@@ -483,6 +491,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Seiten-Designer den Stand (`expected_version`, `409 Conflict`); das Handbuch sagt das jetzt.
 
 ### Sicherheit
+- **Fehlende Gruppen öffnen nichts mehr:** Import, Einspielen und Wiederherstellen ließen Gruppen weg, die es nicht gibt;
+  ohne Gruppe sind Seite und Tabelle für alle da. `versions._gruppen` legt sie leer an (höchstens 50 je Datei), Hinweis und
+  Änderungsprotokoll nennen sie. Der Stand enthält jetzt auch die Nutzergruppen der App (Textform: `gruppen`).
 - **Django 6.1.4** (vorher 6.1.3) und **cryptography 51.0.1** (vorher 50.0.2, Versionsgrenze in
   `requirements.in` jetzt `<52`): Sicherheitsupdates über Dependabot, in der Lockdatei seit dem
   2026-12-09. Für Apps und Betrieb ändert sich nichts.

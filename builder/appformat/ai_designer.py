@@ -50,6 +50,7 @@ def export(app):
     data.pop("format", None)
     data.pop("queries", None)  # Abfragen pflegt nur der Designer (Datenquellen richtet der Betrieb ein)
     meta.pop("translations", None)
+    meta.pop("groups", None)  # wer die App benutzen darf, legt nur ein Mensch fest
     for entity in data["entities"]:
         for f in entity["fields"]:
             if f["type"] in (Field.CHOICE, Field.CHECKLIST):
@@ -83,6 +84,7 @@ def export_text(app):
     data.pop("queries", None)
     data.pop("baukasten_version", None)
     data["app"].pop("translations", None)
+    data["app"].pop("groups", None)
     return dsl.dump(data)
 
 

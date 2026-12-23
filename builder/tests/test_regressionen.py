@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from ..models import App, Entity, Field, Page, Record
 from ..anbindung.services import HttpNotAllowed, http_request
-from .base import TestCase, _DEMO_DIR
+from .base import Base, TestCase, _DEMO_DIR
 
 
 class ReviewHardeningTests(TestCase):
@@ -535,3 +535,22 @@ class CodeQLFindingsTests(TestCase):
         with patch("builder.anbindung.datasources.run_saved", side_effect=QueryError("Für diese Parameter fehlt ein Wert: werk")):
             self.client.force_login(self.user)
             self.assertIn(b"werk", self.client.get(export).content)
+
+
+class DetailansichtLoeschenTests(Base):
+    def test_loeschen_in_der_detailansicht(self):
+        """„Löschen“ war ein Link (GET), die Adresse nimmt aber nur POST: Fehler 405."""
+        from ..bausteine.blocks import make_block
+        from ..models import Page, Record
+
+        page = Page.objects.create(app=self.app, title="Detail", slug="detail",
+                                   layout=[make_block("detail", entity=self.entity.slug)])
+        record = Record.objects.filter(entity=self.entity).first()
+        ziel = reverse("record_delete", args=[self.app.slug, self.entity.slug, record.pk])
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("page", args=[self.app.slug, page.slug]), {"id": record.pk}).content.decode()
+        self.assertIn(f'<form method="post" action="{ziel}" data-confirm=', html)
+        self.assertNotIn(f'href="{ziel}', html)
+        response = self.client.post(ziel, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Record.objects.filter(pk=record.pk).exists())

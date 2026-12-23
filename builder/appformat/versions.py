@@ -40,7 +40,10 @@ def snapshot(app):
         "format": FORMAT,
         "baukasten_version": settings.BAUKASTEN_VERSION,
         "app": {"name": app.name, "description": app.description, "icon": app.icon,
-                "translations": app.translations or {}, "kind": app.kind, "schutzklasse": app.schutzklasse},
+                "translations": app.translations or {}, "kind": app.kind, "schutzklasse": app.schutzklasse,
+                # Wer die App benutzen darf, nur wenn beschränkt. Gilt für neue Apps (Import, Kopie),
+                # Wiederherstellen ändert es nicht.
+                **({"groups": gruppen} if (gruppen := sorted(g.name for g in app.groups.all())) else {})},
         "entities": [
             {
                 "slug": e.slug, "name": e.name, "allow_create": e.allow_create,
@@ -181,6 +184,44 @@ class AutomationNotAllowed(InvalidSnapshot):
     """Datei enthält eine Automatisierung, die Person gehört nicht zu den Automatisierern."""
 
 
+MAX_NEUE_GRUPPEN = 50  # je Datei; mehr ist ein Versehen oder Missbrauch
+
+
+def _gruppennamen(value):
+    return [n.strip()[:150] for n in (value if isinstance(value, list) else []) if isinstance(n, str) and n.strip()]
+
+
+def fehlende_rechtegruppen(data):
+    """Namen der Gruppen, die App, Seiten und Tabellen im Stand schützen, die es hier aber nicht gibt."""
+    names = set(_gruppennamen(data["app"].get("groups")))
+    for item in (i for i in data.get("entities") or [] if isinstance(i, dict)):
+        names.update(_gruppennamen(item.get("read_groups")), _gruppennamen(item.get("write_groups")))
+    for item in (i for i in data.get("pages") or [] if isinstance(i, dict)):
+        names.update(_gruppennamen(item.get("groups")))
+    return sorted(names - set(Group.objects.filter(name__in=names).values_list("name", flat=True)))
+
+
+def _gruppen(value):
+    """Gruppen über den Namen. Fehlt eine, wird sie leer angelegt: Ohne Gruppe hieße „keine Einschränkung“,
+    und die Seite oder Tabelle stünde plötzlich allen offen."""
+    names = set(_gruppennamen(value))
+    found = {g.name: g for g in Group.objects.filter(name__in=names)}
+    return [found.get(name) or Group.objects.get_or_create(name=name)[0] for name in sorted(names)]
+
+
+def neue_gruppen_beim_einspielen(data):
+    """Wie fehlende_rechtegruppen, aber ohne die Nutzergruppen der App: Die ändert Wiederherstellen nicht."""
+    return fehlende_rechtegruppen({**data, "app": {}})
+
+
+def hinweis_neue_gruppen(names):
+    if not names:
+        return []
+    return [_("Diese Gruppen gab es hier nicht, sie wurden ohne Mitglieder angelegt: %(groups)s. Was sie schützen, sehen "
+              "bis dahin nur Bearbeiter der App. Bitte Mitglieder eintragen lassen oder im Designer andere Gruppen wählen.")
+            % {"groups": ", ".join(names)}]
+
+
 def _text(value, limit):
     return str(value or "")[:limit]
 
@@ -199,6 +240,9 @@ def _apply_snapshot(app, data):
     es im Stand nicht gibt und die wegen ihrer Daten trotzdem erhalten bleiben."""
     data, _notes = upgrade(data)
     try:
+        if len(fehlende_rechtegruppen(data)) > MAX_NEUE_GRUPPEN:
+            raise InvalidSnapshot(_("Die Datei nennt mehr als %(max)s Gruppen, die es hier nicht gibt.")
+                                  % {"max": MAX_NEUE_GRUPPEN})
         meta, entities, pages = data["app"], data["entities"], data["pages"]
         # app.schutzklasse bleibt: Einstufung ist kein Aufbau. Wiederherstellen oder Einspielen stuft nie herab.
         app.name = _text(meta.get("name"), 80) or app.name
@@ -219,12 +263,10 @@ def _apply_snapshot(app, data):
             for flag in ("allow_create", "allow_edit", "allow_delete", "api_enabled"):
                 setattr(entity, flag, bool(item.get(flag, flag != "api_enabled")))
             entity.save()
-            # Gruppen über den Namen; Gruppen, die es hier nicht gibt, fallen weg
             for relation in ("read_groups", "write_groups"):
                 if relation not in item:  # ältere Versionen ohne Tabellenrechte: nichts ändern
                     continue
-                names = [str(n) for n in item.get(relation) or [] if isinstance(n, str)]
-                getattr(entity, relation).set(Group.objects.filter(name__in=names))
+                getattr(entity, relation).set(_gruppen(item.get(relation)))
             wanted[slug] = (entity, item.get("fields") or [])
 
         # Felder erst anlegen, wenn alle Tabellen existieren (Verweise zeigen auf Tabellen).
@@ -272,10 +314,7 @@ def _apply_snapshot(app, data):
                 order=int(item.get("order") or position),
                 layout=clean_layout(item.get("layout") or [], keep_unknown=True),
             )
-            # Gruppen über den Namen; Gruppen, die es hier nicht gibt, fallen weg
-            names = [str(n) for n in item.get("groups") or [] if isinstance(n, str)]
-            if names:
-                page.groups.set(Group.objects.filter(name__in=names))
+            page.groups.set(_gruppen(item.get("groups")))
             DevicePage.objects.bulk_create([DevicePage(page=page, device_id=device, order=order)
                                             for slug, device, order in tafeln if slug == page.slug])
         _apply_logic(app, data)
@@ -417,11 +456,17 @@ def restore(version, user=None):
     from ..kern import audit
 
     aenderungen = regel_aenderungen(version.app, snapshot)
+    neue_gruppen = neue_gruppen_beim_einspielen(snapshot)
     kept = apply(version.app, snapshot)
     _protokolliere_regeln(version.app, aenderungen)
     audit.log("restore", "version", app=version.app, target_id=version.number, label=f"Version {version.number}",
-              note=version.note)
+              note=version.note + _gruppen_notiz(neue_gruppen))
     return kept
+
+
+def _gruppen_notiz(names):
+    """Zusatz im Änderungsprotokoll: Gruppen, die beim Einspielen leer angelegt wurden."""
+    return f"; Gruppen leer angelegt: {', '.join(names)}" if names else ""
 
 
 @transaction.atomic
@@ -444,12 +489,14 @@ def import_app(data, user=None, name_override=None):
         app = App.objects.create(name=_text(data["app"].get("name"), 80) or _("Importierte App"), kind=kind,
                                  created_by=user if user and user.is_authenticated else None,
                                  schutzklasse=schutzklasse if schutzklasse_rang(schutzklasse) else SC1)
+    neue_gruppen = fehlende_rechtegruppen(data)
     apply(app, data)
+    app.groups.set(_gruppen(data["app"].get("groups")))
     from ..kern import audit
 
     audit.log("import", "app", app=app, target_id=app.pk, label=app.name,
-              note=f"{app.entities.count()} Tabellen, {app.pages.count()} Seiten")
-    app.import_notes = notes + missing_shares(app)
+              note=f"{app.entities.count()} Tabellen, {app.pages.count()} Seiten" + _gruppen_notiz(neue_gruppen))
+    app.import_notes = notes + hinweis_neue_gruppen(neue_gruppen) + missing_shares(app)
     return app
 
 
@@ -575,9 +622,11 @@ def restore_from_file(app, data, user=None, filename=""):
     backup = create_version(app, user, _("Automatisch gesichert vor dem Einspielen der Datei %(name)s")
                             % {"name": filename or "?"}, automatic=True)
     aenderungen = regel_aenderungen(app, data)
+    neue_gruppen = neue_gruppen_beim_einspielen(data)
     kept = apply(app, keep_owner_only(app, data, user))
     _protokolliere_regeln(app, aenderungen)
     audit.log("restore", "version", app=app, target_id=backup.number, label=_("aus Datei %(name)s") % {"name": filename},
               note=_("Datei aus Baukasten %(version)s; vorher gesichert als Version %(number)s")
-              % {"version": data.get("baukasten_version", "?"), "number": backup.number})
-    return backup, kept, notes + [text for _field, _regeln, text in aenderungen] + missing_shares(app)
+              % {"version": data.get("baukasten_version", "?"), "number": backup.number} + _gruppen_notiz(neue_gruppen))
+    return backup, kept, (notes + hinweis_neue_gruppen(neue_gruppen)
+                          + [text for _field, _regeln, text in aenderungen] + missing_shares(app))
