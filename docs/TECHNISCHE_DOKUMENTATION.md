@@ -345,8 +345,21 @@ Verweise fehlen im Diagramm der Übersicht halber.
 
 `text`, `longtext`, `html` (formatierter Text), `number`, `decimal`, `date`, `bool`, `choice`,
 `email`, `url`, `reference` (Verweis auf eine andere Tabelle der App), `photo` (Foto, abgelegt
-als `Attachment`, über API und Skripte als `data:image/…`) und `person` (Benutzername einer
-Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite).
+als `Attachment`, über API und Skripte als `data:image/…`), `person` (Benutzername einer
+Person mit Zugriff auf die App; Grundlage für „Für mich zu tun“ auf der Startseite) und
+`checklist` (Prüfpunkte mit Ergebnis, `kern/checkliste.py`; gespeichert als Liste von
+`{"punkt", "ergebnis": "io"|"nio"|"entfaellt"|null, "bemerkung"}`, der Text wandert mit in den
+Eintrag). Den Status einer Checkliste (io, nio, offen) kennt die Datenbank nicht; Filter danach
+lesen die Einträge der Tabelle.
+
+### Freigaben
+
+`Field.approvals` hält Regeln je Auswahlwert (`value`, `groups`, `four_eyes`, `lock`),
+`RecordApproval` den Nachweis. Die Policy entscheidet (`FREIGEBEN`, `AENDERN` und `LOESCHEN` an
+einem Eintrag), `kern/freigabe.py` setzt durch: `RecordForm.save()` sperrt die Zeile und prüft
+gegen ihren jetzigen Stand; CSV-Import, Löschwege und `/admin/` rufen dieselben Funktionen auf.
+`RecordForm(…, user=…)` braucht die Person: Ohne sie ist jeder geschützte Wechsel verboten.
+Einzelheiten und Grenzen: ADR 0018.
 
 ---
 

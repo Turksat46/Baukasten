@@ -368,6 +368,7 @@ Eintrag. Das erste Feld dient als Name des Eintrags, etwa in Verweisen.
 | Verweis auf Tabelle | Eintrag einer anderen Tabelle | Zieltabelle unter „Verweist auf“ wählen |
 | Foto | Kamera oder Bilddatei | am Handy öffnet sich die Kamera; große Fotos werden vor dem Hochladen verkleinert, bis 5 MB (JPEG, PNG, GIF, WebP). Listen verlinken das Foto, Karten und Detailansicht zeigen es |
 | Person | Auswahl mit Suche | ein Konto im Baukasten; gespeichert wird der Benutzername, angezeigt der Name. Wer in einem solchen Feld steht, sieht den Eintrag auf der Startseite unter „Für mich zu tun“. Mit Keycloak erst nach der ersten Anmeldung der Person auswählbar |
+| Checkliste | je Prüfpunkt i. O., n. i. O. oder entfällt | siehe [Checkliste und Freigabe](#checkliste-und-freigabe) |
 
 Zu jedem Feld gehört ein technischer Kurzname (zum Beispiel `anschaffung`). Er
 entsteht aus der Bezeichnung, bleibt danach fest und wird in der API und in
@@ -400,6 +401,54 @@ gelöscht werden dürfen. Das gilt für die Oberfläche und für die API.
 **Wichtig:** Wird ein Feld gelöscht, verschwindet es aus Listen und Formularen;
 die bereits erfassten Werte bleiben gespeichert. Wird eine Tabelle gelöscht,
 sind ihre Einträge endgültig weg.
+
+### Checkliste und Freigabe
+
+**Feldtyp „Checkliste“:** Prüfpunkte als Teil eines Eintrags, etwa für Erstteilprüfung, 5S-Rundgang
+oder Schichtübergabe. Die Punkte stehen entweder fest am Feld (unter „Auswahlwerte“, einer pro
+Zeile) oder in einer eigenen Tabelle (unter „Verweist auf“; ihr erstes Feld ist der Text).
+
+- **Punkte je Station:** Haben Prüfpunkt-Tabelle und Formular ein Feld mit demselben Kurznamen, zum
+  Beispiel `station`, erscheinen nur die Punkte mit diesem Wert und die ohne Wert. Am besten kommt
+  der Wert aus der Adresse (`…/neu/?station=10`, etwa vom Baustein „Scannen“). Wechselt jemand die
+  Station im Formular, wird nicht gespeichert, sondern die passende Liste gezeigt.
+- **Ausfüllen:** „n. i. O.“ verlangt eine Bemerkung. Bei einem Pflichtfeld müssen alle Punkte
+  beantwortet sein. Gibt es für die Angaben keine Punkte, lässt sich ein Pflichtfeld nicht speichern.
+- **Nachweis:** Der Text der Punkte wird mitgespeichert. Änderst du die Prüfpunkte später, bleiben
+  alte Einträge, wie sie waren.
+- **Auswerten:** Listen zeigen „5 von 6 i. O. · 1 n. i. O.“, die Detailansicht eine Tabelle. In
+  Bedingungen, Filtern und Diagrammen zählt der Status: `pruefung = n. i. O.`, `= i. O.` oder
+  `= offen`. In Python-Skripten liefert `checkliste_status(eintrag["pruefung"])` `"nio"`, `"io"` oder
+  `"offen"`.
+- **API und Skripte** schicken eine Liste oder kurz `{"Maß prüfen": "io"}`; beim Ändern bleiben nicht
+  genannte Punkte dann stehen. Der KI-Chat füllt keine Checklisten aus.
+- **Nicht verwechseln:** Der *Baustein* „Checkliste“ hakt Einträge einer Tabelle ab (Ja/Nein-Feld,
+  z. B. Aufgaben). Der *Feldtyp* hält Prüfergebnisse in einem Eintrag fest.
+
+**Freigabe mit Rolle:** An einem Auswahlfeld legst du im Designer (Tabelle → Feld anklicken →
+„Freigabe“) fest, wer einen Wert setzen darf, zum Beispiel „Freigegeben“ nur die Gruppe „Qualität“.
+Bei einem neuen Feld erscheint der Abschnitt, sobald es mit seinen Auswahlwerten gespeichert ist.
+
+| Einstellung | Wirkung |
+|---|---|
+| Gruppen | nur ihre Mitglieder setzen den Wert; nichts gewählt: alle mit Schreibrecht |
+| Vier Augen | nicht die Person, die den Eintrag angelegt hat |
+| Sperre | solange der Wert gesetzt ist, ändern, löschen und zurücksetzen ihn nur Berechtigte |
+
+- Die Regeln gelten überall: Formular, Kanban, Status-Leiste, JavaScript, CSV-Import, KI-Chat, „Daten“
+  im Designer und `/admin/`. Bearbeiter der App und Administratoren sind **nicht** ausgenommen; sie
+  brauchen die Gruppe.
+- **API- und MCP-Schlüssel und Gäste** können geschützte Werte nie setzen und gesperrte Einträge
+  nicht ändern. Tabellen mit Regeln lassen sich nicht aus einer Datenquelle füllen.
+- **Python-Skripte der App dürfen alles**, auch freigeben. Sie laufen mit den Rechten der App, nicht
+  mit denen der Person. Ein Button-Skript, das freigibt, prüft deshalb selbst, zum Beispiel mit
+  `if "Qualität" not in user["groups"]: raise ScriptError("Nur die Qualität")`.
+- Unter Status-Leiste, Detailansicht und Formular steht der Nachweis: „Freigegeben“ gesetzt durch wen und
+  wann. Er lässt sich nicht ändern.
+- Hat ein Eintrag keine anlegende Person (API, Gast), greift „Vier Augen“ nicht.
+- Eine Gruppe, die es nicht (mehr) gibt, berechtigt niemanden. Benennst du ein Team um, ziehen die
+  Regeln mit; bei Gruppen aus Keycloak passt du die Regel im Designer an.
+- Wer die App bearbeitet, kann auch die Regeln ändern. Das steht im Änderungsprotokoll.
 
 ### Seiten-Designer
 
@@ -982,7 +1031,10 @@ seite start "Übersicht"
   auch eine JSON-Datei geht: „App aus Datei anlegen“ und „Heruntergeladene
   Version einspielen“. Fehler nennen Zeile und Spalte.
 - **Feldtypen:** text, langtext, html, zahl, kommazahl, datum, janein, auswahl,
-  email, link, verweis, foto. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+  email, link, verweis, foto, person, checkliste. Seiten kennen `darstellung: shopfloor`, `gruppen: [...]` und `nur-eigentümer: ja`. Zeilen mit `#` am Anfang sind Kommentare.
+- **Freigabe-Regeln** stehen eingerückt unter dem Feld:
+  `freigabe "Freigegeben" gruppen=[Qualität] vier-augen sperre`. Fehlen sie im Text, bleiben
+  vorhandene Regeln beim Einspielen stehen; entfernen geht nur im Designer.
 - **Baustein-IDs** stehen nicht im Text; der Baukasten vergibt sie beim
   Einspielen neu. Der Versions-Diff zählt das nicht als Änderung.
 
