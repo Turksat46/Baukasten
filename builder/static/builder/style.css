@@ -1388,7 +1388,7 @@ input[type="range"]:disabled { cursor: default; opacity: .6; }
 .report-chip:hover { border-color: var(--accent); }
 .report-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .report-chip.active span { color: inherit; opacity: .8; }
-.report-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.report-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .report-item article { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius);
   padding: .9rem 1.1rem; background: var(--surface); }
 .report-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .35rem; }

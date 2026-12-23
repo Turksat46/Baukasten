@@ -100,6 +100,10 @@ chargen = [{"charge": c, "komponente": name, "lieferant": lieferant, "eingang": 
 
 MES = "Aus dem MES gespiegelt, hier nur lesen."
 LEBENSLAUF_CODE = """
+def in_ordnung(zeile):
+    return (zeile["ergebnis"] or "").replace(" ", "").lower() in ("i.o.", "io")
+
+
 code = (params.get("code") or "").strip()
 teil = None
 if code:
@@ -128,9 +132,14 @@ if code:
     except ScriptError as fehler:
         print(fehler)
         ungeprueft.append("Sperrungen")
-    if teil and teil["ergebnis"] == "n. i. O.":
-        nok = [p for p in app.table("prozessschritte").filter(dmc=dmc) if p["ergebnis"] == "n. i. O."]
-        warnungen.append("Prozess nicht in Ordnung: " + ", ".join(f"{p['schritt']} {p['merkmal']}" for p in nok) + ".")
+    if teil:
+        # Nur ein klares „i. O.“ zählt. Jede andere Schreibweise aus der Quelle, auch leer, gilt als nicht in Ordnung.
+        prozess = app.table("prozessschritte").filter(limit=10000, dmc=dmc)
+        nok = [f"{p['schritt']} {p['merkmal'] or ''}".strip() for p in prozess if not in_ordnung(p)]
+        if nok or not in_ordnung(teil):
+            warnungen.append("Prozess nicht in Ordnung: " + (", ".join(nok) or f"Ergebnis des Teils „{teil['ergebnis'] or 'leer'}“") + ".")
+        if not prozess:
+            ungeprueft.append("Prozessschritte (keine vorhanden)")
 
 if not code:
     ui.set("urteil", tone="info", title="Kein Teil gewählt", text="Teil auf der Seite „Scannen“ scannen.")
@@ -143,8 +152,8 @@ elif not teil:
            text="Code richtig gescannt? Sonst ist das Teil noch nicht gespiegelt oder nicht aus diesem Werk. "
                 "Eine Sperrung ist zu diesem Code nicht bekannt; das heißt nicht, dass das Teil in Ordnung ist.")
 elif ungeprueft:
-    ui.set("urteil", tone="warning", title=f"{dmc}: Sperrungen nicht geprüft",
-           text="Kein Zugriff auf: " + ", ".join(ungeprueft) + ". Bitte in „Fehlerteile & Sperrung“ nachsehen.")
+    ui.set("urteil", tone="warning", title=f"{dmc}: nicht vollständig geprüft",
+           text="Es fehlt: " + ", ".join(ungeprueft) + ". Bitte in „Fehlerteile & Sperrung“ und im MES nachsehen.")
 else:
     ui.set("urteil", tone="success", title=f"{dmc}: in Ordnung", text="Alle Prozessschritte i. O., keine Sperrung und kein Fehlerteil bekannt.")
 if code and not teil:
@@ -237,8 +246,8 @@ app("gmd-rueckverfolgung", "Rückverfolgbarkeit", "🔎", "Q-Prüfer · Meister"
                  "Tabelle dieser App spiegeln, zum Beispiel alle 5 Minuten die Teile der letzten Wochen. Alle Seiten funktionieren wie "
                  "jetzt, auch wenn das MES gerade steht."),
           b("details", title="Weg 2: live abfragen",
-            text="Ein Skript auf der Seite „Lebenslauf“ fragt das MES mit dem gescannten Code. Immer aktuell und ohne Kopie, "
-                 "aber ohne MES keine Auskunft."),
+            text="Ein Skript auf einer eigenen Seite fragt das MES mit dem gescannten Code. Gut für Einzelheiten, die niemand kopieren will. "
+                 "Steht das MES, gibt es dort keine Auskunft."),
           b("text", text="Schritt für Schritt steht beides in docs/anleitungen/rueckverfolgbarkeit.md."),
           b("stat", width=4, label="Teile", entity="teile"), b("stat", width=4, label="Messwerte", entity="prozessschritte"),
           b("stat", width=4, label="Chargen", entity="chargen"),

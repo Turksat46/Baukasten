@@ -13,6 +13,7 @@ schiefging, steht unter „Typische Fehler“.
 | einen **neuen Feldtyp** einführen (z. B. „Telefon“) | [feldtyp.md](feldtyp.md) | ½ Tag |
 | eine **Datenbank oder ein anderes System** als Datenquelle anbinden | [datenquelle.md](datenquelle.md) | 30 min – 2 h |
 | **Maschinendaten** (Zähler, Störungen, Stückzahlen) je Stunde übernehmen | [maschinendaten.md](maschinendaten.md) | 1 h mit Simulator |
+| **Teile und Chargen aus dem MES** zeigen (Rückverfolgbarkeit) | [rueckverfolgbarkeit.md](rueckverfolgbarkeit.md) | 1 h, zum Üben ohne MES |
 | eine **Werks-App** als Beispiel oder Vorlage bauen | [werks-app.md](werks-app.md) | 1–3 h |
 | das **Datenmodell** des Baukastens ändern (Migration) | [datenmodell.md](datenmodell.md) | 1 h |
 | eine **neue Version** veröffentlichen und ausrollen | [release.md](release.md) | 1 Tag (mit Abnahme) |

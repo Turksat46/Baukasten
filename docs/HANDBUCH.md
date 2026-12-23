@@ -749,7 +749,7 @@ prüfen.
 | | Suchbox | Schnellsuche über ein Feld, optional mit Sprung auf eine Zielseite |
 | | Scannen | Code mit dem Handscanner oder der Handy-Kamera erfassen, dann den Eintrag öffnen oder einen neuen mit dem Code anlegen, siehe [Shopfloor](#shopfloor-scannen-fotos-große-darstellung) |
 | | Arbeitsplatz | Linie und Station dieses Geräts anzeigen und einstellen, siehe [Schicht und Arbeitsplatz](#schicht-und-arbeitsplatz) |
-| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste |
+| | Detailansicht | alle Felder eines einzelnen Eintrags (`?id=…`), z. B. als Zielseite einer Liste; lange Texte über die ganze Breite mit ihren Zeilenumbrüchen |
 | | Unterliste | Einträge einer anderen Tabelle, die auf den aktuellen Eintrag verweisen (`?id=…`) |
 | | Filterleiste | bis zu vier Felder zum Filtern; gilt für alle Bausteine derselben Tabelle auf der Seite, siehe [Filtern](#filtern) |
 | | Schieberegler | ein Regler je Eintrag, der ein Zahlenfeld direkt ändert (z. B. Fortschritt in %), mit Bereich und Schrittweite |
@@ -1952,7 +1952,7 @@ nutzen: n8n („MCP Client Tool“ im AI Agent), Claude, Cursor und andere.
 |---|---|---|
 | `list_<tabelle>` | suchen: Volltext `q`, Filter je Feld, `page`, `page_size` | nein |
 | `get_<tabelle>` | einen Eintrag lesen (`id`) | nein |
-| `create_<tabelle>` | anlegen, mit denselben Prüfungen wie im Formular | ja, und Anlegen erlaubt |
+| `create_<tabelle>` | anlegen, mit denselben Prüfungen wie im Formular; auch Felder, die nicht im Formular stehen | ja, und Anlegen erlaubt |
 | `update_<tabelle>` | einzelne Felder ändern (`id` + Felder) | ja, und Bearbeiten erlaubt |
 | `delete_<tabelle>` | löschen (`id`) | ja, und Löschen erlaubt |
 | `x_<name>` | eigener Endpunkt aus `extensions` | wenn der Endpunkt schreibt |
@@ -2046,7 +2046,7 @@ als Objekt übergeben.
 | `.first(feld=wert)` / `.get(id)` | dito | ein Eintrag oder `None`/`null` |
 | `.count(feld=wert)` | dito | Anzahl |
 | `.sum("feld")` / `.avg("feld")` | dito | Summe / Durchschnitt eines Zahlenfelds |
-| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular |
+| `.create(feld=wert)` | `.create({feld: wert})` | anlegen, mit denselben Prüfungen wie im Formular; auch Felder, die nicht im Formular stehen |
 | `.update(id, feld=wert)` | `.update(id, {feld: wert})` | einzelne Felder ändern |
 | `.delete(id)` | dito | löschen |
 | `app.table("app:tabelle")` | dito | [freigegebene Tabelle einer anderen App](#stammdaten-für-mehrere-apps), nur lesen |

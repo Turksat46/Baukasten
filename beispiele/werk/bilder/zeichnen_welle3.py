@@ -15,7 +15,7 @@ def schraubernuss():
     d.polygon(ecken, fill=(34, 37, 42), outline=(90, 94, 100))
     for x, y in ecken[:3]:  # rund geschlagene Kanten
         d.ellipse([x - 20, y - 20, x + 20, y + 20], fill=(34, 37, 42))
-    mark(d, ecken[0], 34, "Kante rund")
+    mark(d, ecken[0], 34, "")
     label(img, "Schraubernuss SW 13 · Kanten verschlissen")
     save(img, "schraubernuss.jpg")
 

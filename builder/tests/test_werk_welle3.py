@@ -128,6 +128,18 @@ class RueckverfolgungTests(Welle3Base):
         self.assertEqual(farbe, "danger")
         self.assertIn("Verschraubung Drehmoment", text)
 
+    def test_only_a_clear_ok_from_the_source_is_green(self):
+        """Ein anderes MES schreibt „n.i.O.“, „NOK“ oder gar nichts."""
+        for i, (ergebnis, farbe) in enumerate([("i.O.", "success"), ("IO", "success"), ("n.i.O.", "danger"), ("NOK", "danger"), (None, "danger"), ("", "danger")]):
+            with self.subTest(ergebnis=ergebnis):
+                self.teil(f"E-{i}", ergebnis=ergebnis)
+                self.assertEqual(self.hinweis(self.lebenslauf(f"E-{i}"))[0], farbe)
+        self.neu(RV, "teile", dmc="OHNE-SCHRITTE", ergebnis="i. O.")
+        self.assertEqual(self.hinweis(self.lebenslauf("OHNE-SCHRITTE"))[0], "warning")
+        self.teil("SCHRITT-NOK")
+        self.neu(RV, "prozessschritte", dmc="SCHRITT-NOK", schritt="Endprüfung", merkmal="Lenkmoment", ergebnis="n.i.O.")
+        self.assertEqual(self.hinweis(self.lebenslauf("SCHRITT-NOK"))[0], "danger")
+
     def test_unknown_part_is_never_green(self):
         farbe, text = self.hinweis(self.lebenslauf("GIBTS-NICHT"))
         self.assertEqual(farbe, "warning")
@@ -143,7 +155,8 @@ class RueckverfolgungTests(Welle3Base):
         response = self.client.get(reverse("page", args=[RV, "lebenslauf"]), {"code": "TEST-1"})
         farbe, text = self.hinweis(response.content.decode())
         self.assertEqual(farbe, "warning")
-        self.assertIn("nicht geprüft", text)
+        self.assertIn("nicht vollständig geprüft", text)
+        self.assertIn("Sperrungen", text)
         farbe, text = self.hinweis(self.client.get(reverse("page", args=[RV, "charge"]), {"code": "C-GUT"}).content.decode())
         self.assertIn("nicht prüfen", text)
 

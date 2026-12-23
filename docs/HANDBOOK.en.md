@@ -723,7 +723,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | | Scannen (scan) | capture a code with a hand scanner or the phone camera, then open the entry or create a new one with the code, see [Shop floor](#shop-floor-scanning-photos-large-display) |
 | | Search box | quick search on a field, optionally jumping to a target page |
 | | Workplace | show and set the line and station of this device, see [Shift and workplace](#shift-and-workplace) |
-| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list |
+| | Detail view | all fields of a single entry (`?id=…`), e.g. as the target page of a list; long text spans the full width and keeps its line breaks |
 | | Related list | entries of another table that refer to the current entry (`?id=…`) |
 | | Filter bar | up to four fields to filter by; applies to all blocks of the same table on the page, see [Filtering](#filtering) |
 | | Report feed | entries with formatted text as a timeline, newest first, with a quick filter by source (e.g. agent), see [Reports from n8n, Teams and Copilot](#reports-from-n8n-teams-and-copilot) |
@@ -1992,7 +1992,7 @@ as an object.
 | `.first(field=value)` / `.get(id)` | same | one entry or `None`/`null` |
 | `.count(field=value)` | same | count |
 | `.sum("field")` / `.avg("field")` | same | sum / average of a number field |
-| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form |
+| `.create(field=value)` | `.create({field: value})` | create, with the same checks as in the form; also fields hidden in the form |
 | `.update(id, field=value)` | `.update(id, {field: value})` | change individual fields |
 | `.delete(id)` | same | delete |
 | `app.table("app:table")` | same | [shared table of another app](#master-data-for-several-apps), read only |
