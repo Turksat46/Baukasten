@@ -24,6 +24,21 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Sieben neue Shopfloor-Apps** (`python manage.py beispiel_werk`, jetzt 31 Werks-Apps):
+  - **Schichtstart & Arbeitsplatzfreigabe:** Station scannen, Poka-Yoke, Erstteil und Prüfmittel prüfen, Freigabe durch
+    Einrichter oder Meister mit Name und Zeit. Ohne Freigabe steht die Station rot, auch wenn noch niemand etwas eingetragen hat.
+  - **Linien-TV:** vier Seiten für den Bildschirm an der Linie. Jeder gekoppelte Bildschirm zeigt seine eigene Linie, ohne Namen.
+  - **Prozessabweichungen & Sonderfreigaben:** befristet, Freigabe nur durch die Qualität und nie durch die Person, die
+    beantragt hat. Nach dem Ablaufdatum gilt sie von selbst nicht mehr.
+  - **Rückverfolgbarkeit:** Teil oder Charge scannen und sehen, ob es weiterverwendet werden darf, mit Prozessdaten, Fehlerteilen
+    und Sperrungen (erfundene MES-Daten; Anbindung in docs/anleitungen/rueckverfolgbarkeit.md).
+  - **Werkzeug-Standzeiten:** fällige Wechsel nach gefertigter Stückzahl, Wechsel per Scan buchen, Ist gegen Soll.
+  - **Störungswissen:** bewährte Lösungen je Störcode und Anlage, Reihenfolge nach „Hat geholfen“, Gefahrenhinweis immer zuerst.
+  - **Automatischer Schichtbericht:** eine Viertelstunde nach Schichtende ein kurzer Bericht, Auffälliges oben, ohne Namen.
+- LPA und Fahrzeug-Tagescheck fragen Punkt für Punkt ab; ein Mangel an Bremse oder Gabel sperrt das Fahrzeug. Bei Fehlerteilen
+  setzt „Sonderfreigabe“ und „Freigegeben“ nur die Qualität. Die Stunden-Tafel kennt die laufende Schicht.
+- Listen: Spalten auswählen, nach einem Feld sortieren, je Eintrag eine Seite öffnen. Balkendiagramm mit Vergleichswert (Soll).
+  Die Detailansicht behält Zeilenumbrüche in langen Texten.
 - **Tafeln in der Halle:** Ein Bildschirm an der Linie zeigt jetzt Seiten im Vollbild, ohne dass
   sich jemand anmeldet. Designer legen ihn unter „Geräte“ an, geben Seiten dafür frei und koppeln
   ihn mit einem Code, der 15 Minuten gilt. Die Tafel wechselt die Seiten selbst, aktualisiert sie
@@ -142,6 +157,12 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- Bausteine „Liste“ und „Karten“: `columns` (nur Liste), Sortierung und Zielseite je Eintrag (`?id=…&code=…`). Balkendiagramm:
+  `target_field`, `order`.
+- Python-Skripte: `platz` (Linie und Station des Geräts, auch auf Tafeln), `letzte_schichten` (bis zu 6 beendete Schichten zum
+  Nachholen); `app.table(…)` schreibt auch Felder, die nicht im Formular stehen.
+- `beispiel_werk --tafel "EPS-3 Servoeinheit"` legt einen Bildschirm an und gibt den Kopplungscode aus; zeitgesteuerte Skripte
+  laufen nach dem Laden einmal.
 - **Geräte-Zugang** (`/geraete/`, `/tafel/`, ADR 0019, Migration 0037): Modelle `Device` und
   `DevicePage`; Token und Kopplungscode nur als Hash, Cookie nur unter `/tafel/`, Kopplung
   gedrosselt über `LOGIN_MAX_FAILURES`/`LOGIN_LOCK_MINUTES`. In den Tafel-Ansichten ist

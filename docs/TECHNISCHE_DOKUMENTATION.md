@@ -138,7 +138,7 @@ baukasten/
 │   └── tests/              automatische Tests, eine Datei je Bereich (base.py: Testdaten)
 ├── extensions/             eigene Python-Erweiterungen (beispiel.py)
 ├── plugins/                Plugins als eigene Pakete (Vorlage: manage.py plugin_neu, docs/PLUGINS.md); maschinendaten/: Edge-Gateway
-├── beispiele/werk/         23 Werks-Apps als JSON (manage.py beispiel_werk)
+├── beispiele/werk/         31 Werks-Apps als JSON (manage.py beispiel_werk)
 ├── clients/python/         Bibliothek baukasten-client
 ├── k8s/                    Kubernetes-Manifeste (lokal/ für Docker Desktop, lokal/plattform/ für Keycloak, Argo CD, Rancher)
 └── docs/                   Dokumentation

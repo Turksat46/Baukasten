@@ -140,7 +140,8 @@ einen Wert erscheint ein Kästchen mit Beschriftung und Wert.
 
 Seiten in der Darstellung „Shopfloor“: große Schrift und Touch-Flächen, Baustein „Scannen“ für
 Handscanner und Handy-Kamera, Feld „Foto“. Beispiele: die Werks-Apps „Fehlerteile & Sperrung“,
-„Stunden-Tafel“ und „Fahrzeug-Tagescheck“.
+„Stunden-Tafel“ und „Fahrzeug-Tagescheck“. Dazu kommen Schichtstart, Linien-TV, Prozessabweichungen,
+Rückverfolgbarkeit, Werkzeug-Standzeiten, Störungswissen und Schichtbericht.
 
 <table>
   <tr>
@@ -174,7 +175,7 @@ python manage.py demo             # Beispiel-App „Inventar“; mit --neu wird 
 python manage.py beispiel_einwilligung   # Beispiel-App „Aufnahme-Einwilligung“
 python manage.py beispiel_einsatzplanung # Beispiel-App „Personaleinsatz“ mit Schichtplanung
 python manage.py beispiel_datascience    # Beispiel-App „Qualitäts- & Modell-Cockpit“ (Data Science)
-python manage.py beispiel_werk           # 23 Werks-Apps, darunter drei für den Shopfloor (optional)
+python manage.py beispiel_werk           # 31 Werks-Apps, darunter elf für den Shopfloor (optional)
 python manage.py runserver
 ```
 

@@ -119,7 +119,7 @@ for i in range({MAX_LINIEN}):
         gesamt += 1
         frei_gesamt += frei
         alle_frei = alle_frei and frei
-        zeilen.append(("🟢 " if frei else "🔴 ") + kurz(s) + ("" if text == "Frei" else " – " + text))
+        zeilen.append(("🔴 " if not frei else "🟢 " if text == "Frei" else "🟡 ") + kurz(s) + ("" if text == "Frei" else " – " + text))
     ui.set(f"linie{{i + 1}}", title=linien[i]["name"], text="\\n".join(zeilen) or "Keine Stationen angelegt",
            tone="success" if zeilen and alle_frei else "danger")
 if len(linien) > {MAX_LINIEN}:
@@ -372,7 +372,8 @@ for i in range({MAX_STATIONEN}):
         ui.hide(f"station{{i + 1}}")
     else:
         frei, text = staende[i]
-        ui.set(f"station{{i + 1}}", title=kurz(hier[i]), text=("🟢 " if frei else "🔴 ") + text, tone="success" if frei else "danger")
+        ui.set(f"station{{i + 1}}", title=kurz(hier[i]), text=("🔴 " if not frei else "🟢 " if text == "Frei" else "🟡 ") + text,
+               tone="danger" if not frei else "success" if text == "Frei" else "warning")
 if len(hier) > {MAX_STATIONEN}:
     message(f"{{len(hier) - {MAX_STATIONEN}}} weitere Stationen stehen in der App „Schichtstart“.")
 n = len([1 for frei, text in staende if frei])

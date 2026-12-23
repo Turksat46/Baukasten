@@ -207,6 +207,15 @@ class SchichtstartTests(Welle2Base):
         self.neu(nio="Fettmenge")
         self.assertIn("🔴 St. 40 Fetten – Wartet auf Freigabe", self.seite("gmd-schichtstart", "uebersicht").content.decode())
 
+    def test_release_with_open_point_is_yellow(self):
+        """Trotz „n. i. O.“ freigegeben: frei, aber nie grün."""
+        self.client.force_login(self.werker)
+        record = self.neu(nio="Fettmenge")
+        self.client.force_login(self.einrichter)
+        self.setze_status("gmd-schichtstart", "freigabe", record, "Freigegeben")
+        html = self.seite("gmd-schichtstart", "uebersicht").content.decode()
+        self.assertIn("🟡 St. 40 Fetten – Frei, Auflage beachten", html)
+
     def test_next_shift_starts_red(self):
         self.client.force_login(self.werker)
         with um(2026, 12, 23, 6, 1):
