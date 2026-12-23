@@ -28,7 +28,7 @@ from django.test import override_settings
 from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
 
 from ..bausteine.blocks import make_block
-from ..models import App, Page, Record, TourSeen
+from ..models import App, GroupInfo, Page, Record, TourSeen
 from ..entwurf.tours import TOURS
 from .base import _DEMO_DIR
 
@@ -158,6 +158,20 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         self.page.get_by_role("button", name="Abmelden").click()
         self.page.wait_for_url(lambda url: "/login/" in url)
         expect(self.page.locator("#id_username")).to_be_visible()
+
+    def test_personenwahl_hat_am_handy_die_volle_breite(self):
+        """Beschriftung und Hilfetext stehen über und unter dem Feld, nicht daneben (Data Owner, Team)."""
+        self.anmelden(self.designer)
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        gruppe = Group.objects.create(name="Linie 3")
+        info = GroupInfo.objects.create(group=gruppe, origin=GroupInfo.TEAM, owner=self.designer)
+        for path, name in (("/designer/inventar/", "data_owner"), (f"/teams/{info.pk}/", "owner"), (f"/teams/{info.pk}/", "deputy")):
+            self.page.goto(self.url(path))
+            feld = self.page.locator(f"input[name={name}]")
+            self.assertGreater(feld.bounding_box()["width"], 240, name)
+        self.page.goto(self.url("/designer/inventar/"))
+        zeilen = self.page.locator("#schutzklasse .facts > div")
+        self.assertEqual(len({zeilen.nth(i).bounding_box()["x"] for i in range(zeilen.count())}), 1)
 
     def test_app_seiten_zeigen_liste_kennzahl_und_diagramm(self):
         self.anmelden(self.designer)

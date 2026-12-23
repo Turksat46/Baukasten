@@ -56,13 +56,11 @@
         {% csrf_token %}<input type="hidden" name="action" value="settings">
         <div><label for="team-name">{% translate "Name" %}</label><input id="team-name" type="text" name="name" maxlength="150" value="{{ team.name }}" required></div>
         <div><label for="team-desc">{% translate "Beschreibung" %}</label><input id="team-desc" type="text" name="description" maxlength="300" value="{{ info.description }}"></div>
-        <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=owner]">
-          <label for="team-owner">{% translate "Verantwortlich" %}</label>
-          <input id="team-owner" type="text" name="owner" value="{{ info.owner.get_username|default:'' }}" autocomplete="off" required>
+        <div><label for="team-owner">{% translate "Verantwortlich" %}</label>
+          <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=owner]"><input id="team-owner" type="text" name="owner" value="{{ info.owner.get_username|default:'' }}" autocomplete="off" required></div>
         </div>
-        <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=deputy]">
-          <label for="team-deputy">{% translate "Vertretung" %}</label>
-          <input id="team-deputy" type="text" name="deputy" value="{{ info.deputy.get_username|default:'' }}" autocomplete="off">
+        <div><label for="team-deputy">{% translate "Vertretung" %}</label>
+          <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=deputy]"><input id="team-deputy" type="text" name="deputy" value="{{ info.deputy.get_username|default:'' }}" autocomplete="off"></div>
         </div>
         <button class="btn btn-secondary">{% translate "Speichern" %}</button>
       </form>
