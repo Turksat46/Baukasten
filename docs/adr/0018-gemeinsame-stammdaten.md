@@ -24,6 +24,9 @@ Grenze für Rechte, Versionen, API und Löschen; diese Grenze soll bleiben.
   ein Python-Skript. Sonst gäbe eine App die Daten einer anderen ins offene Netz.
 - **Namen hinter Verweisen** kommen nur, wenn auch die Zieltabelle freigegeben und lesbar ist,
   sonst steht dort „#id“. Eine Freigabe gilt für eine Tabelle, nicht für alles, worauf sie zeigt.
+- **Checklisten** holen Prüfpunkte nur aus Tabellen der eigenen App: Die Punkte sind Teil des
+  Formulars und erscheinen ohne Prüfung der Leserechte. Designer, KI und Import lehnen fremde Tabellen
+  dort ab; steht doch eine am Feld, liefert `kern/checkliste.py` nichts.
 - **REST, MCP je App und CSV-Export** liefern fremde Tabellen nicht: Ein API-Schlüssel der einen App
   soll kein Schlüssel für die andere sein.
 - **Freigaben stehen nie in einer Datei.** Export, Version, Kopie und KI-Definition enthalten nur
@@ -44,6 +47,8 @@ Skripte und Protokoll der Quell-App wären von außen auslösbar).
 - Python-Skripte laufen wie bisher mit den Rechten der Bearbeiter: Für sie zählt die Freigabe, nicht
   die Lesegruppen der Quelltabelle.
 - Rückweg: Eine ältere Version kennt `app:tabelle` nicht; Bausteine darauf melden dort „keine
-  Tabelle ausgewählt“, Verweisfelder zeigen den Namen ohne Prüfung der Freigabe.
+  Tabelle ausgewählt“, Verweisfelder zeigen den Namen ohne Prüfung der Freigabe. Eine App, der eine
+  Tabelle freigegeben ist oder deren Tabelle freigegeben ist, kann sie nicht löschen (Fremdschlüssel,
+  siehe [RELEASES.md](../RELEASES.md#9-rückweg-rollback)).
 - Neue Bausteine: zum Schreiben `entity.adresse` an `TableOps` geben, nie `entity.slug` (träfe eine
   gleichnamige eigene Tabelle). Bausteine, die nur schreiben, setzen `"own": True` an der Einstellung.

@@ -465,7 +465,16 @@ Bei einem neuen Feld erscheint der Abschnitt, sobald es mit seinen Auswahlwerten
 - Hat ein Eintrag keine anlegende Person (API, Gast), greift „Vier Augen“ nicht.
 - Eine Gruppe, die es nicht (mehr) gibt, berechtigt niemanden. Benennst du ein Team um, ziehen die
   Regeln mit; bei Gruppen aus Keycloak passt du die Regel im Designer an.
-- Wer die App bearbeitet, kann auch die Regeln ändern. Das steht im Änderungsprotokoll.
+- Wer die App bearbeitet, kann auch die Regeln ändern. Das steht im Änderungsprotokoll. Ein Feld mit
+  Regeln lässt sich erst löschen, wenn die Regeln entfernt sind.
+- **Versionen und Dateien:** Nimmt ein eingespielter Stand Regeln weg oder ändert er sie, sagt es ein
+  Hinweis, und es steht im Änderungsprotokoll. Der KI-Zugang darf solche Stände nicht wiederherstellen
+  und an vorhandenen Feldern keine Regeln anlegen.
+- **Lange offenes Formular:** Hat inzwischen jemand freigegeben und du änderst nur andere Felder, bleibt
+  die Freigabe stehen; eine Meldung nennt den jetzigen Wert. Wählst du selbst einen anderen Wert, gilt er,
+  sofern du ihn setzen darfst.
+- In `/admin/` zählen in solchen Feldern nur die Auswahlwerte, genau geschrieben. Typ und Auswahlwerte
+  ändert nur der Designer.
 
 ### Seiten-Designer
 
@@ -584,6 +593,9 @@ Was eine Tafel darf und was nicht:
 
 - **Nur freigegebene Seiten** veröffentlichter Apps, nie Seiten „Nur
   Eigentümer der App“. Tabellen, die nur bestimmte Gruppen lesen dürfen, bleiben gesperrt.
+- **Tabellen anderer Apps** mit ihren Fotos nur, wenn sie für die App der Seite
+  [freigegeben](#stammdaten-für-mehrere-apps) sind. Namen hinter Verweisen erscheinen, wenn auch die
+  Tabelle dahinter freigegeben ist.
 - **Nichts ändern.** Buttons, Formulare und Filter fehlen. Python-Skripte der
   Seite laufen nur lesend und ohne `session`, JavaScript-Skripte gar nicht.
 - **Keine Leistung einzelner Personen**, auch nicht über Namen in einer Liste. In

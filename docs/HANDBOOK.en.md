@@ -454,7 +454,15 @@ appears once it is saved with its choices.
 - If an entry has no creator (API, guest), "four eyes" has no effect.
 - A group that does not exist authorizes nobody. Renaming a team updates the rules; for Keycloak
   groups adjust the rule in the Designer.
-- App editors can change the rules. The audit log records it.
+- App editors can change the rules. The audit log records it. A field with rules can only be deleted
+  after its rules are removed.
+- **Versions and files:** if a restored state drops or changes rules, a notice says so and the audit log
+  records it. The AI access may not restore such states and may not add rules to existing fields.
+- **Form left open for long:** if someone has approved in the meantime and you only change other fields,
+  the approval stays; a message names the current value. If you pick another value yourself, it counts,
+  provided you may set it.
+- In `/admin/` only the choices count in such fields, spelled exactly. Type and choices are changed only
+  in the Designer.
 
 ### Page designer
 
@@ -565,6 +573,9 @@ What a board may and may not do:
 
 - **Only released pages** of published apps, never pages marked "App owner only".
   Tables that only certain groups may read stay locked.
+- **Tables of other apps** with their photos only if they are
+  [shared](#master-data-for-several-apps) with the app of the page. Names behind references appear
+  if the table behind them is shared too.
 - **Change nothing.** Buttons, forms and filters are missing. Python scripts of
   the page run read-only and without `session`, JavaScript scripts not at all.
 - **No performance of individual people**, not even through names in a list.

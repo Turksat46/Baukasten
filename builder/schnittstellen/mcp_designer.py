@@ -199,6 +199,18 @@ def _invalid(exc):
                      + ("\nHinweise:\n- " + "\n- ".join(exc.warnings) if exc.warnings else ""))
 
 
+def _restore(app, version, user):
+    """Version wiederherstellen, außer sie ändert Freigabe-Regeln (ADR 0020). Gibt die erhaltenen Tabellen zurück."""
+    try:
+        aenderungen = versions.regel_aenderungen(app, version.snapshot)
+        if aenderungen:
+            raise ToolError("Diese Version ändert Freigabe-Regeln. Wiederherstellen kann sie nur ein Mensch im "
+                            "Designer:\n- " + "\n- ".join(text for _field, _regeln, text in aenderungen))
+        return versions.restore(version, user)
+    except versions.InvalidSnapshot as exc:
+        raise ToolError(f"Diese Version lässt sich nicht wiederherstellen: {exc}") from exc
+
+
 def _list_custom_blocks():
     """Alle eigenen HTML-Bausteine mit Einstellungen und Platzhaltern (Werkzeug list_custom_blocks)."""
     items = []
@@ -366,14 +378,7 @@ def build_tools(token, request):
         version = AppVersion.objects.filter(app=app, number=args.get("number")).first()
         if version is None:
             raise ToolError("Diese Version gibt es nicht. Siehe list_versions.")
-        try:
-            aenderungen = versions.regel_aenderungen(app, version.snapshot)
-            if aenderungen:
-                raise ToolError("Diese Version ändert Freigabe-Regeln. Wiederherstellen kann sie nur ein Mensch im "
-                                "Designer:\n- " + "\n- ".join(text for _field, _regeln, text in aenderungen))
-            kept = versions.restore(version, user)
-        except versions.InvalidSnapshot as exc:
-            raise ToolError(f"Diese Version lässt sich nicht wiederherstellen: {exc}") from exc
+        kept = _restore(app, version, user)
         return {"restored": version.number, "app": ai_designer.summary(app), "kept_tables": kept}
 
     add("restore_version", "Version wiederherstellen",

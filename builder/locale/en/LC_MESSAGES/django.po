@@ -8777,3 +8777,31 @@ msgstr "Anyone using one of these apps sees the entries there, even without acce
 #: builder/kern/forms.py
 msgid "Prüfpunkte kommen aus einer Tabelle dieser App."
 msgstr "Check items come from a table of this app."
+
+#: builder/admin.py
+msgid "„%(field)s“ hat Freigabe-Regeln. Erlaubt sind nur die Auswahlwerte: %(values)s."
+msgstr "“%(field)s” has approval rules. Only its choices are allowed: %(values)s."
+
+#: builder/appformat/versions.py
+msgid "Das Feld „%(field)s“ fällt weg und mit ihm seine Freigabe-Regeln."
+msgstr "The field “%(field)s” is removed, and its approval rules with it."
+
+#: builder/appformat/versions.py
+msgid "Das Feld „%(field)s“ hat Freigabe-Regeln und bekommt einen anderen Typ oder verliert geschützte Werte (%(values)s)."
+msgstr "The field “%(field)s” has approval rules and gets another type or loses protected values (%(values)s)."
+
+#: builder/appformat/versions.py
+msgid "Die Freigabe-Regeln am Feld „%(field)s“ ändern sich."
+msgstr "The approval rules of the field “%(field)s” change."
+
+#: builder/appformat/versions.py
+msgid "Feld „%(field)s“: Prüfpunkte kommen aus einer Tabelle dieser App."
+msgstr "Field “%(field)s”: check items come from a table of this app."
+
+#: builder/entwurf/designer.py
+msgid "Das Feld „%(field)s“ hat Freigabe-Regeln. Bitte zuerst die Regeln am Feld entfernen, dann lässt es sich löschen."
+msgstr "The field “%(field)s” has approval rules. Please remove the rules at the field first, then it can be deleted."
+
+#: builder/laufzeit/views.py
+msgid "„%(field)s“ wurde inzwischen geändert und bleibt auf „%(value)s“."
+msgstr "“%(field)s” was changed in the meantime and stays “%(value)s”."

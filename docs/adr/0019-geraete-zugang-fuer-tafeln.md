@@ -17,6 +17,8 @@ Konto, das dauerhaft angemeldet ist (alle an der Tastatur handeln in dessen Name
   ihren Rechten nichts, und die Tafel bekommt keine davon.
 - **Rechte nur in der Policy** (ADR 0012): ein Gerät darf `SEHEN` für freigegebene Seiten
   veröffentlichter Apps und `LESEN` für Tabellen, die ein Baustein einer solchen Seite zeigt.
+  Zeigt der Baustein eine Tabelle einer anderen App (ADR 0018), gelten dieselben Regeln, auch für
+  Tabellen, auf die sie verweist, und für ihre Fotos.
   Alles andere ist verboten, auch künftige Aktionen. „Nur Eigentümer“-Seiten und Tabellen mit
   Lesegruppen bleiben gesperrt: Eine Tafel gehört keiner Gruppe an.
 - **Koppeln mit Einmal-Code:** acht Zeichen, 15 Minuten, einmal gültig, gedrosselt wie die
@@ -43,6 +45,9 @@ Konto, das dauerhaft angemeldet ist (alle an der Tastatur handeln in dessen Name
   Nummer hat; ein Test rendert alle mitgelieferten Bausteine als Gerät.
 - Neue Bausteine mit Tabellen in anderen Einstellungen als `entity` brauchen einen Eintrag in
   `policy.TABELLEN_EINSTELLUNGEN`, sonst bleibt die Tabelle auf Tafeln gesperrt (ein Test meldet es).
+- Rückweg: Eine ältere Version kennt die Zuordnung Seite–Gerät nicht. Seiten, die auf einer Tafel
+  stehen, kann sie nicht löschen; damit scheitert auch das Einspielen einer Version der App
+  (siehe [RELEASES.md](../RELEASES.md#9-rückweg-rollback)).
 - Bausteine aus Erweiterungen laufen mit ihrem eigenen Code; sie müssen `request.user` selbst beachten.
 - Wer die Halle betritt, liest mit. Ob eine Seite dort hingehört, entscheidet, wer sie freigibt;
   Leistung einzelner Personen gehört nie auf eine Tafel.

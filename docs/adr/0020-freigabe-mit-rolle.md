@@ -31,7 +31,14 @@ Verwaltung); eine Prüfung nur in der Oberfläche wäre wertlos.
 - Nachweis `RecordApproval`, automatisch beim Speichern, unveränderlich, mit Klarnamen als Text (bleibt,
   wenn das Konto gelöscht wird). Das Änderungsprotokoll bleibt daneben; es hat eine Aufbewahrungsfrist.
 - Fehlt `approvals` in einer Version oder Datei, bleiben vorhandene Regeln. Die KI im Designer darf Regeln
-  für neue Felder vorschlagen, vorhandene aber weder ändern noch durch Umbau des Felds aushebeln.
+  für neue Felder vorschlagen, vorhandene aber weder ändern noch durch Umbau des Felds aushebeln, auch
+  nicht durch das Zurückholen einer Version. Menschen dürfen das: Eine Version oder Datei einzuspielen ist
+  ein Rettungsweg und wird nicht versperrt; weggefallene und geänderte Regeln stehen im Hinweis und im
+  Änderungsprotokoll.
+- **Der Wert zählt, nicht seine Schreibweise.** Steht ein Wert nicht so in der Auswahl, gilt die Regel auch
+  bei anderer Groß- und Kleinschreibung, denn Bedingungen und Filter unterscheiden sie nicht.
+- **Formulare schreiben unberührte geschützte Felder nicht.** Der Wert beim Öffnen geht versteckt mit
+  (`<feld>-vorher`). Ist er beim Absenden derselbe, bleibt der Stand der Datenbank.
 
 Verworfen: Prüfung per Signal vor dem Speichern (dort ist die Person nicht sicher bekannt, und
 `bulk_create` löst keine Signale aus); Regeln am Baustein (die API ginge daran vorbei).
@@ -47,6 +54,7 @@ Verworfen: Prüfung per Signal vor dem Speichern (dort ist die Person nicht sich
 - Plugins und Erweiterungen sind Server-Code und können Einträge am Formular vorbei speichern; der
   Nachweis entsteht trotzdem.
 - Rückweg: Eine ältere Version kennt die Regeln nicht und setzt sie nicht durch. Einträge mit Nachweis
-  kann sie nicht löschen (Fremdschlüssel).
+  kann sie nicht löschen (Fremdschlüssel), ebenso ihre Tabelle und App
+  (siehe [RELEASES.md](../RELEASES.md#9-rückweg-rollback)).
 - Gruppen, die in `/admin/` umbenannt werden, ziehen die Regeln nicht mit (Teams schon): Danach darf
   niemand freigeben, bis die Regel im Designer angepasst ist.
