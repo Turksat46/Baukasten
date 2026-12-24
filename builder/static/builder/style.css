@@ -1050,6 +1050,8 @@ html:not([data-theme="light"]):not([data-theme="dark"]) .theme-toggle .i-auto { 
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: 0; font-size: .9rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* Zeilen als <div><dt><dd></div> stehen untereinander, nicht im Raster nebeneinander */
+.facts:has(> div) { display: block; }
 
 /* ---------- Als App installieren ---------- */
 .site-footer .install-app { margin-left: .8rem; font-size: inherit; color: var(--muted); }

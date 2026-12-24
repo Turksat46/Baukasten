@@ -21,9 +21,8 @@
       {% csrf_token %}
       <div>{{ einstufung_form.schutzklasse.label_tag }}{{ einstufung_form.schutzklasse }}
         {% if not sc3_darf %}<p class="muted small">{% translate "Auf SC3 stufen nur Admins hoch." %}</p>{% endif %}</div>
-      <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=data_owner]">
-        {{ einstufung_form.data_owner.label_tag }}
-        <input id="{{ einstufung_form.data_owner.id_for_label }}" type="text" name="data_owner" value="{{ einstufung_form.data_owner.value|default:'' }}" autocomplete="off" maxlength="150">
+      <div>{{ einstufung_form.data_owner.label_tag }}
+        <div class="person-picker" data-person-search="{% url 'team_people_search' %}" data-person-input="input[name=data_owner]"><input id="{{ einstufung_form.data_owner.id_for_label }}" type="text" name="data_owner" value="{{ einstufung_form.data_owner.value|default:'' }}" autocomplete="off" maxlength="150"></div>
         <p class="muted small">{{ einstufung_form.data_owner.help_text }}</p>
       </div>
       <div>{{ einstufung_form.begruendung.label_tag }}{{ einstufung_form.begruendung }}

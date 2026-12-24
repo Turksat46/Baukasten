@@ -24,6 +24,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Personen auswählen am Handy:** Das Feld „Data Owner“ in der App-Übersicht und „Verantwortlich“ und „Vertretung“ im Team
+  haben wieder die volle Breite. Vorher waren sie neben Beschriftung und Hilfetext eingequetscht.
 - **Hilfe vollständiger:** Unter „Hilfe“ erscheinen jetzt auch die Bilder, und Verweise führen ans Ziel. Die Anleitung zu
   Tafeln öffnet sich direkt im Baukasten (auch über „Geräte“) und gibt es auch auf Englisch. Neu beschrieben sind unter
   anderem CSV-Import, Tastatur im Seiten-Designer, Filtern per Klick, Obergrenzen bei vielen Einträgen und die Textform.
@@ -454,6 +456,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Personenwahl:** `.person-picker` ist ein Flex-Container und umschließt jetzt nur noch das Eingabefeld, nicht mehr
+  Beschriftung und Hilfetext. `.facts` mit `<div>`-Zeilen (Schutzklasse, Profil) steht wieder untereinander statt im Raster.
 - **`script.failed` bei Automatisierungen:** Läufe beginnen mit `ok=True` und enden per `update()`, das Signal sah den Fehler
   nie. `worker.execute` meldet ihn jetzt selbst, unter denselben Bedingungen wie den Alarm (nicht bei „Stoppen“).
 - **CSV-Import:** Tausendertrennung in Kommazahlen; `nan` und `inf` werden abgelehnt.
