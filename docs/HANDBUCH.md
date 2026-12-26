@@ -617,7 +617,7 @@ Prüfliste für den ersten Bildschirm: [Tafeln](TAFELN.md).
 Die Tafel stellt die Schriftgröße so ein, dass die Seite möglichst ohne Scrollen
 passt; längere Seiten blättert sie in Abschnitten durch. Baue Tafel-Seiten deshalb
 knapp: wenige Kennzahlen, kurze Listen. Unten steht links das Baukasten-Logo mit App und Seite, rechts
-Seitenzahl und Uhr. Fällt das Netz aus, bleibt das letzte Bild stehen, darüber steht „Keine Verbindung
+Seitenzahl und Uhr. Der schmale Balken darüber füllt sich bis zum nächsten Seitenwechsel. Fällt das Netz aus, bleibt das letzte Bild stehen, darüber steht „Keine Verbindung
 seit …“.
 
 Was eine Tafel darf und was nicht:

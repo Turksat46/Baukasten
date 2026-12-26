@@ -63,6 +63,7 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   ändern, sieht nur freigegebene Seiten, und „Zugang entziehen“ wirkt sofort. Leistung einzelner
   Personen gehört nicht auf eine Tafel.
 - **Baukasten-Logo auf den Tafeln:** in der Fußzeile jeder Tafel und groß beim Koppeln.
+- **Restzeit auf den Tafeln:** Ein schmaler Balken über der Fußzeile füllt sich bis zum nächsten Seitenwechsel.
 - **Tafeln erklärt:** `docs/TAFELN.md` beschreibt das Prinzip an einem Stück, mit Bildern, Anleitung, Tipps für gute
   Tafel-Seiten, Fehlersuche und Prüfliste für den ersten Bildschirm.
 - **Externe Webseiten auf Tafeln:** Eine Seite mit dem Baustein „Einbettung“ füllt auf der Tafel den ganzen Bildschirm, nur zum
