@@ -110,6 +110,34 @@ Auch nach einem Update des Baukastens lädt sich die Tafel selbst neu.
 **Beispiele zum Abschauen** (`beispiel_werk`): „Linien-TV“ mit vier Seiten im Wechsel, „Stunden-Tafel“ (Soll und Ist je Stunde),
 „Andon & Störungsmeldung“ (Seite „Andon-Tafel“) und „Shopfloor-Management (SQDCP)“ (Seite „Tafel“).
 
+## Externe Webseiten zeigen
+
+Eine Tafel kann auch eine fremde Webseite zeigen, zum Beispiel ein Dashboard oder eine Wetterkarte, im Wechsel mit
+den eigenen Seiten und nur zum Ansehen:
+
+1. **Host freigeben:** Der Betrieb trägt den Host in `EMBED_HOSTS` ein, z. B. `wetter.example.com` (nur https, mehrere mit
+   Komma), und startet den Baukasten neu. Leitet die Webseite weiter, etwa von `example.com` auf `www.example.com`, braucht
+   es beide.
+2. **Seite anlegen:** In einer App eine neue Seite mit dem Baustein „Einbettung“ anlegen und die Adresse eintragen. Steht
+   sonst nichts auf der Seite, füllt die Webseite den ganzen Bildschirm über der Fußzeile. Neben anderen Bausteinen gilt
+   die eingestellte Höhe.
+3. **Freigeben:** beim Gerät anhaken wie jede andere Seite. Nach dem Speichern steht dort eine Warnung, wenn sich die
+   Webseite nicht einbetten lässt.
+
+Das ist zu beachten:
+
+- **Keine Eingabe:** Klicks und Tasten erreichen die Webseite nicht, Formulare und neue Fenster sind gesperrt. Auch ein
+  Cookie-Hinweis lässt sich deshalb nicht wegklicken, und gescrollt wird nicht: Zu sehen ist der obere Teil.
+- **Viele Webseiten verbieten das Einbetten**, vor allem Suchmaschinen, soziale Netze und Seiten mit Anmeldung. Das legt der
+  Betreiber der Webseite fest, der Baukasten umgeht es nicht. Auf der Tafel steht dann der Grund statt einer leeren Fläche.
+  Bei eigenen Systemen kann deren Betrieb es erlauben (`Content-Security-Policy: frame-ancestors https://<euer-baukasten>`).
+- **Keine Anmeldung:** Seiten, die ein Konto verlangen, funktionieren nicht. Manche Systeme bieten dafür öffentliche oder
+  geteilte Links an. Ein solcher Link steht dann lesbar in der App.
+- **Der Bildschirm lädt die Webseite selbst.** Er muss sie über sein Netz erreichen, und ihr Betreiber sieht den Abruf.
+- **Größe:** Die Tafel vergrößert fremde Webseiten nur neben anderen Bausteinen. Ist die Schrift allein zu klein, hilft der
+  Zoom des Browsers am Bildschirm.
+- **Fällt nur die fremde Webseite aus**, erscheint kein roter Balken: Der meldet die Verbindung zum Baukasten.
+
 ## Was eine Tafel darf
 
 | Darf | Darf nicht |
@@ -162,6 +190,9 @@ bleibt das letzte Bild stehen, bis er wieder Verbindung hat oder ausgeschaltet w
 | „Diese Tafel ist gerade pausiert“ | „Aktiv“ ist aus | beim Gerät einschalten |
 | Listen leer, Kennzahlen 0 | Linie beim Gerät fehlt oder ist anders geschrieben als in den Daten | Schreibweise angleichen |
 | ein Baustein ist gesperrt | Tabelle nur für Gruppen lesbar oder nicht für die App freigegeben | Hinweis bei der Freigabe lesen |
+| „… verbietet, in anderen Seiten angezeigt zu werden“ | Betreiber der Webseite sperrt das Einbetten | andere Adresse nehmen, bei eigenen Systemen dort erlauben |
+| „… leitet auf … weiter“ | Ziel der Weiterleitung nicht freigegeben, oft eine Anmeldung | Host in `EMBED_HOSTS` ergänzen; mit Anmeldung geht es nicht |
+| externe Webseite leer, ohne Hinweis | der Baukasten erreicht sie nicht und kennt den Grund nicht | Adresse am Bildschirm direkt öffnen; lädt sie dort, ist wahrscheinlich das Einbetten verboten |
 | Schrift klein, Seite blättert | zu viel auf der Seite | Seite aufteilen oder Listen kürzen |
 
 In der Geräteliste steht zu jedem Bildschirm der Status: *Verbunden* (in den letzten drei Minuten gemeldet), *Keine Verbindung*,
@@ -203,6 +234,9 @@ sequenceDiagram
 - **Geheimnisse:** Code und Token liegen nur als Hash in der Datenbank. Ein neuer Code lässt den alten Bildschirm laufen, bis
   er benutzt wird.
 - **Rechte** stehen allein in `builder/kern/policy.py`. Was dort für Geräte nicht genannt ist, ist verboten.
+- **Externe Webseiten:** Das iframe läuft auf der Tafel in einer Sandbox ohne Formulare, Fenster und Navigation der Tafel. Die Fläche ist
+  `inert` und ohne Zeigerereignisse; holt sich die Webseite den Fokus, nimmt `tafel.js` ihn zurück. Ob sie sich einbetten
+  lässt, fragt `builder/anbindung/einbettung.py` bei ihr ab (nur Hosts aus `EMBED_HOSTS`, auch bei Weiterleitungen, höchstens alle zehn Minuten).
 - **Netzausfall:** Nach einem Fehler beim Seitenwechsel folgt alle 8 Sekunden ein neuer Versuch. Antwortet der Server
   nicht, bricht eine Anfrage nach 20 Sekunden ab.
 

@@ -111,6 +111,32 @@ of Baukasten the board reloads itself as well.
 (target and actual per hour), "Andon & Störungsmeldung" (andon and fault reports, page "Andon-Tafel") and
 "Shopfloor-Management (SQDCP)" (page "Tafel").
 
+## Showing external websites
+
+A board can also show someone else's website, for example a dashboard or a weather map, in turn with your own pages and
+for viewing only:
+
+1. **Approve the host:** operations add the host to `EMBED_HOSTS`, e.g. `weather.example.com` (https only, several separated
+   by commas), and restart Baukasten. If the website redirects, say from `example.com` to `www.example.com`, both are needed.
+2. **Create a page:** in an app, create a new page with the "Embed" block and enter the address. If the page contains nothing
+   else, the website fills the whole screen above the footer. Next to other blocks, the height you set applies.
+3. **Release it:** tick it on the device like any other page. After saving, a warning appears there if the website cannot
+   be embedded.
+
+Keep in mind:
+
+- **No input:** clicks and keys do not reach the website; forms and new windows are blocked. So a cookie notice cannot be
+  clicked away either, and there is no scrolling: you see the upper part.
+- **Many websites forbid embedding**, above all search engines, social networks and pages with a sign-in. The operator of the
+  website decides this, and Baukasten does not work around it. The board then shows the reason instead of an empty area.
+  For your own systems, their operations can allow it (`Content-Security-Policy: frame-ancestors https://<your-baukasten>`).
+- **No sign-in:** pages that require an account do not work. Some systems offer public or shared links for this. Such a link
+  is then readable in the app.
+- **The screen loads the website itself.** It must reach it through its own network, and its operator sees the request.
+- **Size:** the board enlarges external websites only next to other blocks. If the text is too small on its own, use the
+  browser zoom on the screen.
+- **If only the external website fails**, no red bar appears: the bar reports the connection to Baukasten.
+
 ## What a board may do
 
 | May | May not |
@@ -164,6 +190,9 @@ moment, the last picture stays until it is connected again or switched off.
 | "This board is paused" | "Active" is off | switch it on at the device |
 | lists empty, key figures 0 | the line at the device is missing or spelled differently from the data | use the same spelling |
 | a block is locked | the table can only be read by groups or is not shared with the app | read the note where you release the page |
+| "… does not allow being shown inside other pages" | the operator of the website blocks embedding | use another address; for your own systems, allow it there |
+| "… redirects to …" | target of the redirect not approved, often a sign-in | add the host to `EMBED_HOSTS`; it does not work with a sign-in |
+| external website empty, without a message | Baukasten cannot reach it and does not know the reason | open the address directly on the screen; if it loads there, embedding is probably forbidden |
 | small text, the page is shown in sections | too much on the page | split the page or shorten the lists |
 
 The device list shows the status of every screen: *Connected* (reported within the last three minutes), *No connection*,
@@ -205,6 +234,9 @@ sequenceDiagram
 - **Secrets:** the database holds code and token only as a hash. A new code leaves the old screen running until the code
   is used.
 - **Permissions** are defined only in `builder/kern/policy.py`. Whatever is not listed there for devices is forbidden.
+- **External websites:** on the board, the iframe runs in a sandbox without forms, windows and navigation of the board. The area is
+  `inert` and without pointer events; if the website grabs the focus, `tafel.js` takes it back. Whether it can be embedded is
+  asked by `builder/anbindung/einbettung.py` (only hosts in `EMBED_HOSTS`, also for redirects, at most every ten minutes).
 - **Network failure:** after an error at a page change the board tries again every 8 seconds. If the server does not
   answer, a request is cancelled after 20 seconds.
 

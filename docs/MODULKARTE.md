@@ -97,6 +97,7 @@ Django-Verdrahtung, die öffentliche Schnittstelle für Erweiterungen und Betrie
 | `builder/anbindung/ki.py` | KI-Modelle über eine OpenAI-kompatible Schnittstelle (LiteLLM, Model Farm): Auswahl nach Schutzklasse, Aufruf, Grenzen |
 | `builder/anbindung/events.py` | ausgehende Ereignisse: Outbox, Webhooks, EventSinks |
 | `builder/anbindung/alerts.py` | Alarmierung bei Fehlern im Hintergrunddienst |
+| `builder/anbindung/einbettung.py` | lässt sich eine fremde Webseite einbetten? (X-Frame-Options, frame-ancestors) |
 | `builder/anbindung/plugins.py` | lädt Plugins und hält ihre Beiträge |
 
 ## scripting/ — Skripte und Hintergrunddienst

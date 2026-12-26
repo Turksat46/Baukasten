@@ -1,4 +1,5 @@
 /* Tafel (/tafel/): Bildschirm in der Halle, aus 3 bis 5 m lesbar. Die Größe stellt tafel.js über „zoom“ ein. */
+@view-transition { navigation: none; }  /* style.css blendet beim Seitenwechsel über; die Tafel hat dafür kein Skript */
 body.tafel { height: 100vh; overflow: hidden; display: flex; flex-direction: column; cursor: none; user-select: none; }
 .tafel-flaeche { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .tafel-seite { padding: .8rem 1rem .4rem; pointer-events: none; }
@@ -7,6 +8,12 @@ body.tafel { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 @keyframes tafel-ein { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tafel-neu { animation: none; } }
 .tafel-leer { margin: 20vh auto; text-align: center; font-size: 1.6rem; color: var(--muted); }
+
+/* Fremde Webseite allein auf der Seite: bis an den Rand, ohne Karte */
+.tafel-webseite { position: absolute; inset: 0; padding: 0; }
+.tafel-webseite :is(.grid, .col, .card) { display: flex; flex-direction: column; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; }
+.tafel-webseite .card > h3 { margin: .6rem 1rem; }
+.tafel-webseite .embed-frame { flex: 1 1 auto; min-height: 0; border-radius: 0; background: #fff; }
 
 /* Bedienelemente der Bausteine: auf der Tafel ohne Wirkung, darum nicht zeigen */
 .tafel-seite :is(.btn, button, form, .row-actions, .report-chips, .report-edit, .link-add, .pager a, .tableau-hint) { display: none; }

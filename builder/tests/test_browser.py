@@ -16,6 +16,7 @@ import os
 import socket
 import threading
 import unittest
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
@@ -28,7 +29,8 @@ from django.test import override_settings
 from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
 
 from ..bausteine.blocks import make_block
-from ..models import App, GroupInfo, Page, Record, TourSeen
+from ..kern import geraete
+from ..models import App, Device, DevicePage, GroupInfo, Page, Record, TourSeen
 from ..entwurf.tours import TOURS
 from .base import _DEMO_DIR
 
@@ -296,3 +298,49 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         handy.locator("h3").first.tap()
         expect(handy.locator("#chart-tip")).to_be_hidden()
         touch.close()
+
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["extern.example.com"])
+    def test_tafel_zeigt_webseite_ohne_eingabe(self):
+        fremd = """<!doctype html><title>Extern</title><body style="margin:0;background:#cde">
+            <h1>Fremde Seite</h1><input id="feld">
+            <script>var n = 0; function auf() { document.querySelector("h1").textContent = "Eingabe " + (++n); }
+            document.addEventListener("click", auf); document.addEventListener("keydown", auf);
+            setInterval(function () { document.getElementById("feld").focus(); }, 50);</script>"""
+        self.context.route("https://extern.example.com/**", lambda route: route.fulfill(content_type="text/html", body=fremd))
+        device = Device.objects.create(name="Tafel 1", rotation_seconds=60)
+        seite = Page.objects.create(app=self.app, title="Wetter", slug="wetter", order=101,
+                                    layout=[make_block("embed", url="https://extern.example.com/")])
+        DevicePage.objects.create(device=device, page=seite, order=1)
+        with mock.patch("builder.anbindung.einbettung.sperre", return_value=None):
+            self.page.goto(self.url("/tafel/"))
+            self.page.fill("#code", geraete.neuer_code(device))
+            self.page.click("button.btn")
+            ueberschrift = self.page.frame_locator(".tafel-webseite iframe").locator("h1")
+            expect(ueberschrift).to_have_text("Fremde Seite")
+
+        flaeche = self.page.locator("[data-flaeche]").bounding_box()
+        rahmen = self.page.locator(".tafel-webseite iframe").bounding_box()
+        for kante in ("x", "y", "width", "height"):  # füllt alles über der Fußzeile
+            self.assertAlmostEqual(rahmen[kante], flaeche[kante], delta=1)
+
+        # Klicks und Tasten kommen nicht an, auch wenn die Webseite sich den Fokus holen will
+        self.page.wait_for_timeout(300)
+        self.page.keyboard.type("abc")
+        expect(ueberschrift).to_have_text("Fremde Seite")
+        # (Der erste Klick schaltet auf Vollbild. Chrome verwirft Klicks auf eben erst verschobene fremde Rahmen: warten.)
+        self.page.mouse.click(flaeche["width"] / 2, flaeche["height"] / 2)
+        self.page.wait_for_timeout(1000)
+        self.page.mouse.click(60, 60)
+        self.page.keyboard.type("abc")
+        self.page.keyboard.press("Tab")
+        self.page.keyboard.type("abc")
+        expect(ueberschrift).to_have_text("Fremde Seite")
+        self.assertEqual(self.page.frame_locator(".tafel-webseite iframe").locator("#feld").input_value(), "")
+
+        # Gegenprobe: Ohne die Sperre der Tafel käme der Klick an
+        self.page.evaluate("() => { const s = document.querySelector('.tafel-seite'); s.inert = false; s.style.pointerEvents = 'auto'; }")
+        self.page.wait_for_timeout(1000)
+        self.page.mouse.click(60, 60)
+        expect(ueberschrift).to_have_text("Eingabe 1")
+        # Chrome meldet, dass es der Webseite den Fokus verweigert: gewollt
+        self.fehler = [f for f in self.fehler if "focus-without-user-activation" not in f]
