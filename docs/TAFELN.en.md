@@ -87,6 +87,8 @@ sample data depends on the current shift, so run it shortly before a demonstrati
 - **Page:** as large as possible. If it does not fit on the screen at a readable size, the board shows it section by section.
 - **Footer:** the Baukasten logo on the left, next to it app and page, on the right the page number ("2 / 4") and the
   clock. The clock follows the server, even if the TV's own clock is wrong.
+- **Time left:** the narrow bar above the footer fills up until the next page change. It is missing if the board shows only
+  one page or has no connection.
 - **Red bar at the top:** only without a connection, see [Troubleshooting](#when-something-is-wrong).
 
 At every page change the board fetches the page fresh from the server. Blocks with automatic refresh reload in between.

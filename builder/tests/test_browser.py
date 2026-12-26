@@ -28,7 +28,8 @@ from django.test import override_settings
 from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
 
 from ..bausteine.blocks import make_block
-from ..models import App, GroupInfo, Page, Record, TourSeen
+from ..kern import geraete
+from ..models import App, Device, DevicePage, GroupInfo, Page, Record, TourSeen
 from ..entwurf.tours import TOURS
 from .base import _DEMO_DIR
 
@@ -296,3 +297,35 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         handy.locator("h3").first.tap()
         expect(handy.locator("#chart-tip")).to_be_hidden()
         touch.close()
+
+    def test_tafel_zeigt_restzeit_bis_zum_wechsel(self):
+        device = Device.objects.create(name="Tafel 1", rotation_seconds=5)
+        seiten = [Page.objects.create(app=self.app, title=f"Tafel {n}", slug=f"tafel-{n}", order=100 + n,
+                                      layout=[make_block("text", text=f"Inhalt {n}")]) for n in (1, 2)]
+        for order, seite in enumerate(seiten, start=1):
+            DevicePage.objects.create(device=device, page=seite, order=order)
+        self.page.goto(self.url("/tafel/"))
+        self.page.fill("#code", geraete.neuer_code(device))
+        self.page.click("button.btn")
+        balken = self.page.locator("[data-restzeit]")
+        anteil = ("() => { const b = document.querySelector('[data-restzeit]');"
+                  " return b.firstElementChild.getBoundingClientRect().width / b.getBoundingClientRect().width; }")
+
+        expect(self.page.locator("[data-punkte]")).to_have_text("1 / 2")
+        expect(balken).to_be_visible()
+        self.page.wait_for_function(f"() => ({anteil})() > 0.6")
+        # Nach dem Wechsel beginnt er von vorn
+        expect(self.page.locator("[data-punkte]")).to_have_text("2 / 2")
+        self.page.wait_for_function(f"() => ({anteil})() < 0.5")
+
+        # Ohne Verbindung steht nicht fest, wann es weitergeht
+        self.context.set_offline(True)
+        expect(self.page.locator("[data-offline]")).to_be_visible()
+        expect(balken).to_be_hidden()
+
+        # Nur eine Seite: kein Wechsel, kein Balken
+        DevicePage.objects.filter(page=seiten[1]).delete()
+        self.context.set_offline(False)
+        expect(self.page.locator("[data-offline]")).to_be_hidden()
+        expect(self.page.locator("[data-punkte]")).to_have_text("")
+        expect(balken).to_be_hidden()

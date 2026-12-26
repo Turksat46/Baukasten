@@ -7,6 +7,7 @@
 <body class="tafel" id="tafel" data-naechste="{% url 'tafel_naechste' %}" data-puls="{% url 'tafel_puls' %}" data-baustein="{% url 'tafel_baustein' 0 'BLOCK' %}" data-start="{% url 'tafel' %}" data-version="{{ version }}" data-zeitzone="{{ zeitzone }}">
   <div class="tafel-offline" role="alert" data-offline hidden></div>
   <main class="tafel-flaeche" data-flaeche><p class="tafel-leer" data-leer>{% translate "Wird geladen …" %}</p></main>
+  <div class="tafel-restzeit" data-restzeit aria-hidden="true" hidden><span></span></div>
   <footer class="tafel-fuss">
     <span class="tafel-marke"><img src="{% static 'builder/logo.svg' %}" alt="">Baukasten</span>
     <span class="tafel-titel" data-titel>{{ device.name }}</span>
