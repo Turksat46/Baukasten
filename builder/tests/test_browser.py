@@ -15,7 +15,9 @@ BROWSER_SICHTBAR=1 zeigt das Browserfenster, BROWSER_PFAD nimmt einen vorhandene
 import os
 import socket
 import threading
+import time
 import unittest
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
@@ -298,6 +300,52 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         expect(handy.locator("#chart-tip")).to_be_hidden()
         touch.close()
 
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["extern.example.com"])
+    def test_tafel_zeigt_webseite_ohne_eingabe(self):
+        fremd = """<!doctype html><title>Extern</title><body style="margin:0;background:#cde">
+            <h1>Fremde Seite</h1><input id="feld">
+            <script>var n = 0; function auf() { document.querySelector("h1").textContent = "Eingabe " + (++n); }
+            document.addEventListener("click", auf); document.addEventListener("keydown", auf);
+            setInterval(function () { document.getElementById("feld").focus(); }, 50);</script>"""
+        self.context.route("https://extern.example.com/**", lambda route: route.fulfill(content_type="text/html", body=fremd))
+        device = Device.objects.create(name="Tafel 1", rotation_seconds=60)
+        seite = Page.objects.create(app=self.app, title="Wetter", slug="wetter", order=101,
+                                    layout=[make_block("embed", url="https://extern.example.com/")])
+        DevicePage.objects.create(device=device, page=seite, order=1)
+        with mock.patch("builder.anbindung.einbettung.sperre", return_value=None):
+            self.page.goto(self.url("/tafel/"))
+            self.page.fill("#code", geraete.neuer_code(device))
+            self.page.click("button.btn")
+            ueberschrift = self.page.frame_locator(".tafel-webseite iframe").locator("h1")
+            expect(ueberschrift).to_have_text("Fremde Seite")
+
+        flaeche = self.page.locator("[data-flaeche]").bounding_box()
+        rahmen = self.page.locator(".tafel-webseite iframe").bounding_box()
+        for kante in ("x", "y", "width", "height"):  # füllt alles über der Fußzeile
+            self.assertAlmostEqual(rahmen[kante], flaeche[kante], delta=1)
+
+        # Klicks und Tasten kommen nicht an, auch wenn die Webseite sich den Fokus holen will
+        self.page.wait_for_timeout(300)
+        self.page.keyboard.type("abc")
+        expect(ueberschrift).to_have_text("Fremde Seite")
+        # (Der erste Klick schaltet auf Vollbild. Chrome verwirft Klicks auf eben erst verschobene fremde Rahmen: warten.)
+        self.page.mouse.click(flaeche["width"] / 2, flaeche["height"] / 2)
+        self.page.wait_for_timeout(1000)
+        self.page.mouse.click(60, 60)
+        self.page.keyboard.type("abc")
+        self.page.keyboard.press("Tab")
+        self.page.keyboard.type("abc")
+        expect(ueberschrift).to_have_text("Fremde Seite")
+        self.assertEqual(self.page.frame_locator(".tafel-webseite iframe").locator("#feld").input_value(), "")
+
+        # Gegenprobe: Ohne die Sperre der Tafel käme der Klick an
+        self.page.evaluate("() => { const s = document.querySelector('.tafel-seite'); s.inert = false; s.style.pointerEvents = 'auto'; }")
+        self.page.wait_for_timeout(1000)
+        self.page.mouse.click(60, 60)
+        expect(ueberschrift).to_have_text("Eingabe 1")
+        # Chrome meldet, dass es der Webseite den Fokus verweigert: gewollt
+        self.fehler = [f for f in self.fehler if "focus-without-user-activation" not in f]
+
     def test_tafel_zeigt_restzeit_bis_zum_wechsel(self):
         device = Device.objects.create(name="Tafel 1", rotation_seconds=5)
         seiten = [Page.objects.create(app=self.app, title=f"Tafel {n}", slug=f"tafel-{n}", order=100 + n,
@@ -329,3 +377,36 @@ class BrowserSmokeTests(StaticLiveServerTestCase):
         expect(self.page.locator("[data-offline]")).to_be_hidden()
         expect(self.page.locator("[data-punkte]")).to_have_text("")
         expect(balken).to_be_hidden()
+
+    @override_settings(BAUKASTEN_EMBED_HOSTS=["extern.example.com"])
+    def test_restzeit_stimmt_bei_langsamer_webseite(self):
+        def langsam(route):
+            time.sleep(1.5)
+            route.fulfill(content_type="text/html", body="<body style='margin:0;background:#cde'><h1>Fremde Seite</h1>")
+
+        self.context.route("https://extern.example.com/**", langsam)
+        device = Device.objects.create(name="Tafel 1", rotation_seconds=5)
+        for order, block in enumerate((make_block("text", text="Inhalt"), make_block("embed", url="https://extern.example.com/")), 1):
+            seite = Page.objects.create(app=self.app, title=f"Tafel {order}", slug=f"tafel-{order}", order=100 + order, layout=[block])
+            DevicePage.objects.create(device=device, page=seite, order=order)
+        # Je Bild: Seitenzahl und Anteil des Balkens, mit Zeit
+        self.context.add_init_script("""window.verlauf = []; setInterval(() => {
+            const b = document.querySelector('[data-restzeit]'); if (!b) return;
+            verlauf.push([performance.now(), document.querySelector('[data-punkte]').textContent, b.hidden ? -1 :
+              b.firstElementChild.getBoundingClientRect().width / b.getBoundingClientRect().width]); }, 50)""")
+        with mock.patch("builder.anbindung.einbettung.sperre", return_value=None):
+            self.page.goto(self.url("/tafel/"))
+            self.page.fill("#code", geraete.neuer_code(device))
+            self.page.click("button.btn")
+            punkte = self.page.locator("[data-punkte]")
+            expect(punkte).to_have_text("2 / 2", timeout=15000)
+            expect(self.page.locator(".tafel-webseite iframe")).to_be_visible()
+            self.page.wait_for_timeout(2500)
+            if os.environ.get("BILD"):
+                self.page.screenshot(path=os.environ["BILD"])
+            expect(punkte).to_have_text("1 / 2", timeout=15000)
+        webseite = [(t, anteil) for t, seite, anteil in self.page.evaluate("verlauf") if seite == "2 / 2"]
+        # Die Ladezeit zählt nicht mit: Der Balken beginnt mit der Webseite bei null und ist beim Wechsel voll
+        self.assertLess(webseite[2][1], 0.2)
+        self.assertGreater(webseite[-1][1], 0.9)
+        self.assertGreater(webseite[-1][0] - webseite[0][0], 4500)
