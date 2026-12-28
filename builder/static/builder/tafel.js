@@ -39,6 +39,7 @@
   function fehler() {
     if (getrennt || beendet) return;
     getrennt = true;
+    balkenAus();  // ohne Verbindung steht nicht fest, wann die nächste Seite kommt
     offline.textContent = interpolate(gettext("Keine Verbindung seit %s Uhr. Die Anzeige ist nicht aktuell."), [uhrzeit(letzterErfolg)]);
     offline.hidden = false;
     anpassen();
@@ -78,6 +79,26 @@
     }).catch(fehler);
   }
 
+  // ---------- Restzeit ----------
+
+  // Der Balken über der Fußzeile füllt sich bis zum nächsten Seitenwechsel. Bei nur einer Seite wechselt nichts.
+  var balken = root.querySelector("[data-restzeit]"), lauf = null;
+
+  function balkenAus() {
+    if (lauf) lauf.cancel();
+    lauf = null;
+    if (balken) balken.hidden = true;
+  }
+
+  function balkenAn(daten) {
+    balkenAus();
+    // Ohne Balken: Beim Ausrollen kann die Hülle noch von einem alten Pod stammen
+    if (!balken || daten.anzahl < 2 || !balken.animate) return;
+    balken.hidden = false;
+    lauf = balken.firstElementChild.animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}],
+      {duration: daten.dauer * 1000, fill: "forwards"});
+  }
+
   // ---------- Seiten ----------
 
   function plane(ms) {
@@ -97,7 +118,7 @@
       if (!daten) return null;
       versatz = daten.jetzt - Date.now();
       if (daten.version !== cfg.version && darfNeuLaden()) { neuLaden(); return null; }
-      return aufbauen(daten).then(function () { laedt = false; verbunden(); plane(daten.dauer * 1000); });
+      return aufbauen(daten).then(function () { laedt = false; verbunden(); plane(daten.dauer * 1000); balkenAn(daten); });
     }).catch(function () {
       laedt = false;
       fehler();

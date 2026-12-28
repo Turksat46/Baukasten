@@ -597,7 +597,7 @@ first screen: [Boards](TAFELN.en.md).
 
 The board picks a text size so that the page fits without scrolling if possible; longer pages are shown section by section.
 So keep board pages short: a few key figures, short lists. The footer shows the Baukasten logo with app and page on the left,
-page number and clock on the right. If the network fails,
+page number and clock on the right. The narrow bar above it fills up until the next page change. If the network fails,
 the last picture stays and "No connection since …" appears above it.
 
 What a board may and may not do:

@@ -87,6 +87,8 @@ Die Beispieldaten hängen an der laufenden Schicht, also erst kurz vor einer Vor
 - **Seite:** so groß wie möglich. Passt sie nicht in lesbarer Größe auf den Schirm, blättert die Tafel sie in Abschnitten durch.
 - **Fußzeile:** links das Baukasten-Logo, daneben App und Seite, rechts die Seitenzahl („2 / 4“) und die Uhr. Die Uhr geht
   nach dem Server, auch wenn die Uhr des Fernsehers falsch steht.
+- **Restzeit:** der schmale Balken über der Fußzeile füllt sich bis zum nächsten Seitenwechsel. Zeigt die Tafel nur eine Seite
+  oder fehlt die Verbindung, gibt es ihn nicht.
 - **Roter Balken oben:** nur ohne Verbindung, siehe [Störungen](#wenn-etwas-nicht-stimmt).
 
 Bei jedem Seitenwechsel holt die Tafel die Seite frisch vom Server. Bausteine mit automatischer Aktualisierung laden dazwischen

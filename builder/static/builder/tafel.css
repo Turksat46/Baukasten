@@ -23,6 +23,9 @@ html[data-dark="1"] .tafel-seite { --muted: #bcc6d1; }
 .tafel-marke { display: inline-flex; align-items: center; gap: .5em; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
 .tafel-marke img { width: 1.35em; height: 1.35em; }
 .tafel-fuss { flex: none; display: flex; align-items: center; gap: 1.5rem; padding: .7vh 1.6vh; font-size: max(2.2vh, 14px); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
+/* Restzeit der Seite: liegt auf der Oberkante der Fußzeile und nimmt der Seite keinen Platz weg */
+.tafel-restzeit { flex: none; position: relative; z-index: 1; height: max(.6vh, 4px); margin-top: calc(-1 * max(.6vh, 4px)); background: var(--line); }
+.tafel-restzeit > span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 .tafel-titel { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tafel-fuss time { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tafel-offline { flex: none; padding: 1.2vh 1.6vh; font-size: max(3.2vh, 18px); font-weight: 600; text-align: center; background: #b3261e; color: #fff; }
