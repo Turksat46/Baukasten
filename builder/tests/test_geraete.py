@@ -3,11 +3,14 @@ import json
 from datetime import timedelta
 from unittest import mock
 
+import requests
 from django.contrib.auth.models import AnonymousUser, Group, User
+from django.core.cache import cache
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from ..anbindung.einbettung import einbettbar
 from ..appformat import versions
 from ..bausteine.blocks import all_types, make_block
 from ..entwurf import geraete as geraete_view
@@ -691,3 +694,88 @@ class FremdeTabellenTests(GeraeteBase):
         self.linie.save()
         self.linien.shared_apps.clear()
         self.assertEqual(self.tv.get(gezeigt).status_code, 404)
+
+
+def _antwort(status=200, **headers):
+    response = mock.MagicMock(status_code=status, headers={k.replace("_", "-"): v for k, v in headers.items()})
+    response.__enter__.return_value = response
+    return response
+
+
+@override_settings(BAUKASTEN_EMBED_HOSTS=["extern.example.com", "www.extern.example.com"])
+class WebseiteTests(GeraeteBase):
+    """Baustein „Einbettung“ auf der Tafel: nur ansehen, und ein Grund statt einer leeren Fläche."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.wetter = self.seite("Wetter", [make_block("embed", url="https://extern.example.com/karte")])
+        self.device.releases.all().delete()
+        DevicePage.objects.create(device=self.device, page=self.wetter, order=1)
+        self.koppeln()
+
+    def zeige(self, *antworten):
+        with mock.patch("builder.anbindung.einbettung.requests.get", side_effect=antworten) as get:
+            return self.naechste()["html"], get
+
+    def test_nur_ansehen(self):
+        html, _get = self.zeige(_antwort())
+        self.assertIn('src="https://extern.example.com/karte"', html)
+        self.assertIn('sandbox="allow-scripts allow-same-origin"', html)
+        self.assertNotIn("<a ", html)
+
+    def test_verbotene_einbettung_nennt_den_grund_und_fragt_nur_einmal(self):
+        html, _get = self.zeige(_antwort(X_Frame_Options="SAMEORIGIN"))
+        self.assertNotIn("<iframe", html)
+        self.assertIn("extern.example.com verbietet", html)
+        html, get = self.zeige()
+        self.assertIn("extern.example.com verbietet", html)
+        get.assert_not_called()
+
+    def test_weiterleitung_nur_zu_freigegebenen_hosts(self):
+        html, get = self.zeige(_antwort(301, Location="https://www.extern.example.com/"),
+                               _antwort(302, Location="https://login.example.org/"))
+        self.assertIn("login.example.org", html)
+        self.assertNotIn("<iframe", html)
+        self.assertEqual([c.args[0] for c in get.call_args_list],
+                         ["https://extern.example.com/karte", "https://www.extern.example.com/"])
+
+    def test_unklar_heisst_anzeigen(self):
+        """Der Server erreicht die Seite nicht oder bekommt nur eine Bot-Abwehr: Der Bildschirm versucht es selbst."""
+        for antwort in (requests.ConnectionError(), _antwort(403, X_Frame_Options="DENY")):
+            cache.clear()
+            self.assertIn("<iframe", self.zeige(antwort)[0])
+
+    def test_regeln_fuer_das_einbetten(self):
+        url, seite = "https://extern.example.com/", "https://baukasten.werk.example"
+        for regel, erlaubt in (("frame-ancestors 'none'", False), ("frame-ancestors 'self'", False),
+                                ("default-src 'self'", True), ("frame-ancestors *", True),
+                                ("frame-ancestors https:", True), ("frame-ancestors", False),
+                                ("img-src *; frame-ancestors 'self' https://*.werk.example", True),
+                                ("frame-ancestors baukasten.werk.example", True),
+                                ("frame-ancestors baukasten.werk.example:8443", False),
+                                ("frame-ancestors *, frame-ancestors 'none'", False)):
+            with self.subTest(regel):
+                self.assertEqual(einbettbar({"Content-Security-Policy": regel}, url, seite), erlaubt)
+        self.assertTrue(einbettbar({"X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors *"}, url, seite))
+        self.assertFalse(einbettbar({"X-Frame-Options": "deny"}, url, seite))
+        self.assertTrue(einbettbar({"X-Frame-Options": "SAMEORIGIN"}, url, "https://extern.example.com"))
+
+    def test_hinweis_beim_freigeben_und_warnung_nach_dem_speichern(self):
+        self.assertIn("Externe Webseite", " ".join(geraete_view.hinweise(self.wetter)))
+        falsch = self.seite("Falsch", [make_block("embed", url="https://anderswo.example.org/")])
+        self.assertIn("EMBED_HOSTS", " ".join(geraete_view.hinweise(falsch)))
+        self.client.force_login(self.designer)
+        with mock.patch("builder.anbindung.einbettung.requests.get", return_value=_antwort(X_Frame_Options="DENY")):
+            response = self.client.post(reverse("device", args=[self.device.pk]), {
+                "action": "save", "name": "Tafel 3", "rotation_seconds": 30, "theme": "auto", "active": "on",
+                "seiten": [self.wetter.pk]}, follow=True)
+        self.assertContains(response, "extern.example.com verbietet")
+
+    def test_normale_seite_fragt_nicht_nach(self):
+        self.client.force_login(self.designer)
+        with mock.patch("builder.anbindung.einbettung.requests.get") as get:
+            response = self.client.get(reverse("page", args=[self.app.slug, self.wetter.slug]))
+        self.assertContains(response, "allow-forms")
+        get.assert_not_called()
+

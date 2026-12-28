@@ -142,7 +142,13 @@
     var nachladen = Array.prototype.map.call(neu.querySelectorAll("[data-lazy]"), function (el) {
       return ladeBaustein(daten.seite, el, 0);
     });
-    // Erst wechseln, wenn die Abfragen da sind, höchstens aber vier Sekunden warten
+    var webseite = neu.querySelector("iframe.embed-frame");
+    if (webseite) {
+      // Steht sonst nichts auf der Seite, füllt die fremde Webseite den Bildschirm
+      if (neu.querySelectorAll("[data-block]").length === 1 && !neu.querySelector(".notice")) neu.classList.add("tafel-webseite");
+      nachladen.push(new Promise(function (fertig) { webseite.addEventListener("load", fertig, {once: true}); }));
+    }
+    // Erst wechseln, wenn Abfragen und Webseite da sind, höchstens aber vier Sekunden warten
     return Promise.race([Promise.all(nachladen), new Promise(function (fertig) { setTimeout(fertig, 4000); })]).then(function () {
       takte.forEach(clearInterval);
       takte = [];
@@ -194,6 +200,7 @@
     if (dauer) ansicht.dataset.dauer = dauer;
     clearInterval(blaettern);
     flaeche.scrollTop = 0;
+    if (ansicht.classList.contains("tafel-webseite")) return;  // füllt die Fläche von selbst, in normaler Größe
     var mass = Math.max(window.innerHeight / 1080, 0.6);
     var zoom = 2.4;
     for (; zoom > 1.5; zoom -= 0.05) {
@@ -226,6 +233,13 @@
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(function () { /* nicht erlaubt: Kiosk-Modus nutzen */ });
     }
+  });
+  // Eine fremde Webseite kann sich den Fokus per Skript holen, trotz „inert“: Tasten kämen dann bei ihr an.
+  window.addEventListener("blur", function () {
+    setTimeout(function () {  // erst danach steht in activeElement, wer den Fokus hat
+      var aktiv = document.activeElement;
+      if (aktiv && aktiv.tagName === "IFRAME") { aktiv.blur(); window.focus(); }
+    }, 0);
   });
   // Bildschirm nicht einschlafen lassen, wo der Browser es anbietet
   function wach() {

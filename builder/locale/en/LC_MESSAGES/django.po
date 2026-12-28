@@ -9360,3 +9360,23 @@ msgstr "These groups did not exist here and were created without members: %(grou
 #: builder/bausteine/conditions.py
 msgid "Höchstens %(max)s Bedingungen je Baustein, hier sind es %(n)s."
 msgstr "At most %(max)s conditions per block, this one has %(n)s."
+
+#: builder/bausteine/embeds.py
+msgid "%(from)s leitet auf %(host)s weiter, und dieser Host ist nicht freigegeben (EMBED_HOSTS, nur https). Vielleicht verlangt die Webseite eine Anmeldung."
+msgstr "%(from)s redirects to %(host)s, and this host is not approved (EMBED_HOSTS, https only). The website may require a sign-in."
+
+#: builder/bausteine/embeds.py
+msgid "%(host)s verbietet, in anderen Seiten angezeigt zu werden. Das legt der Betreiber der Webseite fest, der Baukasten kann es nicht ändern."
+msgstr "%(host)s does not allow being shown inside other pages. The operator of the website decides this; Baukasten cannot change it."
+
+#: builder/bausteine/embeds.py
+msgid "Bleibt die Fläche leer, verbietet die Webseite meist das Einbetten. Auf einer Tafel ist sie nur zum Ansehen und füllt den Bildschirm, wenn die Seite sonst nichts enthält."
+msgstr "If the area stays empty, the website usually forbids embedding. On a board it is for viewing only and fills the screen if the page contains nothing else."
+
+#: builder/entwurf/geraete.py
+msgid "Externe Webseite: nur zum Ansehen, ohne Eingaben und ohne Anmeldung."
+msgstr "External website: for viewing only, without input and without sign-in."
+
+#: builder/entwurf/geraete.py
+msgid "Seite „%(page)s“: %(reason)s"
+msgstr "Page “%(page)s”: %(reason)s"

@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from ..bausteine.embeds import adressfehler, sperrgrund
 from ..kern import audit, geraete, policy
 from ..models import AuditEntry, Device, DevicePage, Page, Script
 from .designer import designer_required
@@ -57,7 +58,24 @@ def hinweise(page):
         notes.append(_("Python-Skripte laufen auf Tafeln nur lesend."))
     if any(b.get("type") in policy.NUR_BEDIENUNG for b in page.layout or []):
         notes.append(_("Buttons, Formulare und Filter fehlen auf der Tafel."))
+    embeds = _einbettungen(page)
+    if embeds:
+        notes.append(_("Externe Webseite: nur zum Ansehen, ohne Eingaben und ohne Anmeldung."))
+        notes += dict.fromkeys(filter(None, map(adressfehler, embeds)))
     return notes
+
+
+def _einbettungen(page):
+    return [b.get("props") or {} for b in page.layout or [] if b.get("type") == "embed"]
+
+
+def _warne_vor_leeren_webseiten(request, device):
+    """Nach dem Speichern: Welche freigegebenen Webseiten blieben auf der Tafel leer? Fragt höchstens fünf ab."""
+    embeds = [(page, props) for page in device.pages.all() for props in _einbettungen(page)]
+    for page, props in embeds[:5]:
+        grund = sperrgrund(request, props)
+        if grund:
+            messages.warning(request, _("Seite „%(page)s“: %(reason)s") % {"page": page.title, "reason": grund})
 
 
 def _auswahl(user, device=None, chosen=None):
@@ -165,6 +183,7 @@ def device_detail(request, pk):
                 form.save(commit=False).save(update_fields=form.Meta.fields)
                 _setze_seiten(request.user, device, chosen)
             messages.success(request, _("Gespeichert. Die Tafel übernimmt es beim nächsten Seitenwechsel."))
+            _warne_vor_leeren_webseiten(request, device)
             return redirect("device", pk=device.pk)
     shown = request.session.pop("geraet_code", None)
     history = list(AuditEntry.objects.filter(target_type="device", target_id=str(device.pk))[:15])

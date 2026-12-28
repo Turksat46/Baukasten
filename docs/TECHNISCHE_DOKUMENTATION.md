@@ -1119,7 +1119,8 @@ Im Einzelnen:
 | `builder/anbindung/plugins.py` | lädt Plugins aus Entry Points (`baukasten.plugins`), Register `CHANNELS`, `DRIVERS`, `SINKS`, `EMBEDS`, `SCRIPT_FUNCTIONS` |
 | `builder/anbindung/connections.py` | Verbindungen (Modell `Connection`): Geheimnisse `{secret:NAME}`, Freigabe je App, Prüfung |
 | `builder/anbindung/events.py` | Outbox (`Event`, `Delivery`), Abonnements (`Subscription`), Zustellung mit HMAC und Wiederholung im Worker |
-| `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider` |
+| `builder/bausteine/embeds.py` | Baustein „Einbettung“ über `EmbedProvider`; auf Tafeln nur zum Ansehen |
+| `builder/anbindung/einbettung.py` | fragt für Tafeln ab, ob eine Webseite das Einbetten erlaubt (`X-Frame-Options`, `frame-ancestors`) |
 | `config/oidc.py` | Endpunkte für Keycloak, Entra ID oder generisches OIDC |
 
 ### Maschinendaten (`plugins/maschinendaten/`)

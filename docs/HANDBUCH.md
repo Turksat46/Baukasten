@@ -629,6 +629,10 @@ Was eine Tafel darf und was nicht:
   Tabelle dahinter freigegeben ist.
 - **Nichts ändern.** Buttons, Formulare und Filter fehlen. Python-Skripte der
   Seite laufen nur lesend und ohne `session`, JavaScript-Skripte gar nicht.
+- **Externe Webseiten nur ansehen:** Eine Seite mit dem Baustein „Einbettung“ zeigt eine fremde
+  Webseite, allein auf der Seite bildschirmfüllend. Klicks und Tasten erreichen sie nicht, Anmeldungen gehen nicht. Den Host
+  gibt der Betrieb über `EMBED_HOSTS` frei. Verbietet die Webseite das Einbetten, steht der Grund auf der Tafel:
+  [Externe Webseiten zeigen](TAFELN.md#externe-webseiten-zeigen).
 - **Keine Leistung einzelner Personen**, auch nicht über Namen in einer Liste. In
   der Halle lesen alle mit.
 
@@ -822,7 +826,7 @@ prüfen.
 | Anbindung | Web-Request | ruft JSON von einer freigegebenen Adresse ab und zeigt es |
 | | KI-Chat | Chatfenster mit einem KI-Modell (LiteLLM, Model Farm …), das mit den Rechten der Person in den Tabellen der App nachsehen und Einträge zum Speichern vorschlagen kann, siehe [KI-Chat](#ki-chat) |
 | | Datenbank-Abfrage | Live-Daten aus einer Datenquelle, siehe [unten](#daten-aus-datenbanken-und-databricks) |
-| | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit |
+| | Einbettung | Dashboard oder Seite eines anderen Systems (Power BI, Grafana …) im iframe, nur von Hosts aus `EMBED_HOSTS`; Plugins bringen weitere Anbieter mit. Auf Tafeln [nur zum Ansehen](TAFELN.md#externe-webseiten-zeigen) |
 | | Tableau-Ansicht | bettet ein Dashboard von eurem Tableau-Server oder Tableau Cloud ein, optional mit Filtern aus der Adresse (siehe [Tableau](#tableau)) |
 | Skripte | Ausgabe | zeigt Werte, Text oder Tabellen, die ein Skript setzt |
 | | Eingabefeld | Text, E-Mail, Zahl, langer Text, Schieberegler, Datum, Auswahl oder Ja/Nein, den ein Skript-Button mitschickt (`params["…"]`; Ja/Nein als `"1"` oder leer) |
@@ -2510,7 +2514,8 @@ Datenbank und Redis. Wer das Image nicht neu bauen will, hängt eine vollständi
 | `baukasten-worker` | Empfänger von Webhooks | 443 | Ereignisse an andere Systeme | `HTTP_ALLOWED_HOSTS` |
 | Tafeln | Ingress | 443 | Seiten unter `/tafel/` | – |
 | Maschinendaten-Gateway | Ingress | 443 | Stundenwerte über die API; der Baukasten braucht keinen Weg ins Maschinennetz | – |
-| Browser | Tableau Server/Cloud, eingebettete Seiten | 443 | eingebettete Dashboards und Seiten | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
+| `baukasten` | eingebettete Seiten (optional) | 443 | prüfen, ob sich eine Webseite auf Tafeln einbetten lässt | `EMBED_HOSTS` |
+| Browser, Tafeln | Tableau Server/Cloud, eingebettete Seiten | 443 | eingebettete Dashboards und Seiten | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (Anmeldung) | `TABLEAU_CONNECTED_APP_*` |
 | `baukasten`, `baukasten-worker` | Teams-Webhook, SMTP-Relay oder Alarm-API | 443/25/587 | Alarmierung | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **alles, was Automatisierungen brauchen** | – | echtes Python; mit NetworkPolicy eng begrenzen | – |

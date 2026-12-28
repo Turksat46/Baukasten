@@ -609,6 +609,10 @@ What a board may and may not do:
   if the table behind them is shared too.
 - **Change nothing.** Buttons, forms and filters are missing. Python scripts of
   the page run read-only and without `session`, JavaScript scripts not at all.
+- **External websites for viewing only:** a page with the "Embed" block shows someone else's website, filling the
+  screen if it is alone on the page. Clicks and keys do not reach it, and signing in does not work. Operations approve the
+  host in `EMBED_HOSTS`. If the website forbids embedding, the board shows the reason:
+  [Showing external websites](TAFELN.en.md#showing-external-websites).
 - **No performance of individual people**, not even through names in a list.
   Everyone on the shop floor can read along.
 
@@ -795,7 +799,7 @@ on the entry, append it to the link as `?code=…` and check it on the page with
 | Integration | Web request | fetches JSON from an allowed address and shows it |
 | | AI chat | chat window with an AI model (LiteLLM, model farm …) that can look things up in the app's tables with the person's rights and suggest entries to save, see [AI chat](#ai-chat) |
 | | Database query | live data from a data source, see [below](#data-from-databases-and-databricks) |
-| | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers |
+| | Embed | dashboard or page of another system (Power BI, Grafana …) in an iframe, only from hosts in `EMBED_HOSTS`; plugins add further providers. On boards [for viewing only](TAFELN.en.md#showing-external-websites) |
 | | Tableau view | embeds a dashboard from your Tableau Server or Tableau Cloud, optionally with filters from the address (see [Tableau](#tableau)) |
 | Scripts | Output | shows values, text or tables that a script sets |
 | | Input field | text, email, number, long text, slider, date, choice or yes/no that a script button sends along (`params["…"]`; yes/no as `"1"` or empty) |
@@ -2443,7 +2447,8 @@ complete CA file (public and company CAs) from a ConfigMap and point `REQUESTS_C
 | `baukasten-worker` | webhook receivers | 443 | events to other systems | `HTTP_ALLOWED_HOSTS` |
 | boards | ingress | 443 | pages under `/tafel/` | – |
 | machine data gateway | ingress | 443 | hourly values through the API; Baukasten needs no route into the machine network | – |
-| browser | Tableau Server/Cloud, embedded pages | 443 | embedded dashboards and pages | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
+| `baukasten` | embedded pages (optional) | 443 | check whether a website can be embedded on boards | `EMBED_HOSTS` |
+| browser, boards | Tableau Server/Cloud, embedded pages | 443 | embedded dashboards and pages | `TABLEAU_HOSTS`, `EMBED_HOSTS` |
 | `baukasten` | Tableau | 443 | Connected App (sign-in) | `TABLEAU_CONNECTED_APP_*` |
 | `baukasten`, `baukasten-worker` | Teams webhook, SMTP relay or alert API | 443/25/587 | alerting | `ALERT_CHANNEL`, `ALERT_TARGET` |
 | `baukasten-worker` | **whatever automations need** | – | real Python; restrict tightly with a NetworkPolicy | – |
