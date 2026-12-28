@@ -1,5 +1,6 @@
 """Sprachwahl und Übersetzungen der Oberfläche und der Apps."""
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from ..bausteine.blocks import make_block
-from ..models import App, Page
+from ..models import App, AuditEntry, Page
 from .base import Base, TestCase
 
 
@@ -157,6 +158,99 @@ class AppTranslationTests(Base):
         self.assertEqual(result.log[0], "en Devices unbekannt")
         with translation.override("de"):
             self.assertEqual(run(code, self.app, user=self.user).log[0], "de Geräte unbekannt")
+
+    def test_settings_the_builder_evaluates_are_not_texts(self):
+        from ..kern import app_i18n
+        page = self.app.home_page
+        page.layout = [make_block("stat", entity="gerate", label="Defekte", where="Status = Defekt", warn_at="3", unit="%"),
+                       make_block("table", entity="gerate", title="Alle", columns="bezeichnung, status"),
+                       make_block("scan", entity="gerate", field="bezeichnung", title="Scannen", prefill="Standort = Lager")]
+        page.save()
+        texts = dict(app_i18n.collect(self.app))
+        for text in ("Defekte", "Alle", "Scannen"):
+            self.assertIn(text, texts)
+        for text in ("Status = Defekt", "3", "%", "bezeichnung, status", "Standort = Lager"):
+            self.assertNotIn(text, texts)
+        # Auch eine früher eingetragene Übersetzung ändert die Vorbelegung nicht mehr.
+        self.app.translations = {"en": {"Standort = Lager": "Location = Store", "Scannen": "Scan"}}
+        self.app.save()
+        english = self.client.get(reverse("page", args=["inventar", page.slug]), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(english, 'name="vorbelegung" value="Standort = Lager"')
+
+
+class McpTranslationTests(Base):
+    """Übersetzungen über den MCP-Server des Designers: get_translations und set_translations."""
+
+    def setUp(self):
+        super().setUp()
+        from ..models import DesignerToken
+        self.app.created_by = self.designer
+        self.app.translations = {"en": {"Geräte": "Devices"}}
+        self.app.save()
+        _obj, self.key = DesignerToken.issue(self.designer, "Claude")
+
+    def call(self, name, key=None, **arguments):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+        result = self.client.post("/mcp/designer/", json.dumps(body), content_type="application/json",
+                                  HTTP_AUTHORIZATION=f"Bearer {key or self.key}").json()["result"]
+        text = result["content"][0]["text"]
+        return text if result["isError"] else json.loads(text)
+
+    def test_translate_everything_that_is_missing(self):
+        overview = self.call("get_translations")
+        entry = next(a for a in overview["apps"] if a["slug"] == "inventar")
+        self.assertEqual(entry["missing"], entry["texts"] - 1)
+        todo = self.call("get_translations", app="inventar", limit=2)
+        self.assertEqual((len(todo["items"]), todo["next_offset"], todo["language"]), (2, 2, "en"))
+        todo = self.call("get_translations", app="inventar")
+        self.assertNotIn("next_offset", todo)
+        texts = [item["text"] for item in todo["items"]]
+        self.assertIn("Messtechnik", texts)
+        self.assertNotIn("Geräte", texts)
+        result = self.call("set_translations", app="inventar", translations={t: f"{t} EN" for t in texts})
+        self.assertEqual((result["added"], result["replaced"], result["missing"]), (len(texts), 0, 0))
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.translations["en"]["Messtechnik"], "Messtechnik EN")
+        self.assertEqual(self.app.translations["en"]["Geräte"], "Devices")
+        entry = AuditEntry.objects.order_by("-id").first()
+        self.assertEqual((entry.via, entry.user), ("ki", self.designer))
+        self.assertIn("Übersetzungen (en)", entry.note)
+
+    def test_existing_translations_stay_unless_overwrite(self):
+        result = self.call("set_translations", app="inventar", translations={"Geräte": "Equipment", "Gibt es nicht": "x"})
+        self.assertEqual((result["added"], result["kept_existing"], result["unknown_texts"]),
+                         (0, ["Geräte"], ["Gibt es nicht"]))
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.translations, {"en": {"Geräte": "Devices"}})
+        self.assertFalse(self.app.versions.exists())
+        result = self.call("set_translations", app="inventar", translations={"Geräte": "Equipment"}, overwrite=True)
+        self.assertEqual(result["replaced"], 1)
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.translations["en"]["Geräte"], "Equipment")
+        version = self.app.versions.get(number=result["backup_version"])
+        self.assertEqual(version.snapshot["app"]["translations"]["en"]["Geräte"], "Devices")
+        everything = self.call("get_translations", app="inventar", all=True)
+        self.assertIn({"text": "Geräte", "translation": "Equipment"},
+                      [{k: item[k] for k in ("text", "translation") if k in item} for item in everything["items"]])
+
+    def test_line_endings_do_not_matter(self):
+        page = self.app.home_page
+        page.layout = [make_block("text", text="Erste Zeile\r\nZweite Zeile")]
+        page.save()
+        result = self.call("set_translations", app="inventar", translations={"Erste Zeile\nZweite Zeile": "One\nTwo"})
+        self.assertEqual(result["added"], 1)
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.translations["en"]["Erste Zeile\r\nZweite Zeile"], "One\nTwo")
+
+    def test_errors_and_rights(self):
+        from ..models import DesignerToken
+        self.assertIn("en", self.call("get_translations", app="inventar", language="fr"))
+        self.assertIn("translations", self.call("set_translations", app="inventar", translations={"Geräte": 1}))
+        other = User.objects.create_user("andere", password="x", is_staff=True)
+        _obj, key = DesignerToken.issue(other, "Fremd")
+        for name, extra in (("get_translations", {}), ("set_translations", {"translations": {"Geräte": "x"}})):
+            self.assertIn("gibt es nicht", self.call(name, key=key, app="inventar", **extra))
+        self.assertNotIn("inventar", {a["slug"] for a in self.call("get_translations", key=key)["apps"]})
 
 
 class InterfaceTranslationTests(TestCase):

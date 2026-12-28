@@ -22,7 +22,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils.text import slugify
 
-from ..kern import audit, freigabe, freigaben
+from ..kern import app_i18n, audit, freigabe, freigaben
 from ..kern.kontext import vorbelegung_problem
 from . import versions
 from ..bausteine.blocks import WIDTHS, all_types
@@ -515,6 +515,26 @@ def update(user, app, definition, label):
     audit.log("update", "app", app=app, target_id=app.pk, label=app.name,
               note=f"Ganze App neu gesetzt; vorher gesichert als Version {before.number}")
     return before, kept, warnings
+
+
+@transaction.atomic
+def translate(user, app, language, table, label, overwrite=False):
+    """Übersetzungen eintragen (app_i18n.merge). Ersetzt der Aufruf vorhandene, sichert er vorher eine Version."""
+    # Sperren und neu lesen: Eine KI schickt gern mehrere Portionen gleichzeitig.
+    app = App.objects.select_for_update().get(pk=app.pk)
+    before = app.translations
+    result = app_i18n.merge(app, language, table, overwrite)
+    if not result["new"] and not result["replaced"]:
+        return app, result, None
+    version = None
+    if result["replaced"]:
+        after, app.translations = app.translations, before
+        version = versions.create_version(app, user, f"Vor Übersetzung über den KI-Zugang „{label}“"[:200], automatic=True)
+        app.translations = after
+    app.save(update_fields=["translations"])
+    audit.log("update", "app", app=app, target_id=app.pk, label=app.name,
+              note=f"Übersetzungen ({language}): {len(result['new'])} eingetragen, {len(result['replaced'])} ersetzt")
+    return app, result, version
 
 
 def designer_url(request, app):
