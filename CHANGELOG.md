@@ -66,6 +66,9 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Restzeit auf den Tafeln:** Ein schmaler Balken über der Fußzeile füllt sich bis zum nächsten Seitenwechsel.
 - **Tafeln erklärt:** `docs/TAFELN.md` beschreibt das Prinzip an einem Stück, mit Bildern, Anleitung, Tipps für gute
   Tafel-Seiten, Fehlersuche und Prüfliste für den ersten Bildschirm.
+- **Externe Webseiten auf Tafeln:** Eine Seite mit dem Baustein „Einbettung“ füllt auf der Tafel den ganzen Bildschirm, nur zum
+  Ansehen: Klicks und Tasten erreichen die Webseite nicht. Verbietet sie das Einbetten, steht der Grund auf der Tafel und
+  schon beim Freigeben. Hosts gibt der Betrieb über `EMBED_HOSTS` frei.
 - **Tafel-Modus:** Unter jeder Seite steht „Tafel-Modus“: dieselbe Seite im Vollbild ohne Kopf-
   und Fußzeile, mit deinen Rechten.
 - **Schicht und Arbeitsplatz:** Der Baukasten kennt jetzt eure Schichten (Verwalter: `/admin/` →
@@ -200,6 +203,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 - **Pi Zero: Beispiel-Apps ohne SSH:** Ändert sich `pi-zero/beispiele.stand`, installiert
   `aktualisieren.sh` beim nächsten Lauf alle Beispiel-Apps (`demo`, `beispiel_*`), oder nur die Befehle, die in
   der Datei unter der Zahl stehen. Vorher sichert es die Datenbank.
+- **Externe Webseiten auf Tafeln:** `builder/anbindung/einbettung.py` fragt `X-Frame-Options` und `frame-ancestors` ab (nur Hosts aus `EMBED_HOSTS`,
+  zehn Minuten gemerkt; der Web-Pod braucht dafür Ausgang auf 443, sonst fehlt nur der Hinweis). Tafeln ohne View Transitions.
 - **Doku gegen den Code abgeglichen:** Handbuch (DE/EN), Betriebshandbuch (Störfälle 6.14 bis 6.19, was außer der Datenbank zu
   sichern ist), technische Doku (rund 30 Umgebungsvariablen, neue Modelle und Adressen), Rechtekonzept (Ist-Stand),
   Anleitungen, SECURITY.md, ADR 0021 (KI-Modelle je App), `docs/TAFELN.en.md`.
