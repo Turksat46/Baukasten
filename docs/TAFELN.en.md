@@ -93,7 +93,7 @@ sample data depends on the current shift, so run it shortly before a demonstrati
 
 At every page change the board fetches the page fresh from the server. Blocks with automatic refresh reload in between.
 Changed releases, orders and settings apply from the next change, without anyone walking to the screen. After an update
-of Baukasten the board reloads itself as well.
+of Baukasten or a new host in `EMBED_HOSTS` the board reloads itself as well.
 
 ![The same board in dark appearance](bilder/tafel-dunkel.png)
 

@@ -740,6 +740,15 @@ class WebseiteTests(GeraeteBase):
         self.assertEqual([c.args[0] for c in get.call_args_list],
                          ["https://extern.example.com/karte", "https://www.extern.example.com/"])
 
+    def test_neuer_host_laedt_die_laufende_tafel_neu(self):
+        """Der Browser behält die Content-Security-Policy der Hülle: Ein später freigegebener Host bliebe blockiert."""
+        with override_settings(BAUKASTEN_EMBED_HOSTS=[]):
+            geladen = self.naechste()["version"]
+            self.assertEqual(self.naechste()["version"], geladen)  # sonst lädt sich die Tafel ständig neu
+            self.assertContains(self.tv.get(reverse("tafel")), geladen)
+        with mock.patch("builder.anbindung.einbettung.requests.get", return_value=_antwort()):
+            self.assertNotEqual(self.naechste()["version"], geladen)
+
     def test_unklar_heisst_anzeigen(self):
         """Der Server erreicht die Seite nicht oder bekommt nur eine Bot-Abwehr: Der Bildschirm versucht es selbst."""
         for antwort in (requests.ConnectionError(), _antwort(403, X_Frame_Options="DENY")):

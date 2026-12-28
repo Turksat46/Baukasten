@@ -93,7 +93,7 @@ Die Beispieldaten hängen an der laufenden Schicht, also erst kurz vor einer Vor
 
 Bei jedem Seitenwechsel holt die Tafel die Seite frisch vom Server. Bausteine mit automatischer Aktualisierung laden dazwischen
 nach. Geänderte Freigaben, Reihenfolgen und Einstellungen gelten ab dem nächsten Wechsel, ohne dass jemand zum Bildschirm muss.
-Auch nach einem Update des Baukastens lädt sich die Tafel selbst neu.
+Auch nach einem Update des Baukastens oder einem neuen Host in `EMBED_HOSTS` lädt sich die Tafel selbst neu.
 
 ![Dieselbe Tafel im dunklen Erscheinungsbild](bilder/tafel-dunkel.png)
 
