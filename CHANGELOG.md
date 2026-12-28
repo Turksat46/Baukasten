@@ -205,6 +205,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   der Datei unter der Zahl stehen. Vorher sichert es die Datenbank.
 - **Externe Webseiten auf Tafeln:** `builder/anbindung/einbettung.py` fragt `X-Frame-Options` und `frame-ancestors` ab (nur Hosts aus `EMBED_HOSTS`,
   zehn Minuten gemerkt; der Web-Pod braucht dafür Ausgang auf 443, sonst fehlt nur der Hinweis). Tafeln ohne View Transitions.
+  Ändert sich die Content-Security-Policy (z. B. ein neuer Host in `EMBED_HOSTS`), lädt sich eine laufende Tafel selbst neu;
+  sonst blockiert der Browser den neuen Host weiter.
 - **Doku gegen den Code abgeglichen:** Handbuch (DE/EN), Betriebshandbuch (Störfälle 6.14 bis 6.19, was außer der Datenbank zu
   sichern ist), technische Doku (rund 30 Umgebungsvariablen, neue Modelle und Adressen), Rechtekonzept (Ist-Stand),
   Anleitungen, SECURITY.md, ADR 0021 (KI-Modelle je App), `docs/TAFELN.en.md`.

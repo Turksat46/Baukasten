@@ -10,6 +10,7 @@ weg, JavaScript-Skripte werden nicht ausgeliefert, Python-Skripte laufen ohne Sc
 (scripting/triggers.run_page), und Parameter der Adresse zählen nicht: Zu sehen ist nur, was die Seite
 ohne Zutun zeigt.
 """
+import hashlib
 import re
 
 from django.conf import settings
@@ -26,6 +27,7 @@ from ..bausteine.blocks import all_types, render_block, render_layout
 from ..kern import app_i18n, freigaben, geraete
 from ..kern.page_path import set_page_path
 from ..kern.policy import NUR_BEDIENUNG, SEHEN, darf, darf_lesen_in, geraete_seiten, sichtbare_seiten
+from ..kern.security import content_security_policy
 from ..models import App, Attachment, Page
 from ..scripting.triggers import run_page
 
@@ -84,8 +86,11 @@ def _koppeln(request):
 
 
 def _version(device):
-    """Ändert sich das, lädt sich die Hülle neu (neue Version des Baukastens, anderes Erscheinungsbild)."""
-    return f"{settings.BAUKASTEN_VERSION}/{device.theme}"
+    """Ändert sich das, lädt sich die Hülle neu: neue Version des Baukastens, anderes Erscheinungsbild oder andere
+    Content-Security-Policy. Die gilt im Browser so, wie sie beim Laden der Hülle war: Ein danach freigegebener
+    Host (EMBED_HOSTS) bliebe sonst ein blockierter Rahmen ohne Grund."""
+    policy = hashlib.sha256(f"{settings.BAUKASTEN_CSP}\n{content_security_policy('')}".encode()).hexdigest()[:12]
+    return f"{settings.BAUKASTEN_VERSION}/{device.theme}/{policy}"
 
 
 @never_cache
