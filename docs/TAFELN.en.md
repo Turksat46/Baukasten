@@ -121,7 +121,8 @@ for viewing only:
 1. **Approve the host:** operations add the host to `EMBED_HOSTS`, e.g. `weather.example.com` (https only, several separated
    by commas), and restart Baukasten. If the website redirects, say from `example.com` to `www.example.com`, both are needed.
 2. **Create a page:** in an app, create a new page with the "Embed" block and enter the address. If the page contains nothing
-   else, the website fills the whole screen above the footer. Next to other blocks, the height you set applies.
+   else, the website fills the whole screen above the footer. The setting
+   "Height in pixels" is then ignored; it applies next to other blocks, in the app and in board mode.
 3. **Release it:** tick it on the device like any other page. After saving, a warning appears there if the website cannot
    be embedded.
 
