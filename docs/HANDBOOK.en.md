@@ -1112,6 +1112,12 @@ Good to know:
 - **For translators without Designer access:** "Download as CSV", fill in the
   `en` column in Excel, upload it again under "Import CSV". Only filled cells for
   texts that exist in the app are taken over.
+- **Let an AI enter them:** With an [AI access](#building-apps-with-ai-mcp-for-the-designer), Claude Code for
+  example translates one app or all your apps in one go. Ask for something like: "Enter the missing English translations
+  in all my apps." Existing translations stay; they are only replaced if you explicitly ask for it. The
+  translations take effect immediately, in published apps too, so have a quick look at **EN** afterwards.
+- **Not in the list** are plain numbers and symbols (`%`) and settings that Baukasten
+  evaluates: conditions, column lists, limits, prefilled values.
 - Translations are part of versions and app exports.
 
 ### Versions
@@ -1264,7 +1270,8 @@ server, an AI access, the AI chat, a script, an automation or `/admin/`.
 
 The **person** is the account; **with** names an API key, AI access or script, and guests
 appear as "Gast". If an "after saving" script changes an entry, both the person *and* the
-script are recorded. Changed formulas and translations are not recorded.
+script are recorded. Changed formulas are not recorded, translations only when an AI enters them
+through the Designer MCP (as a count).
 
 **Viewing:** In the app's Designer, card "Audit log" → "Full log". There you
 can filter by entries, structure or exports, search, and download everything as CSV (this
@@ -2111,6 +2118,8 @@ Claude Desktop needs the bridge `npx mcp-remote <address> --header "Authorizatio
 | `create_app` | creates an app as a draft |
 | `update_app` | brings an app to the state of the definition; a version is saved first |
 | `list_versions`, `restore_version` | look at the last 30 versions and restore one; not if it would change approval rules |
+| `get_translations` | without an app: how many texts per app are not translated yet; with an app: these texts and where they occur |
+| `set_translations` | enters [translations](#translating-an-app), effective immediately; existing ones stay unless `overwrite` is set (a version is saved first) |
 | `list_custom_blocks` | [custom HTML blocks](#custom-blocks) with settings and placeholders |
 | `save_custom_block`, `delete_custom_block` | create, change or delete a custom HTML block; it applies to all apps and is called `c-<short name>` in pages |
 
@@ -2126,12 +2135,11 @@ Vorhanden: ausleihen, geraete`. That way the AI corrects itself. Instead of `def
 
 **What the AI may not do:** publish, set user groups, make pages public, set
 "Visible to" of a page, enable tables for the API or share them with other apps, add
-approval rules to existing fields, switch scripts on, change data sources and
-translations. Existing settings of this kind are kept on a change; new or
+approval rules to existing fields, switch scripts on, change data sources. Existing settings of this kind are kept on a change; new or
 changed scripts are off until you review and switch them on in the Designer.
 Tables are never deleted. Each key may make at most `AI_WRITES` changes in 10
 minutes (default 30). Every change appears as a version carrying the name of
-the AI access.
+the AI access; newly entered translations only appear in the audit log.
 
 ### Scripts: reference
 
@@ -3090,7 +3098,8 @@ Select **DE** in the language switch in the top right. The choice is remembered.
   can be translated (see [Translating an app](#translating-an-app)). The
   placeholders `nutzer`, `app`, `datum` in custom blocks are single-language.
   The check `python manage.py uebersetzungen pruefen` (runs in CI) reports no missing
-  interface translations; app contents are translated in the Designer.
+  interface translations; app contents are translated in the Designer
+  or by an AI through the Designer MCP.
 - **Accessibility:** keyboard operation and labels are taken into account; a
   check against a standard (e.g. WCAG) has not taken place. In the page designer
   you can navigate blocks with arrow keys, reorder them with `Alt + Arrow`,

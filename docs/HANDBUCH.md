@@ -1145,6 +1145,13 @@ Gut zu wissen:
 - **Für Übersetzer ohne Designer-Zugang:** „Als CSV herunterladen“, in Excel die
   Spalte `en` ausfüllen, unter „CSV einlesen“ wieder hochladen. Übernommen
   werden nur ausgefüllte Zellen zu Texten, die es in der App gibt.
+- **Von einer KI eintragen lassen:** Mit einem [KI-Zugang](#apps-mit-ki-bauen-mcp-für-den-designer)
+  übersetzt z. B. Claude Code eine App oder alle deine Apps in einem Rutsch. Auftrag etwa: „Trag bei allen
+  meinen Apps die fehlenden englischen Übersetzungen ein.“ Was schon übersetzt ist, bleibt; ersetzt wird nur, wenn du
+  es ausdrücklich verlangst. Die Übersetzungen gelten sofort, auch in veröffentlichten Apps, also danach
+  kurz auf **EN** nachsehen.
+- **Nicht in der Liste** stehen reine Zahlen und Zeichen (`%`) und Einstellungen, die der
+  Baukasten auswertet: Bedingungen, Spaltenlisten, Grenzwerte, Vorbelegungen.
 - Übersetzungen gehören zu Versionen und zum App-Export.
 
 ### Versionen
@@ -1307,7 +1314,8 @@ MCP-Server, einen KI-Zugang, den KI-Chat, ein Skript, eine Automatisierung oder 
 
 Als **Person** steht dort das Konto, als **Womit** ein API-Schlüssel, KI-Zugang oder Skript,
 bei Gästen „Gast“. Ändert ein Skript „nach dem Speichern“ einen Eintrag, steht die Person
-*und* das Skript im Protokoll. Geänderte Formeln und Übersetzungen hält das Protokoll nicht fest.
+*und* das Skript im Protokoll. Geänderte Formeln hält das Protokoll nicht fest, Übersetzungen nur,
+wenn eine KI sie über den Designer-MCP einträgt (als Anzahl).
 
 **Ansehen:** Im Designer der App, Karte „Änderungsprotokoll“ → „Ganzes Protokoll“. Dort lässt
 sich nach Einträgen, Aufbau oder Exporten filtern, suchen und alles als CSV herunterladen
@@ -2175,6 +2183,8 @@ Claude Desktop braucht für entfernte Server die Brücke `npx mcp-remote <Adress
 | `create_app` | legt eine App als Entwurf an |
 | `update_app` | bringt eine App auf den Stand der Definition; vorher wird eine Version gesichert |
 | `list_versions`, `restore_version` | die letzten 30 Versionen ansehen und eine zurückholen; nicht, wenn sie Freigabe-Regeln ändern würde |
+| `get_translations` | ohne App: wie viele Texte je App noch nicht übersetzt sind; mit App: diese Texte mit Fundort |
+| `set_translations` | trägt [Übersetzungen](#übersetzungen) ein, sofort wirksam; vorhandene bleiben, außer mit `overwrite` (dann wird vorher eine Version gesichert) |
 | `list_custom_blocks` | [eigene HTML-Bausteine](#eigene-bausteine) mit Einstellungen und Platzhaltern |
 | `save_custom_block`, `delete_custom_block` | eigenen HTML-Baustein anlegen, ändern oder löschen; er gilt für alle Apps und heißt in Seiten `c-<kurzname>` |
 
@@ -2191,12 +2201,12 @@ Vorhanden: ausleihen, geraete`. So korrigiert die KI sich selbst. Statt `definit
 **Was die KI nicht darf:** veröffentlichen, Nutzergruppen setzen, Seiten
 öffentlich machen, „Sichtbar für“ einer Seite setzen, Tabellen für die API oder für andere
 Apps freigeben, Freigabe-Regeln an vorhandenen Feldern anlegen, Skripte einschalten,
-Datenquellen und Übersetzungen ändern. Bestehende Einstellungen dieser Art
+Datenquellen ändern. Bestehende Einstellungen dieser Art
 bleiben bei einer Änderung erhalten; neue oder geänderte Skripte sind aus, bis
 du sie im Designer prüfst und einschaltest. Tabellen werden nie gelöscht. Je
 Schlüssel sind höchstens `AI_WRITES` Änderungen in 10 Minuten erlaubt
 (Standard 30). Jede Änderung steht als Version mit dem Namen des KI-Zugangs in
-der App.
+der App; neu eingetragene Übersetzungen stehen nur im Änderungsprotokoll.
 
 ### Skripte: Referenz
 
@@ -3193,7 +3203,8 @@ Der Betrieb hat für eine Wartung „Nur lesen“ eingeschaltet. Danach geht es 
   Apps lassen sich übersetzen (siehe [Übersetzungen](#übersetzungen)). Die
   Platzhalter `nutzer`, `app`, `datum` in eigenen Bausteinen sind einsprachig.
   Die Prüfung `python manage.py uebersetzungen pruefen` (läuft in der CI) meldet keine
-  fehlenden Übersetzungen der Oberfläche; Inhalte von Apps übersetzt der Designer selbst.
+  fehlenden Übersetzungen der Oberfläche; Inhalte von Apps übersetzt der Designer selbst
+  oder eine KI über den Designer-MCP.
 - **Zugänglichkeit:** Tastaturbedienung und Beschriftungen sind berücksichtigt,
   eine Prüfung nach einem Standard (z. B. WCAG) hat nicht stattgefunden. Im
   Seiten-Designer lassen sich Bausteine per Tastatur auswählen, mit Pfeiltasten

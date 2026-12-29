@@ -831,7 +831,7 @@ flowchart LR
     end
     subgraph Des["MCP für den Designer · /mcp/designer/"]
         direction TB
-        D1["persönlicher KI-Zugang<br/>bkd_…"] --> D2["guide, list_apps, get_app,<br/>validate_app, create_app,<br/>update_app, restore_version"]
+        D1["persönlicher KI-Zugang<br/>bkd_…"] --> D2["guide, list_apps, get_app,<br/>validate_app, create_app,<br/>update_app, restore_version,<br/>get_/set_translations"]
         D2 --> D3["ai_designer.py: prüfen, schützen,<br/>Version vor jeder Änderung,<br/>höchstens AI_WRITES je 10 min"]
     end
     AG(["KI-Agent<br/>n8n, Claude, Cursor"]) --> A1
@@ -958,6 +958,10 @@ sonst an. `versions.diff()` vergleicht Layouts ohne Baustein-IDs.
 - App-Inhalte: `App.translations = {"en": {"Quelltext": "Übersetzung"}}`, aktiviert in
   den Views; `AppTranslationMiddleware` setzt sie nach jeder Anfrage zurück. Export und
   Import als CSV.
+- Übersetzbar sind Texteinstellungen der Bausteine außer `NOT_TEXT` (Bedingungen, Spalten, Grenzwerte …).
+  Bekommt ein Baustein eine Texteinstellung, die der Baukasten auswertet, gehört ihr Schlüssel dort hinein.
+- Designer-MCP: `get_translations` und `set_translations` (`app_i18n.merge`, `ai_designer.translate`). Vorhandene
+  Übersetzungen ersetzt nur `overwrite`, mit Version davor. `get_app` und `update_app` enthalten keine Übersetzungen.
 - Gespeicherte Daten, API und Skripte bleiben unübersetzt (stabile Schlüssel).
 
 ---

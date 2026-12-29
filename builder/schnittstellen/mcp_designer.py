@@ -6,6 +6,7 @@ lesen, prüfen, ändern, Versionen zurückholen. Anmeldung mit einem persönlich
 der Person im Designer. Die eigentliche Arbeit steckt in ai_designer.py.
 """
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
@@ -14,6 +15,7 @@ from .api import unauthorized
 from ..bausteine.blocks import BUILTIN_PLACEHOLDERS, WIDTHS, all_types
 from .mcp import ToolError, _object, dispatch, serve
 from ..models import App, AppVersion, CustomBlock, DesignerToken, Field, Script, can_automate, can_design
+from ..kern import app_i18n
 from ..kern.sanitize import ALLOWED_ATTRS, ALLOWED_TAGS, DROP_WITH_CONTENT, sanitize_html_report
 
 INSTRUCTIONS = (
@@ -24,8 +26,12 @@ INSTRUCTIONS = (
     "Statt definition (JSON) geht überall auch text in der Textform (siehe guide, text_syntax); "
     "get_app mit as_text=true liefert sie, Fehler nennen dann Zeile und Spalte. "
     "Neue Apps sind Entwürfe; Veröffentlichen, öffentliche Seiten, API-Freigaben und das Einschalten von "
-    "Skripten macht ein Mensch im Designer. Vor jeder Änderung wird eine Version gesichert (restore_version)."
+    "Skripten macht ein Mensch im Designer. "
+    "Übersetzungen: get_translations liefert die fehlenden Texte, set_translations trägt sie ein. Vor jeder Änderung wird eine Version gesichert (restore_version)."
 )
+
+
+TEXTS_DEFAULT, TEXTS_MAX = 150, 500  # Texte je Antwort von get_translations; KI-Clients begrenzen die Antwortgröße
 
 
 def _text(value):
@@ -93,7 +99,9 @@ def guide():
             "entities, pages oder scripts, bleibt dieser Teil unverändert.",
             "Tabellen werden nie gelöscht, auch wenn sie in der Definition fehlen (ihre Daten bleiben).",
             "Vor jeder Änderung entsteht eine Version; restore_version holt sie zurück.",
-            "Datenquellen und Übersetzungen pflegt nur der Designer.",
+            "Datenquellen pflegt nur der Designer.",
+            "Übersetzungen stehen nicht in der Definition: get_translations liest sie, set_translations trägt sie "
+            "ein. Nach einem geänderten Text fehlt seine Übersetzung wieder.",
         ],
         "design_system": {
             "css_classes": [
@@ -284,6 +292,65 @@ def _validate(user, args):
     return {"valid": True, "errors": [], "warnings": warnings}
 
 
+def _language(args):
+    """Zielsprache aus language; ohne Angabe die einzige eingerichtete."""
+    codes = [code for code, _name in app_i18n.target_languages()]
+    if not codes:
+        raise ToolError("Es ist nur eine Sprache eingerichtet (Einstellung LANGUAGES), es gibt nichts zu übersetzen.")
+    language = str(args.get("language") or "").strip() or (codes[0] if len(codes) == 1 else "")
+    if language not in codes:
+        raise ToolError(f"language: Bitte eine dieser Sprachen angeben: {', '.join(codes)}.")
+    return language
+
+
+def _progress(app, language):
+    texts = [text for text, _where in app_i18n.collect(app)]
+    table = app_i18n.mapping(app, language)
+    return {"texts": len(texts), "missing": sum(1 for text in texts if not table.get(text))}
+
+
+def _get_translations(user, args):
+    """Texte einer App zum Übersetzen, ohne app der Stand aller Apps (Werkzeug get_translations)."""
+    language = _language(args)
+    head = {"source_language": app_i18n.source_language(), "language": language}
+    if not args.get("app"):
+        return {**head, "apps": [{"slug": a.slug, "name": a.name, **_progress(a, language)}
+                                 for a in App.editable_by(user).order_by("name")]}
+    app = _app(user, args["app"])
+    table = app_i18n.mapping(app, language)
+    try:
+        offset = max(0, int(args.get("offset") or 0))
+        limit = min(max(1, int(args.get("limit") or TEXTS_DEFAULT)), TEXTS_MAX)
+    except (TypeError, ValueError) as exc:
+        raise ToolError("offset und limit müssen ganze Zahlen sein.") from exc
+    rows = [{"text": text, "where": where, **({"translation": table[text]} if table.get(text) else {})}
+            for text, where in app_i18n.collect(app) if args.get("all") or not table.get(text)]
+    result = {**head, "app": app.slug, **_progress(app, language), "items": rows[offset:offset + limit]}
+    if offset + limit < len(rows):
+        result["next_offset"] = offset + limit
+    return result
+
+
+def _set_translations(token, args, request):
+    """Übersetzungen eintragen (Werkzeug set_translations)."""
+    app, language, table = _app(token.user, args.get("app")), _language(args), args.get("translations")
+    if not isinstance(table, dict) or not table or not all(isinstance(v, str) for v in table.values()):
+        raise ToolError('translations: Bitte als Objekt {"Quelltext": "Übersetzung"} mit mindestens einem Eintrag angeben.')
+    app, done, version = ai_designer.translate(token.user, app, language, table, token.name,
+                                               overwrite=args.get("overwrite") is True)
+    result = {"app": app.slug, "language": language, "added": len(done["new"]), "replaced": len(done["replaced"]),
+              "missing": _progress(app, language)["missing"],
+              "designer_url": request.build_absolute_uri(reverse("designer_translations", args=[app.slug]))}
+    if done["kept"]:
+        result["kept_existing"] = done["kept"]
+    if done["unknown"]:
+        result["unknown_texts"] = done["unknown"]
+        result["hint"] = "unknown_texts gibt es in der App nicht. Den Text genau wie in get_translations angeben."
+    if version:
+        result["backup_version"] = version.number
+    return result
+
+
 def build_tools(token, request):
     user = token.user
     tools = {}
@@ -364,6 +431,30 @@ def build_tools(token, request):
         "Bringt eine App auf den Stand der Definition. Vorher wird automatisch eine Version gesichert.",
         _object({"app": app_arg, "definition": definition, "text": text}, ["app"]), write(run_update),
         read_only=False, destructive=True)
+
+    language_arg = {"type": "string", "description": "Zielsprache, z. B. en; darf fehlen, wenn es nur eine gibt"}
+
+    add("get_translations", "Texte zum Übersetzen lesen",
+        "Ohne app: je App, wie viele Texte es gibt und wie viele noch nicht übersetzt sind. Mit app: die Texte ohne "
+        "Übersetzung samt Fundort (mit all=true auch die übersetzten), seitenweise über next_offset.",
+        _object({"app": app_arg, "language": language_arg,
+                 "all": {"type": "boolean", "description": "Auch schon übersetzte Texte mit ihrer Übersetzung"},
+                 "offset": {"type": "integer", "description": "Ab dem wievielten Text (next_offset)"},
+                 "limit": {"type": "integer", "description": f"Texte je Antwort, höchstens {TEXTS_MAX}"}}),
+        lambda a, r: _get_translations(user, a))
+
+    add("set_translations", "Übersetzungen eintragen",
+        "Trägt Übersetzungen ein und wirkt sofort, auch in veröffentlichten Apps. Den Text genau wie in "
+        "get_translations angeben, am besten alle Texte einer App in einem Aufruf (Grenze für Änderungen). "
+        "Formatierung, Zeilenumbrüche und Platzhalter beibehalten; bleibt ein Text gleich (z. B. ein Eigenname), "
+        "ihn unverändert als Übersetzung eintragen. Vorhandene Übersetzungen bleiben (kept_existing); overwrite=true "
+        "nur, wenn die Person das ausdrücklich möchte, dann wird vorher eine Version gesichert.",
+        _object({"app": app_arg, "language": language_arg,
+                 "translations": {"type": "object", "additionalProperties": {"type": "string"},
+                                  "description": "{Quelltext: Übersetzung}"},
+                 "overwrite": {"type": "boolean", "description": "Vorhandene Übersetzungen ersetzen"}},
+                ["app", "translations"]),
+        write(lambda a, r: _set_translations(token, a, r)), read_only=False, destructive=True)
 
     def run_versions(args, request):
         app = _app(user, args.get("app"))
