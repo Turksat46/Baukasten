@@ -610,7 +610,7 @@ What a board may and may not do:
 - **Change nothing.** Buttons, forms and filters are missing. Python scripts of
   the page run read-only and without `session`, JavaScript scripts not at all.
 - **External websites for viewing only:** a page with the "Embed" block shows someone else's website, filling the
-  screen if it is alone on the page. Clicks and keys do not reach it, and signing in does not work. Operations approve the
+  screen if it is alone on the page (the height you set is then ignored). Clicks and keys do not reach it, and signing in does not work. Operations approve the
   host in `EMBED_HOSTS`. If the website forbids embedding, the board shows the reason:
   [Showing external websites](TAFELN.en.md#showing-external-websites).
 - **No performance of individual people**, not even through names in a list.

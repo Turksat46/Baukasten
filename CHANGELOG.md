@@ -72,7 +72,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Tafel-Seiten, Fehlersuche und Prüfliste für den ersten Bildschirm.
 - **Externe Webseiten auf Tafeln:** Eine Seite mit dem Baustein „Einbettung“ füllt auf der Tafel den ganzen Bildschirm, nur zum
   Ansehen: Klicks und Tasten erreichen die Webseite nicht. Verbietet sie das Einbetten, steht der Grund auf der Tafel und
-  schon beim Freigeben. Hosts gibt der Betrieb über `EMBED_HOSTS` frei.
+  schon beim Freigeben. Hosts gibt der Betrieb über `EMBED_HOSTS` frei. Die „Höhe in Pixeln“ zählt dann nicht; das steht
+  jetzt auch am Feld im Designer.
 - **Tafel-Modus:** Unter jeder Seite steht „Tafel-Modus“: dieselbe Seite im Vollbild ohne Kopf-
   und Fußzeile, mit deinen Rechten.
 - **Schicht und Arbeitsplatz:** Der Baukasten kennt jetzt eure Schichten (Verwalter: `/admin/` →

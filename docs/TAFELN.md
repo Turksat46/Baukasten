@@ -121,8 +121,8 @@ den eigenen Seiten und nur zum Ansehen:
    Komma), und startet den Baukasten neu. Leitet die Webseite weiter, etwa von `example.com` auf `www.example.com`, braucht
    es beide.
 2. **Seite anlegen:** In einer App eine neue Seite mit dem Baustein „Einbettung“ anlegen und die Adresse eintragen. Steht
-   sonst nichts auf der Seite, füllt die Webseite den ganzen Bildschirm über der Fußzeile. Neben anderen Bausteinen gilt
-   die eingestellte Höhe.
+   sonst nichts auf der Seite, füllt die Webseite den ganzen Bildschirm über der Fußzeile. Die Einstellung
+   „Höhe in Pixeln“ wird dann ignoriert; sie gilt neben anderen Bausteinen, in der App und im Tafel-Modus.
 3. **Freigeben:** beim Gerät anhaken wie jede andere Seite. Nach dem Speichern steht dort eine Warnung, wenn sich die
    Webseite nicht einbetten lässt.
 

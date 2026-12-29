@@ -72,5 +72,7 @@ register("embed", _("Einbettung"), "🖼️", [
     {"key": "url", "label": _("Adresse (https)"), "type": "text", "default": "",
      "help": _("Bleibt die Fläche leer, verbietet die Webseite meist das Einbetten. Auf einer Tafel ist sie nur zum "
                "Ansehen und füllt den Bildschirm, wenn die Seite sonst nichts enthält.")},
-    {"key": "height", "label": _("Höhe in Pixeln"), "type": "number", "default": 600},
+    {"key": "height", "label": _("Höhe in Pixeln"), "type": "number", "default": 600,
+     "help": _("Von 200 bis 2000. Auf einer Tafel wird die Höhe ignoriert, wenn nur die Einbettung auf der Seite steht: "
+               "Dann füllt sie den ganzen Bildschirm.")},
 ], prep_embed, "Anbindung", _("Dashboard oder Seite eines anderen Systems einbetten (Power BI, Grafana …)"))
