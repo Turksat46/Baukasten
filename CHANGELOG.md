@@ -24,6 +24,10 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
 **Kurz gesagt:** KI-Chat und KI-Modelle je App, neue Startseite mit Suche, Daten löschen, Seiten nur für Eigentümer, Shopfloor
 
 ### Für Nutzer
+- **Apps von einer KI übersetzen lassen:** Mit deinem KI-Zugang trägt z. B. Claude Code die fehlenden Übersetzungen einer
+  App oder aller deiner Apps ein. Vorhandene Übersetzungen bleiben, außer du verlangst ausdrücklich, sie zu ersetzen.
+- **Übersetzungsliste aufgeräumt:** Bedingungen, Spaltenlisten, Grenzwerte, reine Zahlen und Zeichen stehen nicht
+  mehr in der Liste der zu übersetzenden Texte.
 - **Personen auswählen am Handy:** Das Feld „Data Owner“ in der App-Übersicht und „Verantwortlich“ und „Vertretung“ im Team
   haben wieder die volle Breite. Vorher waren sie neben Beschriftung und Hilfetext eingequetscht.
 - **Hilfe vollständiger:** Unter „Hilfe“ erscheinen jetzt auch die Bilder, und Verweise führen ans Ziel. Die Anleitung zu
@@ -182,6 +186,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   System wechselt es wie bisher sofort.
 
 ### Neu
+- **Designer-MCP: `get_translations` und `set_translations`** (`app_i18n.merge`, `ai_designer.translate`): Stand je App, fehlende
+  Texte mit Fundort, Eintragen ohne Überschreiben; `overwrite` sichert vorher eine Version. Eintrag im Änderungsprotokoll.
 - **Externe Webseiten auf Tafeln:** `builder/anbindung/einbettung.py` fragt `X-Frame-Options` und `frame-ancestors` ab (nur Hosts aus `EMBED_HOSTS`,
   zehn Minuten gemerkt; der Web-Pod braucht dafür Ausgang auf 443, sonst fehlt nur der Hinweis). Tafeln ohne View Transitions.
   Ändert sich die Content-Security-Policy (z. B. ein neuer Host in `EMBED_HOSTS`), lädt sich eine laufende Tafel selbst neu;
@@ -465,6 +471,8 @@ Test prüft, dass die neueste Version hier und `BAUKASTEN_VERSION` übereinstimm
   Punkte und Linienpunkte sind rund, ganze Summen erscheinen ohne „,00“.
 
 ### Behoben
+- **Übersetzungen:** `app_i18n.NOT_TEXT` nimmt ausgewertete Einstellungen aus (`where`, `columns`, `prefill`, `options` …). Eine
+  übersetzte Vorbelegung im Baustein „Scannen“ wäre sonst in der englischen Ansicht ungültig gewesen.
 - **Personenwahl:** `.person-picker` ist ein Flex-Container und umschließt jetzt nur noch das Eingabefeld, nicht mehr
   Beschriftung und Hilfetext. `.facts` mit `<div>`-Zeilen (Schutzklasse, Profil) steht wieder untereinander statt im Raster.
 - **`script.failed` bei Automatisierungen:** Läufe beginnen mit `ok=True` und enden per `update()`, das Signal sah den Fehler

@@ -23,8 +23,10 @@ from django.utils.translation import get_language, gettext
 
 _current = contextvars.ContextVar("baukasten_app_translations", default=MappingProxyType({}))
 
-# Einstellungen von Bausteinen, die Adressen oder Pfade enthalten, nie Text für Menschen.
-NOT_TEXT = {"url", "path", "param", "filters"}
+# Einstellungen von Bausteinen, die der Baukasten auswertet (Adressen, Bedingungen, Spalten, Grenzwerte …), nie
+# Text für Menschen. Übersetzt wären sie falsch: „Status = Offen“ gilt nur mit den gespeicherten Werten.
+NOT_TEXT = {"url", "path", "param", "filters", "where", "columns", "tables", "options", "prefill", "selection_map",
+            "spec", "instructions", "alarm_at", "warn_at", "threshold", "threshold_low"}
 MAX_TEXT = 5000
 
 
@@ -85,7 +87,8 @@ def collect(app):
 
     def add(text, where):
         text = (text or "").strip() if isinstance(text, str) else ""
-        if text and len(text) <= MAX_TEXT:
+        # Reine Zahlen und Zeichen („%“, „2“, „–“) sind in jeder Sprache gleich.
+        if text and len(text) <= MAX_TEXT and any(c.isalpha() for c in text):
             found.setdefault(text, where)
 
     add(app.name, gettext("App: Name"))
@@ -121,6 +124,37 @@ def clean(raw, known=None):
                    if isinstance(k, str) and isinstance(v, str) and v.strip() and (known is None or k in known)}
         if entries:
             result[language] = entries
+    return result
+
+
+def _vergleichbar(text):
+    """Zeilenenden und Rand zählen beim Wiederfinden eines Textes nicht (Browser schicken CR LF)."""
+    return text.replace("\r\n", "\n").strip()
+
+
+def merge(app, language, table, overwrite=False):
+    """Trägt Übersetzungen {Quelltext: Übersetzung} in app.translations ein, ohne zu speichern.
+
+    Vorhandene bleiben, außer mit overwrite. Leere Werte zählen nicht, gelöscht wird nie. Gibt
+    {"new", "replaced", "kept", "unknown"} zurück, jeweils eine Liste von Quelltexten."""
+    known = {_vergleichbar(text): text for text, _where in collect(app)}
+    current = dict(mapping(app, language))
+    result = {"new": [], "replaced": [], "kept": [], "unknown": []}
+    for raw, value in table.items():
+        source, value = known.get(_vergleichbar(raw)), value.strip()[:MAX_TEXT]
+        if source is None:
+            result["unknown"].append(raw)
+            continue
+        old = current.get(source)
+        if not value or value == old:
+            continue
+        if old and not overwrite:
+            result["kept"].append(source)
+            continue
+        result["replaced" if old else "new"].append(source)
+        current[source] = value
+    if result["new"] or result["replaced"]:
+        app.translations = {**(app.translations or {}), language: current}
     return result
 
 
