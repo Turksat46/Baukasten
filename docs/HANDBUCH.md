@@ -630,7 +630,7 @@ Was eine Tafel darf und was nicht:
 - **Nichts ändern.** Buttons, Formulare und Filter fehlen. Python-Skripte der
   Seite laufen nur lesend und ohne `session`, JavaScript-Skripte gar nicht.
 - **Externe Webseiten nur ansehen:** Eine Seite mit dem Baustein „Einbettung“ zeigt eine fremde
-  Webseite, allein auf der Seite bildschirmfüllend. Klicks und Tasten erreichen sie nicht, Anmeldungen gehen nicht. Den Host
+  Webseite, allein auf der Seite bildschirmfüllend (die eingestellte Höhe zählt dann nicht). Klicks und Tasten erreichen sie nicht, Anmeldungen gehen nicht. Den Host
   gibt der Betrieb über `EMBED_HOSTS` frei. Verbietet die Webseite das Einbetten, steht der Grund auf der Tafel:
   [Externe Webseiten zeigen](TAFELN.md#externe-webseiten-zeigen).
 - **Keine Leistung einzelner Personen**, auch nicht über Namen in einer Liste. In

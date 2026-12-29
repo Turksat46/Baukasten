@@ -9380,3 +9380,7 @@ msgstr "External website: for viewing only, without input and without sign-in."
 #: builder/entwurf/geraete.py
 msgid "Seite „%(page)s“: %(reason)s"
 msgstr "Page “%(page)s”: %(reason)s"
+
+#: builder/bausteine/embeds.py
+msgid "Von 200 bis 2000. Auf einer Tafel wird die Höhe ignoriert, wenn nur die Einbettung auf der Seite steht: Dann füllt sie den ganzen Bildschirm."
+msgstr "From 200 to 2000. On a board the height is ignored if the embed is the only thing on the page: it then fills the whole screen."
